@@ -1,0 +1,1242 @@
+﻿/**
+ * This is open-source software licensed under the terms of the MIT License.
+ *
+ * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ **
+ * Last modified for version 1.0.0.0
+ */
+
+#include "ImageTools.h"
+#include "DownloadFormat.h"
+#include "ImageExport.h"
+#include <wincodec.h>
+#include APPLICATION_HEADER
+#include "Localization.h"
+#include <winrt/Windows.Data.Json.h>
+#include <winrt/Windows.Foundation.Collections.h>
+#include <wincrypt.h>
+#include <wrl/event.h>
+#include <shlwapi.h>
+#include <shlobj.h>
+#include <algorithm>
+#include <chrono>
+#include <climits>
+#include <cstring>
+#include <cwchar>
+#include <filesystem>
+#include <new>
+#include <utility>
+
+#pragma comment(lib, "Crypt32.lib")
+
+using Microsoft::WRL::ComPtr;
+using namespace winrt::Windows::Data::Json;
+
+static constexpr wchar_t ImageDragScript[] = LR"JS(
+    const host = window.chrome?.webview;
+    if (!host || window !== window.top) {
+        return;
+    }
+    const post = host.postMessage.bind(host);
+    const getImageAddress = Function.prototype.call.bind(
+        Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "currentSrc").get);
+    const Image = HTMLImageElement;
+    let pending = "";
+    let ready = "";
+    let hover = 0;
+    let pressedImage = null;
+    function imageAt(event) {
+        if (event.isTrusted && event.target instanceof Image && event.target.complete) {
+            return event.target;
+        }
+        return null;
+    }
+    function standaloneImage() {
+        return document.contentType.startsWith("image/");
+    }
+    function address(image) {
+        if (image) {
+            return getImageAddress(image) || image.src;
+        }
+        return "";
+    }
+    function prepare(url) {
+        if (url && url !== pending) {
+            pending = url;
+            ready = "";
+            post(prefix + "prepare:" + url);
+        }
+    }
+    host.addEventListener("message", function (event) {
+        if (pending && event.data === "image-drag-ready:" + pending) {
+            ready = pending;
+        }
+    });
+    window.addEventListener("load", function () {
+        if (standaloneImage()) {
+            prepare(address(document.images[0]));
+        }
+    }, { once: true });
+    window.addEventListener("pointerover", function (event) {
+        const url = address(imageAt(event));
+        clearTimeout(hover);
+        if (url) {
+            hover = setTimeout(prepare, 75, url);
+        }
+    }, true);
+    window.addEventListener("pointerout", function () {
+        clearTimeout(hover);
+    }, true);
+    window.addEventListener("pointerdown", function (event) {
+        clearTimeout(hover);
+        pressedImage = event.button === 0 ? imageAt(event) : null;
+        prepare(address(pressedImage));
+    }, true);
+    window.addEventListener("dragstart", function (event) {
+        if (!event.isTrusted
+                || event.defaultPrevented
+                || event.altKey
+                || event.ctrlKey
+                || event.shiftKey
+                || event.metaKey
+                || !standaloneImage() && event.dataTransfer?.types.includes("downloadurl")) {
+            return;
+        }
+        let image = imageAt(event);
+        if (!image
+                && pressedImage
+                && event.target instanceof HTMLAnchorElement
+                && event.target.contains(pressedImage)) {
+            image = pressedImage;
+        }
+        pressedImage = null;
+        const url = address(image);
+        if (url && url === ready) {
+            const link = image.closest("a[href]")?.href || url;
+            event.preventDefault();
+            post(prefix + "start:" + link + "\n" + url);
+        }
+    });
+})();)JS";
+
+/// Removes the fragment used to navigate within a document or image.
+static std::wstring_view AddressWithoutFragment(std::wstring_view address) {
+    return address.substr(0, address.find(L'#'));
+}
+
+/// Finds the WebView frame containing the requested image resource.
+static std::wstring FindImageFrame(const JsonObject& tree, std::wstring_view address) {
+    JsonObject frame = tree.GetNamedObject(L"frame");
+    winrt::hstring url = frame.GetNamedString(L"url");
+    if (AddressWithoutFragment(url) == address) {
+        return std::wstring(frame.GetNamedString(L"id"));
+    }
+    if (tree.HasKey(L"childFrames")) {
+        for (const IJsonValue& child : tree.GetNamedArray(L"childFrames")) {
+            std::wstring found = FindImageFrame(child.GetObject(), address);
+            if (!found.empty()) {
+                return found;
+            }
+        }
+    }
+    return {};
+}
+
+/// Finds the media type associated with the requested image.
+static std::wstring FindImageMime(const JsonObject& tree, std::wstring_view address) {
+    JsonObject frame = tree.GetNamedObject(L"frame");
+    winrt::hstring frameAddress = frame.GetNamedString(L"url");
+    if (AddressWithoutFragment(frameAddress) == address) {
+        return std::wstring(frame.GetNamedString(L"mimeType"));
+    }
+    if (tree.HasKey(L"resources")) {
+        for (const IJsonValue& value : tree.GetNamedArray(L"resources")) {
+            JsonObject resource = value.GetObject();
+            winrt::hstring url = resource.GetNamedString(L"url");
+            if (AddressWithoutFragment(url) == address) {
+                return std::wstring(resource.GetNamedString(L"mimeType"));
+            }
+        }
+    }
+    if (tree.HasKey(L"childFrames")) {
+        for (const IJsonValue& child : tree.GetNamedArray(L"childFrames")) {
+            std::wstring found = FindImageMime(child.GetObject(), address);
+            if (!found.empty()) {
+                return found;
+            }
+        }
+    }
+    return {};
+}
+
+/// Starts retrieving the image from the current WebView document.
+void ImageSaver::Start(ICoreWebView2* view, HWND window, const std::wstring& image, const std::wstring& frame,
+        UINT completed, bool mainFrame, const ImageDocument* document) {
+    browser = view;
+    owner = window;
+    completionMessage = completed;
+    address = image;
+    frameAddress = frame;
+    requestedInMainFrame = mainFrame;
+    if (document && document->response) {
+        mime = document->mime;
+        if (ImageExtension(mime) && SUCCEEDED(document->response->GetContent(this))) {
+            return;
+        }
+    }
+    ReadResource();
+}
+
+/// Starts the DevTools sequence for reading an image from the loaded page.
+void ImageSaver::ReadResource() {
+    stage = -1;
+    HRESULT status = Call(L"Page.enable", L"{}");
+    if (FAILED(status)) {
+        Finish(status);
+    }
+}
+
+/// Reads the image bytes from the completed resource stream before continuing the save operation.
+HRESULT STDMETHODCALLTYPE ImageSaver::Invoke(HRESULT status, IStream* stream) {
+    if (!owner) {
+        return S_OK;
+    }
+    ULARGE_INTEGER size = {};
+    if (SUCCEEDED(status) && stream) {
+        status = IStream_Size(stream, &size);
+    }
+    if (SUCCEEDED(status) && !size.HighPart && size.LowPart) {
+        try {
+            content.resize(size.LowPart);
+        } catch (const std::bad_alloc&) {
+            Finish(E_OUTOFMEMORY);
+            return S_OK;
+        }
+        status = IStream_Read(stream, content.data(), size.LowPart);
+        if (SUCCEEDED(status)) {
+            Finish(S_OK);
+            return S_OK;
+        }
+        content.clear();
+    }
+    ReadResource();
+    return S_OK;
+}
+
+/// Reads a media resource from the exact frame that reported it.
+void ImageSaver::StartResource(ICoreWebView2* view, HWND window, const std::wstring& uri,
+        const std::wstring& frameId, const std::wstring& session, const std::wstring& mimeType,
+        UINT completed) {
+    browser = view;
+    owner = window;
+    completionMessage = completed;
+    address = uri;
+    mime = mimeType;
+    media = true;
+    sessionId = session;
+    JsonObject request;
+    request.SetNamedValue(L"frameId", JsonValue::CreateStringValue(frameId));
+    request.SetNamedValue(L"url", JsonValue::CreateStringValue(AddressWithoutFragment(address)));
+    stage = 1;
+    HRESULT status = Call(L"Page.getResourceContent", request.Stringify().c_str());
+    if (FAILED(status)) {
+        Finish(status);
+    }
+}
+
+/// Returns the media bytes after successful retrieval.
+std::span<const BYTE> ImageSaver::Content() const {
+    return content;
+}
+
+/// Processes a completed DevTools command in the image retrieval sequence.
+HRESULT STDMETHODCALLTYPE ImageSaver::Invoke(HRESULT status, LPCWSTR json) {
+    if (!owner) {
+        return S_OK;
+    }
+    if (FAILED(status)) {
+        if (json) {
+            OutputDebugStringW(json);
+        }
+        Finish(status);
+        return S_OK;
+    }
+    if (stage < 0) {
+        stage = 0;
+        status = Call(L"Page.getResourceTree", L"{}");
+        if (FAILED(status)) {
+            Finish(status);
+        }
+        return S_OK;
+    }
+    try {
+        JsonObject response = JsonObject::Parse(json);
+        if (stage == 0) {
+            JsonObject tree = response.GetNamedObject(L"frameTree");
+            std::wstring frame;
+            if (requestedInMainFrame) {
+                frame = std::wstring(tree.GetNamedObject(L"frame").GetNamedString(L"id"));
+            } else {
+                frame = FindImageFrame(tree, AddressWithoutFragment(frameAddress));
+            }
+            std::wstring resourceAddress(AddressWithoutFragment(address));
+            mime = FindImageMime(tree, resourceAddress);
+            if (frame.empty()) {
+                if (!sessionId.empty()) {
+                    Finish(HRESULT_FROM_WIN32(ERROR_NOT_FOUND));
+                    return S_OK;
+                }
+                stage = 2;
+                status = Call(L"Target.getTargets", L"{}");
+                if (FAILED(status)) {
+                    Finish(status);
+                }
+                return S_OK;
+            }
+            JsonObject request;
+            request.SetNamedValue(L"frameId", JsonValue::CreateStringValue(frame));
+            request.SetNamedValue(L"url", JsonValue::CreateStringValue(resourceAddress));
+            stage = 1;
+            status = Call(L"Page.getResourceContent", request.Stringify().c_str());
+            if (FAILED(status)) {
+                Finish(status);
+            }
+        } else if (stage == 2) {
+            std::wstring target;
+            std::wstring_view document = AddressWithoutFragment(frameAddress);
+            for (const IJsonValue& value : response.GetNamedArray(L"targetInfos")) {
+                JsonObject information = value.GetObject();
+                winrt::hstring url = information.GetNamedString(L"url");
+                if (AddressWithoutFragment(url) == document) {
+                    target = information.GetNamedString(L"targetId");
+                    break;
+                }
+            }
+            if (target.empty()) {
+                Finish(HRESULT_FROM_WIN32(ERROR_NOT_FOUND));
+                return S_OK;
+            }
+            JsonObject request;
+            request.SetNamedValue(L"targetId", JsonValue::CreateStringValue(target));
+            request.SetNamedValue(L"flatten", JsonValue::CreateBooleanValue(true));
+            stage = 3;
+            status = Call(L"Target.attachToTarget", request.Stringify().c_str());
+            if (FAILED(status)) {
+                Finish(status);
+            }
+        } else if (stage == 3) {
+            sessionId = response.GetNamedString(L"sessionId");
+            ownsSession = true;
+            stage = -1;
+            status = Call(L"Page.enable", L"{}");
+            if (FAILED(status)) {
+                Finish(status);
+            }
+        } else {
+            status = Decode(std::wstring(response.GetNamedString(L"content")),
+                response.GetNamedBoolean(L"base64Encoded"));
+            Finish(status);
+        }
+    } catch (const winrt::hresult_error& error) {
+        Finish(error.code());
+    }
+    return S_OK;
+}
+
+/// Decodes the retrieved image data for saving or dragging.
+HRESULT ImageSaver::Decode(const std::wstring& body, bool base64) {
+    if (!base64) {
+        std::string bytes = winrt::to_string(body);
+        content.assign(bytes.begin(), bytes.end());
+        return S_OK;
+    }
+    DWORD size = 0;
+    BOOL decoded = CryptStringToBinaryW(body.c_str(), static_cast<DWORD>(body.size()), CRYPT_STRING_BASE64,
+        nullptr, &size, nullptr, nullptr);
+    if (!decoded) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    content.resize(size);
+    decoded = CryptStringToBinaryW(body.c_str(), static_cast<DWORD>(body.size()), CRYPT_STRING_BASE64,
+        content.data(), &size, nullptr, nullptr);
+    if (!decoded) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    content.resize(size);
+    return S_OK;
+}
+
+/// Records the result and notifies the owner that retrieval has finished.
+void ImageSaver::Finish(HRESULT status) {
+    result = status;
+    if (SUCCEEDED(status) && !content.empty()) {
+        std::string_view bytes(reinterpret_cast<const char*>(content.data()), content.size());
+        const wchar_t* image = ImageMime(bytes);
+        if (image) {
+            mime = image;
+        }
+    }
+    if (FAILED(status)) {
+        wchar_t message[128] = {};
+        swprintf_s(message, PRODUCT_NAME L": reading image resource at step %d failed: 0x%08X\n", stage,
+            static_cast<unsigned int>(status));
+        OutputDebugStringW(message);
+    }
+    if (owner && !PostMessageW(owner, completionMessage, 0, 0)) {
+        OutputDebugStringW(PRODUCT_NAME L": dispatching the image save request failed.\n");
+    }
+}
+
+/// Derives a suggested local filename from the image URL and type.
+std::wstring ImageSaver::SuggestedName() const {
+    std::wstring name = address.substr(0, address.find_first_of(L"?#"));
+    size_t slash = name.find_last_of(L"/\\");
+    if (slash != std::wstring::npos) {
+        name.erase(0, slash + 1);
+    }
+    if (name.empty() || address.starts_with(L"data:") || address.starts_with(L"blob:")) {
+        name = media ? L"media" : L"obrazek";
+    }
+    return name;
+}
+
+/// Writes the retrieved image bytes to the chosen local file.
+HRESULT ImageSaver::SaveFile(const std::wstring& path, DWORD creation) const {
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, creation,
+        FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    DWORD written = 0;
+    BOOL saved = WriteFile(file, content.data(), static_cast<DWORD>(content.size()), &written, nullptr);
+    HRESULT status = saved ? S_OK : HRESULT_FROM_WIN32(GetLastError());
+    if (saved && written != content.size()) {
+        status = HRESULT_FROM_WIN32(ERROR_WRITE_FAULT);
+    }
+    CloseHandle(file);
+    if (FAILED(status) && creation == CREATE_NEW) {
+        DeleteFileW(path.c_str());
+    }
+    return status;
+}
+
+/// Reports whether the retrieved image can be offered as a local drag file.
+bool ImageSaver::CanDrag() const {
+    return SUCCEEDED(result) && !content.empty() && ImageExtension(mime);
+}
+
+/// Creates the temporary local image file used for dragging.
+HRESULT ImageSaver::PrepareDragFile(std::wstring& path) const {
+    if (!CanDrag()) {
+        return E_FAIL;
+    }
+    std::error_code error;
+    std::filesystem::path temporary = std::filesystem::temp_directory_path(error);
+    if (error) {
+        return HRESULT_FROM_WIN32(error.value());
+    }
+    std::filesystem::path directory = temporary / PRODUCT_ID L".Drag";
+    std::filesystem::create_directory(directory, error);
+    if (error) {
+        return HRESULT_FROM_WIN32(error.value());
+    }
+    DWORD attributes = GetFileAttributesW(directory.c_str());
+    if (attributes == INVALID_FILE_ATTRIBUTES) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    if (attributes & FILE_ATTRIBUTE_REPARSE_POINT) {
+        return HRESULT_FROM_WIN32(ERROR_ACCESS_DENIED);
+    }
+    const std::filesystem::file_time_type cutoff =
+        std::filesystem::file_time_type::clock::now() - std::chrono::hours(24);
+    std::filesystem::directory_iterator end;
+    for (std::filesystem::directory_iterator entry(directory, error);
+            !error && entry != end;
+            entry.increment(error)) {
+        std::error_code fileError;
+        if (std::filesystem::is_regular_file(entry->symlink_status(fileError))
+                && entry->last_write_time(fileError) < cutoff
+                && !fileError) {
+            std::filesystem::remove(entry->path(), fileError);
+        }
+    }
+    std::wstring name = DownloadName(SuggestedName(), ImageExtension(mime));
+    name.resize(PathFindExtensionW(name.c_str()) - name.c_str());
+    for (wchar_t& character : name) {
+        if (character < L' ' || wcschr(L"<>:\"/\\|?*", character)) {
+            character = L'_';
+        }
+    }
+    name.resize(std::min<size_t>(name.size(), 80));
+    name += ImageExtension(mime);
+    wchar_t file[MAX_PATH] = {};
+    if (!PathYetAnotherMakeUniqueName(file, directory.c_str(), nullptr, name.c_str())) {
+        return HRESULT_FROM_WIN32(ERROR_CANNOT_MAKE);
+    }
+    HRESULT status = SaveFile(file, CREATE_NEW);
+    if (FAILED(status)) {
+        return status;
+    }
+    ComPtr<IAttachmentExecute> attachment;
+    status = CoCreateInstance(CLSID_AttachmentServices, nullptr, CLSCTX_INPROC_SERVER,
+        IID_PPV_ARGS(&attachment));
+    if (SUCCEEDED(status)) {
+        status = attachment->SetLocalPath(file);
+    }
+    if (SUCCEEDED(status)) {
+        bool embedded = address.starts_with(L"data:") || address.starts_with(L"blob:");
+        status = attachment->SetSource(embedded ? frameAddress.c_str() : address.c_str());
+    }
+    if (SUCCEEDED(status)) {
+        status = attachment->Save();
+    }
+    if (FAILED(status)) {
+        DeleteFileW(file);
+        return status;
+    }
+    path = file;
+    return S_OK;
+}
+
+/// Prompts for a path and saves the retrieved image.
+void ImageSaver::Prompt(ImageSavedHandler saved) {
+    HRESULT status = result;
+    std::wstring path;
+    if (SUCCEEDED(status)) {
+        std::wstring extension = DownloadExtension(mime, content);
+        status = ChooseDownloadPath(owner, SuggestedName(), path, extension);
+    }
+    if (SUCCEEDED(status)) {
+        status = SaveFile(path);
+    }
+    if (SUCCEEDED(status) && saved) {
+        status = saved(address, path, content.size());
+    }
+    if (FAILED(status) && status != HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
+        wchar_t message[256] = {};
+        if (media) {
+            swprintf_s(message, L"%ls\n\nHRESULT: 0x%08X", T(TXT_MEDIA_SAVE_FAILED),
+                static_cast<unsigned int>(status));
+        } else {
+            swprintf_s(message, T(TXT_THE_IMAGE_COULD_NOT_BE_SAVED), static_cast<unsigned int>(status));
+        }
+        MessageBoxW(GetAncestor(owner, GA_ROOT), message, PRODUCT_NAME, MB_OK | MB_ICONERROR);
+    }
+}
+
+/// Releases the browser ownership and ends the pending image operation.
+void ImageSaver::Close() {
+    owner = nullptr;
+    if (browser && ownsSession && !sessionId.empty()) {
+        JsonObject request;
+        request.SetNamedValue(L"sessionId", JsonValue::CreateStringValue(sessionId));
+        HRESULT status = browser->CallDevToolsProtocolMethod(L"Target.detachFromTarget",
+            request.Stringify().c_str(), nullptr);
+        if (FAILED(status)) {
+            OutputDebugStringW(PRODUCT_NAME L": disconnecting the image frame session failed.\n");
+        }
+        sessionId.clear();
+    }
+    browser.Reset();
+    content.clear();
+}
+
+
+/// Sends a DevTools command for the current image retrieval stage.
+HRESULT ImageSaver::Call(const wchar_t* method, const wchar_t* arguments) {
+    if (sessionId.empty()) {
+        return browser->CallDevToolsProtocolMethod(method, arguments, this);
+    }
+    ComPtr<ICoreWebView2_11> sessions;
+    HRESULT status = browser.As(&sessions);
+    if (SUCCEEDED(status)) {
+        status = sessions->CallDevToolsProtocolMethodForSession(sessionId.c_str(), method, arguments, this);
+    }
+    return status;
+}
+
+/// Adds a native Unicode string format to the shell data object.
+static HRESULT AddDragText(IDataObject* data, CLIPFORMAT format, std::wstring_view text) {
+    HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, (text.size() + 1) * sizeof(wchar_t));
+    if (!memory) {
+        return E_OUTOFMEMORY;
+    }
+    void* buffer = GlobalLock(memory);
+    if (!buffer) {
+        DWORD error = GetLastError();
+        GlobalFree(memory);
+        return HRESULT_FROM_WIN32(error);
+    }
+    std::memcpy(buffer, text.data(), text.size() * sizeof(wchar_t));
+    GlobalUnlock(memory);
+    FORMATETC formatInfo = { format, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL };
+    STGMEDIUM storage = {};
+    storage.tymed = TYMED_HGLOBAL;
+    storage.hGlobal = memory;
+    HRESULT result = data->SetData(&formatInfo, &storage, TRUE);
+    if (FAILED(result)) {
+        ReleaseStgMedium(&storage);
+    }
+    return result;
+}
+
+/// Performs the shell drag, including the source link when available.
+static HRESULT DragShellItem(HWND owner, const wchar_t* path, DWORD allowedEffects,
+    std::wstring_view address) {
+    ComPtr<IShellItem> item;
+    HRESULT result = SHCreateItemFromParsingName(path, nullptr, IID_PPV_ARGS(&item));
+    if (FAILED(result)) {
+        return result;
+    }
+    ComPtr<IDataObject> data;
+    result = item->BindToHandler(nullptr, BHID_DataObject, IID_PPV_ARGS(&data));
+    if (FAILED(result)) {
+        return result;
+    }
+    if (!address.empty()) {
+        CLIPFORMAT urlFormat = static_cast<CLIPFORMAT>(RegisterClipboardFormatW(CFSTR_INETURLW));
+        if (!urlFormat || FAILED(AddDragText(data.Get(), urlFormat, address))) {
+            OutputDebugStringW(PRODUCT_NAME L": adding the URL to the file drag failed.\n");
+        }
+        if (FAILED(AddDragText(data.Get(), CF_UNICODETEXT, address))) {
+            OutputDebugStringW(PRODUCT_NAME L": adding the text to the file drag failed.\n");
+        }
+    }
+    DWORD effect = DROPEFFECT_NONE;
+    return SHDoDragDrop(owner, data.Get(), nullptr, allowedEffects, &effect);
+}
+
+/// Starts a native drag of a local file from the page or Downloads window.
+HRESULT DragFile(HWND owner, const wchar_t* path, DWORD allowedEffects, std::wstring_view address) {
+    HRESULT result = OleInitialize(nullptr);
+    if (FAILED(result)) {
+        return result;
+    }
+    result = DragShellItem(owner, path, allowedEffects, address);
+    OleUninitialize();
+    return result;
+}
+
+/// Sets up browser messaging for loading and dragging page images.
+void ImageDrag::Initialize(ICoreWebView2* view, HWND window) {
+    GUID key = {};
+    wchar_t identifier[40] = {};
+    HRESULT result = CoCreateGuid(&key);
+    if (FAILED(result) || !StringFromGUID2(key, identifier, ARRAYSIZE(identifier))) {
+        OutputDebugStringW(PRODUCT_NAME L": creating the image drag identifier failed.\n");
+        return;
+    }
+    prefix = std::wstring(PRODUCT_NAME L"-image-drag:") + identifier + L":";
+    std::wstring script = L"(() => { const prefix = \"" + prefix + L"\";";
+    script += ImageDragScript;
+    result = view->AddScriptToExecuteOnDocumentCreated(script.c_str(), nullptr);
+    if (FAILED(result)) {
+        OutputDebugStringW(PRODUCT_NAME L": adding the image drag script failed.\n");
+        return;
+    }
+    result = view->QueryInterface(IID_PPV_ARGS(&browser));
+    if (FAILED(result)) {
+        OutputDebugStringW(PRODUCT_NAME L": opening the browser for image dragging failed.\n");
+        return;
+    }
+    owner = window;
+    ComPtr<ICoreWebView2WebResourceResponseReceivedEventHandler> handler =
+        Microsoft::WRL::Callback<ICoreWebView2WebResourceResponseReceivedEventHandler>(
+            this, &ImageDrag::ResponseReceived);
+    if (!handler || FAILED(browser->add_WebResourceResponseReceived(handler.Get(), &responseToken))) {
+        OutputDebugStringW(PRODUCT_NAME L": tracking image documents failed.\n");
+    }
+}
+
+/// Resets the image drag state and tracks the new document address.
+void ImageDrag::Navigate(const std::wstring& target) {
+    Reset();
+    document = ImageDocument{};
+    documentAddress = AddressWithoutFragment(target);
+}
+
+/// Checks the main document response for an image that can be dragged directly from its tab.
+HRESULT ImageDrag::ResponseReceived(ICoreWebView2*,
+        ICoreWebView2WebResourceResponseReceivedEventArgs* args) {
+    if (documentAddress.empty()) {
+        return S_OK;
+    }
+    ComPtr<ICoreWebView2WebResourceRequest> request;
+    PWSTR uri = nullptr;
+    HRESULT result = args->get_Request(&request);
+    if (SUCCEEDED(result)) {
+        result = request->get_Uri(&uri);
+    }
+    bool matches = SUCCEEDED(result) && uri && AddressWithoutFragment(uri) == documentAddress;
+    CoTaskMemFree(uri);
+    if (matches) {
+        documentAddress.clear();
+        ComPtr<ICoreWebView2WebResourceResponseView> response;
+        ComPtr<ICoreWebView2HttpResponseHeaders> headers;
+        PWSTR type = nullptr;
+        result = args->get_Response(&response);
+        if (SUCCEEDED(result)) {
+            result = response->get_Headers(&headers);
+        }
+        if (SUCCEEDED(result)) {
+            result = headers->GetHeader(L"Content-Type", &type);
+        }
+        if (SUCCEEDED(result) && type && !_wcsnicmp(type, L"image/", 6)) {
+            document.response = response;
+            document.mime.assign(type, wcscspn(type, L"; "));
+            CharLowerBuffW(document.mime.data(), static_cast<DWORD>(document.mime.size()));
+        }
+        CoTaskMemFree(type);
+    }
+    return S_OK;
+}
+
+/// Handles preparation and drag messages from the web document.
+bool ImageDrag::HandleMessage(std::wstring_view message, const wchar_t* source) {
+    if (!browser || !source || !message.starts_with(prefix)) {
+        return false;
+    }
+    message.remove_prefix(prefix.size());
+    if (message.starts_with(L"prepare:")) {
+        std::wstring_view image = message.substr(8);
+        if (image != address
+            && (image.starts_with(L"https://")
+                || image.starts_with(L"http://")
+                || image.starts_with(L"data:image/")
+                || image.starts_with(L"blob:"))) {
+            Reset();
+            pending = Microsoft::WRL::Make<ImageSaver>();
+            if (pending) {
+                address = image;
+                bool standalone = AddressWithoutFragment(image) == AddressWithoutFragment(source);
+                pending->Start(browser.Get(), owner, address, source, ImageDragReadyMessage, true,
+                    standalone ? &document : nullptr);
+            }
+        }
+    } else if (message.starts_with(L"start:") && pending && pending->CanDrag()) {
+        message.remove_prefix(6);
+        size_t separator = message.find(L'\n');
+        if (separator != std::wstring_view::npos && message.substr(separator + 1) == address) {
+            std::wstring_view link = message.substr(0, separator);
+            bool webLink = link.starts_with(L"https://")
+                || link.starts_with(L"http://")
+                || link.starts_with(L"ftp://");
+            dragAddress = webLink ? link : std::wstring_view(address);
+            dragging = pending;
+            if (!PostMessageW(owner, ImageDragStartMessage, 0, 0)) {
+                dragging.Reset();
+                OutputDebugStringW(PRODUCT_NAME L": dispatching the native image drag failed.\n");
+            }
+        }
+    }
+    return true;
+}
+
+/// Notifies the document that the requested image is ready to drag.
+void ImageDrag::Ready() {
+    if (pending && pending->CanDrag()) {
+        std::wstring reply = L"image-drag-ready:" + address;
+        if (FAILED(browser->PostWebMessageAsString(reply.c_str()))) {
+            OutputDebugStringW(PRODUCT_NAME L": confirming the image drag data failed.\n");
+        }
+    }
+}
+
+/// Starts a native drag for the prepared local image file.
+void ImageDrag::Start() {
+    ComPtr<ImageSaver> image = std::move(dragging);
+    if (!image || GetAsyncKeyState(VK_LBUTTON) >= 0) {
+        return;
+    }
+    std::wstring file;
+    HRESULT result = image->PrepareDragFile(file);
+    if (FAILED(result)) {
+        OutputDebugStringW(PRODUCT_NAME L": preparing the temporary image file for dragging failed.\n");
+        return;
+    }
+    std::wstring link = std::move(dragAddress);
+    HRESULT dragged = DragFile(owner, file.c_str(), DROPEFFECT_COPY, link);
+    if (dragged != DRAGDROP_S_DROP) {
+        DeleteFileW(file.c_str());
+    }
+    if (FAILED(dragged)) {
+        OutputDebugStringW(PRODUCT_NAME L": starting the native image drag failed.\n");
+    }
+}
+
+/// Clears the currently prepared image drag state.
+void ImageDrag::Reset() {
+    if (pending) {
+        pending->Close();
+        pending.Reset();
+    }
+    dragging.Reset();
+    address.clear();
+    dragAddress.clear();
+}
+
+/// Releases the browser and any pending image files or drag state.
+void ImageDrag::Close() {
+    Reset();
+    if (browser && responseToken.value) {
+        browser->remove_WebResourceResponseReceived(responseToken);
+        responseToken = {};
+    }
+    document = ImageDocument{};
+    documentAddress.clear();
+    owner = nullptr;
+    browser.Reset();
+}
+
+/// Builds a suggested screenshot filename with the current timestamp.
+static std::wstring TimestampedFileName(const wchar_t* extension) {
+    SYSTEMTIME localTime{};
+    GetLocalTime(&localTime);
+    wchar_t name[96]{};
+    swprintf_s(name, L"%s-%04u%02u%02u-%02u%02u%02u.%s", PRODUCT_NAME, localTime.wYear, localTime.wMonth,
+        localTime.wDay, localTime.wHour, localTime.wMinute, localTime.wSecond, extension);
+    return name;
+}
+
+/// Decodes one Chromium PNG into an image stream for Windows Imaging Component.
+static HRESULT DecodeScreenshot(LPCWSTR json, IStream** stream) {
+    winrt::hstring encoded = JsonObject::Parse(json).GetNamedString(L"data");
+    DWORD length = 0;
+    if (!CryptStringToBinaryW(encoded.c_str(), encoded.size(), CRYPT_STRING_BASE64, nullptr,
+            &length, nullptr, nullptr)) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    if (!length) {
+        return HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
+    }
+    std::vector<BYTE> bytes(length);
+    if (!CryptStringToBinaryW(encoded.c_str(), encoded.size(), CRYPT_STRING_BASE64, bytes.data(),
+            &length, nullptr, nullptr)) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    *stream = SHCreateMemStream(bytes.data(), length);
+    if (*stream) {
+        return S_OK;
+    }
+    return E_OUTOFMEMORY;
+}
+
+/// Reduces the page to an opaque GIF palette before passing it to the shared exact-color encoder.
+static HRESULT QuantizeScreenshot(IWICImagingFactory* factory, IWICBitmapSource* source,
+    IWICFormatConverter** output) {
+    ComPtr<IWICPalette> palette;
+    HRESULT result = factory->CreatePalette(&palette);
+    if (SUCCEEDED(result)) {
+        result = palette->InitializeFromBitmap(source, 256, FALSE);
+    }
+    ComPtr<IWICFormatConverter> indexed;
+    if (SUCCEEDED(result)) {
+        result = factory->CreateFormatConverter(&indexed);
+    }
+    if (SUCCEEDED(result)) {
+        result = indexed->Initialize(source, GUID_WICPixelFormat8bppIndexed,
+            WICBitmapDitherTypeErrorDiffusion, palette.Get(), 0, WICBitmapPaletteTypeCustom);
+    }
+    if (SUCCEEDED(result)) {
+        *output = indexed.Detach();
+    }
+    return result;
+}
+
+/// Transfers a captured image to the shared encoder as top-down BGRA pixel data.
+static HRESULT ExportScreenshot(IStream* stream, const wchar_t* path, SnapshotFormat format) {
+    ComPtr<IWICImagingFactory> factory;
+    HRESULT result = CoCreateInstance(CLSID_WICImagingFactory1, nullptr, CLSCTX_INPROC_SERVER,
+        IID_PPV_ARGS(&factory));
+    ComPtr<IWICBitmapDecoder> decoder;
+    if (SUCCEEDED(result)) {
+        result = factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnDemand, &decoder);
+    }
+    ComPtr<IWICBitmapFrameDecode> frame;
+    if (SUCCEEDED(result)) {
+        result = decoder->GetFrame(0, &frame);
+    }
+    UINT width = 0;
+    UINT height = 0;
+    if (SUCCEEDED(result)) {
+        result = frame->GetSize(&width, &height);
+    }
+    if (FAILED(result)) {
+        return result;
+    }
+    if (!width || !height || width > MAXUINT / 4 || height > MAXUINT / (width * 4)) {
+        return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+    }
+    ComPtr<IWICBitmapSource> source(frame.Get());
+    ComPtr<IWICFormatConverter> indexed;
+    if (format == SnapshotFormat::Gif) {
+        result = QuantizeScreenshot(factory.Get(), frame.Get(), &indexed);
+        if (SUCCEEDED(result)) {
+            source = indexed;
+        }
+    }
+    ComPtr<IWICFormatConverter> bgra;
+    if (SUCCEEDED(result)) {
+        result = factory->CreateFormatConverter(&bgra);
+    }
+    if (SUCCEEDED(result)) {
+        result = bgra->Initialize(source.Get(), GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone,
+            nullptr, 0, WICBitmapPaletteTypeCustom);
+    }
+    if (FAILED(result)) {
+        return result;
+    }
+    UINT stride = width * 4;
+    UINT size = stride * height;
+    std::vector<BYTE> pixels(size);
+    result = bgra->CopyPixels(nullptr, stride, size, pixels.data());
+    if (SUCCEEDED(result) && !ImageExport::Save(path, format, width, height, stride, pixels.data())) {
+        result = HRESULT_FROM_WIN32(ERROR_WRITE_FAULT);
+    }
+    return result;
+}
+
+/// Starts an asynchronous capture of the current WebView.
+HRESULT PageScreenshot::Start(ICoreWebView2* browser, HWND window, bool fullPage) {
+    owner = window;
+    const wchar_t* parameters = fullPage
+        ? L"{\"format\":\"png\",\"fromSurface\":true,\"captureBeyondViewport\":true}"
+        : L"{\"format\":\"png\",\"fromSurface\":true}";
+    return browser->CallDevToolsProtocolMethod(L"Page.captureScreenshot", parameters, this);
+}
+
+/// Processes the result of the pending screenshot capture.
+HRESULT STDMETHODCALLTYPE PageScreenshot::Invoke(HRESULT status, LPCWSTR json) {
+    if (!owner) {
+        return S_OK;
+    }
+    result = status;
+    if (SUCCEEDED(result)) {
+        try {
+            result = DecodeScreenshot(json, &image);
+        } catch (const winrt::hresult_error& error) {
+            result = error.code();
+        } catch (const std::bad_alloc&) {
+            result = E_OUTOFMEMORY;
+        }
+    }
+    if (!PostMessageW(owner, PAGE_SCREENSHOT_READY, 0, 0)) {
+        OutputDebugStringW(PRODUCT_NAME L": dispatching the page screenshot failed.\n");
+    }
+    return S_OK;
+}
+
+/// Prompts for a screenshot path and writes the captured image.
+HRESULT PageScreenshot::Save(HWND window) const {
+    if (FAILED(result)) {
+        return result;
+    }
+    wchar_t path[MAX_PATH]{};
+    wcscpy_s(path, TimestampedFileName(L"png").c_str());
+    std::wstring initialDirectory = ResolveSaveFolder(SaveFolder::Screenshots);
+    SnapshotFormat format = SnapshotFormat::Png;
+    HRESULT status = ImageExport::ChoosePath(window, initialDirectory.c_str(), path, format);
+    if (FAILED(status)) {
+        return status;
+    }
+    try {
+        RememberSaveFolder(SaveFolder::Screenshots, path);
+        return ExportScreenshot(image.Get(), path, format);
+    } catch (const std::bad_alloc&) {
+        return E_OUTOFMEMORY;
+    }
+}
+
+/// Releases the browser reference and any pending capture state.
+void PageScreenshot::Close() {
+    owner = nullptr;
+}
+
+/// Selects the favicon image frame closest to the requested dimensions.
+static ComPtr<IWICBitmapFrameDecode> SelectFaviconFrame(IWICBitmapDecoder* decoder, UINT size) {
+    ComPtr<IWICBitmapFrameDecode> selected;
+    UINT count = 0;
+    UINT bestSize = 0;
+    bool bestShrinks = false;
+    if (FAILED(decoder->GetFrameCount(&count))) {
+        return selected;
+    }
+    for (UINT index = 0; index < count; ++index) {
+        ComPtr<IWICBitmapFrameDecode> frame;
+        UINT width = 0;
+        UINT height = 0;
+        if (FAILED(decoder->GetFrame(index, &frame))
+                || FAILED(frame->GetSize(&width, &height))
+                || width == 0
+                || height == 0) {
+            continue;
+        }
+        if (width == size && height == size) {
+            return frame;
+        }
+        bool shrinks = width >= size && height >= size;
+        UINT dimension = std::max(width, height);
+        if (!selected
+                || shrinks && !bestShrinks
+                || shrinks == bestShrinks && (shrinks ? dimension < bestSize : dimension > bestSize)) {
+            selected = frame;
+            bestSize = dimension;
+            bestShrinks = shrinks;
+        }
+    }
+    return selected;
+}
+
+/// Resamples transparent pixels in premultiplied form and supplies straight alpha to the native image list.
+HBITMAP DecodeFavicon(IStream* stream, int size) {
+    if (!stream || size <= 0) {
+        return nullptr;
+    }
+    LARGE_INTEGER start = {};
+    if (FAILED(stream->Seek(start, STREAM_SEEK_SET, nullptr))) {
+        return nullptr;
+    }
+    ComPtr<IWICImagingFactory> factory;
+    HRESULT result = CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
+        IID_PPV_ARGS(&factory));
+    ComPtr<IWICBitmapDecoder> decoder;
+    if (SUCCEEDED(result)) {
+        result = factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnLoad, &decoder);
+    }
+    if (FAILED(result)) {
+        return nullptr;
+    }
+    ComPtr<IWICBitmapFrameDecode> frame = SelectFaviconFrame(decoder.Get(), size);
+    if (!frame) {
+        return nullptr;
+    }
+    UINT width = 0;
+    UINT height = 0;
+    result = frame->GetSize(&width, &height);
+    if (FAILED(result) || width > INT_MAX || height > INT_MAX) {
+        return nullptr;
+    }
+    UINT scaledWidth = size;
+    UINT scaledHeight = size;
+    if (width > height) {
+        scaledHeight = std::max(1, MulDiv(static_cast<int>(height), size, static_cast<int>(width)));
+    } else if (height > width) {
+        scaledWidth = std::max(1, MulDiv(static_cast<int>(width), size, static_cast<int>(height)));
+    }
+    ComPtr<IWICBitmapSource> source(frame.Get());
+    if (width != scaledWidth || height != scaledHeight) {
+        ComPtr<IWICFormatConverter> premultiplied;
+        result = factory->CreateFormatConverter(&premultiplied);
+        if (SUCCEEDED(result)) {
+            result = premultiplied->Initialize(frame.Get(), GUID_WICPixelFormat32bppPBGRA,
+                WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom);
+        }
+        ComPtr<IWICBitmapScaler> scaler;
+        if (SUCCEEDED(result)) {
+            result = factory->CreateBitmapScaler(&scaler);
+        }
+        if (SUCCEEDED(result)) {
+            result = scaler->Initialize(premultiplied.Get(), scaledWidth, scaledHeight,
+                WICBitmapInterpolationModeFant);
+        }
+        if (FAILED(result)) {
+            return nullptr;
+        }
+        source = scaler;
+    }
+    ComPtr<IWICFormatConverter> converter;
+    result = factory->CreateFormatConverter(&converter);
+    if (SUCCEEDED(result)) {
+        result = converter->Initialize(source.Get(), GUID_WICPixelFormat32bppBGRA,
+            WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom);
+    }
+    if (FAILED(result)) {
+        return nullptr;
+    }
+    BITMAPINFO information = {};
+    information.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    information.bmiHeader.biWidth = size;
+    information.bmiHeader.biHeight = -size;
+    information.bmiHeader.biPlanes = 1;
+    information.bmiHeader.biBitCount = 32;
+    information.bmiHeader.biCompression = BI_RGB;
+    void* pixels = nullptr;
+    HBITMAP bitmap = CreateDIBSection(nullptr, &information, DIB_RGB_COLORS, &pixels, nullptr, 0);
+    if (!bitmap) {
+        return nullptr;
+    }
+    UINT bytes = size * size * 4;
+    ZeroMemory(pixels, bytes);
+    UINT offset = ((size - scaledHeight) / 2 * size + (size - scaledWidth) / 2) * 4;
+    result = converter->CopyPixels(nullptr, size * 4, bytes - offset, static_cast<BYTE*>(pixels) + offset);
+    if (FAILED(result)) {
+        DeleteObject(bitmap);
+        return nullptr;
+    }
+    return bitmap;
+}
+
+/// Subscribes to favicon changes from the WebView.
+HRESULT Favicon::Initialize(ICoreWebView2* webView, HWND parent) {
+    owner = parent;
+    HRESULT result = webView->QueryInterface(IID_PPV_ARGS(&browser));
+    if (SUCCEEDED(result)) {
+        result = browser->add_FaviconChanged(this, &token);
+    }
+    if (SUCCEEDED(result)) {
+        Load();
+    }
+    return result;
+}
+
+/// Notifies the owner that the displayed favicon changed.
+void Favicon::Notify() const {
+    if (owner) {
+        PostMessageW(GetAncestor(owner, GA_ROOT), BrowserFaviconChangedMessage,
+            reinterpret_cast<WPARAM>(owner), 0);
+    }
+}
+
+/// Requests the favicon for the current WebView address.
+void Favicon::Load() {
+    if (!browser) {
+        return;
+    }
+    if (pending) {
+        refresh = true;
+        return;
+    }
+    PWSTR uri = nullptr;
+    HRESULT result = browser->get_FaviconUri(&uri);
+    requestedUri = SUCCEEDED(result) && uri ? uri : L"";
+    CoTaskMemFree(uri);
+    if (requestedUri.empty() && restored) {
+        return;
+    }
+    if (requestedUri.empty()) {
+        image.Reset();
+        Notify();
+        return;
+    }
+    pending = true;
+    result = browser->GetFavicon(COREWEBVIEW2_FAVICON_IMAGE_FORMAT_PNG, this);
+    if (FAILED(result)) {
+        Invoke(result, nullptr);
+    }
+}
+
+/// Responds to a WebView favicon-change notification.
+HRESULT STDMETHODCALLTYPE Favicon::Invoke(ICoreWebView2*, IUnknown*) {
+    Load();
+    return S_OK;
+}
+
+/// Decodes or discards the favicon returned by the pending request.
+HRESULT STDMETHODCALLTYPE Favicon::Invoke(HRESULT result, IStream* stream) {
+    pending = false;
+    if (!browser) {
+        return S_OK;
+    }
+    PWSTR uri = nullptr;
+    HRESULT currentResult = browser->get_FaviconUri(&uri);
+    bool current = SUCCEEDED(currentResult) && uri && requestedUri == uri;
+    CoTaskMemFree(uri);
+    if (current) {
+        restored = false;
+        image = SUCCEEDED(result) ? stream : nullptr;
+        Notify();
+    }
+    if (refresh || !current) {
+        refresh = false;
+        Load();
+    }
+    return S_OK;
+}
+
+/// Returns a bitmap of the favicon suitable for rendering.
+HBITMAP Favicon::GetBitmap(int size) const {
+    return DecodeFavicon(image.Get(), size);
+}
+
+/// Serializes the favicon to include it in the saved tab state.
+std::wstring Favicon::SaveImage() const {
+    if (!image) {
+        return {};
+    }
+    STATSTG information = {};
+    HRESULT result = image->Stat(&information, STATFLAG_NONAME);
+    LARGE_INTEGER start = {};
+    if (FAILED(result)
+            || information.cbSize.QuadPart > 256 * 1024
+            || FAILED(image->Seek(start, STREAM_SEEK_SET, nullptr))) {
+        OutputDebugStringW(PRODUCT_NAME L": reading the saved tab icon failed.\n");
+        return {};
+    }
+    std::vector<BYTE> bytes(information.cbSize.LowPart);
+    ULONG read = 0;
+    result = image->Read(bytes.data(), static_cast<ULONG>(bytes.size()), &read);
+    DWORD length = 0;
+    DWORD flags = CRYPT_STRING_BASE64 | CRYPT_STRING_NOCRLF;
+    if (FAILED(result)
+            || read != bytes.size()
+            || !CryptBinaryToStringW(bytes.data(), read, flags, nullptr, &length)) {
+        OutputDebugStringW(PRODUCT_NAME L": encoding the saved tab icon failed.\n");
+        return {};
+    }
+    std::wstring data(length, L'\0');
+    BOOL encoded = CryptBinaryToStringW(bytes.data(), read, flags, data.data(), &length);
+    if (!encoded) {
+        OutputDebugStringW(PRODUCT_NAME L": serializing the saved tab icon failed.\n");
+        return {};
+    }
+    data.resize(length);
+    return data;
+}
+
+/// Restores a cached favicon from the saved tab state.
+void Favicon::RestoreImage(const std::wstring& data) {
+    DWORD length = 0;
+    BOOL decoded = CryptStringToBinaryW(data.c_str(), static_cast<DWORD>(data.size()), CRYPT_STRING_BASE64,
+        nullptr, &length, nullptr, nullptr);
+    if (!decoded || length == 0 || length > 256 * 1024) {
+        OutputDebugStringW(PRODUCT_NAME L": decoding the saved tab icon failed.\n");
+        return;
+    }
+    std::vector<BYTE> bytes(length);
+    decoded = CryptStringToBinaryW(data.c_str(), static_cast<DWORD>(data.size()), CRYPT_STRING_BASE64,
+        bytes.data(), &length, nullptr, nullptr);
+    if (!decoded) {
+        OutputDebugStringW(PRODUCT_NAME L": restoring the saved tab icon failed.\n");
+        return;
+    }
+    image.Attach(SHCreateMemStream(bytes.data(), length));
+    restored = image != nullptr;
+}
+
+/// Unsubscribes favicon notifications and releases the cached image.
+void Favicon::Close() {
+    owner = nullptr;
+    if (browser && token.value) {
+        browser->remove_FaviconChanged(token);
+    }
+    browser.Reset();
+    image.Reset();
+}

@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<SearchEngines>
+	<SearchEngine id="google" name="Google" url="https://www.google.com/search?q=" />
+	<SearchEngine id="ddg" name="DuckDuckGo" url="https://duckduckgo.com/?q=" />
+	<SearchEngine id="bing" name="Bing" url="https://www.bing.com/search?q=" />
+	<SearchEngine id="ecosia" name="Ecosia search" url="https://www.ecosia.org/search?q=" />
+	<SearchEngine id="wikipedia-en" name="Wikipedia (en)" url="https://en.wikipedia.org/wiki/Special:Search?search=" />
+	<SearchEngine id="kagi" name="Kagi" url="https://kagi.com/search?q=" />
+	<SearchEngine id="yahoo" name="Yahoo" url="https://search.yahoo.com/search?p=" />
+	<SearchEngine id="perplexity" name="Perplexity" url="https://www.perplexity.ai/search?q=" />
+	<SearchEngine id="ceskyradioklub" name="ČESKÝ RADIOKLUB" url="https://ceskyradioklub.cz/index.php?option=com_search&amp;searchword=" />
+	<SearchEngine id="wikipedia-cs" name="Wikipedie (cs)" url="https://cs.wikipedia.org/w/index.php?title=Speci%C3%A1ln%C3%AD:Hled%C3%A1n%C3%AD&amp;search=" />
+	<SearchEngine id="youtube" name="YouTube" url="https://www.youtube.com/results?search_query=" />
+</SearchEngines>

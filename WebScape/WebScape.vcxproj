@@ -1,0 +1,488 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{B8B2379E-5E9A-44ED-A6CF-B698CB8EB9EC}</ProjectGuid>
+    <RootNamespace>WebScape</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <BrowserPackages>$(MSBuildThisFileDirectory)..\packages\</BrowserPackages>
+    <WebView2Targets>$(BrowserPackages)Microsoft.Web.WebView2.1.0.3405.78\build\native\Microsoft.Web.WebView2.targets</WebView2Targets>
+    <WebView2LoaderPreference>Static</WebView2LoaderPreference>
+    <ApplicationDefinitions>APPLICATION_HEADER="$(RootNamespace).h";COMPANY_NAME=L"FortSoft";PRODUCT_NAME=L"$(RootNamespace)"</ApplicationDefinitions>
+    <Libssh2Definitions>LIBSSH2_WINCNG;LIBSSH2_ECDSA_WINCNG;LIBSSH2_NO_RC4;LIBSSH2_NO_3DES;LIBSSH2_NO_AES_CBC;LIBSSH2_NO_RSA_SHA1</Libssh2Definitions>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <SDLCheck>true</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\packages\libssh2.1.11.1\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN=;NOMINMAX=;$(ApplicationDefinitions);_WIN32_WINNT=0x0A00;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(IntDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <AdditionalDependencies>Secur32.lib;Bcrypt.lib;Crypt32.lib;Ntdll.lib;Comdlg32.lib;D2d1.lib;D3d11.lib;Dwrite.lib;Comctl32.lib;Ole32.lib;Shell32.lib;Uuid.lib;Urlmon.lib;Shlwapi.lib;Windowscodecs.lib;Windowsapp.lib;Ws2_32.lib;Winhttp.lib;Usp10.lib;UxTheme.lib;Version.lib;Normaliz.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <Optimization>MaxSpeed</Optimization>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="AboutForm.cpp" />
+    <ClCompile Include="BookmarkManager.cpp" />
+    <ClCompile Include="BookmarksForm.cpp" />
+    <ClCompile Include="BrowserDialogs.cpp" />
+    <ClCompile Include="PackedResource.cpp" />
+    <ClCompile Include="BrowserProfile.cpp" />
+    <ClCompile Include="BrowserPresets.cpp" />
+    <ClCompile Include="BrowserFrame.cpp" />
+    <ClCompile Include="BrowserRegistration.cpp" />
+    <ClCompile Include="HashCodec.cpp" />
+    <ClCompile Include="UserChoiceHash.cpp" />
+    <ClCompile Include="BrowserForm.cpp" />
+    <ClCompile Include="PageScripts.cpp" />
+    <ClCompile Include="ConnectionStatus.cpp" />
+    <ClCompile Include="ContentPolicy.cpp" />
+    <ClCompile Include="DownloadFormat.cpp" />
+    <ClCompile Include="DownloadManager.cpp" />
+    <ClCompile Include="DownloadsForm.cpp" />
+    <ClCompile Include="DownloadItem.cpp" />
+    <ClCompile Include="ImageExport.cpp" />
+    <ClCompile Include="ImageTools.cpp" />
+    <ClCompile Include="PageInfoForm.cpp" />
+    <ClCompile Include="ContextMenu.cpp" />
+    <ClCompile Include="FindForm.cpp" />
+    <ClCompile Include="HelpForm.cpp" />
+    <ClCompile Include="PrintSettings.cpp" />
+    <ClCompile Include="ModernPrintDialog.cpp">
+      <DisableSpecificWarnings>4291;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+    <ClCompile Include="Localization.cpp" />
+    <ClCompile Include="NetworkLog.cpp" />
+    <ClCompile Include="ExceptionsForm.cpp" />
+    <ClCompile Include="NetworkLogForm.cpp" />
+    <ClCompile Include="FtpChannel.cpp" />
+    <ClCompile Include="FtpClient.cpp" />
+    <ClCompile Include="GopherClient.cpp" />
+    <ClCompile Include="NativeAddress.cpp" />
+    <ClCompile Include="CapsuleClient.cpp" />
+    <ClCompile Include="UdpClients.cpp" />
+    <ClCompile Include="WebDavClient.cpp" />
+    <ClCompile Include="MimeMessage.cpp" />
+    <ClCompile Include="MailClient.cpp" />
+    <ClCompile Include="NetworkRules.cpp" />
+    <ClCompile Include="PersistWindowState.cpp" />
+    <ClCompile Include="PreferencesForm.cpp" />
+    <ClCompile Include="ProgramIcons.cpp" />
+    <ClCompile Include="RequestPolicy.cpp" />
+    <ClCompile Include="ResponseFilter.cpp" />
+    <ClCompile Include="SettingsStorage.cpp" />
+    <ClCompile Include="SessionCookies.cpp" />
+    <ClCompile Include="AutoComplete.cpp" />
+    <ClCompile Include="InputHistory.cpp" />
+    <ClCompile Include="SelectionEdit.cpp" />
+    <ClCompile Include="SiblingTreeView.cpp" />
+    <ClCompile Include="StatusIndicators.cpp" />
+    <ClCompile Include="SystemDialogTemplate.cpp" />
+    <ClCompile Include="TabControl.cpp" />
+    <ClCompile Include="TabStrip.cpp" />
+    <ClCompile Include="WebScape.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="AboutForm.h" />
+    <ClInclude Include="BookmarkManager.h" />
+    <ClInclude Include="BookmarksForm.h" />
+    <ClInclude Include="BrowserDialogs.h" />
+    <ClInclude Include="PackedResource.h" />
+    <ClInclude Include="BrowserProfile.h" />
+    <ClInclude Include="BrowserPresets.h" />
+    <ClInclude Include="BrowserFrame.h" />
+    <ClInclude Include="BrowserRegistration.h" />
+    <ClInclude Include="HashCodec.h" />
+    <ClInclude Include="UserChoiceHash.h" />
+    <ClInclude Include="BrowserForm.h" />
+    <ClInclude Include="PageScripts.h" />
+    <ClInclude Include="ConnectionStatus.h" />
+    <ClInclude Include="ContentPolicy.h" />
+    <ClInclude Include="DownloadFormat.h" />
+    <ClInclude Include="DownloadManager.h" />
+    <ClInclude Include="DownloadsForm.h" />
+    <ClInclude Include="DownloadItem.h" />
+    <ClInclude Include="ImageExport.h" />
+    <ClInclude Include="ImageTools.h" />
+    <ClInclude Include="PageInfoForm.h" />
+    <ClInclude Include="ContextMenu.h" />
+    <ClInclude Include="FindForm.h" />
+    <ClInclude Include="HelpForm.h" />
+    <ClInclude Include="Localization.h" />
+    <ClInclude Include="NetworkLog.h" />
+    <ClInclude Include="ExceptionsForm.h" />
+    <ClInclude Include="NetworkLogForm.h" />
+    <ClInclude Include="FtpChannel.h" />
+    <ClInclude Include="FtpClient.h" />
+    <ClInclude Include="GopherClient.h" />
+    <ClInclude Include="NativeAddress.h" />
+    <ClInclude Include="CapsuleClient.h" />
+    <ClInclude Include="UdpClients.h" />
+    <ClInclude Include="WebDavClient.h" />
+    <ClInclude Include="MimeMessage.h" />
+    <ClInclude Include="MailClient.h" />
+    <ClInclude Include="NetworkRules.h" />
+    <ClInclude Include="PersistWindowState.h" />
+    <ClInclude Include="PreferencesForm.h" />
+    <ClInclude Include="ProgramIcons.h" />
+    <ClInclude Include="PrintSettings.h" />
+    <ClInclude Include="ModernPrintDialog.h" />
+    <ClInclude Include="RequestPolicy.h" />
+    <ClInclude Include="ResponseFilter.h" />
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="SettingsStorage.h" />
+    <ClInclude Include="SessionCookies.h" />
+    <ClInclude Include="AutoComplete.h" />
+    <ClInclude Include="InputHistory.h" />
+    <ClInclude Include="SelectionEdit.h" />
+    <ClInclude Include="SiblingTreeView.h" />
+    <ClInclude Include="StatusIndicators.h" />
+    <ClInclude Include="SystemDialogTemplate.h" />
+    <ClInclude Include="TabControl.h" />
+    <ClInclude Include="TabStrip.h" />
+    <ClInclude Include="WebScape.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Blocker\bootstrap.js" />
+    <None Include="Blocker\deferred.js" />
+    <None Include="Blocker\engine.js" />
+    <None Include="Blocker\EnhancerBridge.js" />
+    <None Include="Blocker\EnhancerDefaults.js" />
+    <None Include="Blocker\EnhancerHost.js" />
+    <None Include="Blocker\EnhancerKeys.js" />
+    <None Include="Blocker\FeaturePolicy.js" />
+    <None Include="Blocker\FilterCache.js" />
+    <None Include="Blocker\SearchLinkFixHost.js" />
+    <None Include="Blocker\Shortcuts.html" />
+    <None Include="Blocker\Shortcuts.js" />
+    <None Include="Blocker\source.txt" />
+    <None Include="Blocker\support.js" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="WebScape.rc" />
+    <Manifest Include="WebScape.manifest" />
+    <None Include="..\license.txt" />
+    <None Include="ResourcePacker.cs" />
+    <None Include="ResourceIcons.cs" />
+    <None Include="Resources\Resources.dll" />
+    <None Include="Resources\libwebp.dll" />
+    <None Include="prepare.ps1" />
+    <None Include="PrepareExtensions.ps1" />
+    <None Include="Resources\ExtEnhancer.xpi" />
+    <None Include="Resources\ExtShortsBlock.xpi" />
+    <None Include="Resources\ExtSearchLinkFix.xpi" />
+    <Image Include="Resources\IconBack.png" />
+    <Image Include="Resources\IconFwd.png" />
+    <Image Include="Resources\IconUp.png" />
+    <None Include="Resources\PublicSuffixList.txt" />
+    <None Include="Resources\SearchEngines.xml" />
+    <None Include="Resources\PrivacyPolicy.js" />
+    <None Include="Resources\Scrollbars.js" />
+    <None Include="Resources\TextPage.js" />
+    <None Include="Resources\CookiePolicy.html" />
+    <None Include="Resources\CookiePolicy.js" />
+    <None Include="packages.config" />
+    <None Include="BrowserPackages.targets" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\agent.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\bcrypt_pbkdf.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\channel.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\comp.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\chacha.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\cipher-chachapoly.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\crypt.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\crypto.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\global.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\hostkey.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\keepalive.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\kex.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\knownhost.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\mac.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\misc.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\packet.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\pem.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\poly1305.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\publickey.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\scp.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\session.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\sftp.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\transport.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\userauth.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\userauth_kbd_packet.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\packages\libssh2.1.11.1\src\version.c">
+      <PreprocessorDefinitions>$(Libssh2Definitions);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+      <ObjectFileName>$(IntDir)ssh2_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\packages\libssh2.1.11.1\include\libssh2.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\include\libssh2_publickey.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\include\libssh2_sftp.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\chacha.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\channel.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\cipher-chachapoly.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\comp.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\crypto.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\crypto_config.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\libgcrypt.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\libssh2_priv.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\libssh2_setup.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\mac.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\mbedtls.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\misc.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\openssl.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\os400qc3.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\packet.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\poly1305.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\session.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\sftp.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\transport.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\userauth.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\userauth_kbd_packet.h" />
+    <ClInclude Include="..\packages\libssh2.1.11.1\src\wincng.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\packages\libssh2.1.11.1\src\agent_win.c" />
+    <None Include="..\packages\libssh2.1.11.1\src\blowfish.c" />
+    <None Include="..\packages\libssh2.1.11.1\src\libgcrypt.c" />
+    <None Include="..\packages\libssh2.1.11.1\src\mbedtls.c" />
+    <None Include="..\packages\libssh2.1.11.1\src\openssl.c" />
+    <None Include="..\packages\libssh2.1.11.1\src\os400qc3.c" />
+    <None Include="..\packages\libssh2.1.11.1\src\wincng.c" />
+    <None Include="..\packages\libssh2.1.11.1\COPYING" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="$(WebView2Targets)" Condition="Exists('$(WebView2Targets)')" />
+  <Import Project="BrowserPackages.targets" Condition="!Exists('$(WebView2Targets)')" />
+  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(WebView2Targets)')" Text="NuGet did not restore $(WebView2Targets)." />
+  </Target>
+  <Target Name="RestoreLibssh2" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <Libssh2Files Include="@(ClCompile);@(ClInclude);@(None)" Condition="$([System.String]::Copy('%(Identity)').StartsWith('..\packages\libssh2.1.11.1\'))" />
+      <MissingLibssh2Files Include="@(Libssh2Files)" Condition="!Exists('%(Identity)')" />
+    </ItemGroup>
+    <CallTarget Targets="DownloadLibssh2" Condition="'@(MissingLibssh2Files)' != ''" />
+  </Target>
+  <Target Name="DownloadLibssh2">
+    <PropertyGroup>
+      <Libssh2Directory>$(BrowserPackages)libssh2.1.11.1</Libssh2Directory>
+      <Libssh2Archive>libssh2-1.11.1.tar.gz</Libssh2Archive>
+    </PropertyGroup>
+    <DownloadFile SourceUrl="https://libssh2.org/download/$(Libssh2Archive)" DestinationFolder="$(BrowserPackages)" />
+    <VerifyFileHash File="$(BrowserPackages)$(Libssh2Archive)" Algorithm="SHA256" Hash="D9EC76CBE34DB98EEC3539FE2C899D26B0C837CB3EB466A56B0F109CABF658F7" />
+    <MakeDir Directories="$(Libssh2Directory)" />
+    <Exec WorkingDirectory="$(BrowserPackages)" Command="tar.exe -xzf $(Libssh2Archive) -C libssh2.1.11.1 --strip-components=1 libssh2-1.11.1/include libssh2-1.11.1/src libssh2-1.11.1/COPYING" />
+    <Delete Files="$(BrowserPackages)$(Libssh2Archive)" />
+  </Target>
+  <Target Name="PackBlockerResource" BeforeTargets="ResourceCompile">
+    <Exec WorkingDirectory="$(ProjectDir)" Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(ProjectDir)prepare.ps1&quot; -Output &quot;$(IntDir)Blocker.bin&quot;" />
+  </Target>
+  <ItemGroup Label="PrepareResources">
+    <PrepareJavaScriptManifest Include="Resources\CookiePolicy.js">
+      <Destination>CookiePolicy.manifest.json</Destination>
+      <Export>cookiePolicyManifest</Export>
+    </PrepareJavaScriptManifest>
+    <PrepareIcon Include="Resources\Resources.dll">
+      <Index>0</Index>
+      <Destination>WebScape.ico</Destination>
+    </PrepareIcon>
+    <PreparePack Include="Resources\Resources.dll">
+      <Destination>Images.bin</Destination>
+    </PreparePack>
+    <PreparePack Include="Resources\libwebp.dll">
+      <Destination>libwebp.packed</Destination>
+    </PreparePack>
+    <PrepareBundle Include="Blocker">
+      <AdditionalScript>PrepareExtensions.ps1</AdditionalScript>
+    </PrepareBundle>
+  </ItemGroup>
+</Project>

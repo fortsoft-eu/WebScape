@@ -1,0 +1,373 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <ItemGroup>
+        <Filter Include="LibSSH2">
+            <UniqueIdentifier>{70B8EA42-4D81-4B92-9367-69570758F7B4}</UniqueIdentifier>
+        </Filter>
+        <Filter Include="Source Files">
+            <UniqueIdentifier>{757F082C-6AC8-489F-85E1-9A5D23EF9305}</UniqueIdentifier>
+            <Extensions>cpp;c</Extensions>
+        </Filter>
+        <Filter Include="Header Files">
+            <UniqueIdentifier>{3DB60421-D78C-4FCB-9C51-DA0B404A3E97}</UniqueIdentifier>
+            <Extensions>h;hpp</Extensions>
+        </Filter>
+        <Filter Include="Resource Files">
+            <UniqueIdentifier>{7CC8F161-ECAB-439A-B5C7-0FA139727D60}</UniqueIdentifier>
+            <Extensions>rc;manifest</Extensions>
+        </Filter>
+        <Filter Include="Blocker">
+            <UniqueIdentifier>{8B5A2ED5-D657-4FBD-A7FF-792810B8E31F}</UniqueIdentifier>
+        </Filter>
+    </ItemGroup>
+    <ItemGroup>
+        <None Include="Blocker\bootstrap.js"><Filter>Blocker</Filter></None>
+        <None Include="Blocker\deferred.js"><Filter>Blocker</Filter></None>
+        <None Include="Blocker\engine.js"><Filter>Blocker</Filter></None>
+        <None Include="Blocker\EnhancerBridge.js"><Filter>Blocker</Filter></None>
+        <None Include="Blocker\EnhancerDefaults.js"><Filter>Blocker</Filter></None>
+        <None Include="Blocker\EnhancerHost.js"><Filter>Blocker</Filter></None>
+        <None Include="Blocker\EnhancerKeys.js"><Filter>Blocker</Filter></None>
+        <None Include="Blocker\FeaturePolicy.js"><Filter>Blocker</Filter></None>
+        <None Include="Blocker\FilterCache.js"><Filter>Blocker</Filter></None>
+        <None Include="Blocker\SearchLinkFixHost.js"><Filter>Blocker</Filter></None>
+        <None Include="Blocker\Shortcuts.html"><Filter>Blocker</Filter></None>
+        <None Include="Blocker\Shortcuts.js"><Filter>Blocker</Filter></None>
+        <None Include="Blocker\source.txt"><Filter>Blocker</Filter></None>
+        <None Include="Blocker\support.js"><Filter>Blocker</Filter></None>
+    </ItemGroup>
+    <ItemGroup>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\agent.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\bcrypt_pbkdf.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\channel.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\comp.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\chacha.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\cipher-chachapoly.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\crypt.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\crypto.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\global.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\hostkey.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\keepalive.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\kex.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\knownhost.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\mac.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\misc.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\packet.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\pem.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\poly1305.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\publickey.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\scp.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\session.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\sftp.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\transport.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\userauth.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\userauth_kbd_packet.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+        <ClCompile Include="..\packages\libssh2.1.11.1\src\version.c">
+            <Filter>LibSSH2</Filter>
+        </ClCompile>
+    </ItemGroup>
+    <ItemGroup>
+        <ClInclude Include="..\packages\libssh2.1.11.1\include\libssh2.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\include\libssh2_publickey.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\include\libssh2_sftp.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\chacha.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\channel.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\cipher-chachapoly.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\comp.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\crypto.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\crypto_config.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\libgcrypt.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\libssh2_priv.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\libssh2_setup.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\mac.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\mbedtls.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\misc.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\openssl.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\os400qc3.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\packet.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\poly1305.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\session.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\sftp.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\transport.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\userauth.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\userauth_kbd_packet.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+        <ClInclude Include="..\packages\libssh2.1.11.1\src\wincng.h">
+            <Filter>LibSSH2</Filter>
+        </ClInclude>
+    </ItemGroup>
+    <ItemGroup>
+        <None Include="..\packages\libssh2.1.11.1\src\agent_win.c">
+            <Filter>LibSSH2</Filter>
+        </None>
+        <None Include="..\packages\libssh2.1.11.1\src\blowfish.c">
+            <Filter>LibSSH2</Filter>
+        </None>
+        <None Include="..\packages\libssh2.1.11.1\src\libgcrypt.c">
+            <Filter>LibSSH2</Filter>
+        </None>
+        <None Include="..\packages\libssh2.1.11.1\src\mbedtls.c">
+            <Filter>LibSSH2</Filter>
+        </None>
+        <None Include="..\packages\libssh2.1.11.1\src\openssl.c">
+            <Filter>LibSSH2</Filter>
+        </None>
+        <None Include="..\packages\libssh2.1.11.1\src\os400qc3.c">
+            <Filter>LibSSH2</Filter>
+        </None>
+        <None Include="..\packages\libssh2.1.11.1\src\wincng.c">
+            <Filter>LibSSH2</Filter>
+        </None>
+        <None Include="..\packages\libssh2.1.11.1\COPYING">
+            <Filter>LibSSH2</Filter>
+        </None>
+    </ItemGroup>
+    <ItemGroup>
+        <ClCompile Include="AboutForm.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="BookmarksForm.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="BrowserDialogs.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="BookmarkManager.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="BrowserFrame.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="BrowserRegistration.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="HashCodec.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="UserChoiceHash.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="BrowserForm.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="PageScripts.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="ConnectionStatus.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="ContentPolicy.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="DownloadFormat.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="DownloadManager.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="DownloadsForm.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="DownloadItem.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="ImageExport.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="ImageTools.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="PageInfoForm.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="ContextMenu.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="FindForm.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="HelpForm.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="ModernPrintDialog.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="PrintSettings.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="Localization.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="NetworkLog.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="ExceptionsForm.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="NetworkLogForm.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="FtpChannel.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="FtpClient.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="GopherClient.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="NativeAddress.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="CapsuleClient.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="UdpClients.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="WebDavClient.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="MimeMessage.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="MailClient.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="NetworkRules.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="BrowserPresets.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="PersistWindowState.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="PreferencesForm.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="ProgramIcons.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="RequestPolicy.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="SettingsStorage.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="AutoComplete.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="InputHistory.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="SelectionEdit.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="SiblingTreeView.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="StatusIndicators.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="SystemDialogTemplate.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="TabControl.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="TabStrip.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="WebScape.cpp"><Filter>Source Files</Filter></ClCompile>
+    </ItemGroup>
+    <ItemGroup>
+        <ClInclude Include="AboutForm.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="BookmarksForm.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="BrowserDialogs.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="BookmarkManager.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="BrowserPresets.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="BrowserFrame.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="BrowserRegistration.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="HashCodec.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="UserChoiceHash.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="BrowserForm.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="PageScripts.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="ConnectionStatus.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="ContentPolicy.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="DownloadFormat.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="DownloadManager.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="DownloadsForm.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="DownloadItem.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="ImageExport.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="ImageTools.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="PageInfoForm.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="ContextMenu.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="FindForm.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="HelpForm.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="ModernPrintDialog.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="PrintSettings.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="Localization.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="NetworkLog.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="ExceptionsForm.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="NetworkLogForm.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="FtpChannel.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="FtpClient.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="GopherClient.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="NativeAddress.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="CapsuleClient.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="UdpClients.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="WebDavClient.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="MimeMessage.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="MailClient.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="NetworkRules.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="PersistWindowState.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="PreferencesForm.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="ProgramIcons.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="RequestPolicy.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="resource.h"><Filter>Resource Files</Filter></ClInclude>
+        <ClInclude Include="SettingsStorage.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="AutoComplete.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="InputHistory.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="SelectionEdit.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="SiblingTreeView.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="StatusIndicators.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="SystemDialogTemplate.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="TabControl.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="TabStrip.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="WebScape.h"><Filter>Header Files</Filter></ClInclude>
+    </ItemGroup>
+    <ItemGroup>
+        <ResourceCompile Include="WebScape.rc"><Filter>Resource Files</Filter></ResourceCompile>
+        <Manifest Include="WebScape.manifest"><Filter>Resource Files</Filter></Manifest>
+        <Image Include="Resources\IconBack.png"><Filter>Resource Files</Filter></Image>
+        <None Include="Resources\CookiePolicy.html"><Filter>Resource Files</Filter></None>
+        <None Include="Resources\CookiePolicy.js"><Filter>Resource Files</Filter></None>
+        <Image Include="Resources\IconFwd.png"><Filter>Resource Files</Filter></Image>
+        <None Include="Resources\PrivacyPolicy.js"><Filter>Resource Files</Filter></None>
+        <None Include="Resources\Scrollbars.js"><Filter>Resource Files</Filter></None>
+        <None Include="Resources\TextPage.js"><Filter>Resource Files</Filter></None>
+        <None Include="Resources\PublicSuffixList.txt"><Filter>Resource Files</Filter></None>
+        <None Include="Resources\SearchEngines.xml"><Filter>Resource Files</Filter></None>
+        <Image Include="Resources\IconUp.png"><Filter>Resource Files</Filter></Image>
+    </ItemGroup>
+    <ItemGroup>
+        <ClCompile Include="PackedResource.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="BrowserProfile.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="ResponseFilter.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="SessionCookies.cpp"><Filter>Source Files</Filter></ClCompile>
+    </ItemGroup>
+    <ItemGroup>
+        <ClInclude Include="PackedResource.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="BrowserProfile.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="ResponseFilter.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="SessionCookies.h"><Filter>Header Files</Filter></ClInclude>
+    </ItemGroup>
+    <ItemGroup>
+        <None Include="..\license.txt"><Filter>Resource Files</Filter></None>
+        <None Include="ResourcePacker.cs"><Filter>Resource Files</Filter></None>
+        <None Include="ResourceIcons.cs"><Filter>Resource Files</Filter></None>
+        <None Include="Resources\Resources.dll"><Filter>Resource Files</Filter></None>
+        <None Include="Resources\libwebp.dll"><Filter>Resource Files</Filter></None>
+        <None Include="prepare.ps1"><Filter>Resource Files</Filter></None>
+        <None Include="PrepareExtensions.ps1"><Filter>Resource Files</Filter></None>
+        <None Include="Resources\ExtEnhancer.xpi"><Filter>Resource Files</Filter></None>
+        <None Include="Resources\ExtShortsBlock.xpi"><Filter>Resource Files</Filter></None>
+        <None Include="Resources\ExtSearchLinkFix.xpi"><Filter>Resource Files</Filter></None>
+        <None Include="packages.config"><Filter>Resource Files</Filter></None>
+        <None Include="BrowserPackages.targets"><Filter>Resource Files</Filter></None>
+    </ItemGroup>
+</Project>

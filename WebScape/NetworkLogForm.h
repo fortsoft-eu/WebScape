@@ -1,0 +1,62 @@
+﻿/**
+ * This is open-source software licensed under the terms of the MIT License.
+ *
+ * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ **
+ * Last modified for version 1.0.0.0
+ */
+
+#pragma once
+
+#include "FindForm.h"
+#include "PersistWindowState.h"
+#include <windows.h>
+#include <string>
+
+class NetworkLogForm {
+
+public:
+    ~NetworkLogForm();
+    void Show(HWND owner, HINSTANCE instance);
+    void Close() const;
+    void RefreshLanguage();
+    bool Translate(MSG& message);
+    HWND GetWindow() const;
+
+private:
+    static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
+    LRESULT HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
+    bool CreateControls();
+    void Layout() const;
+    void UpdateFont();
+    void Refresh();
+    void Execute(UINT command);
+
+    HWND window = nullptr;
+    HWND edit = nullptr;
+    HWND status = nullptr;
+    HWND helpTarget = nullptr;
+    HFONT font = nullptr;
+    HACCEL accelerators = nullptr;
+    PersistWindowState placement;
+    FindForm find;
+    std::wstring content;
+};

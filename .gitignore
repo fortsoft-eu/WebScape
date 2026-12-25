@@ -1,0 +1,15 @@
+# Visual Studio
+.vs/
+*.user
+*.aps
+
+# Build output
+[Dd]ebug/
+[Rr]elease/
+
+# ZIP archives
+*.zip
+
+# NuGet packages
+*.nupkg
+/[Pp]ackages/

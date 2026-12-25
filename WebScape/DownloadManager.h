@@ -1,0 +1,105 @@
+﻿/**
+ * This is open-source software licensed under the terms of the MIT License.
+ *
+ * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ **
+ * Last modified for version 1.0.0.0
+ */
+
+#pragma once
+
+#include "RequestPolicy.h"
+#include "ImageTools.h"
+#include <windows.h>
+#include <shobjidl.h>
+#include <wrl.h>
+#include <WebView2.h>
+#include <string>
+#include <vector>
+
+inline constexpr UINT DownloadPromptMessage = WM_APP + 32;
+inline constexpr UINT PageImageReadyMessage = WM_APP + 33;
+
+class ConnectionStatus;
+
+struct DownloadSource {
+    std::wstring address;
+    std::wstring etag;
+    INT64 size = 0;
+};
+
+struct DownloadRequest {
+    DownloadSource source;
+    std::shared_ptr<GopherClient> transfer;
+    std::wstring sourcePage;
+    std::wstring site;
+    Microsoft::WRL::ComPtr<ICoreWebView2DownloadStartingEventArgs> arguments;
+    Microsoft::WRL::ComPtr<ICoreWebView2SaveAsUIShowingEventArgs> page;
+    Microsoft::WRL::ComPtr<ICoreWebView2Deferral> deferral;
+};
+
+class DownloadManager final
+        : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
+        ICoreWebView2DownloadStartingEventHandler,
+        ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler,
+        ICoreWebView2SaveAsUIShowingEventHandler,
+        ICoreWebView2WebResourceResponseReceivedEventHandler> {
+
+public:
+    HRESULT Initialize(ICoreWebView2* browser, HWND owner, RequestPolicy* policy);
+    HRESULT ShowPageSave(ICoreWebView2ShowSaveAsUICompletedHandler* callback);
+    HRESULT QueueGopher(const std::wstring& address);
+    void SetRestoredAddress(const std::wstring& address);
+    bool Prompt(bool keepPopup, ConnectionStatus* connection);
+    void PromptImage();
+    void FinishPopupDownload();
+    void Close();
+    HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender,
+        ICoreWebView2DownloadStartingEventArgs* arguments) override;
+    HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender, IUnknown* arguments) override;
+    HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender,
+        ICoreWebView2SaveAsUIShowingEventArgs* arguments) override;
+
+    HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender,
+        ICoreWebView2WebResourceResponseReceivedEventArgs* arguments) override;
+
+private:
+    HRESULT ChoosePagePath(ICoreWebView2SaveAsUIShowingEventArgs* arguments);
+    HRESULT SavePageImage(ICoreWebView2SaveAsUIShowingEventArgs* arguments);
+    HRESULT QueuePrompt(const DownloadRequest& request);
+    HRESULT PromptDownload(bool keepPopup, ConnectionStatus* connection);
+
+    HWND owner = nullptr;
+    bool prompting = false;
+    size_t popupDownloads = 0;
+    std::wstring restoredAddress;
+    Microsoft::WRL::ComPtr<ICoreWebView2_9> browser;
+    Microsoft::WRL::ComPtr<ICoreWebView2_25> pageBrowser;
+    Microsoft::WRL::ComPtr<RequestPolicy> policy;
+    Microsoft::WRL::ComPtr<ImageSaver> savingImage;
+    std::vector<DownloadRequest> pending;
+    DownloadRequest active;
+    std::vector<DownloadSource> sources;
+    EventRegistrationToken responseToken{};
+    EventRegistrationToken token{};
+    EventRegistrationToken dialogToken{};
+    EventRegistrationToken pageToken{};
+};

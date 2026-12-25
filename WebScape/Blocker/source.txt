@@ -1,0 +1,19 @@
+uBlock Origin core 1.76.4
+Copyright Raymond Hill and contributors; GNU GPL version 3 or later.
+Original source and release:
+https://github.com/gorhill/uBlock/releases/tag/1.76.4
+https://github.com/gorhill/uBlock
+
+The ubo directory preserves the upstream js, lib and web_accessible_resources layout.
+Upstream LICENSE.txt and individual dependency licenses are included.
+The original FortSoft adapter scripts and native application source are licensed under the MIT License.
+
+Integration patches:
+- cosmetic-filtering.js imports the native-host support environment and diagnostics.
+- html-filtering.js imports that environment and skips inactive extension logging.
+- httpheader-filtering.js imports the same environment and diagnostics.
+- redirect-engine.js resolves its scriptlet module relative to the retained source tree.
+
+The static network compiler, matcher, filter parser, content scripts, procedural
+filterer, scriptlet implementations and scriptlet code generator are upstream sources.
+This integration does not use uBlock Origin Lite's DNR conversion engine.

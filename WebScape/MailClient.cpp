@@ -1,0 +1,1186 @@
+﻿/**
+ * This is open-source software licensed under the terms of the MIT License.
+ *
+ * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ **
+ * Last modified for version 1.0.0.0
+ */
+
+#include "MailClient.h"
+#include "FtpClient.h"
+#include "MimeMessage.h"
+#include "DownloadFormat.h"
+#include "WebScape.h"
+#include <wincrypt.h>
+#include <algorithm>
+#include <charconv>
+#include <sstream>
+
+using namespace NativeText;
+
+static constexpr size_t MaximumMessage = 32 * 1024 * 1024;
+static constexpr size_t MaximumList = 16 * 1024 * 1024;
+static constexpr size_t MaximumHeaders = 256 * 1024;
+static constexpr unsigned int PageSize = 50;
+static constexpr HRESULT InvalidReply = HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+static constexpr HRESULT LoginRequired = HRESULT_FROM_WIN32(ERROR_LOGON_FAILURE);
+
+/// Builds the base address and initializes the mailbox or news request.
+MailClient::MailClient(GopherClient& transfer, const NativeAddress& target, const SOCKET& connection)
+        : transfer(transfer),
+        target(target),
+        channel(connection, transfer.canceled),
+        pop(target.protocol == NativeProtocol::Pop3 || target.protocol == NativeProtocol::Pop3s) {
+    base = Utf8(AddressPrefix(target)) + Utf8(Authority(target)) + "/";
+}
+
+/// Parses a complete numeric field and rejects invalid or out-of-range values.
+static bool ParseNumber(std::string_view text, unsigned int& number) {
+    if (text.empty()) {
+        return false;
+    }
+    const char* end = text.data() + text.size();
+    std::from_chars_result parsed = std::from_chars(text.data(), end, number);
+    return parsed.ec == std::errc() && parsed.ptr == end;
+}
+
+/// Consumes a field up to the specified delimiter and advances the input view.
+static std::string_view NextField(std::string_view& text, char delimiter) {
+    size_t end = text.find(delimiter);
+    std::string_view value = text.substr(0, end);
+    text.remove_prefix(end == text.npos ? text.size() : end + 1);
+    return value;
+}
+
+/// Reads the next response line and strips its line terminator.
+static bool NextLine(std::string_view& data, std::string_view& line) {
+    if (data.empty()) {
+        return false;
+    }
+    line = NextField(data, '\n');
+    if (line.ends_with('\r')) {
+        line.remove_suffix(1);
+    }
+    return true;
+}
+
+/// Parses the query that selects the next page of older messages.
+static bool SelectPage(std::string_view query, unsigned int low, unsigned int& high) {
+    if (query.empty()) {
+        return true;
+    }
+    if (!query.starts_with("before=")) {
+        return false;
+    }
+    unsigned int before = 0;
+    if (!ParseNumber(query.substr(7), before) || before <= low) {
+        return false;
+    }
+    high = std::min(high, before - 1);
+    return true;
+}
+
+/// Encodes a mailbox identifier as a stable hexadecimal path segment.
+static std::string MessagePath(std::string_view id) {
+    constexpr char digits[] = "0123456789ABCDEF";
+    std::string path = "u-";
+    for (unsigned char ch : id) {
+        path += digits[ch >> 4];
+        path += digits[ch & 15];
+    }
+    return path;
+}
+
+/// Sends a validated command and interprets the POP3 or NNTP status line.
+HRESULT MailClient::Command(std::string_view command) {
+    if (!command.empty()) {
+        if (command.find_first_of("\r\n") != command.npos || command.find('\0') != command.npos) {
+            return E_INVALIDARG;
+        }
+        std::string request(command);
+        request += "\r\n";
+        HRESULT result = channel.Send(request);
+        if (FAILED(result)) {
+            return result;
+        }
+    }
+    HRESULT result = channel.ReadLine(response, 4096);
+    if (FAILED(result)) {
+        return result;
+    }
+    if (pop) {
+        if (!response.starts_with("+OK") && !response.starts_with("-ERR")) {
+            return InvalidReply;
+        }
+        code = response.starts_with("+OK") ? 200 : 500;
+    } else {
+        if (response.size() < 3 || !ParseNumber(std::string_view(response).substr(0, 3), code)) {
+            return InvalidReply;
+        }
+        if (code == 480 && command != "CAPABILITIES") {
+            return LoginRequired;
+        }
+    }
+    return S_OK;
+}
+
+/// Reads a bounded multiline response and removes the protocol's dot escaping.
+HRESULT MailClient::Block(std::string& data, size_t limit) {
+    data.clear();
+    std::string line;
+    while (!transfer.canceled) {
+        HRESULT result = channel.ReadLine(line, 1024 * 1024);
+        if (FAILED(result)) {
+            return result;
+        }
+        if (line == ".") {
+            return S_OK;
+        }
+        if (data.size() + line.size() + 2 > limit) {
+            return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+        }
+        if (line.starts_with("..")) {
+            line.erase(0, 1);
+        }
+        data += line;
+        data += "\r\n";
+    }
+    return HRESULT_FROM_WIN32(ERROR_CANCELLED);
+}
+
+/// Reads the server capabilities relevant to authentication and message retrieval.
+HRESULT MailClient::Capabilities() {
+    HRESULT result = Command(pop ? "CAPA" : "CAPABILITIES");
+    if (FAILED(result) || code != (pop ? 200U : 101U)) {
+        return result;
+    }
+    std::string lines;
+    result = Block(lines, MaximumHeaders);
+    if (FAILED(result)) {
+        return result;
+    }
+    std::string_view data(lines);
+    std::string_view line;
+    while (NextLine(data, line)) {
+        std::string name(NextField(line, ' '));
+        if (!_stricmp(name.c_str(), pop ? "STLS" : "STARTTLS")) {
+            upgrade = true;
+        }
+        if (pop && !_stricmp(name.c_str(), "EXPIRE")) {
+            unsigned int days = 0;
+            if (ParseNumber(NextField(line, ' '), days) && !days) {
+                expires = true;
+            }
+        }
+    }
+    return S_OK;
+}
+
+/// Sends the protocol-specific password command using temporary credential storage.
+HRESULT MailClient::Password() {
+    std::string_view prefix = pop ? "PASS " : "AUTHINFO PASS ";
+    std::vector<char> password;
+    password.reserve(transfer.ftpLogin->protectedPassword.size() + prefix.size() + 2);
+    HRESULT result = transfer.ftpLogin->ReadPassword(password);
+    if (FAILED(result)) {
+        return result;
+    }
+    size_t size = strlen(password.data());
+    password.resize(size + prefix.size() + 2);
+    memmove(password.data() + prefix.size(), password.data(), size);
+    memcpy(password.data(), prefix.data(), prefix.size());
+    memcpy(password.data() + size + prefix.size(), "\r\n", 2);
+    std::string_view bytes(password.data(), password.size());
+    result = channel.Send(bytes);
+    SecureZeroMemory(password.data(), password.size());
+    if (FAILED(result)) {
+        return result;
+    }
+    return Command({});
+}
+
+/// Negotiates the connection and authenticates when the mail or news server requires it.
+HRESULT MailClient::Login() {
+    bool tls = target.protocol == NativeProtocol::Pop3s || !pop && target.port == 563;
+    if (tls) {
+        HRESULT result = channel.Secure(target.host);
+        if (FAILED(result)) {
+            return result;
+        }
+    }
+    transfer.ReportProgress(TXT_SERVER_FOUND_WAITING_FOR_A_RESPONSE);
+    HRESULT result = Command({});
+    if (FAILED(result)) {
+        return result;
+    }
+    if (code != 200 && (pop || code != 201)) {
+        return E_ACCESSDENIED;
+    }
+    result = Capabilities();
+    if (FAILED(result)) {
+        return result;
+    }
+    if (!tls && upgrade) {
+        result = Command(pop ? "STLS" : "STARTTLS");
+        if (FAILED(result)) {
+            return result;
+        }
+        if (code != (pop ? 200U : 382U)) {
+            return SEC_E_SECURITY_QOS_FAILED;
+        }
+        result = channel.Secure(target.host);
+        if (FAILED(result)) {
+            return result;
+        }
+        tls = true;
+    }
+    if (tls && transfer.ftpSession) {
+        transfer.ftpSession->requiresTls = true;
+    }
+    if (!transfer.ftpLogin) {
+        if (pop) {
+            return LoginRequired;
+        }
+        return S_OK;
+    }
+    if (!tls && transfer.ftpSession->requiresTls.load()) {
+        return SEC_E_SECURITY_QOS_FAILED;
+    }
+    std::string user = winrt::to_string(transfer.ftpLogin->userName);
+    result = Command((pop ? "USER " : "AUTHINFO USER ") + user);
+    if (FAILED(result)) {
+        return result;
+    }
+    if (code == (pop ? 200U : 381U)) {
+        result = Password();
+        if (FAILED(result)) {
+            return result;
+        }
+    }
+    if (code != (pop ? 200U : 281U)) {
+        return LoginRequired;
+    }
+    transfer.RememberFtpLogin();
+    if (pop) {
+        return Capabilities();
+    }
+    return S_OK;
+}
+
+/// Appends an escaped message link and its summary to the listing.
+void MailClient::AddMessage(std::string& page, const std::string& path, const std::string& summary) const {
+    page += "<a";
+    if (IsMailbox(target.protocol)) {
+        page += " class=i" + std::to_string(DocumentIconIndex);
+    }
+    page += " href=\"" + Escape(base + path) + "\">" + Escape(summary) + "</a>\n";
+}
+
+/// Adds a link to older entries when available and completes the listing.
+HRESULT MailClient::FinishList(std::string& page, unsigned int first, unsigned int low) {
+    if (first > low) {
+        page += "\n<a href=\"?before=" + std::to_string(first) + "\">";
+        page += std::to_string(first - 1) + " … →</a>";
+    }
+    page += "</pre>";
+    transfer.body = std::move(page);
+    return S_OK;
+}
+
+/// Builds a page of POP3 message summaries using the available unique identifiers.
+HRESULT MailClient::PopList(const std::map<unsigned int, std::string>& identifiers) {
+    HRESULT result = Command("STAT");
+    if (FAILED(result)) {
+        return result;
+    }
+    unsigned int last = 0;
+    std::istringstream status(response);
+    std::string ok;
+    if (code != 200 || !(status >> ok >> last) || !SelectPage(target.query, 1, last)) {
+        return InvalidReply;
+    }
+    std::string page = transfer.PageHeader(target) + transfer.menuStyle + "<pre id=gopher-menu>";
+    unsigned int first = last > PageSize ? last - PageSize + 1 : 1;
+    for (unsigned int index = last; index >= first; --index) {
+        std::string number = std::to_string(index);
+        std::map<unsigned int, std::string>::const_iterator id = identifiers.find(index);
+        std::string path = id == identifiers.end() ? number : id->second;
+        result = Command("TOP " + number + " 0");
+        if (FAILED(result)) {
+            return result;
+        }
+        if (code != 200) {
+            AddMessage(page, path, number);
+            continue;
+        }
+        std::string headers;
+        result = Block(headers, MaximumHeaders);
+        if (FAILED(result)) {
+            return result;
+        }
+        AddMessage(page, path, MimeMessage::Summary(headers));
+        if (page.size() > MaximumList) {
+            return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+        }
+    }
+    return FinishList(page, first, 1);
+}
+
+/// Resolves a mailbox request to a message listing, a single message or an attachment.
+HRESULT MailClient::Pop(HANDLE file) {
+    if (expires) {
+        if (file) {
+            return E_ACCESSDENIED;
+        }
+        transfer.body = transfer.PageHeader(target) + "<p>" + Escape(Utf8(T(TXT_POP3_EXPIRE))) + "</p>";
+        return S_OK;
+    }
+    std::map<unsigned int, std::string> identifiers;
+    HRESULT result = Command("UIDL");
+    if (FAILED(result)) {
+        return result;
+    }
+    if (code == 200) {
+        std::string lines;
+        result = Block(lines, MaximumList);
+        if (FAILED(result)) {
+            return result;
+        }
+        std::string_view data(lines);
+        std::string_view line;
+        while (NextLine(data, line)) {
+            unsigned int index = 0;
+            if (!ParseNumber(NextField(line, ' '), index) || line.empty() || line.size() > 70) {
+                return InvalidReply;
+            }
+            identifiers.emplace(index, MessagePath(line));
+        }
+    }
+    if (target.selector.empty()) {
+        if (file) {
+            return E_INVALIDARG;
+        }
+        return PopList(identifiers);
+    }
+    unsigned int index = 0;
+    if (target.selector.starts_with("u-")) {
+        for (const std::pair<const unsigned int, std::string>& entry : identifiers) {
+            if (entry.second == target.selector) {
+                index = entry.first;
+                break;
+            }
+        }
+    } else if (!ParseNumber(target.selector, index)) {
+        return E_INVALIDARG;
+    }
+    if (!index) {
+        return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
+    }
+    result = Command("RETR " + std::to_string(index));
+    if (FAILED(result)) {
+        return result;
+    }
+    if (code != 200) {
+        return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
+    }
+    return ShowMessage(file);
+}
+
+/// Compares an IMAP keyword without regard to its capitalization.
+static bool ImapEquals(std::string_view text, std::string_view keyword) {
+    return text.size() == keyword.size() && !_strnicmp(text.data(), keyword.data(), keyword.size());
+}
+
+/// Tests for a protocol keyword or response code at the beginning of a field.
+static bool ImapStarts(std::string_view text, std::string_view prefix) {
+    return ImapEquals(text.substr(0, prefix.size()), prefix);
+}
+
+/// Quotes a validated mailbox name or login for an IMAP command.
+static std::string ImapQuote(std::string_view value) {
+    std::string quoted = "\"";
+    for (char ch : value) {
+        if (ch == '\\' || ch == '"') {
+            quoted += '\\';
+        }
+        quoted += ch;
+    }
+    quoted += '"';
+    return quoted;
+}
+
+/// Reads exactly the announced number of bytes, including any embedded line breaks.
+HRESULT MailClient::ImapLiteral(ImapReply& reply, size_t limit) {
+    size_t start = reply.line.rfind('{');
+    if (start == std::string::npos) {
+        return InvalidReply;
+    }
+    std::string_view line(reply.line);
+    unsigned int length = 0;
+    if (!ParseNumber(line.substr(start + 1, line.size() - start - 2), length)) {
+        return InvalidReply;
+    }
+    if (length > limit || length > MaximumMessage) {
+        return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+    }
+    HRESULT result = channel.ReadBytes(reply.literal, length);
+    if (FAILED(result)) {
+        return result;
+    }
+    std::string tail;
+    result = channel.ReadLine(tail);
+    if (FAILED(result)) {
+        return result;
+    }
+    reply.line.resize(start);
+    reply.line += "{}" + tail;
+    return S_OK;
+}
+
+/// Collects untagged responses until the server completes this command.
+HRESULT MailClient::ImapCommand(std::string_view command, std::vector<char>* password) {
+    if (command.find_first_of("\r\n") != command.npos || command.find('\0') != command.npos) {
+        return E_INVALIDARG;
+    }
+    replies.clear();
+    std::string token = "A" + std::to_string(++tag);
+    std::string request = token + " ";
+    request += command;
+    request += "\r\n";
+    HRESULT result = channel.Send(request);
+    if (FAILED(result)) {
+        return result;
+    }
+    size_t remaining = MaximumMessage + MaximumHeaders;
+    while (!transfer.canceled) {
+        ImapReply reply;
+        result = channel.ReadLine(reply.line);
+        if (FAILED(result)) {
+            return result;
+        }
+        std::string_view line(reply.line);
+        std::string_view prefix = NextField(line, ' ');
+        if (prefix == token) {
+            std::string_view status = NextField(line, ' ');
+            if (ImapEquals(status, "NO")) {
+                return E_ACCESSDENIED;
+            }
+            return ImapEquals(status, "OK") && !password ? S_OK : InvalidReply;
+        }
+        if (prefix == "+" && password) {
+            std::string_view bytes(password->data(), password->size());
+            result = channel.Send(bytes);
+            SecureZeroMemory(password->data(), password->size());
+            password = nullptr;
+            if (FAILED(result)) {
+                return result;
+            }
+            continue;
+        }
+        if (prefix != "*" || line.empty() || ImapStarts(line, "BYE")) {
+            return InvalidReply;
+        }
+        if (reply.line.size() + sizeof(ImapReply) > remaining) {
+            return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+        }
+        remaining -= reply.line.size() + sizeof(ImapReply);
+        bool literal = line.ends_with('}')
+            && (ImapStarts(line, "LIST ") || line.front() >= '0' && line.front() <= '9');
+        reply.line.erase(0, 2);
+        if (literal) {
+            result = ImapLiteral(reply, remaining);
+            if (FAILED(result)) {
+                return result;
+            }
+            if (reply.literal.size() + reply.line.size() > remaining) {
+                return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+            }
+            remaining -= reply.literal.size() + reply.line.size();
+        }
+        replies.push_back(std::move(reply));
+    }
+    return HRESULT_FROM_WIN32(ERROR_CANCELLED);
+}
+
+/// Establishes verified TLS before sending a login, with the password supplied as a literal.
+HRESULT MailClient::ImapLogin() {
+    bool implicit = target.protocol == NativeProtocol::Imaps;
+    if (implicit) {
+        HRESULT result = channel.Secure(target.host);
+        if (FAILED(result)) {
+            return result;
+        }
+    }
+    transfer.ReportProgress(TXT_SERVER_FOUND_WAITING_FOR_A_RESPONSE);
+    HRESULT result = channel.ReadLine(response);
+    if (FAILED(result)) {
+        return result;
+    }
+    std::string_view greeting(response);
+    if (NextField(greeting, ' ') != "*") {
+        return InvalidReply;
+    }
+    std::string_view status = NextField(greeting, ' ');
+    if (implicit && ImapEquals(status, "PREAUTH")) {
+        return S_OK;
+    }
+    if (!ImapEquals(status, "OK")) {
+        return E_ACCESSDENIED;
+    }
+    if (!implicit) {
+        result = ImapCommand("STARTTLS");
+        if (FAILED(result)) {
+            return result;
+        }
+        result = channel.Secure(target.host);
+        if (FAILED(result)) {
+            return result;
+        }
+    }
+    if (!transfer.ftpLogin) {
+        return LoginRequired;
+    }
+    std::string command = "LOGIN " + ImapQuote(Utf8(transfer.ftpLogin->userName)) + " {";
+    std::vector<char> password;
+    password.reserve(transfer.ftpLogin->protectedPassword.size() + 2);
+    result = transfer.ftpLogin->ReadPassword(password);
+    if (FAILED(result)) {
+        return result;
+    }
+    size_t size = strlen(password.data());
+    command += std::to_string(size) + "}";
+    password.resize(size + 2);
+    password[size] = '\r';
+    password[size + 1] = '\n';
+    result = ImapCommand(command, &password);
+    SecureZeroMemory(password.data(), password.size());
+    if (result == E_ACCESSDENIED) {
+        return LoginRequired;
+    }
+    if (SUCCEEDED(result)) {
+        transfer.RememberFtpLogin();
+    }
+    return result;
+}
+
+/// Reads a quoted string, atom or literal from a LIST or FETCH response.
+static bool ImapString(std::string_view& text, const std::string& literal, std::string& value) {
+    while (text.starts_with(' ')) {
+        text.remove_prefix(1);
+    }
+    value.clear();
+    if (text.starts_with("{}")) {
+        value = literal;
+        text.remove_prefix(2);
+        return true;
+    }
+    if (!text.starts_with('"')) {
+        value = NextField(text, ' ');
+        return !value.empty();
+    }
+    text.remove_prefix(1);
+    while (!text.empty()) {
+        char ch = text.front();
+        text.remove_prefix(1);
+        if (ch == '"') {
+            return true;
+        }
+        if (ch == '\\') {
+            if (text.empty()) {
+                return false;
+            }
+            ch = text.front();
+            text.remove_prefix(1);
+        }
+        value += ch;
+    }
+    return false;
+}
+
+/// Converts an IMAP modified UTF-7 folder label to UTF-8 for display and links.
+static std::string ImapLabel(std::string_view name) {
+    std::string label;
+    while (!name.empty()) {
+        if (name.front() != '&') {
+            label += name.front();
+            name.remove_prefix(1);
+            continue;
+        }
+        size_t end = name.find('-');
+        if (end == name.npos) {
+            label += name;
+            break;
+        }
+        if (end == 1) {
+            label += '&';
+            name.remove_prefix(2);
+            continue;
+        }
+        std::string encoded(name.substr(1, end - 1));
+        std::replace(encoded.begin(), encoded.end(), ',', '/');
+        while (encoded.size() % 4) {
+            encoded += '=';
+        }
+        std::vector<BYTE> bytes(encoded.size());
+        DWORD size = static_cast<DWORD>(bytes.size());
+        BOOL decoded = CryptStringToBinaryA(encoded.data(), size, CRYPT_STRING_BASE64, bytes.data(), &size,
+            nullptr, nullptr);
+        if (!decoded || !size || size % 2) {
+            label += name.substr(0, end + 1);
+        } else {
+            std::wstring wide;
+            for (DWORD i = 0; i < size; i += 2) {
+                wide += static_cast<wchar_t>(bytes[i] << 8 | bytes[i + 1]);
+            }
+            label += Utf8(wide);
+        }
+        name.remove_prefix(end + 1);
+    }
+    return label;
+}
+
+/// Keeps slashes inside a single mailbox label distinct from hierarchy separators.
+static std::string ImapSegment(std::string_view label) {
+    std::string segment = EncodeSelector(label);
+    size_t slash = segment.find('/');
+    while (slash != segment.npos) {
+        segment.replace(slash, 1, "%2F");
+        slash = segment.find('/', slash + 3);
+    }
+    return segment;
+}
+
+/// Builds a browser path using the mailbox hierarchy delimiter supplied by the server.
+static std::string ImapFolderPath(std::string_view name, char delimiter) {
+    std::string path;
+    while (!name.empty()) {
+        std::string label = ImapLabel(NextField(name, delimiter));
+        if (label.empty()
+                || label == "."
+                || label == ".."
+                || label.find_first_of("\r\n\t\\") != label.npos
+                || label.find('\0') != label.npos) {
+            return {};
+        }
+        if (!path.empty()) {
+            path += '/';
+        }
+        path += ImapSegment(label);
+    }
+    return path;
+}
+
+/// Separates a folder address from the optional mailbox validity and message UID.
+bool MailClient::ImapPath(ImapFolder& folder) const {
+    constexpr std::string_view uid = ";UID=";
+    constexpr std::string_view validity = ";UIDVALIDITY=";
+    std::string_view path(target.path);
+    if (path.ends_with('/')) {
+        path.remove_suffix(1);
+    }
+    size_t last = path.rfind('/');
+    if (last != path.npos && ImapStarts(path.substr(last + 1), uid)) {
+        if (!ParseNumber(path.substr(last + 1 + uid.size()), folder.uid) || !folder.uid) {
+            return false;
+        }
+        path = path.substr(0, last);
+    }
+    size_t marker = path.rfind(';');
+    if (marker != path.npos && ImapStarts(path.substr(marker), validity)) {
+        if (!ParseNumber(path.substr(marker + validity.size()), folder.validity) || !folder.validity) {
+            return false;
+        }
+        path = path.substr(0, marker);
+    }
+    while (!path.empty()) {
+        std::string name;
+        if (!DecodeSelector(NextField(path, '/'), name) || name.empty() || name == "." || name == "..") {
+            return false;
+        }
+        if (!folder.path.empty()) {
+            folder.path += '/';
+        }
+        folder.path += ImapSegment(name);
+    }
+    return !folder.path.empty() || !folder.uid && !folder.validity && target.query.empty();
+}
+
+/// Resolves the selected mailbox and lists only its immediate children, including virtual parents.
+HRESULT MailClient::ImapFolders(ImapFolder& folder, std::string& page) {
+    HRESULT result = ImapCommand("LIST \"\" \"*\"");
+    if (FAILED(result)) {
+        return result;
+    }
+    std::string prefix = folder.path;
+    if (!prefix.empty()) {
+        prefix += '/';
+    }
+    std::map<std::string, std::string> children;
+    bool found = prefix.empty();
+    for (const ImapReply& entry : replies) {
+        std::string_view line(entry.line);
+        if (!ImapStarts(line, "LIST (")) {
+            continue;
+        }
+        line.remove_prefix(6);
+        std::string_view flags = NextField(line, ')');
+        bool selectable = true;
+        while (!flags.empty()) {
+            std::string_view flag = NextField(flags, ' ');
+            if (ImapEquals(flag, "\\Noselect") || ImapEquals(flag, "\\NonExistent")) {
+                selectable = false;
+            }
+        }
+        std::string separator;
+        std::string name;
+        if (!ImapString(line, entry.literal, separator)
+                || !ImapString(line, entry.literal, name)
+                || name.empty()
+                || name.find_first_of("\r\n") != name.npos
+                || name.find('\0') != name.npos) {
+            continue;
+        }
+        char delimiter = separator.size() == 1 ? separator.front() : '\0';
+        std::string path = ImapFolderPath(name, delimiter);
+        if (path.empty()) {
+            continue;
+        }
+        if (path == folder.path || ImapEquals(path, "INBOX") && ImapEquals(folder.path, "INBOX")) {
+            found = true;
+            if (selectable) {
+                folder.name = std::move(name);
+            }
+        } else if (path.starts_with(prefix) && !folder.uid) {
+            std::string child = path.substr(prefix.size());
+            child = child.substr(0, child.find('/'));
+            std::string label;
+            if (DecodeSelector(child, label)) {
+                children.emplace(label, std::move(child));
+            }
+        }
+    }
+    if (!found && children.empty() || folder.uid && folder.name.empty()) {
+        return HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND);
+    }
+    if (!folder.uid && target.query.empty()) {
+        for (const std::pair<const std::string, std::string>& child : children) {
+            page += "<a class=i" + std::to_string(FullFolderIconIndex) + " href=\"";
+            page += Escape(base + prefix + child.second + "/") + "\">" + Escape(child.first) + "</a>\n";
+            if (page.size() > MaximumList) {
+                return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+            }
+        }
+    }
+    return S_OK;
+}
+
+/// Opens a mailbox read-only and rejects stale links after the server changes its UID validity.
+HRESULT MailClient::Examine(ImapFolder& folder) {
+    HRESULT result = ImapCommand("EXAMINE " + ImapQuote(folder.name));
+    if (FAILED(result)) {
+        return result;
+    }
+    unsigned int validity = 0;
+    bool counted = false;
+    for (const ImapReply& entry : replies) {
+        std::string_view line(entry.line);
+        std::string_view first = NextField(line, ' ');
+        if (ImapEquals(line, "EXISTS")) {
+            counted = ParseNumber(first, folder.count);
+        } else if (ImapEquals(first, "OK") && ImapEquals(NextField(line, ' '), "[UIDVALIDITY")) {
+            if (!ParseNumber(NextField(line, ']'), validity)) {
+                return InvalidReply;
+            }
+        }
+    }
+    if (!counted || !validity) {
+        return InvalidReply;
+    }
+    if (folder.validity && folder.validity != validity) {
+        return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
+    }
+    folder.validity = validity;
+    return S_OK;
+}
+
+/// Extracts the UID and requested section regardless of their order in the FETCH response.
+static bool ImapFetch(std::string_view line, std::string& literal, unsigned int& number, unsigned int& uid) {
+    if (!ParseNumber(NextField(line, ' '), number) || !ImapStarts(line, "FETCH (") || !line.ends_with(')')) {
+        return false;
+    }
+    line.remove_prefix(7);
+    line.remove_suffix(1);
+    bool body = false;
+    while (!line.empty()) {
+        if (ImapStarts(line, "BODY[")) {
+            size_t end = line.find(']');
+            if (end == line.npos) {
+                return false;
+            }
+            line.remove_prefix(end + 1);
+            while (line.starts_with(' ')) {
+                line.remove_prefix(1);
+            }
+            if (line.starts_with("{}")) {
+                line.remove_prefix(2);
+            } else if (!line.starts_with('"') || !ImapString(line, {}, literal)) {
+                return false;
+            }
+            body = true;
+        } else if (ImapEquals(NextField(line, ' '), "UID") && !ParseNumber(NextField(line, ' '), uid)) {
+            return false;
+        }
+    }
+    return body && number && uid;
+}
+
+/// Requests one page of message headers without marking any of them as read.
+HRESULT MailClient::ImapList(const ImapFolder& folder, std::string& page) {
+    unsigned int last = folder.count;
+    if (!SelectPage(target.query, 1, last)) {
+        return E_INVALIDARG;
+    }
+    if (!last) {
+        return FinishList(page, 0, 0);
+    }
+    unsigned int first = last > PageSize ? last - PageSize + 1 : 1;
+    std::string range = std::to_string(first) + ":" + std::to_string(last);
+    HRESULT result = ImapCommand("FETCH " + range + " (UID BODY.PEEK[HEADER.FIELDS (SUBJECT FROM DATE)])");
+    if (FAILED(result)) {
+        return result;
+    }
+    std::string prefix = folder.path + ";UIDVALIDITY=" + std::to_string(folder.validity) + "/;UID=";
+    std::map<unsigned int, std::string> rows;
+    for (ImapReply& entry : replies) {
+        unsigned int number = 0;
+        unsigned int uid = 0;
+        if (!ImapFetch(entry.line, entry.literal, number, uid) || number < first || number > last) {
+            continue;
+        }
+        if (entry.literal.size() > MaximumHeaders) {
+            return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+        }
+        std::string summary = MimeMessage::Summary(entry.literal);
+        AddMessage(rows[number], prefix + std::to_string(uid), summary);
+    }
+    for (unsigned int index = last; index >= first; --index) {
+        std::map<unsigned int, std::string>::const_iterator item = rows.find(index);
+        if (item != rows.end()) {
+            page += item->second;
+        }
+        if (page.size() > MaximumList) {
+            return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+        }
+    }
+    return FinishList(page, first, 1);
+}
+
+/// Retrieves a message by persistent UID without setting its Seen flag.
+HRESULT MailClient::ImapMessage(const ImapFolder& folder, HANDLE file) {
+    HRESULT result = ImapCommand("UID FETCH " + std::to_string(folder.uid) + " (UID BODY.PEEK[])");
+    if (FAILED(result)) {
+        return result;
+    }
+    for (ImapReply& entry : replies) {
+        unsigned int number = 0;
+        unsigned int uid = 0;
+        if (ImapFetch(entry.line, entry.literal, number, uid) && uid == folder.uid) {
+            return RenderMessage(file, entry.literal);
+        }
+    }
+    return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
+}
+
+/// Routes an IMAP address to the folder tree, a message list or an individual message.
+HRESULT MailClient::Imap(HANDLE file) {
+    ImapFolder folder;
+    if (!ImapPath(folder) || file && !folder.uid) {
+        return E_INVALIDARG;
+    }
+    std::string page;
+    if (!folder.uid) {
+        page = transfer.PageHeader(target) + transfer.menuStyle + "<pre id=gopher-menu>";
+    }
+    HRESULT result = ImapFolders(folder, page);
+    if (FAILED(result)) {
+        return result;
+    }
+    if (folder.name.empty()) {
+        return FinishList(page, 0, 0);
+    }
+    result = Examine(folder);
+    if (FAILED(result)) {
+        return result;
+    }
+    if (folder.uid) {
+        return ImapMessage(folder, file);
+    }
+    return ImapList(folder, page);
+}
+
+/// Validates a newsgroup name before using it in an NNTP command.
+static bool GroupName(std::string_view value) {
+    return !value.empty()
+        && value.size() <= 255
+        && value.front() != '.'
+        && value.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.+_-")
+            == value.npos;
+}
+
+/// Lists available newsgroups as links to their articles.
+HRESULT MailClient::Groups() {
+    HRESULT result = Command("LIST ACTIVE");
+    if (FAILED(result)) {
+        return result;
+    }
+    if (code != 215) {
+        return E_ACCESSDENIED;
+    }
+    std::string page = transfer.PageHeader(target) + transfer.menuStyle + "<pre id=gopher-menu>";
+    std::string line;
+    while (!transfer.canceled) {
+        result = channel.ReadLine(line);
+        if (FAILED(result)) {
+            return result;
+        }
+        if (line == ".") {
+            return FinishList(page, 0, 0);
+        }
+        std::string group = line.substr(0, line.find_first_of(" \t"));
+        if (GroupName(group)) {
+            AddMessage(page, EncodeSelector(group) + "/", group);
+        }
+        if (page.size() > MaximumList) {
+            return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+        }
+    }
+    return HRESULT_FROM_WIN32(ERROR_CANCELLED);
+}
+
+/// Reads a range of article summaries for the selected newsgroup.
+HRESULT MailClient::Articles(const std::string& group) {
+    std::istringstream range(response);
+    unsigned int status = 0;
+    unsigned int count = 0;
+    unsigned int first = 0;
+    unsigned int last = 0;
+    if (!(range >> status >> count >> first >> last) || !SelectPage(target.query, first, last)) {
+        return InvalidReply;
+    }
+    std::string page = transfer.PageHeader(target) + "<pre>";
+    if (!count || !last || first > last) {
+        return FinishList(page, 0, 0);
+    }
+    unsigned int low = last > PageSize ? std::max(first, last - PageSize + 1) : std::max(first, 1U);
+    std::string selection = std::to_string(low) + "-" + std::to_string(last);
+    HRESULT result = Command("OVER " + selection);
+    if (SUCCEEDED(result) && code == 500) {
+        result = Command("XOVER " + selection);
+    }
+    if (FAILED(result)) {
+        return result;
+    }
+    std::map<unsigned int, std::string> articles;
+    if (code == 224) {
+        std::string rows;
+        result = Block(rows, MaximumList);
+        if (FAILED(result)) {
+            return result;
+        }
+        std::string_view data(rows);
+        std::string_view row;
+        while (NextLine(data, row)) {
+            unsigned int index = 0;
+            if (!ParseNumber(NextField(row, '\t'), index) || index < low || index > last) {
+                continue;
+            }
+            std::string subject = MimeMessage::DecodeWords(NextField(row, '\t'));
+            std::string author = MimeMessage::DecodeWords(NextField(row, '\t'));
+            std::string date(NextField(row, '\t'));
+            articles[index] = subject + "  ·  " + author + "  ·  " + date;
+        }
+    } else if (code == 500 || code == 501) {
+        for (unsigned int index = last; index >= low; --index) {
+            result = Command("HEAD " + std::to_string(index));
+            if (FAILED(result)) {
+                return result;
+            }
+            if (code == 221) {
+                std::string headers;
+                result = Block(headers, MaximumHeaders);
+                if (FAILED(result)) {
+                    return result;
+                }
+                articles[index] = MimeMessage::Summary(headers);
+            }
+        }
+    } else if (code != 423 && code != 420) {
+        return InvalidReply;
+    }
+    for (unsigned int index = last; index >= low; --index) {
+        std::map<unsigned int, std::string>::const_iterator item = articles.find(index);
+        if (item != articles.end()) {
+            AddMessage(page, group + "/" + std::to_string(index), item->second);
+        }
+    }
+    return FinishList(page, low, std::max(first, 1U));
+}
+
+/// Routes a news address to the group list, an article list or a specific article.
+HRESULT MailClient::News(HANDLE file) {
+    if (target.selector.empty()) {
+        if (file) {
+            return E_INVALIDARG;
+        }
+        return Groups();
+    }
+    std::string_view path(target.selector);
+    std::string group(NextField(path, '/'));
+    if (!GroupName(group)) {
+        return E_INVALIDARG;
+    }
+    HRESULT result = Command("GROUP " + group);
+    if (FAILED(result)) {
+        return result;
+    }
+    if (code != 211) {
+        return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
+    }
+    if (path.empty() && !file) {
+        return Articles(group);
+    }
+    unsigned int index = 0;
+    if (!ParseNumber(path, index) || !index) {
+        return E_INVALIDARG;
+    }
+    result = Command("ARTICLE " + std::to_string(index));
+    if (FAILED(result)) {
+        return result;
+    }
+    if (code != 220) {
+        return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
+    }
+    return ShowMessage(file);
+}
+
+/// Parses a retrieved message and serves its readable contents or the requested attachment.
+HRESULT MailClient::ShowMessage(HANDLE file) {
+    std::string raw;
+    HRESULT result = Block(raw, MaximumMessage);
+    if (FAILED(result)) {
+        return result;
+    }
+    return RenderMessage(file, raw);
+}
+
+/// Uses the same MIME renderer and attachment handling for all mail protocols and news.
+HRESULT MailClient::RenderMessage(HANDLE file, const std::string& raw) {
+    if (file && target.query.empty()) {
+        return transfer.WriteData(file, raw.data(), static_cast<DWORD>(raw.size()));
+    }
+    MimeMessage message;
+    message.Read(raw);
+    const std::vector<MessageAttachment>& parts = message.Attachments();
+    if (!target.query.empty()) {
+        std::string_view query(target.query);
+        std::string_view field = NextField(query, '=');
+        unsigned int index = 0;
+        if (field != "image" && field != "part"
+                || !ParseNumber(NextField(query, '&'), index)
+                || !index
+                || index > parts.size()) {
+            return E_INVALIDARG;
+        }
+        const MessageAttachment& item = parts[index - 1];
+        std::string name;
+        if (!query.starts_with("name=") || !DecodeSelector(query.substr(5), name) || name != item.name) {
+            return E_INVALIDARG;
+        }
+        const wchar_t* mime = ImageMime(item.bytes);
+        if (!file && (field != "image" || !mime)) {
+            return S_FALSE;
+        }
+        if (mime) {
+            transfer.mime = mime;
+        }
+        transfer.ftpFile = true;
+        return transfer.WriteData(file, item.bytes.data(), static_cast<DWORD>(item.bytes.size()));
+    }
+    bool icons = IsMailbox(target.protocol) && !parts.empty();
+    std::string page = transfer.PageHeader(target);
+    if (icons) {
+        page += transfer.menuStyle + "<style>#gopher-menu a:not([hidden]){display:block}</style>";
+    }
+    page += "<pre><strong>";
+    page += Escape(MimeMessage::Summary(raw)) + "</strong></pre><hr>";
+    transfer.convertHtml = message.IsHtml();
+    if (transfer.convertHtml) {
+        page += "<template id=reader-body>" + Escape(message.Text()) + "</template>";
+    } else {
+        page += "<pre>" + Escape(message.Text()) + "</pre>";
+    }
+    if (icons) {
+        page += "<pre id=gopher-menu>";
+    }
+    unsigned int index = 0;
+    for (const MessageAttachment& item : parts) {
+        bool image = ImageMime(item.bytes) != nullptr;
+        std::string link = image ? "?image=" : "?part=";
+        link += std::to_string(++index) + "&name=" + EncodeSelector(item.name);
+        if (icons) {
+            int icon = GopherClient::MenuIcon('9', item.name);
+            page += "<a class=i" + std::to_string(icon);
+        } else {
+            page += " <a";
+        }
+        page += " href=\"" + Escape(link) + "\"";
+        if (image && !item.contentId.empty()) {
+            page += " data-content-id=\"" + Escape(item.contentId) + "\"";
+        }
+        page += ">[" + Escape(item.name) + "]</a>";
+    }
+    if (icons) {
+        page += "</pre>";
+    }
+    transfer.body = std::move(page);
+    transfer.ftpFile = true;
+    return S_OK;
+}
+
+/// Opens the server session and dispatches a read-only mail or news request.
+HRESULT MailClient::Fetch(HANDLE file) {
+    bool imap = IsImap(target.protocol);
+    HRESULT result = imap ? ImapLogin() : Login();
+    if (FAILED(result)) {
+        return result;
+    }
+    transfer.mime = L"text/html; charset=utf-8";
+    transfer.ReportProgress(TXT_DOWNLOADING_PAGE);
+    if (imap) {
+        result = Imap(file);
+    } else {
+        result = pop ? Pop(file) : News(file);
+    }
+    if (SUCCEEDED(result) && !transfer.canceled) {
+        channel.Send(imap ? "Z LOGOUT\r\n" : "QUIT\r\n");
+    }
+    return result;
+}

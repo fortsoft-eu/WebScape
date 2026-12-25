@@ -1,0 +1,1503 @@
+﻿/**
+ * This is open-source software licensed under the terms of the MIT License.
+ *
+ * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ **
+ * Last modified for version 1.0.0.0
+ */
+
+#include "BookmarksForm.h"
+#include "BrowserDialogs.h"
+#include "Localization.h"
+#include "SelectionEdit.h"
+#include "SystemDialogTemplate.h"
+#include "WebScape.h"
+#include "SettingsStorage.h"
+#include "BrowserFrame.h"
+#include <algorithm>
+#include <exception>
+#include "resource.h"
+#include <shellapi.h>
+#include <shobjidl.h>
+#include <string_view>
+#include <windowsx.h>
+#include <wrl.h>
+
+using Microsoft::WRL::ComPtr;
+
+static const UINT bookmarksRefreshMessage = WM_APP + 79;
+static const UINT bookmarksMetricsMessage = WM_APP + 25;
+static constexpr UINT_PTR BookmarkEditTimer = 513;
+static constexpr DWORD TreeUpdateSliceMilliseconds = 8;
+static constexpr int BookmarkActions[] = {
+    IDC_BOOKMARK_OPEN,
+    IDC_BOOKMARK_NEWFOLDER,
+    IDC_BOOKMARK_RENAME,
+    IDC_BOOKMARK_MOVE,
+    IDC_BOOKMARK_DELETE,
+    IDC_BOOKMARK_IMPORT,
+    IDC_BOOKMARK_DEDUPLICATE
+};
+
+static constexpr int BookmarkCommands[] = { IDOK, IDCANCEL, IDC_BOOKMARK_APPLY };
+
+/// Checks whether a proposed name contains any visible characters.
+static bool HasBookmarkName(std::wstring_view name) {
+    return name.find_first_not_of(L" \t\r\n") != std::wstring_view::npos;
+}
+
+/// Inserts a bookmark into the native tree and assigns its display icon.
+static HTREEITEM InsertBookmarkItem(HWND tree, HTREEITEM parent, HTREEITEM after, const Bookmark& item,
+        bool hasBookmarks) {
+    TVINSERTSTRUCTW entry = {};
+    entry.hParent = parent;
+    entry.hInsertAfter = after;
+    entry.item.mask = TVIF_TEXT | TVIF_PARAM | TVIF_IMAGE | TVIF_SELECTEDIMAGE;
+    entry.item.pszText = const_cast<PWSTR>(item.title.c_str());
+    entry.item.lParam = item.id;
+    entry.item.iImage = GetBookmarkIcon(item.url, hasBookmarks);
+    entry.item.iSelectedImage = entry.item.iImage;
+    return TreeView_InsertItem(tree, &entry);
+}
+
+/// Updates the normal and selected images of a tree item.
+static void SetBookmarkTreeIcon(HWND tree, HTREEITEM node, BookmarkIcon image) {
+    TVITEMW icon = {};
+    icon.mask = TVIF_IMAGE | TVIF_SELECTEDIMAGE;
+    icon.hItem = node;
+    icon.iImage = image;
+    icon.iSelectedImage = image;
+    TreeView_SetItem(tree, &icon);
+}
+
+/// Chooses the appropriate icon for the folder's contents and expansion state.
+void BookmarksForm::UpdateFolderIcon(HWND tree, HTREEITEM folder) const {
+    bool hasBookmarks = populatedFolders.contains(ItemId(folder));
+    bool expanded = TreeView_GetChild(tree, folder) != nullptr
+        && TreeView_GetItemState(tree, folder, TVIS_EXPANDED) & TVIS_EXPANDED;
+    BookmarkIcon image = GetBookmarkIcon(L"", hasBookmarks, expanded);
+    SetBookmarkTreeIcon(tree, folder, image);
+}
+
+/// A move or deletion may also change the color of every ancestor.
+void BookmarksForm::UpdateFolderBranch(HWND tree, HTREEITEM folder) const {
+    while (folder) {
+        UpdateFolderIcon(tree, folder);
+        folder = TreeView_GetParent(tree, folder);
+    }
+}
+
+/// Finds an item that can be used to retain the visible position in the tree.
+static HTREEITEM VisibleTreeItem(HWND tree, HTREEITEM node) {
+    HTREEITEM visible = node;
+    for (HTREEITEM parent = TreeView_GetParent(tree, node);
+            parent;
+            parent = TreeView_GetParent(tree, parent)) {
+        if (!(TreeView_GetItemState(tree, parent, TVIS_EXPANDED) & TVIS_EXPANDED)) {
+            visible = parent;
+        }
+    }
+    return visible;
+}
+
+/// Releases the bookmarks window and its resources.
+BookmarksForm::~BookmarksForm() {
+    Close(false);
+}
+
+/// Opens the bookmarks manager with the supplied bookmark collection.
+void BookmarksForm::Show(HWND owner, HINSTANCE module, BookmarkManager& manager) {
+    if (window) {
+        placement.BringToFront();
+        if (!IsWindowEnabled(window)) {
+            SetForegroundWindow(GetLastActivePopup(window));
+        }
+        return;
+    }
+    instance = module;
+    browserWindow = owner;
+    savedBookmarks = &manager;
+    addressItem = 0;
+    expansionChanged = false;
+    original = manager;
+    edited = manager;
+    edited.BeginEdit();
+    bookmarks = &edited;
+    DLGTEMPLATE* definition = LoadSystemDialogTemplate(instance, IDD_BOOKMARKS, owner);
+    if (!definition) {
+        Failure();
+        return;
+    }
+    HWND created = CreateDialogIndirectParamW(instance, definition, nullptr, DialogProc,
+        reinterpret_cast<LPARAM>(this));
+    HeapFree(GetProcessHeap(), 0, definition);
+    if (!created || !window) {
+        Failure();
+        return;
+    }
+    placement.SetDetectionOptions(WindowDetectionOptions::NoDetection);
+    placement.SetUseWindowsDefaultLocation(true);
+    placement.SetUseWindowsDefaultSize(true);
+    if (!AttachWindowPlacement(placement, window, "BookmarksForm")) {
+        Failure();
+        Close(false);
+        return;
+    }
+    placement.Show();
+}
+
+/// Closes the manager after resolving any pending bookmark edits.
+bool BookmarksForm::Close(bool confirm) {
+    if (!window) {
+        return true;
+    }
+    if (confirm && editJob) {
+        return false;
+    }
+    if (confirm && !IsWindowEnabled(window)) {
+        SetForegroundWindow(GetLastActivePopup(window));
+        return false;
+    }
+    if (dragging) {
+        EndDrag(false);
+    }
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    if (confirm && !destination && TreeView_GetEditControl(tree)) {
+        TreeView_EndEditLabelNow(tree, FALSE);
+    }
+    if (confirm && HasChanges()) {
+        const wchar_t* prompt = T(TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS);
+        int result = MessageBoxW(window, prompt, T(TXT_MANAGE_BOOKMARKS), MB_YESNOCANCEL | MB_ICONWARNING);
+        if (result == IDYES) {
+            if (!Apply()) {
+                return false;
+            }
+        } else if (result != IDNO) {
+            return false;
+        }
+    }
+    if (confirm && expansionChanged && !original.SaveExpansion(edited)) {
+        Failure();
+        return false;
+    }
+    if (destination) {
+        EndDialog(window, IDCANCEL);
+    } else {
+        DestroyWindow(window);
+    }
+    return true;
+}
+
+/// Returns the handle of the bookmarks manager window.
+HWND BookmarksForm::GetWindow() const {
+    return window;
+}
+
+/// Routes keyboard input through the modeless bookmarks dialog.
+bool BookmarksForm::Translate(MSG& message) {
+    if (!window || GetAncestor(message.hwnd, GA_ROOT) != window) {
+        return false;
+    }
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    HWND labelEdit = TreeView_GetEditControl(tree);
+    if (labelEdit
+            && message.message >= WM_KEYFIRST
+            && message.message <= WM_KEYLAST
+            && (message.hwnd == labelEdit || message.hwnd == tree)) {
+        message.hwnd = labelEdit;
+        if (message.message == WM_KEYDOWN) {
+            switch (message.wParam) {
+                case VK_RETURN:
+                    ConfirmLabelEdit(tree);
+                    return true;
+                case VK_ESCAPE:
+                    TreeView_EndEditLabelNow(tree, TRUE);
+                    return true;
+                case VK_TAB:
+                    return IsDialogMessageW(window, &message) != FALSE;
+            }
+        }
+        return false;
+    }
+    if (message.message == WM_KEYDOWN) {
+        if (dragging && message.wParam == VK_ESCAPE) {
+            EndDrag(false);
+            return true;
+        }
+        if (message.hwnd == tree && message.wParam == VK_RETURN && !destination) {
+            Open();
+            return true;
+        }
+        if (message.hwnd == tree && message.wParam == VK_F2) {
+            Rename();
+            return true;
+        }
+        if (message.hwnd == tree && message.wParam == VK_DELETE) {
+            Remove();
+            return true;
+        }
+    }
+    return IsDialogMessageW(window, &message) != FALSE;
+}
+
+/// Reports whether the staged bookmark data differs from the saved copy.
+bool BookmarksForm::HasChanges() const {
+    if (destination) {
+        return false;
+    }
+    if (edited.Revision() != original.Revision() && !edited.Equals(original)) {
+        return true;
+    }
+    const Bookmark* item = addressItem ? bookmarks->Find(addressItem) : nullptr;
+    HWND address = GetDlgItem(window, IDC_BOOKMARK_URL);
+    return item && !item->url.empty() && IsWindowEnabled(address) && GetControlText(address) != item->url;
+}
+
+/// Validates and stages the URL currently in the address field.
+bool BookmarksForm::StageAddress() {
+    if (destination || populating || !IsWindowEnabled(GetDlgItem(window, IDC_BOOKMARK_URL))) {
+        return true;
+    }
+    unsigned int id = addressItem;
+    const Bookmark* item = bookmarks->Find(id);
+    if (!item || item->url.empty()) {
+        return true;
+    }
+    std::wstring address = GetControlText(GetDlgItem(window, IDC_BOOKMARK_URL));
+    if (address == item->url) {
+        return true;
+    }
+    if (!bookmarks->SetAddress(id, address)) {
+        Failure();
+        return false;
+    }
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    HTREEITEM node = FindTreeItem(tree, id);
+    if (node) {
+        SetBookmarkTreeIcon(tree, node, GetBookmarkIcon(bookmarks->Find(id)->url, false));
+    }
+    UpdateActions();
+    return true;
+}
+
+/// Commits an active tree label edit before the next operation.
+bool BookmarksForm::ConfirmLabelEdit(HWND tree) {
+    HWND edit = TreeView_GetEditControl(tree);
+    if (!edit) {
+        return true;
+    }
+    if (!HasBookmarkName(GetControlText(edit))) {
+        return false;
+    }
+    labelEditRejected = false;
+    return TreeView_EndEditLabelNow(tree, FALSE) && !labelEditRejected;
+}
+
+/// Saves the staged bookmark changes and updates the saved snapshot.
+bool BookmarksForm::Apply() {
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    if (!ConfirmLabelEdit(tree) || !StageAddress()) {
+        return false;
+    }
+    bool changed = edited.Revision() != original.Revision();
+    if (!changed && !expansionChanged) {
+        return true;
+    }
+    if (changed && !edited.Equals(original)) {
+        if (!savedBookmarks->Apply(edited)) {
+            Failure();
+            return false;
+        }
+        PostMessageW(browserWindow, BOOKMARKS_CHANGED, 0, 0);
+    } else if (expansionChanged && !original.SaveExpansion(edited)) {
+        Failure();
+        return false;
+    }
+    original = edited;
+    expansionChanged = false;
+    SelectionChanged();
+    return true;
+}
+
+/// Enables commands according to the current selection and edit state.
+void BookmarksForm::UpdateActions() const {
+    if (window && !destination && !editJob) {
+        EnableWindow(GetDlgItem(window, IDC_BOOKMARK_APPLY), HasChanges());
+    }
+}
+
+/// Applies the current system fonts to the bookmarks manager.
+void BookmarksForm::SetFonts() {
+    HFONT replacement = CreateSystemDialogFont(window);
+    if (replacement) {
+        SendMessageW(window, WM_SETFONT, reinterpret_cast<WPARAM>(replacement), FALSE);
+        for (HWND control = ::GetWindow(window, GW_CHILD);
+                control;
+                control = ::GetWindow(control, GW_HWNDNEXT)) {
+            SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(replacement), FALSE);
+        }
+        if (font) {
+            DeleteObject(font);
+        }
+        font = replacement;
+    }
+    UpdateImages();
+    if (!destination) {
+        Layout();
+    }
+}
+
+/// Sizes the bookmark tree, address field and action buttons.
+void BookmarksForm::Layout() {
+    if (!window || destination || IsIconic(window)) {
+        return;
+    }
+    RECT client = {};
+    GetClientRect(window, &client);
+    RECT units = { 8, 6, 80, 12 };
+    MapDialogRect(window, &units);
+    SIZE actionSize = { units.right, units.bottom };
+    for (int id : BookmarkActions) {
+        SIZE size = PreferredButtonSize(GetDlgItem(window, id), actionSize);
+        actionSize.cx = std::max(actionSize.cx, size.cx);
+        actionSize.cy = std::max(actionSize.cy, size.cy);
+    }
+    RECT commandUnits = { 0, 8, 43, 12 };
+    MapDialogRect(window, &commandUnits);
+    SIZE commandSize = { commandUnits.right, commandUnits.bottom };
+    for (int id : BookmarkCommands) {
+        SIZE size = PreferredButtonSize(GetDlgItem(window, id), commandSize);
+        commandSize.cx = std::max(commandSize.cx, size.cx);
+        commandSize.cy = std::max(commandSize.cy, size.cy);
+    }
+    UINT dpi = GetSystemDialogDpi(window);
+    int gripWidth = GetUiSystemMetric(SM_CXVSCROLL, dpi);
+    int gripHeight = GetUiSystemMetric(SM_CYHSCROLL, dpi);
+    int footerBottom = client.bottom - std::max(commandUnits.top, static_cast<LONG>(gripHeight));
+    int commandTop = footerBottom - commandSize.cy;
+    int commandLeft = client.right - units.left;
+    for (int index = 2; index >= 0; --index) {
+        commandLeft -= commandSize.cx;
+        PlaceControl(GetDlgItem(window, BookmarkCommands[index]), commandLeft, commandTop,
+            commandSize.cx, commandSize.cy);
+        commandLeft -= units.top;
+    }
+    AlignControlBaseline(GetDlgItem(window, IDCANCEL), GetDlgItem(window, IDOK));
+    AlignControlBaseline(GetDlgItem(window, IDC_BOOKMARK_APPLY), GetDlgItem(window, IDOK));
+    HWND address = GetDlgItem(window, IDC_BOOKMARK_URL);
+    UpdateEditMetrics(address);
+    RECT addressBounds = ControlRect(address, window);
+    int addressHeight = addressBounds.bottom - addressBounds.top;
+    int addressTop = commandTop - units.top - addressHeight;
+    RECT labelUnits = { 0, 0, 44, 10 };
+    MapDialogRect(window, &labelUnits);
+    HWND label = GetDlgItem(window, IDC_BOOKMARK_URL_LABEL);
+    HDC dc = GetDC(label);
+    if (dc) {
+        HFONT labelFont = reinterpret_cast<HFONT>(SendMessageW(label, WM_GETFONT, 0, 0));
+        HGDIOBJ previous = SelectObject(dc, labelFont);
+        std::wstring caption = GetControlText(label);
+        SIZE extent = {};
+        if (GetTextExtentPoint32W(dc, caption.c_str(), static_cast<int>(caption.size()), &extent)) {
+            labelUnits.right = std::max(labelUnits.right, extent.cx);
+        }
+        SelectObject(dc, previous);
+        ReleaseDC(label, dc);
+    }
+    int addressLeft = units.left + labelUnits.right + units.left;
+    PlaceControl(label, units.left, addressTop, labelUnits.right, labelUnits.bottom);
+    PlaceControl(address, addressLeft, addressTop, client.right - units.left - addressLeft, addressHeight);
+    AlignControlBaseline(GetDlgItem(window, IDC_BOOKMARK_URL_LABEL), address);
+    int actionLeft = client.right - units.left - actionSize.cx;
+    int actionTop = commandUnits.top;
+    for (int id : BookmarkActions) {
+        PlaceControl(GetDlgItem(window, id), actionLeft, actionTop, actionSize.cx, actionSize.cy);
+        actionTop += actionSize.cy + units.top;
+    }
+    PlaceControl(GetDlgItem(window, IDC_BOOKMARK_TREE), units.left, commandUnits.top,
+        actionLeft - 2 * units.left, addressTop - units.top - commandUnits.top);
+    UINT flags = SWP_NOZORDER | SWP_NOACTIVATE | (IsZoomed(window) ? SWP_HIDEWINDOW : SWP_SHOWWINDOW);
+    SetWindowPos(GetDlgItem(window, IDC_BOOKMARK_SIZEGRIP), nullptr, client.right - gripWidth,
+        client.bottom - gripHeight, gripWidth, gripHeight, flags);
+    RECT minimum = { 0, 0, 380, 242 };
+    MapDialogRect(window, &minimum);
+    minimum.right += actionSize.cx - units.right;
+    minimum.right = std::max(minimum.right, 3 * commandSize.cx + 2 * units.top + 2 * units.left);
+    RECT outer = {};
+    GetWindowRect(window, &outer);
+    minimumWidth = minimum.right + outer.right - outer.left - client.right;
+    minimumHeight = minimum.bottom + outer.bottom - outer.top - client.bottom;
+    InvalidateRect(window, nullptr, TRUE);
+}
+
+/// Refreshes the bookmarks controls for the selected interface language.
+void BookmarksForm::RefreshLanguage() {
+    if (!window || destination) {
+        return;
+    }
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    TVITEMW root = {};
+    root.mask = TVIF_TEXT;
+    root.hItem = TreeView_GetRoot(tree);
+    root.pszText = const_cast<PWSTR>(T(TXT_BOOKMARKS));
+    TreeView_SetItem(tree, &root);
+    SetWindowTextW(window, T(TXT_MANAGE_BOOKMARKS));
+    SetDlgItemTextW(window, IDC_BOOKMARK_OPEN, T(TXT_OPEN));
+    SetDlgItemTextW(window, IDC_BOOKMARK_NEWFOLDER, T(TXT_NEW_FOLDER));
+    SetDlgItemTextW(window, IDC_BOOKMARK_RENAME, T(TXT_RENAME));
+    SetDlgItemTextW(window, IDC_BOOKMARK_MOVE, T(TXT_MOVE));
+    SetDlgItemTextW(window, IDC_BOOKMARK_DELETE, T(TXT_DELETE));
+    SetDlgItemTextW(window, IDC_BOOKMARK_IMPORT, T(TXT_IMPORT));
+    SetDlgItemTextW(window, IDC_BOOKMARK_DEDUPLICATE, T(TXT_BOOKMARK_DEDUPLICATE));
+    SetDlgItemTextW(window, IDC_BOOKMARK_URL_LABEL, T(TXT_ADDRESS));
+    SetDlgItemTextW(window, IDOK, T(TXT_SAVE));
+    SetDlgItemTextW(window, IDCANCEL, T(TXT_CANCEL_ZRUSIT));
+    SetDlgItemTextW(window, IDC_BOOKMARK_APPLY, T(TXT_APPLY));
+    Layout();
+}
+
+/// Opens the requested native dialog for a bookmark operation.
+INT_PTR BookmarksForm::ShowDialog(HWND owner, UINT resource) {
+    DLGTEMPLATE* definition = LoadSystemDialogTemplate(instance, resource, owner);
+    if (!definition) {
+        Failure();
+        return IDCANCEL;
+    }
+    INT_PTR result = DialogBoxIndirectParamW(instance, definition, owner, DialogProc,
+        reinterpret_cast<LPARAM>(this));
+    HeapFree(GetProcessHeap(), 0, definition);
+    if (result == -1) {
+        Failure();
+    }
+    return result;
+}
+
+/// Explains that the bookmark operation could not be completed.
+void BookmarksForm::Failure() const {
+    MessageBoxW(window, T(TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK), PRODUCT_NAME,
+        MB_OK | MB_ICONERROR);
+}
+
+/// Rebuilds the image list used for bookmark and folder icons.
+void BookmarksForm::UpdateImages() {
+    int windowIcon = destination ? APPLICATION_ICON_INDEX : ManageBookmarksIconIndex;
+    ApplyInformationFormIcons(window, instance, windowIcon);
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    UINT dpi = GetSystemDialogDpi(window);
+    int size = MulDiv(16, dpi, 96);
+    HIMAGELIST replacement = ImageList_Create(size, size, ILC_COLOR32 | ILC_MASK,
+        ARRAYSIZE(BookmarkIconIndices), 0);
+    bool loaded = replacement != nullptr;
+    for (int iconIndex : BookmarkIconIndices) {
+        if (!loaded) {
+            break;
+        }
+        HICON icon = LoadApplicationIcon(instance, iconIndex, size, size);
+        int added = icon ? ImageList_AddIcon(replacement, icon) : -1;
+        loaded = added != -1;
+    }
+    if (loaded) {
+        TreeView_SetImageList(tree, replacement, TVSIL_NORMAL);
+        if (images) {
+            ImageList_Destroy(images);
+        }
+        images = replacement;
+    } else {
+        if (replacement) {
+            ImageList_Destroy(replacement);
+        }
+        OutputDebugStringW(PRODUCT_NAME L": Cannot create favorites tree icons.\n");
+    }
+}
+
+/// Initializes the bookmark tree, controls and saved state.
+void BookmarksForm::Initialize() {
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    SendMessageW(tree, TVM_SETEXTENDEDSTYLE, TVS_EX_DOUBLEBUFFER, TVS_EX_DOUBLEBUFFER);
+    if (!destination
+        && (!selection.Attach(tree)
+            || !SetWindowSubclass(tree, TreeProc, 1, reinterpret_cast<DWORD_PTR>(this)))) {
+        Failure();
+        Close(false);
+        return;
+    }
+    UpdateImages();
+    HWND address = GetDlgItem(window, IDC_BOOKMARK_URL);
+    if (address) {
+        UpdateEditMetrics(address);
+        if (!InstallSelectionEditHandler(address)) {
+            Failure();
+            Close(false);
+            return;
+        }
+    }
+    Populate(chosen);
+    RefreshLanguage();
+}
+
+/// Records the folder's current expansion state.
+void BookmarksForm::RecordExpansion(HWND tree, HTREEITEM node) {
+    if (!destination && !populating && !editJob) {
+        bool expanded = (TreeView_GetItemState(tree, node, TVIS_EXPANDED) & TVIS_EXPANDED) != 0;
+        expansionChanged |= edited.SetExpanded(ItemId(node), expanded);
+    }
+}
+
+/// Queues a folder's children for incremental tree insertion.
+void BookmarksForm::QueueChildren(HTREEITEM parent, unsigned int id, bool expanded) {
+    BookmarkChildren::const_iterator found = treeChildren.find(id);
+    if (found != treeChildren.end()) {
+        treeLevels.push_back(TreeLevel{ &found->second, parent, found->second.size(), expanded });
+    }
+}
+
+/// Starts rebuilding the bookmark view and records the item to select afterward.
+void BookmarksForm::BeginPopulation(unsigned int selected) {
+    populating = true;
+    refreshPending = false;
+    populationSelection = selected;
+    populatedSelection = nullptr;
+    populationViewport = nullptr;
+    lastClickedItem = nullptr;
+    labelEditTarget = nullptr;
+    treeLevels.clear();
+    selection.ResetSelection();
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    TreeView_DeleteAllItems(tree);
+    treeChildren = bookmarks->IndexChildren(&populatedFolders);
+    TVINSERTSTRUCTW root = {};
+    root.hParent = TVI_ROOT;
+    root.hInsertAfter = TVI_LAST;
+    root.item.mask = TVIF_TEXT | TVIF_PARAM | TVIF_IMAGE | TVIF_SELECTEDIMAGE;
+    root.item.pszText = const_cast<PWSTR>(T(TXT_BOOKMARKS));
+    root.item.iImage = GetBookmarkIcon(L"", populatedFolders.contains(0));
+    root.item.iSelectedImage = root.item.iImage;
+    HTREEITEM rootItem = TreeView_InsertItem(tree, &root);
+    if (rootItem) {
+        QueueChildren(rootItem, 0, destination || bookmarks->RootExpanded());
+    }
+}
+
+/// Finds an existing native tree item by bookmark identifier.
+HTREEITEM BookmarksForm::FindTreeItem(HWND tree, unsigned int id) const {
+    if (!id) {
+        return TreeView_GetRoot(tree);
+    }
+    const Bookmark* item = bookmarks->Find(id);
+    if (!item) {
+        return nullptr;
+    }
+    HTREEITEM parent = FindTreeItem(tree, item->parent);
+    if (!parent) {
+        return nullptr;
+    }
+    for (HTREEITEM child = TreeView_GetChild(tree, parent);
+            child;
+            child = TreeView_GetNextSibling(tree, child)) {
+        if (ItemId(child) == id) {
+            return child;
+        }
+    }
+    return nullptr;
+}
+
+/// Adds children that are missing from the current folder view.
+bool BookmarksForm::InsertMissingChildren(HWND tree, HTREEITEM parent, unsigned int id) {
+    BookmarkChildren::const_iterator children = treeChildren.find(id);
+    if (!parent || children == treeChildren.end()) {
+        return false;
+    }
+    HTREEITEM sibling = TreeView_GetChild(tree, parent);
+    const Bookmark* folder = id ? bookmarks->Find(id) : nullptr;
+    bool openEmpty = !sibling && (folder ? folder->expanded : bookmarks->RootExpanded());
+    HTREEITEM after = TVI_FIRST;
+    for (const Bookmark* item : children->second) {
+        bool moved = editJob && editJob->restoring.contains(item->id);
+        if (sibling && ItemId(sibling) == item->id) {
+            after = sibling;
+            sibling = TreeView_GetNextSibling(tree, sibling);
+        } else {
+            if (!moved && item->id != populationSelection) {
+                return false;
+            }
+            bool hasBookmarks = populatedFolders.contains(item->id);
+            after = InsertBookmarkItem(tree, parent, after, *item, hasBookmarks);
+            if (!after) {
+                return false;
+            }
+            QueueChildren(after, item->id, item->expanded);
+        }
+        if (item->id == populationSelection) {
+            populatedSelection = after;
+        }
+    }
+    if (openEmpty) {
+        TreeView_Expand(tree, parent, TVE_EXPAND);
+    }
+    UpdateFolderBranch(tree, parent);
+    return sibling == nullptr;
+}
+
+/// Prepares the tree to display folders affected by a move.
+void BookmarksForm::BeginMovePopulation() {
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    HTREEITEM target = FindTreeItem(tree, editJob->parent);
+    if (!target) {
+        BeginPopulation(editJob->selected);
+        return;
+    }
+    std::unordered_set<HTREEITEM> removed;
+    std::unordered_set<HTREEITEM> sources;
+    for (HTREEITEM node : selection.SelectedNodes()) {
+        if (editJob->restoring.contains(ItemId(node))) {
+            HTREEITEM parent = TreeView_GetParent(tree, node);
+            if (parent != target) {
+                removed.insert(node);
+                sources.insert(parent);
+            }
+        }
+    }
+    populating = true;
+    populationSelection = editJob->selected;
+    populatedSelection = nullptr;
+    populationViewport = TreeView_GetFirstVisible(tree);
+    for (HTREEITEM node = populationViewport; node; node = TreeView_GetParent(tree, node)) {
+        if (removed.contains(node)) {
+            populationViewport = nullptr;
+            break;
+        }
+    }
+    selection.CancelPendingClick();
+    selection.ClearSelection();
+    for (HTREEITEM node : removed) {
+        if (!TreeView_DeleteItem(tree, node)) {
+            BeginPopulation(editJob->selected);
+            return;
+        }
+    }
+    treeChildren = bookmarks->IndexChildren(&populatedFolders);
+    for (HTREEITEM source : sources) {
+        UpdateFolderBranch(tree, source);
+    }
+    if (!InsertMissingChildren(tree, target, editJob->parent)) {
+        BeginPopulation(editJob->selected);
+    }
+}
+
+/// Inserts the next queued bookmark and schedules its children as needed.
+bool BookmarksForm::InsertNextItem(HWND tree) {
+    if (treeLevels.empty()) {
+        return false;
+    }
+    TreeLevel& level = treeLevels.back();
+    if (level.remaining == 0) {
+        TreeView_Expand(tree, level.parent, level.expanded ? TVE_EXPAND : TVE_COLLAPSE);
+        UpdateFolderIcon(tree, level.parent);
+        treeLevels.pop_back();
+        return true;
+    }
+    const Bookmark& item = *(*level.children)[--level.remaining];
+    if (destination) {
+        if (!item.url.empty() || std::find(excluded.begin(), excluded.end(), item.id) != excluded.end()) {
+            return true;
+        }
+    }
+    bool hasBookmarks = populatedFolders.contains(item.id);
+    HTREEITEM inserted = InsertBookmarkItem(tree, level.parent, TVI_FIRST, item, hasBookmarks);
+    if (inserted) {
+        if (item.id == populationSelection) {
+            populatedSelection = inserted;
+        }
+        QueueChildren(inserted, item.id, destination || item.expanded);
+    }
+    return true;
+}
+
+/// Restores selection and finishes the pending tree update.
+void BookmarksForm::CompletePopulation() {
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    HTREEITEM caret = populatedSelection ? populatedSelection : TreeView_GetRoot(tree);
+    if (destination) {
+        TreeView_SelectItem(tree, caret);
+    } else {
+        caret = VisibleTreeItem(tree, caret);
+        bool restoreGroup = editJob && !editJob->items.empty() && caret == populatedSelection;
+        if (restoreGroup) {
+            selection.RestoreSelectionCaret(caret);
+        } else {
+            selection.SelectNode(caret, false, false);
+        }
+        if (populationViewport) {
+            TreeView_SelectSetFirstVisible(tree, populationViewport);
+        }
+        if (restoreGroup) {
+            HTREEITEM parent = TreeView_GetParent(tree, caret);
+            for (HTREEITEM node = TreeView_GetChild(tree, parent);
+                    node;
+                    node = TreeView_GetNextSibling(tree, node)) {
+                if (editJob->restoring.contains(ItemId(node))) {
+                    selection.AddSelectedNode(node);
+                }
+            }
+        }
+    }
+    treeChildren.clear();
+    InvalidateRect(tree, nullptr, FALSE);
+    populating = false;
+    SelectionChanged();
+}
+
+/// Displays the current bookmark tree and restores the requested selection.
+void BookmarksForm::Populate(unsigned int selected) {
+    BeginPopulation(selected);
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    while (InsertNextItem(tree)) {
+    }
+    CompletePopulation();
+}
+
+/// Returns the native tree item currently selected.
+HTREEITEM BookmarksForm::SelectedItem() const {
+    if (!destination && selection.SelectedNodes().size() == 1) {
+        return selection.SelectedNodes().front();
+    }
+    return TreeView_GetSelection(GetDlgItem(window, IDC_BOOKMARK_TREE));
+}
+
+/// Returns the identifier of the currently selected bookmark entry.
+unsigned int BookmarksForm::SelectedId() const {
+    return ItemId(SelectedItem());
+}
+
+/// Reads the bookmark identifier stored in the tree item.
+unsigned int BookmarksForm::ItemId(HTREEITEM selected) const {
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    TVITEMW item = {};
+    item.mask = TVIF_PARAM;
+    item.hItem = selected;
+    if (!item.hItem || !TreeView_GetItem(tree, &item)) {
+        return 0;
+    }
+    return static_cast<unsigned int>(item.lParam);
+}
+
+/// Collects the identifiers of all selected tree entries.
+std::vector<unsigned int> BookmarksForm::SelectedIds() const {
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    HTREEITEM root = TreeView_GetRoot(tree);
+    std::vector<unsigned int> items;
+    for (HTREEITEM node : selection.SelectedNodes()) {
+        unsigned int id = ItemId(node);
+        if (!id) {
+            continue;
+        }
+        HTREEITEM parent = TreeView_GetParent(tree, node);
+        while (parent && parent != root && !selection.IsSelected(parent)) {
+            parent = TreeView_GetParent(tree, parent);
+        }
+        if (!parent || parent == root) {
+            items.push_back(id);
+        }
+    }
+    return items;
+}
+
+/// Starts moving the chosen items to the destination folder.
+void BookmarksForm::MoveItems(std::vector<unsigned int> items, unsigned int parent) {
+    if (!items.empty()) {
+        unsigned int selected = items.front();
+        StartEdit(std::move(items), parent, selected);
+    }
+}
+
+/// Starts removing duplicate bookmark entries.
+void BookmarksForm::Deduplicate() {
+    if (StageAddress()) {
+        StartEdit({}, 0, SelectedId());
+    }
+}
+
+/// Starts an asynchronous edit of the staged bookmark collection.
+void BookmarksForm::StartEdit(std::vector<unsigned int> items, unsigned int parent, unsigned int selected) {
+    std::shared_ptr<EditJob> job = std::make_shared<EditJob>();
+    job->edited = edited;
+    job->items = std::move(items);
+    job->parent = parent;
+    job->selected = selected;
+    std::unique_ptr<std::shared_ptr<EditJob>> argument = std::make_unique<std::shared_ptr<EditJob>>(job);
+    if (!SetTimer(window, BookmarkEditTimer, USER_TIMER_MINIMUM, nullptr)) {
+        Failure();
+        return;
+    }
+    std::shared_ptr<EditJob>* context = argument.release();
+    if (!QueueUserWorkItem(EditBookmarks, context, WT_EXECUTEDEFAULT)) {
+        delete context;
+        KillTimer(window, BookmarkEditTimer);
+        Failure();
+        return;
+    }
+    editJob = std::move(job);
+    SetEditBusy(true);
+}
+
+/// Performs the requested bookmark edit on the worker thread.
+DWORD WINAPI BookmarksForm::EditBookmarks(void* context) {
+    std::unique_ptr<std::shared_ptr<EditJob>> argument(static_cast<std::shared_ptr<EditJob>*>(context));
+    EditJob& job = **argument;
+    try {
+        if (job.items.empty()) {
+            job.succeeded = job.edited.Deduplicate(job.removed, job.moved);
+        } else {
+            job.restoring.insert(job.items.begin(), job.items.end());
+            job.succeeded = job.edited.Move(job.items, job.parent, &job.folderFull);
+        }
+    } catch (const std::exception& failure) {
+        OutputDebugStringW(PRODUCT_NAME L": editing bookmarks failed. ");
+        OutputDebugStringA(failure.what());
+    }
+    job.finished.store(true, std::memory_order_release);
+    return 0;
+}
+
+/// Updates the window while a background edit is in progress.
+void BookmarksForm::SetEditBusy(bool busy) const {
+    for (int id : BookmarkActions) {
+        EnableWindow(GetDlgItem(window, id), !busy);
+    }
+    for (int id : BookmarkCommands) {
+        EnableWindow(GetDlgItem(window, id), !busy);
+    }
+    EnableWindow(GetDlgItem(window, IDC_BOOKMARK_TREE), !busy);
+    EnableWindow(GetDlgItem(window, IDC_BOOKMARK_URL), !busy);
+    POINT pointer = {};
+    if (GetCursorPos(&pointer)) {
+        HWND hovered = WindowFromPoint(pointer);
+        if (hovered == window || IsChild(window, hovered)) {
+            SendMessageW(hovered, WM_SETCURSOR, reinterpret_cast<WPARAM>(hovered),
+                MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
+        }
+    }
+}
+
+/// Advances the pending edit to its next UI update.
+void BookmarksForm::AdvanceEdit() {
+    if (!populating) {
+        if (!editJob->finished.load(std::memory_order_acquire)) {
+            return;
+        }
+        if (!editJob->succeeded || editJob->items.empty() && !editJob->removed && !editJob->moved) {
+            FinishEdit();
+            return;
+        }
+        edited = std::move(editJob->edited);
+        if (editJob->items.empty()) {
+            BeginPopulation(editJob->selected);
+        } else {
+            BeginMovePopulation();
+        }
+        return;
+    }
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    ULONGLONG deadline = GetTickCount64() + TreeUpdateSliceMilliseconds;
+    while (InsertNextItem(tree)) {
+        if (GetTickCount64() >= deadline) {
+            return;
+        }
+    }
+    CompletePopulation();
+    FinishEdit();
+}
+
+/// Applies the completed edit and refreshes the affected tree items.
+void BookmarksForm::FinishEdit() {
+    KillTimer(window, BookmarkEditTimer);
+    std::shared_ptr<EditJob> job = std::move(editJob);
+    SetEditBusy(false);
+    SelectionChanged();
+    if (job->folderFull) {
+        MessageBoxW(window, T(TXT_BOOKMARK_FOLDER_LIMIT), T(TXT_MANAGE_BOOKMARKS),
+            MB_OK | MB_ICONINFORMATION);
+    } else if (!job->succeeded) {
+        Failure();
+    } else if (job->items.empty()) {
+        std::wstring message = T(TXT_BOOKMARK_DUPLICATES_REMOVED) + std::to_wstring(job->removed);
+        if (job->moved) {
+            message += L"\r\n" + std::wstring(T(TXT_BOOKMARK_ITEMS_MOVED)) + std::to_wstring(job->moved);
+        }
+        MessageBoxW(window, message.c_str(), T(TXT_MANAGE_BOOKMARKS), MB_OK | MB_ICONINFORMATION);
+    }
+}
+
+/// Begins dragging the selected tree items.
+void BookmarksForm::BeginDrag() {
+    if (!StageAddress()) {
+        return;
+    }
+    dragged = SelectedIds();
+    if (dragged.empty()) {
+        return;
+    }
+    selection.CancelPendingClick();
+    lastClickedItem = nullptr;
+    labelEditTarget = nullptr;
+    dragging = true;
+    dropTarget = nullptr;
+    SetCapture(window);
+}
+
+/// Updates the highlighted destination for the dragged bookmarks.
+void BookmarksForm::UpdateDropTarget(POINT point) {
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    TVHITTESTINFO hit = {};
+    hit.pt = point;
+    HTREEITEM node = TreeView_HitTest(tree, &hit);
+    HTREEITEM root = TreeView_GetRoot(tree);
+    unsigned int parent = ItemId(node);
+    const Bookmark* item = parent ? bookmarks->Find(parent) : nullptr;
+    if (node != root && (!item || !item->url.empty())) {
+        node = nullptr;
+    }
+    for (HTREEITEM ancestor = node;
+            ancestor && ancestor != root;
+            ancestor = TreeView_GetParent(tree, ancestor)) {
+        unsigned int id = ItemId(ancestor);
+        if (std::find(dragged.begin(), dragged.end(), id) != dragged.end()) {
+            node = nullptr;
+            break;
+        }
+    }
+    dropTarget = node;
+    TreeView_SelectDropTarget(tree, node);
+    SetCursor(LoadCursorW(nullptr, node ? IDC_ARROW : IDC_NO));
+}
+
+/// Ends the drag and optionally moves the selected items.
+void BookmarksForm::EndDrag(bool move) {
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    HTREEITEM target = dropTarget;
+    unsigned int parent = ItemId(target);
+    dragging = false;
+    dropTarget = nullptr;
+    TreeView_SelectDropTarget(tree, nullptr);
+    if (GetCapture() == window) {
+        ReleaseCapture();
+    }
+    SetCursor(LoadCursorW(nullptr, IDC_ARROW));
+    if (move && target) {
+        MoveItems(std::move(dragged), parent);
+    }
+    dragged.clear();
+}
+
+/// Handles tree keyboard and mouse input for bookmark selection and editing.
+LRESULT CALLBACK BookmarksForm::TreeProc(HWND tree, UINT message, WPARAM wParam, LPARAM lParam,
+    UINT_PTR subclass, DWORD_PTR reference) {
+    BookmarksForm* form = reinterpret_cast<BookmarksForm*>(reference);
+    bool mouse = message == WM_LBUTTONDOWN
+        || message == WM_LBUTTONDBLCLK
+        || message == WM_RBUTTONDOWN
+        || message == WM_RBUTTONDBLCLK;
+    if (mouse) {
+        TVHITTESTINFO hit = {};
+        hit.pt = POINT{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+        TreeView_HitTest(tree, &hit);
+        form->labelEditTarget = nullptr;
+        if (!(hit.flags & TVHT_ONITEMBUTTON) && !form->StageAddress()) {
+            return 0;
+        }
+        HTREEITEM clicked = nullptr;
+        if (message == WM_LBUTTONDOWN && hit.flags & TVHT_ONITEM && !(wParam & (MK_CONTROL | MK_SHIFT))) {
+            clicked = hit.hItem;
+        }
+        if (clicked == form->lastClickedItem
+                && clicked == TreeView_GetSelection(tree)
+                && hit.flags & TVHT_ONITEMLABEL) {
+            form->labelEditTarget = clicked;
+        }
+        form->lastClickedItem = clicked;
+    } else if (message == WM_KEYDOWN) {
+        form->lastClickedItem = nullptr;
+        form->labelEditTarget = nullptr;
+        if (GetKeyState(VK_CONTROL) < 0 && (wParam == 'A' || wParam == VK_SPACE) && !form->StageAddress()) {
+            return 0;
+        }
+    } else if (message == WM_KILLFOCUS) {
+        form->lastClickedItem = nullptr;
+    }
+    LRESULT result = DefSubclassProc(tree, message, wParam, lParam);
+    if (message == TVM_EXPAND && result) {
+        HTREEITEM folder = reinterpret_cast<HTREEITEM>(lParam);
+        form->UpdateFolderIcon(tree, folder);
+        form->RecordExpansion(tree, folder);
+    }
+    if (mouse || message == WM_LBUTTONUP || message == WM_KEYDOWN) {
+        form->SelectionChanged();
+    }
+    if (message == WM_NCDESTROY) {
+        RemoveWindowSubclass(tree, TreeProc, subclass);
+    }
+    return result;
+}
+
+/// Updates the address field and commands for the selected tree item.
+void BookmarksForm::SelectionChanged() {
+    if (destination || populating || editJob) {
+        return;
+    }
+    const std::vector<HTREEITEM>& nodes = selection.SelectedNodes();
+    addressItem = nodes.size() == 1 ? ItemId(nodes.front()) : 0;
+    const Bookmark* item = addressItem ? bookmarks->Find(addressItem) : nullptr;
+    bool single = item != nullptr;
+    EnableWindow(GetDlgItem(window, IDC_BOOKMARK_RENAME), single);
+    EnableWindow(GetDlgItem(window, IDC_BOOKMARK_MOVE), single || nodes.size() > 1);
+    EnableWindow(GetDlgItem(window, IDC_BOOKMARK_DELETE), single);
+    EnableWindow(GetDlgItem(window, IDC_BOOKMARK_OPEN), single && !item->url.empty());
+    EnableWindow(GetDlgItem(window, IDC_BOOKMARK_URL), single && !item->url.empty());
+    SetDlgItemTextW(window, IDC_BOOKMARK_URL, single ? item->url.c_str() : L"");
+    UpdateActions();
+}
+
+/// Prompts for a name and adds a folder under the selected destination.
+void BookmarksForm::CreateFolder() {
+    if (!StageAddress()) {
+        return;
+    }
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    HTREEITEM folder = SelectedItem();
+    unsigned int parent = ItemId(folder);
+    const Bookmark* item = bookmarks->Find(parent);
+    if (item && !item->url.empty()) {
+        folder = TreeView_GetParent(tree, folder);
+        parent = item->parent;
+    }
+    if (!bookmarks->HasRoom(parent)) {
+        MessageBoxW(window, T(TXT_BOOKMARK_FOLDER_LIMIT), T(TXT_MANAGE_BOOKMARKS),
+            MB_OK | MB_ICONINFORMATION);
+        return;
+    }
+    BookmarkNameForm form;
+    std::wstring name;
+    if (form.Show(window, instance, T(TXT_NEW_FOLDER_NOVA_SLOZKA), name)) {
+        unsigned int created = 0;
+        if (!bookmarks->CreateFolder(name, parent, created)) {
+            Failure();
+            return;
+        }
+        populating = true;
+        populatedSelection = nullptr;
+        populationSelection = created;
+        populationViewport = nullptr;
+        treeChildren = bookmarks->IndexChildren(&populatedFolders);
+        if (InsertMissingChildren(tree, folder ? folder : TreeView_GetRoot(tree), parent)) {
+            CompletePopulation();
+        } else {
+            Populate(created);
+        }
+    }
+}
+
+/// Prompts for and applies a replacement name for the selected entry.
+void BookmarksForm::Rename() {
+    if (selection.SelectedNodes().size() != 1) {
+        return;
+    }
+    if (!StageAddress()) {
+        return;
+    }
+    if (bookmarks->Find(SelectedId())) {
+        HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+        lastClickedItem = nullptr;
+        SetFocus(tree);
+        labelEditTarget = selection.SelectedNodes().front();
+        TreeView_EditLabel(tree, labelEditTarget);
+        labelEditTarget = nullptr;
+    }
+}
+
+/// Prompts for the destination and moves the selected bookmark entries.
+void BookmarksForm::Move() {
+    if (!StageAddress()) {
+        return;
+    }
+    std::vector<unsigned int> items = SelectedIds();
+    if (items.empty()) {
+        return;
+    }
+    const Bookmark* item = bookmarks->Find(items.front());
+    BookmarksForm form;
+    form.instance = instance;
+    form.bookmarks = bookmarks;
+    form.destination = true;
+    form.excluded = items;
+    form.chosen = item->parent;
+    if (form.ShowDialog(window, IDD_BOOKMARK_DESTINATION) == IDOK) {
+        MoveItems(std::move(items), form.chosen);
+    }
+}
+
+/// Confirms the requested deletion before removing the selected entries.
+void BookmarksForm::Remove() {
+    if (selection.SelectedNodes().size() != 1) {
+        return;
+    }
+    if (!StageAddress()) {
+        return;
+    }
+    unsigned int id = SelectedId();
+    const Bookmark* item = bookmarks->Find(id);
+    if (!item) {
+        return;
+    }
+    std::wstring question = T(TXT_DELETE_ODSTRANIT_POLOZKU) + item->title + L"“?";
+    if (item->url.empty()) {
+        question = T(TXT_DELETE_THE_FOLDER) + item->title + T(TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS);
+    }
+    if (MessageBoxW(window, question.c_str(), PRODUCT_NAME, MB_YESNO | MB_ICONQUESTION) != IDYES) {
+        return;
+    }
+    if (!bookmarks->RemoveItem(id)) {
+        Failure();
+        return;
+    }
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    HTREEITEM node = selection.SelectedNodes().front();
+    HTREEITEM parent = TreeView_GetParent(tree, node);
+    HTREEITEM next = TreeView_GetNextSibling(tree, node);
+    if (!next) {
+        next = TreeView_GetPrevSibling(tree, node);
+    }
+    if (!next) {
+        next = parent;
+    }
+    selection.CancelPendingClick();
+    selection.SelectNode(next, false, false);
+    if (!TreeView_DeleteItem(tree, node)) {
+        Populate(ItemId(next));
+        return;
+    }
+    bookmarks->IndexChildren(&populatedFolders);
+    UpdateFolderBranch(tree, parent);
+    SelectionChanged();
+}
+
+/// Prompts for a Firefox backup and imports it into the bookmark tree.
+void BookmarksForm::Import() {
+    if (!StageAddress()) {
+        return;
+    }
+    ComPtr<IFileOpenDialog> dialog;
+    HRESULT result = CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER,
+        IID_PPV_ARGS(&dialog));
+    if (SUCCEEDED(result)) {
+        const COMDLG_FILTERSPEC types[] = {
+            COMDLG_FILTERSPEC{ T(TXT_FIREFOX_BOOKMARK_BACKUP_JSON), L"*.json" }
+        };
+        result = dialog->SetFileTypes(ARRAYSIZE(types), types);
+    }
+    if (SUCCEEDED(result)) {
+        result = dialog->SetOptions(FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST);
+    }
+    if (SUCCEEDED(result)) {
+        result = dialog->Show(window);
+    }
+    if (result == HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
+        return;
+    }
+    ComPtr<IShellItem> item;
+    if (SUCCEEDED(result)) {
+        result = dialog->GetResult(&item);
+    }
+    PWSTR path = nullptr;
+    if (SUCCEEDED(result)) {
+        result = item->GetDisplayName(SIGDN_FILESYSPATH, &path);
+    }
+    size_t added = 0;
+    std::uint64_t revision = bookmarks->Revision();
+    bool folderFull = false;
+    bool imported = SUCCEEDED(result) && bookmarks->ImportFirefox(path, added, &folderFull);
+    CoTaskMemFree(path);
+    if (folderFull) {
+        MessageBoxW(window, T(TXT_BOOKMARK_FOLDER_LIMIT), T(TXT_MANAGE_BOOKMARKS),
+            MB_OK | MB_ICONINFORMATION);
+        return;
+    }
+    if (!imported) {
+        MessageBoxW(window, T(TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED), PRODUCT_NAME,
+            MB_OK | MB_ICONERROR);
+        return;
+    }
+    if (bookmarks->Revision() != revision) {
+        Populate(SelectedId());
+    }
+    std::wstring message = T(TXT_LINKS_ADDED) + std::to_wstring(added);
+    MessageBoxW(window, message.c_str(), T(TXT_IMPORT_BOOKMARKS), MB_OK | MB_ICONINFORMATION);
+}
+
+/// Opens the bookmark selected in the manager.
+void BookmarksForm::Open() {
+    if (selection.SelectedNodes().size() != 1) {
+        return;
+    }
+    if (!StageAddress()) {
+        return;
+    }
+    const Bookmark* item = bookmarks->Find(SelectedId());
+    if (item && !item->url.empty() && !BrowserFrame::OpenTab(browserWindow, item->url, true)) {
+        Failure();
+    }
+}
+
+/// Dispatches native dialog and tree notifications for the bookmarks window.
+INT_PTR CALLBACK BookmarksForm::DialogProc(HWND handle, UINT message, WPARAM wParam, LPARAM lParam) {
+    BookmarksForm* form = reinterpret_cast<BookmarksForm*>(GetWindowLongPtrW(handle, DWLP_USER));
+    if (message == WM_INITDIALOG) {
+        form = reinterpret_cast<BookmarksForm*>(lParam);
+        form->window = handle;
+        if (form->destination) {
+            SetWindowTextW(handle, T(TXT_MOVE_TO_FOLDER));
+            SetDlgItemTextW(handle, IDOK, T(TXT_OK));
+            SetDlgItemTextW(handle, IDCANCEL, T(TXT_CANCEL));
+        }
+        SetWindowLongPtrW(handle, DWLP_USER, reinterpret_cast<LONG_PTR>(form));
+        form->Initialize();
+        if (form->destination) {
+            CenterBrowserDialog(handle);
+        }
+        return TRUE;
+    }
+    if (!form) {
+        return FALSE;
+    }
+    if (form->dragging && (message == WM_MOUSEMOVE || message == WM_LBUTTONUP)) {
+        POINT point = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+        MapWindowPoints(handle, GetDlgItem(handle, IDC_BOOKMARK_TREE), &point, 1);
+        form->UpdateDropTarget(point);
+        if (message == WM_LBUTTONUP) {
+            form->EndDrag(true);
+        }
+        return TRUE;
+    }
+    if (message == WM_CAPTURECHANGED && form->dragging) {
+        form->EndDrag(false);
+        return TRUE;
+    }
+    if (message == WM_TIMER && wParam == BookmarkEditTimer && form->editJob) {
+        form->AdvanceEdit();
+        return TRUE;
+    }
+    if (message == WM_SETCURSOR && form->editJob) {
+        SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+        SetWindowLongPtrW(handle, DWLP_MSGRESULT, TRUE);
+        return TRUE;
+    }
+    if (message == bookmarksRefreshMessage) {
+        HWND tree = GetDlgItem(handle, IDC_BOOKMARK_TREE);
+        if (form->refreshPending && !form->editJob && !TreeView_GetEditControl(tree)) {
+            form->Populate(form->SelectedId());
+        }
+        return TRUE;
+    }
+    if (message == WM_SIZE) {
+        form->Layout();
+        return TRUE;
+    }
+    if (message == WM_GETMINMAXINFO && !form->destination) {
+        MINMAXINFO* limits = reinterpret_cast<MINMAXINFO*>(lParam);
+        limits->ptMinTrackSize.x = form->minimumWidth;
+        limits->ptMinTrackSize.y = form->minimumHeight;
+        return TRUE;
+    }
+    if (message == WM_SETTINGCHANGE || message == WM_THEMECHANGED || message == bookmarksMetricsMessage) {
+        form->SetFonts();
+        return TRUE;
+    }
+    if (message == WM_DPICHANGED) {
+        PostMessageW(handle, bookmarksMetricsMessage, 0, 0);
+        return FALSE;
+    }
+    if (message == WM_CLOSE) {
+        form->Close();
+        return TRUE;
+    }
+    if (message == WM_NCDESTROY) {
+        if (form->editJob) {
+            KillTimer(handle, BookmarkEditTimer);
+            form->editJob.reset();
+        }
+        form->treeLevels.clear();
+        form->treeChildren.clear();
+        form->populating = false;
+        if (form->images) {
+            ImageList_Destroy(form->images);
+            form->images = nullptr;
+        }
+        if (form->font) {
+            DeleteObject(form->font);
+            form->font = nullptr;
+        }
+        form->window = nullptr;
+        form->browserWindow = nullptr;
+    }
+    if (message == WM_NOTIFY) {
+        NMHDR* header = reinterpret_cast<NMHDR*>(lParam);
+        if (header->idFrom == IDC_BOOKMARK_TREE) {
+            if (header->code == NM_CUSTOMDRAW && !form->destination) {
+                const NMTVCUSTOMDRAW* draw = reinterpret_cast<const NMTVCUSTOMDRAW*>(lParam);
+                SetWindowLongPtrW(handle, DWLP_MSGRESULT, form->selection.CustomDraw(*draw));
+                return TRUE;
+            }
+            if (header->code == TVN_ITEMEXPANDEDW) {
+                const NMTREEVIEWW& notification = *reinterpret_cast<const NMTREEVIEWW*>(lParam);
+                form->UpdateFolderIcon(header->hwndFrom, notification.itemNew.hItem);
+                form->RecordExpansion(header->hwndFrom, notification.itemNew.hItem);
+            }
+            if (header->code == TVN_BEGINDRAGW && !form->destination) {
+                form->BeginDrag();
+                return TRUE;
+            }
+            if (header->code == TVN_SELCHANGINGW && !form->destination && !form->populating) {
+                if (form->StageAddress()) {
+                    return FALSE;
+                }
+                SetWindowLongPtrW(handle, DWLP_MSGRESULT, TRUE);
+                return TRUE;
+            }
+            if (header->code == TVN_BEGINLABELEDITW) {
+                NMTVDISPINFOW* display = reinterpret_cast<NMTVDISPINFOW*>(lParam);
+                bool allowed = form->labelEditTarget == display->item.hItem
+                    && !form->destination
+                    && form->selection.SelectedNodes().size() == 1
+                    && display->item.lParam != 0
+                    && form->StageAddress();
+                form->labelEditTarget = nullptr;
+                HWND edit = TreeView_GetEditControl(header->hwndFrom);
+                if (allowed) {
+                    form->lastClickedItem = nullptr;
+                    UpdateEditLeftMargin(edit);
+                    allowed = InstallSelectionEditHandler(edit);
+                    if (!allowed) {
+                        form->Failure();
+                    }
+                }
+                SetWindowLongPtrW(handle, DWLP_MSGRESULT, !allowed);
+                return TRUE;
+            }
+            if (header->code == TVN_ENDLABELEDITW) {
+                const NMTVDISPINFOW& display = *reinterpret_cast<const NMTVDISPINFOW*>(lParam);
+                const wchar_t* name = display.item.pszText;
+                bool hasName = name && HasBookmarkName(name);
+                unsigned int id = static_cast<unsigned int>(display.item.lParam);
+                bool accepted = hasName && form->bookmarks->Rename(id, name);
+                if (name) {
+                    form->labelEditRejected = !accepted;
+                }
+                if (accepted) {
+                    form->refreshPending = true;
+                } else if (hasName) {
+                    form->Failure();
+                }
+                if (form->refreshPending) {
+                    PostMessageW(handle, bookmarksRefreshMessage, 0, 0);
+                }
+                form->UpdateActions();
+                SetWindowLongPtrW(handle, DWLP_MSGRESULT, accepted);
+                return TRUE;
+            }
+            if (header->code == TVN_SELCHANGEDW) {
+                if (!form->destination && !form->populating) {
+                    const NMTREEVIEWW* notification = reinterpret_cast<const NMTREEVIEWW*>(lParam);
+                    if (form->lastClickedItem != notification->itemNew.hItem) {
+                        form->lastClickedItem = nullptr;
+                        form->labelEditTarget = nullptr;
+                    }
+                    if (form->selection.SelectionChanged(*notification)) {
+                        form->SelectionChanged();
+                    }
+                }
+            } else if (header->code == NM_DBLCLK && !form->destination) {
+                DWORD position = GetMessagePos();
+                TVHITTESTINFO hit = {};
+                hit.pt.x = GET_X_LPARAM(position);
+                hit.pt.y = GET_Y_LPARAM(position);
+                ScreenToClient(header->hwndFrom, &hit.pt);
+                if (TreeView_HitTest(header->hwndFrom, &hit) && hit.flags & TVHT_ONITEM) {
+                    form->Open();
+                }
+            }
+        }
+    }
+    if (message == WM_COMMAND) {
+        if (form->editJob) {
+            return TRUE;
+        }
+        HWND source = reinterpret_cast<HWND>(lParam);
+        if (source && source != GetDlgItem(handle, LOWORD(wParam))) {
+            return FALSE;
+        }
+        if (LOWORD(wParam) == IDC_BOOKMARK_URL && HIWORD(wParam) == EN_CHANGE) {
+            form->UpdateActions();
+            return TRUE;
+        }
+        if (HIWORD(wParam) != BN_CLICKED) {
+            return FALSE;
+        }
+        switch (LOWORD(wParam)) {
+            case IDOK:
+                if (form->destination) {
+                    form->chosen = form->SelectedId();
+                    EndDialog(handle, IDOK);
+                } else if (form->Apply()) {
+                    form->Close(false);
+                }
+                return TRUE;
+            case IDC_BOOKMARK_APPLY:
+                form->Apply();
+                return TRUE;
+            case IDCANCEL:
+                form->Close();
+                return TRUE;
+            case IDC_BOOKMARK_NEWFOLDER:
+                form->CreateFolder();
+                return TRUE;
+            case IDC_BOOKMARK_RENAME:
+                form->Rename();
+                return TRUE;
+            case IDC_BOOKMARK_MOVE:
+                form->Move();
+                return TRUE;
+            case IDC_BOOKMARK_DELETE:
+                form->Remove();
+                return TRUE;
+            case IDC_BOOKMARK_IMPORT:
+                if (!form->destination) {
+                    form->Import();
+                }
+                return TRUE;
+            case IDC_BOOKMARK_DEDUPLICATE:
+                form->Deduplicate();
+                return TRUE;
+            case IDC_BOOKMARK_OPEN:
+                form->Open();
+                return TRUE;
+        }
+    }
+    return FALSE;
+}

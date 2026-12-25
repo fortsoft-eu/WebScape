@@ -1,0 +1,12 @@
+﻿<Solution>
+  <Configurations>
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/WebScape/">
+    <Project Path="WebScape\WebScape.vcxproj" Id="b8b2379e-5e9a-44ed-a6cf-b698cb8eb9ec" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="PackageRelease.ps1" />
+    <File Path="license.txt" />
+  </Folder>
+</Solution>

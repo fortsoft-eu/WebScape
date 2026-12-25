@@ -1,0 +1,88 @@
+﻿/**
+ * This is open-source software licensed under the terms of the MIT License.
+ *
+ * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ **
+ * Last modified for version 1.0.0.0
+ */
+
+#pragma once
+
+#include "GopherClient.h"
+#include "FtpChannel.h"
+#include <map>
+
+class MailClient {
+
+public:
+    MailClient(GopherClient& transfer, const NativeAddress& target, const SOCKET& connection);
+    HRESULT Fetch(HANDLE file);
+
+private:
+    struct ImapReply {
+        std::string line;
+        std::string literal;
+    };
+
+    struct ImapFolder {
+        std::string path;
+        std::string name;
+        unsigned int validity = 0;
+        unsigned int uid = 0;
+        unsigned int count = 0;
+    };
+
+    HRESULT ImapLogin();
+    HRESULT ImapCommand(std::string_view command, std::vector<char>* password = nullptr);
+    HRESULT ImapLiteral(ImapReply& reply, size_t limit);
+    HRESULT Imap(HANDLE file);
+    HRESULT ImapFolders(ImapFolder& folder, std::string& page);
+    HRESULT Examine(ImapFolder& folder);
+    HRESULT ImapList(const ImapFolder& folder, std::string& page);
+    HRESULT ImapMessage(const ImapFolder& folder, HANDLE file);
+    bool ImapPath(ImapFolder& folder) const;
+    HRESULT Command(std::string_view command);
+    HRESULT Block(std::string& data, size_t limit);
+    HRESULT Capabilities();
+    HRESULT Login();
+    HRESULT Password();
+    HRESULT Pop(HANDLE file);
+    HRESULT PopList(const std::map<unsigned int, std::string>& identifiers);
+    HRESULT Groups();
+    HRESULT News(HANDLE file);
+    HRESULT Articles(const std::string& group);
+    HRESULT ShowMessage(HANDLE file);
+    HRESULT RenderMessage(HANDLE file, const std::string& raw);
+    HRESULT FinishList(std::string& page, unsigned int first, unsigned int low);
+    void AddMessage(std::string& page, const std::string& path, const std::string& summary) const;
+
+    GopherClient& transfer;
+    const NativeAddress& target;
+    FtpChannel channel;
+    std::string base;
+    std::string response;
+    std::vector<ImapReply> replies;
+    unsigned int tag = 0;
+    bool pop;
+    bool upgrade = false;
+    bool expires = false;
+    unsigned int code = 0;
+};

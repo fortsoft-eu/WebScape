@@ -1,0 +1,1199 @@
+// Microsoft Visual C++ generated resource script.
+//
+#pragma code_page(65001)
+
+#include "resource.h"
+
+#define APSTUDIO_READONLY_SYMBOLS
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 2 resource.
+//
+#define _WIN32_WINNT 0x0A00
+#include "winres.h"
+
+/////////////////////////////////////////////////////////////////////////////
+#undef APSTUDIO_READONLY_SYMBOLS
+
+/////////////////////////////////////////////////////////////////////////////
+// Maltese (Malta) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_MLT)
+LANGUAGE LANG_MALTESE, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "Dokument HTML"
+    IDS_XHTML_DOCUMENT_TYPE "Dokument XHTML"
+END
+
+#endif    // Maltese (Malta) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Unknown language: 0x3C, 0x1 resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_1084)
+LANGUAGE 0x3C, 0x1
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "Cáipéis HTML"
+    IDS_XHTML_DOCUMENT_TYPE "Cáipéis XHTML"
+END
+
+#endif    // Unknown language: 0x3C, 0x1 resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Neutral resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_NEU)
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML Document"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML Document"
+END
+
+#endif    // Neutral resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Czech (Czech Republic) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_CSY)
+LANGUAGE LANG_CZECH, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Accelerator
+//
+
+IDR_ACCELERATORS ACCELERATORS
+BEGIN
+    "R",            ID_NAV_RELOAD,          VIRTKEY, CONTROL, NOINVERT
+    "R",            ID_NAV_HARDRELOAD,      VIRTKEY, SHIFT, CONTROL, NOINVERT
+    VK_F5,          ID_NAV_RELOAD,          VIRTKEY 
+    VK_F5,          ID_NAV_HARDRELOAD,      VIRTKEY, CONTROL, NOINVERT
+    VK_F12,         ID_TOOLS_DEVTOOLS,      VIRTKEY 
+END
+
+IDR_LOGACCEL ACCELERATORS
+BEGIN
+    "F",            ID_EDIT_FIND,           VIRTKEY, CONTROL
+    VK_F3,          ID_EDIT_FIND_NEXT,      VIRTKEY 
+    VK_F3,          ID_EDIT_FIND_PREVIOUS,  VIRTKEY, SHIFT
+    "C",            ID_EDIT_COPY,           VIRTKEY, CONTROL
+    "A",            ID_EDIT_SELECTALL,      VIRTKEY, CONTROL
+END
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// RCDATA
+//
+
+IDR_LICENSE             RCDATA                  "..\\license.txt"
+
+IDR_NAV_BACK            RCDATA                  "Resources\\IconBack.png"
+
+IDR_NAV_FORWARD         RCDATA                  "Resources\\IconFwd.png"
+
+IDR_NAV_UP              RCDATA                  "Resources\\IconUp.png"
+
+IDR_PUBLIC_SUFFIX       RCDATA                  "Resources\\PublicSuffixList.txt"
+
+IDR_SEARCH_ENGINES      RCDATA                  "Resources\\SearchEngines.xml"
+
+IDR_COOKIE_PAGE         RCDATA                  "Resources\\CookiePolicy.html"
+
+IDR_COOKIE_SCRIPT       RCDATA                  "Resources\\CookiePolicy.js"
+
+IDR_PRIVACY_SCRIPT      RCDATA                  "Resources\\PrivacyPolicy.js"
+
+IDR_SCROLLBAR_SCRIPT    RCDATA                  "Resources\\Scrollbars.js"
+
+IDR_TEXT_PAGE_SCRIPT    RCDATA                  "Resources\\TextPage.js"
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Dialog
+//
+
+IDD_PAGE_INFO DIALOGEX 0, 0, 438, 285
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU
+BEGIN
+    CONTROL         "",IDC_PAGE_INFO_TABS,"SysTabControl32",WS_CLIPSIBLINGS | WS_TABSTOP,7,7,424,252
+    EDITTEXT        IDC_PAGE_DETAILS,15,28,408,221,ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_VSCROLL
+    EDITTEXT        IDC_PAGE_SECURITY,15,28,408,221,ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | NOT WS_VISIBLE | WS_VSCROLL
+    CONTROL         "",IDC_PAGE_MEDIA,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_OWNERDATA | NOT WS_VISIBLE | WS_BORDER | WS_TABSTOP,15,28,408,172
+    EDITTEXT        IDC_PAGE_MEDIA_DETAILS,15,206,307,43,ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | NOT WS_VISIBLE | WS_VSCROLL
+    CONTROL         "",IDC_PAGE_MEDIA_PREVIEW,"Static",SS_BITMAP | SS_CENTERIMAGE | NOT WS_VISIBLE,328,206,95,43
+    PUSHBUTTON      "",IDC_PAGE_CERTIFICATE,7,266,108,14,NOT WS_VISIBLE
+    PUSHBUTTON      "",IDC_PAGE_MEDIA_SAVE,7,266,108,14,NOT WS_VISIBLE
+    DEFPUSHBUTTON   "",IDCANCEL,371,266,60,14
+END
+
+IDD_ABOUT DIALOGEX 0, 0, 310, 265
+STYLE DS_MODALFRAME | WS_MINIMIZEBOX | WS_POPUP | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU
+EXSTYLE WS_EX_APPWINDOW
+BEGIN
+    ICON            "",ID_INFO_ICON,8,8,20,20,SS_NOTIFY
+    CONTROL         "",ID_INFO_PRODUCT,"Static",SS_OWNERDRAW | SS_NOPREFIX | SS_NOTIFY,33,4,269,70
+    LTEXT           "",ID_INFO_WEBSITE,33,78,40,12,SS_NOPREFIX | SS_NOTIFY
+    CONTROL         "",ID_INFO_LINK,"SysLink",WS_CLIPSIBLINGS | WS_TABSTOP,77,78,225,12
+    EDITTEXT        ID_INFO_TEXT,8,96,294,143,ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_NOHIDESEL | ES_READONLY | NOT WS_BORDER | WS_VSCROLL | WS_HSCROLL,WS_EX_CLIENTEDGE
+    DEFPUSHBUTTON   "",ID_INFO_CLOSE,259,245,43,13
+END
+
+IDD_HELP DIALOGEX 0, 0, 310, 246
+STYLE WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_POPUP | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+EXSTYLE WS_EX_APPWINDOW
+BEGIN
+    EDITTEXT        ID_INFO_TEXT,8,8,294,212,ES_MULTILINE | ES_AUTOVSCROLL | ES_NOHIDESEL | ES_READONLY | NOT WS_BORDER | WS_VSCROLL,WS_EX_CLIENTEDGE
+    DEFPUSHBUTTON   "",ID_INFO_CLOSE,259,226,43,13
+    SCROLLBAR       ID_INFO_SIZE_GRIP,300,236,10,10,SBS_SIZEBOXBOTTOMRIGHTALIGN | SBS_SIZEGRIP | WS_CLIPSIBLINGS
+END
+
+IDD_FIND DIALOGEX 0, 0, 240, 60
+STYLE DS_CENTER | WS_MINIMIZEBOX | WS_POPUP | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+EXSTYLE WS_EX_APPWINDOW
+BEGIN
+    CONTROL         "",IDC_FIND_LABEL,"Static",SS_LEFTNOWORDWRAP | SS_CENTERIMAGE | WS_CLIPSIBLINGS,7,6,39,14
+    COMBOBOX        IDC_FIND_TEXT,50,6,134,150,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "",IDC_FIND_MATCH_CASE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,24,81,9
+    CONTROL         "",IDC_FIND_BACKWARD,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,34,81,9
+    CONTROL         "",IDC_FIND_WHOLE_WORDS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,44,81,9
+    CONTROL         "",IDC_FIND_STARTS_WITH,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,92,24,92,9
+    CONTROL         "",IDC_FIND_ENDS_WITH,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,92,34,92,9
+    CONTROL         "",IDC_FIND_REGEX,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,92,44,92,9
+    DEFPUSHBUTTON   "",IDOK,190,6,43,13
+    PUSHBUTTON      "",IDCANCEL,190,41,43,13
+    SCROLLBAR       IDC_FIND_GRIP,230,50,10,10,SBS_SIZEBOXBOTTOMRIGHTALIGN | SBS_SIZEGRIP | WS_CLIPSIBLINGS
+END
+
+IDD_PREFERENCES DIALOGEX 0, 0, 436, 362
+STYLE WS_MINIMIZEBOX | WS_POPUP | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU
+EXSTYLE WS_EX_CONTROLPARENT | WS_EX_APPWINDOW
+BEGIN
+    CONTROL         "",IDC_PREFERENCES_TABS,"SysTabControl32",WS_CLIPSIBLINGS | WS_TABSTOP,8,3,420,340
+    DEFPUSHBUTTON   "",IDOK,283,345,43,13
+    PUSHBUTTON      "",IDCANCEL,330,345,43,13
+    PUSHBUTTON      "",IDC_PREFERENCES_APPLY,377,345,43,13,WS_DISABLED
+END
+
+IDD_PREFERENCES_GENERAL DIALOGEX 0, 0, 416, 320
+STYLE DS_CONTROL | WS_CHILD | WS_CLIPSIBLINGS
+EXSTYLE WS_EX_CONTROLPARENT | WS_EX_COMPOSITED
+BEGIN
+    CONTROL         "",IDC_BLOCK_THIRD_PARTY,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,3,3,410,11
+    CONTROL         "",IDC_ENABLE_JAVASCRIPT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,3,15,410,11
+    CONTROL         "",IDC_ENABLE_COOKIES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,3,27,410,11
+    CONTROL         "",IDC_RESTORE_TABS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,3,39,410,11
+    CONTROL         "",IDC_CLOSE_TABS_ON_DOUBLE_CLICK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,3,51,410,11
+    CONTROL         "",IDC_BOLD_ACTIVE_TAB,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,3,63,410,11
+    CONTROL         "",IDC_SHOW_NAVIGATION,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,3,75,410,11
+    CONTROL         "",IDC_TEXT_ONLY,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,3,87,410,11
+    CONTROL         "",IDC_SYSTEM_PRINT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,3,99,410,11
+    CONTROL         "",IDC_PROGRESSIVE_GOPHER,"Button",BS_AUTOCHECKBOX | WS_CLIPSIBLINGS | WS_TABSTOP,3,111,277,11
+    PUSHBUTTON      "",IDC_GOPHER_BACKGROUND_COLOR,284,110,111,13
+    LTEXT           "",IDC_GOPHER_BACKGROUND_SWATCH,399,110,13,12,WS_CLIPSIBLINGS | NOT WS_GROUP,WS_EX_CLIENTEDGE
+    CONTROL         "",IDC_WRAP_TEXT,"Button",BS_AUTOCHECKBOX | WS_CLIPSIBLINGS | WS_TABSTOP,3,127,410,11
+    EDITTEXT        IDC_WRAP_WIDTH,362,125,51,14,ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_INTERFACE_LANGUAGE_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,3,143,410,11
+    COMBOBOX        IDC_INTERFACE_LANGUAGE,84,140,329,115,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    GROUPBOX        "",IDC_STORAGE_GROUP,3,157,410,38,WS_CLIPSIBLINGS
+    CONTROL         "",IDC_STORAGE_REGISTRY,"Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,11,168,394,11
+    CONTROL         "",IDC_STORAGE_XML,"Button",BS_AUTORADIOBUTTON,11,180,394,11
+    PUSHBUTTON      "",IDC_REGISTER_BROWSER,3,200,200,14,WS_GROUP
+    CONTROL         "",IDC_USER_AGENT_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,3,219,410,11
+    COMBOBOX        IDC_USER_AGENT,84,216,329,100,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "",IDC_ACCEPT_LANGUAGE_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,3,235,410,11
+    COMBOBOX        IDC_ACCEPT_LANGUAGE,84,232,329,115,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "",IDC_ACCEPT_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,3,251,410,11
+    COMBOBOX        IDC_ACCEPT,84,248,329,100,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "",IDC_ACCEPT_ENCODING_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,3,267,410,11
+    COMBOBOX        IDC_ACCEPT_ENCODING,84,264,329,100,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "",IDC_REFERER_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,3,283,410,11
+    COMBOBOX        IDC_REFERER,84,280,329,100,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "",IDC_SEND_FETCH_METADATA,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,3,296,157,10
+    CONTROL         "",IDC_HIDE_WEBVIEW_HEADERS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,296,247,10
+    CONTROL         "",IDC_SEND_GPC,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,3,308,157,10
+    CONTROL         "",IDC_SEND_DNT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,308,247,10
+END
+
+IDD_PREFERENCES_PROXY DIALOGEX 0, 0, 416, 228
+STYLE DS_CONTROL | WS_CHILD | WS_CLIPSIBLINGS
+EXSTYLE WS_EX_CONTROLPARENT | WS_EX_COMPOSITED
+BEGIN
+    CONTROL         "",IDC_PROXY_SYSTEM,"Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,3,3,410,11
+    CONTROL         "",IDC_PROXY_DIRECT,"Button",BS_AUTORADIOBUTTON,3,16,410,11
+    CONTROL         "",IDC_PROXY_MANUAL,"Button",BS_AUTORADIOBUTTON,3,29,410,11
+    CONTROL         "",IDC_PROXY_AUTO_DETECT,"Button",BS_AUTORADIOBUTTON,3,42,410,11
+    CONTROL         "",IDC_PROXY_AUTOMATIC,"Button",BS_AUTORADIOBUTTON,3,55,410,11
+    CONTROL         "",IDC_PROXY_HOST_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,3,72,410,11
+    EDITTEXT        IDC_PROXY_HOST,84,70,231,14,ES_AUTOHSCROLL | WS_GROUP
+    CONTROL         "",IDC_PROXY_PORT_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,321,72,92,11
+    EDITTEXT        IDC_PROXY_PORT,362,70,51,14,ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_PROXY_PROTOCOL_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,3,90,410,11
+    COMBOBOX        IDC_PROXY_PROTOCOL,84,87,329,76,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "",IDC_PROXY_RULES_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,3,107,410,11
+    EDITTEXT        IDC_PROXY_RULES,84,105,329,14,ES_AUTOHSCROLL | WS_GROUP
+    CONTROL         "",IDC_PROXY_URL_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,3,125,410,11
+    EDITTEXT        IDC_PROXY_URL,84,123,329,14,ES_AUTOHSCROLL
+    CONTROL         "",IDC_PROXY_BYPASS_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,3,143,410,11
+    EDITTEXT        IDC_PROXY_BYPASS,84,141,329,14,ES_AUTOHSCROLL
+    LTEXT           "",IDC_PROXY_RESTART_HINT,3,162,410,22
+END
+
+IDD_NETWORK_EXCEPTIONS DIALOGEX 0, 0, 480, 250
+STYLE WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_POPUP | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+BEGIN
+    CONTROL         "",IDC_NETWORK_EXCEPTIONS_TABS,"SysTabControl32",TCS_TOOLTIPS | WS_CLIPSIBLINGS | WS_TABSTOP,0,0,480,236
+    CONTROL         "",IDC_NETWORK_BLOCKED_REQUESTS,"SysListView32",LVS_REPORT | LVS_SHOWSELALWAYS | LVS_OWNERDATA | WS_BORDER | WS_TABSTOP,0,16,480,194
+    CONTROL         "",IDC_NETWORK_ALLOWED_DOMAINS,"SysListView32",LVS_REPORT | LVS_SHOWSELALWAYS | LVS_EDITLABELS | NOT WS_VISIBLE | WS_BORDER | WS_TABSTOP,0,16,480,194
+    PUSHBUTTON      "",IDC_NETWORK_ALLOW_DOMAINS,346,216,126,14
+    PUSHBUTTON      "",IDC_NETWORK_EDIT_DOMAIN,276,216,64,14,NOT WS_VISIBLE
+    PUSHBUTTON      "",IDC_NETWORK_REVOKE_DOMAINS,346,216,126,14,NOT WS_VISIBLE
+    CONTROL         "",IDC_NETWORK_EXCEPTIONS_STATUS,"msctls_statusbar32",0x100,0,236,480,14
+END
+
+IDD_PREFERENCES_HISTORY DIALOGEX 0, 0, 416, 228
+STYLE DS_CONTROL | WS_CHILD | WS_CLIPSIBLINGS
+EXSTYLE WS_EX_CONTROLPARENT | WS_EX_COMPOSITED
+BEGIN
+    RTEXT           "",IDC_ADDRESS_HISTORY_LABEL,3,3,363,13,SS_CENTERIMAGE | WS_CLIPSIBLINGS | NOT WS_GROUP
+    PUSHBUTTON      "",IDC_CLEAR_ADDRESS_HISTORY,370,3,43,13
+    RTEXT           "",IDC_SEARCH_HISTORY_LABEL,3,20,363,13,SS_CENTERIMAGE | WS_CLIPSIBLINGS | NOT WS_GROUP
+    PUSHBUTTON      "",IDC_CLEAR_SEARCH_HISTORY,370,20,43,13
+    RTEXT           "",IDC_DOWNLOAD_HISTORY_LABEL,3,37,363,13,SS_CENTERIMAGE | WS_CLIPSIBLINGS | NOT WS_GROUP
+    PUSHBUTTON      "",IDC_CLEAR_DOWNLOAD_HISTORY,370,37,43,13
+    RTEXT           "",IDC_BROWSING_HISTORY_LABEL,3,54,363,13,SS_CENTERIMAGE | WS_CLIPSIBLINGS | NOT WS_GROUP
+    PUSHBUTTON      "",IDC_CLEAR_BROWSING_HISTORY,370,54,43,13
+    RTEXT           "",IDC_BROWSER_CACHE_LABEL,3,71,363,13,SS_CENTERIMAGE | WS_CLIPSIBLINGS | NOT WS_GROUP
+    PUSHBUTTON      "",IDC_CLEAR_BROWSER_CACHE,370,71,43,13
+    RTEXT           "",IDC_COOKIES_LABEL,3,88,363,13,SS_CENTERIMAGE | WS_CLIPSIBLINGS | NOT WS_GROUP
+    PUSHBUTTON      "",IDC_CLEAR_COOKIES,370,88,43,13
+    RTEXT           "",IDC_FORM_AUTOFILL_LABEL,3,105,363,13,SS_CENTERIMAGE | WS_CLIPSIBLINGS | NOT WS_GROUP
+    PUSHBUTTON      "",IDC_CLEAR_FORM_AUTOFILL,370,105,43,13
+    CONTROL         "",IDC_ENABLE_FORM_AUTOFILL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,3,126,410,11
+    CONTROL         "",IDC_ENABLE_AUTOCOMPLETE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,3,140,410,11
+END
+
+IDD_DOMAIN_GROUPS DIALOGEX 0, 0, 416, 228
+STYLE DS_CONTROL | WS_CHILD | WS_CLIPSIBLINGS
+EXSTYLE WS_EX_CONTROLPARENT | WS_EX_COMPOSITED
+BEGIN
+    LTEXT           "",IDC_DOMAIN_GROUPS_LABEL,3,3,201,11
+    LTEXT           "",IDC_GROUP_DOMAINS_LABEL,212,3,201,11
+    LISTBOX         IDC_DOMAIN_GROUPS_LIST,3,16,201,144,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP
+    LISTBOX         IDC_GROUP_DOMAINS_LIST,212,16,201,144,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP
+    EDITTEXT        IDC_GROUP_NAME,3,166,201,14,ES_AUTOHSCROLL
+    EDITTEXT        IDC_GROUP_DOMAIN,212,166,201,14,ES_AUTOHSCROLL
+    PUSHBUTTON      "",IDC_GROUP_ADD,3,186,64,13
+    PUSHBUTTON      "",IDC_GROUP_RENAME,71,186,65,13
+    PUSHBUTTON      "",IDC_GROUP_REMOVE,140,186,64,13
+    PUSHBUTTON      "",IDC_GROUP_DOMAIN_ADD,281,186,64,13
+    PUSHBUTTON      "",IDC_GROUP_DOMAIN_REMOVE,349,186,64,13
+    LTEXT           "",IDC_DOMAIN_GROUPS_HINT,3,207,410,18
+END
+
+IDD_EXTENSIONS DIALOGEX 0, 0, 416, 228
+STYLE DS_CONTROL | WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN
+EXSTYLE WS_EX_CONTROLPARENT
+BEGIN
+    CONTROL         "",IDC_EXTENSION_SITES,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP,3,3,410,83
+    CONTROL         "",IDC_EXTENSION_DOMAIN_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,3,94,410,11
+    EDITTEXT        IDC_EXTENSION_DOMAIN,73,92,137,14,ES_AUTOHSCROLL
+    PUSHBUTTON      "",IDC_EXTENSION_ADD,216,93,63,13
+    PUSHBUTTON      "",IDC_EXTENSION_EDIT,283,93,63,13
+    PUSHBUTTON      "",IDC_EXTENSION_REMOVE,350,93,63,13
+    LTEXT           "",IDC_EXTENSION_SELECTED,3,113,410,11
+    CONTROL         "",IDC_EXTENSION_UBLOCK,"Button",BS_AUTO3STATE | WS_TABSTOP,3,126,410,11
+    CONTROL         "",IDC_EXTENSION_PERSONAL,"Button",BS_AUTO3STATE | WS_TABSTOP,14,139,399,11
+    CONTROL         "",IDC_CUSTOM_FILTER_URL_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,14,154,399,11
+    EDITTEXT        IDC_CUSTOM_FILTER_URL,104,152,309,14,ES_AUTOHSCROLL
+    CONTROL         "",IDC_EXTENSION_ENHANCER,"Button",BS_AUTO3STATE | WS_TABSTOP,3,170,410,11
+    CONTROL         "",IDC_EXTENSION_SHORTS,"Button",BS_AUTO3STATE | WS_TABSTOP,3,183,410,11
+    CONTROL         "",IDC_EXTENSION_SEARCHLINKFIX,"Button",BS_AUTO3STATE | WS_TABSTOP,3,196,410,11
+    LTEXT           "",IDC_EXTENSION_INHERIT_HINT,3,209,410,16
+END
+
+IDD_BOOKMARKS DIALOGEX 0, 0, 380, 242
+STYLE DS_CENTER | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_POPUP | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+EXSTYLE WS_EX_APPWINDOW
+BEGIN
+    CONTROL         "",IDC_BOOKMARK_TREE,"SysTreeView32",TVS_HASBUTTONS | TVS_HASLINES | TVS_LINESATROOT | TVS_EDITLABELS | TVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP,8,8,276,188
+    PUSHBUTTON      "",IDC_BOOKMARK_OPEN,292,8,80,12
+    PUSHBUTTON      "",IDC_BOOKMARK_NEWFOLDER,292,26,80,12
+    PUSHBUTTON      "",IDC_BOOKMARK_RENAME,292,44,80,12
+    PUSHBUTTON      "",IDC_BOOKMARK_MOVE,292,62,80,12
+    PUSHBUTTON      "",IDC_BOOKMARK_DELETE,292,80,80,12
+    PUSHBUTTON      "",IDC_BOOKMARK_IMPORT,292,98,80,12
+    PUSHBUTTON      "",IDC_BOOKMARK_DEDUPLICATE,292,116,80,12
+    LTEXT           "",IDC_BOOKMARK_URL_LABEL,8,202,44,10
+    EDITTEXT        IDC_BOOKMARK_URL,60,202,312,10,ES_AUTOHSCROLL | NOT WS_BORDER,WS_EX_CLIENTEDGE
+    DEFPUSHBUTTON   "",IDOK,233,222,43,12
+    PUSHBUTTON      "",IDCANCEL,281,222,43,12
+    PUSHBUTTON      "",IDC_BOOKMARK_APPLY,329,222,43,12
+    SCROLLBAR       IDC_BOOKMARK_SIZEGRIP,370,232,10,10,SBS_SIZEBOXBOTTOMRIGHTALIGN | SBS_SIZEGRIP
+END
+
+IDD_BOOKMARK_DESTINATION DIALOGEX 0, 0, 240, 236
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+BEGIN
+    CONTROL         "",IDC_BOOKMARK_TREE,"SysTreeView32",TVS_HASBUTTONS | TVS_HASLINES | TVS_LINESATROOT | TVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP,8,8,224,200
+    DEFPUSHBUTTON   "",IDOK,141,216,43,12
+    PUSHBUTTON      "",IDCANCEL,189,216,43,12
+END
+
+IDD_SCRIPT_PROMPT DIALOGEX 0, 0, 240, 98
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+BEGIN
+    EDITTEXT        IDC_SCRIPT_MESSAGE,8,8,224,42,ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | NOT WS_BORDER | WS_VSCROLL | NOT WS_TABSTOP
+    EDITTEXT        IDC_SCRIPT_VALUE,8,58,224,10,ES_AUTOHSCROLL | NOT WS_BORDER,WS_EX_CLIENTEDGE
+    DEFPUSHBUTTON   "",IDOK,141,78,43,12
+    PUSHBUTTON      "",IDCANCEL,189,78,43,12
+END
+
+IDD_FTP_LOGIN DIALOGEX 0, 0, 210, 62
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+BEGIN
+    CONTROL         "",IDC_FTP_USER_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,8,9,72,10
+    EDITTEXT        IDC_FTP_USER,84,8,118,10,ES_AUTOHSCROLL | NOT WS_BORDER,WS_EX_CLIENTEDGE
+    CONTROL         "",IDC_FTP_PASSWORD_LABEL,"Static",SS_LEFTNOWORDWRAP | WS_CLIPSIBLINGS,8,25,72,10
+    EDITTEXT        IDC_FTP_PASSWORD,84,24,118,10,ES_PASSWORD | ES_AUTOHSCROLL | NOT WS_BORDER,WS_EX_CLIENTEDGE
+    DEFPUSHBUTTON   "",IDOK,111,42,43,12
+    PUSHBUTTON      "",IDCANCEL,159,42,43,12
+END
+
+IDD_BOOKMARK_NAME DIALOGEX 0, 0, 240, 62
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+BEGIN
+    LTEXT           "",IDC_BOOKMARK_NAME_LABEL,8,8,224,10
+    EDITTEXT        IDC_BOOKMARK_NAME,8,22,224,10,ES_AUTOHSCROLL | NOT WS_BORDER,WS_EX_CLIENTEDGE
+    DEFPUSHBUTTON   "",IDOK,141,42,43,12
+    PUSHBUTTON      "",IDCANCEL,189,42,43,12
+END
+
+
+#ifdef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// TEXTINCLUDE
+//
+
+1 TEXTINCLUDE 
+BEGIN
+    "resource.h\0"
+END
+
+2 TEXTINCLUDE 
+BEGIN
+    "#define _WIN32_WINNT 0x0A00\r\n"
+    "#include ""winres.h""\r\n"
+    "\0"
+END
+
+3 TEXTINCLUDE 
+BEGIN
+    "#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_CSY)\r\n"
+    "LANGUAGE LANG_CZECH, SUBLANG_DEFAULT\r\n"
+    "IDI_WEBSCAPE ICON ""WebScape.ico""\r\n"
+    "IDR_IMAGE_LIBRARY RCDATA ""Images.bin""\r\n"
+    "IDR_LIBRARY_WEBP RCDATA ""libwebp.packed""\r\n"
+    "IDR_COOKIE_MANIFEST RCDATA ""CookiePolicy.manifest.json""\r\n"
+    "IDR_BLOCKER_DATA RCDATA ""Blocker.bin""\r\n"
+    "#endif\r\n"
+    "\0"
+END
+
+#endif    // APSTUDIO_INVOKED
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Version
+//
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 1,0,0,0
+ PRODUCTVERSION 1,0,0,0
+ FILEFLAGSMASK 0x3fL
+#ifdef _DEBUG
+ FILEFLAGS 0x1L
+#else
+ FILEFLAGS 0x0L
+#endif
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040504b0"
+        BEGIN
+            VALUE "CompanyName", "FortSoft"
+            VALUE "FileDescription", "WebScape"
+            VALUE "FileVersion", "1.0.0.0"
+            VALUE "InternalName", "WebScape.exe"
+            VALUE "LegalCopyright", "Copyright © Petr Červinka — FortSoft 2026"
+            VALUE "OriginalFilename", "WebScape.exe"
+            VALUE "ProductName", "WebScape"
+            VALUE "ProductVersion", "1.0.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x405, 1200
+    END
+END
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML dokument"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML dokument"
+END
+
+#endif    // Czech (Czech Republic) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Hungarian (Hungary) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_HUN)
+LANGUAGE LANG_HUNGARIAN, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML-dokumentum"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML-dokumentum"
+END
+
+#endif    // Hungarian (Hungary) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Polish (Poland) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_PLK)
+LANGUAGE LANG_POLISH, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "Dokument HTML"
+    IDS_XHTML_DOCUMENT_TYPE "Dokument XHTML"
+END
+
+#endif    // Polish (Poland) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Romanian (Romania) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ROM)
+LANGUAGE LANG_ROMANIAN, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "Document HTML"
+    IDS_XHTML_DOCUMENT_TYPE "Document XHTML"
+END
+
+#endif    // Romanian (Romania) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Croatian (Croatia) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_HRV)
+LANGUAGE LANG_CROATIAN, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML dokument"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML dokument"
+END
+
+#endif    // Croatian (Croatia) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Slovak (Slovakia) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_SKY)
+LANGUAGE LANG_SLOVAK, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "Dokument HTML"
+    IDS_XHTML_DOCUMENT_TYPE "Dokument XHTML"
+END
+
+#endif    // Slovak (Slovakia) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Slovenian (Slovenia) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_SLV)
+LANGUAGE LANG_SLOVENIAN, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "Dokument HTML"
+    IDS_XHTML_DOCUMENT_TYPE "Dokument XHTML"
+END
+
+#endif    // Slovenian (Slovenia) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Bosnian (Latin, Bosnia & Herzegovina) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_BSB)
+LANGUAGE LANG_BOSNIAN, SUBLANG_BOSNIAN_BOSNIA_HERZEGOVINA_LATIN
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML dokument"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML dokument"
+END
+
+#endif    // Bosnian (Latin, Bosnia & Herzegovina) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Serbian (Latin, Montenegro) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_SRP)
+LANGUAGE LANG_SERBIAN, SUBLANG_SERBIAN_MONTENEGRO_LATIN
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML dokument"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML dokument"
+END
+
+#endif    // Serbian (Latin, Montenegro) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Bulgarian (Bulgaria) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_BGR)
+LANGUAGE LANG_BULGARIAN, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML документ"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML документ"
+END
+
+#endif    // Bulgarian (Bulgaria) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Russian (Russia) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_RUS)
+LANGUAGE LANG_RUSSIAN, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "Документ HTML"
+    IDS_XHTML_DOCUMENT_TYPE "Документ XHTML"
+END
+
+#endif    // Russian (Russia) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Ukrainian (Ukraine) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_UKR)
+LANGUAGE LANG_UKRAINIAN, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "Документ HTML"
+    IDS_XHTML_DOCUMENT_TYPE "Документ XHTML"
+END
+
+#endif    // Ukrainian (Ukraine) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Belarusian (Belarus) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_BEL)
+LANGUAGE LANG_BELARUSIAN, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "Дакумент HTML"
+    IDS_XHTML_DOCUMENT_TYPE "Дакумент XHTML"
+END
+
+#endif    // Belarusian (Belarus) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Macedonian (North Macedonia) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_MKI)
+LANGUAGE LANG_MACEDONIAN, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML документ"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML документ"
+END
+
+#endif    // Macedonian (North Macedonia) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Serbian (Cyrillic, Serbia) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_SRO)
+LANGUAGE LANG_SERBIAN, SUBLANG_SERBIAN_SERBIA_CYRILLIC
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML документ"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML документ"
+END
+
+#endif    // Serbian (Cyrillic, Serbia) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Danish (Denmark) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_DAN)
+LANGUAGE LANG_DANISH, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML-dokument"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML-dokument"
+END
+
+#endif    // Danish (Denmark) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// German (Germany) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_DEU)
+LANGUAGE LANG_GERMAN, SUBLANG_GERMAN
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML-Dokument"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML-Dokument"
+END
+
+#endif    // German (Germany) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// English (United States) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ENU)
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML Document"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML Document"
+END
+
+#endif    // English (United States) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Finnish (Finland) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_FIN)
+LANGUAGE LANG_FINNISH, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML-tiedosto"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML-tiedosto"
+END
+
+#endif    // Finnish (Finland) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// French (France) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_FRA)
+LANGUAGE LANG_FRENCH, SUBLANG_FRENCH
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "Document HTML"
+    IDS_XHTML_DOCUMENT_TYPE "Document XHTML"
+END
+
+#endif    // French (France) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Icelandic (Iceland) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ISL)
+LANGUAGE LANG_ICELANDIC, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML-skjal"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML-skjal"
+END
+
+#endif    // Icelandic (Iceland) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Italian (Italy) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ITA)
+LANGUAGE LANG_ITALIAN, SUBLANG_ITALIAN
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "Documento HTML"
+    IDS_XHTML_DOCUMENT_TYPE "Documento XHTML"
+END
+
+#endif    // Italian (Italy) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Dutch (Netherlands) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_NLD)
+LANGUAGE LANG_DUTCH, SUBLANG_DUTCH
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML-document"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML-document"
+END
+
+#endif    // Dutch (Netherlands) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Norwegian Bokmål (Norway) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_NOR)
+LANGUAGE LANG_NORWEGIAN, SUBLANG_NORWEGIAN_BOKMAL
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML-dokument"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML-dokument"
+END
+
+#endif    // Norwegian Bokmål (Norway) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Swedish (Sweden) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_SVE)
+LANGUAGE LANG_SWEDISH, SUBLANG_SWEDISH
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML-dokument"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML-dokument"
+END
+
+#endif    // Swedish (Sweden) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// English (United Kingdom) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ENG)
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_UK
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML Document"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML Document"
+END
+
+#endif    // English (United Kingdom) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Portuguese (Portugal) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_PTG)
+LANGUAGE LANG_PORTUGUESE, SUBLANG_PORTUGUESE
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "Documento HTML"
+    IDS_XHTML_DOCUMENT_TYPE "Documento XHTML"
+END
+
+#endif    // Portuguese (Portugal) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// English (Australia) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ENA)
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_AUS
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML Document"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML Document"
+END
+
+#endif    // English (Australia) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Spanish (Spain, International Sort) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ESN)
+LANGUAGE LANG_SPANISH, SUBLANG_SPANISH_MODERN
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "Documento HTML"
+    IDS_XHTML_DOCUMENT_TYPE "Documento XHTML"
+END
+
+#endif    // Spanish (Spain, International Sort) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Greek (Greece) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ELL)
+LANGUAGE LANG_GREEK, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "Έγγραφο HTML"
+    IDS_XHTML_DOCUMENT_TYPE "Έγγραφο XHTML"
+END
+
+#endif    // Greek (Greece) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Turkish (Türkiye) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_TRK)
+LANGUAGE LANG_TURKISH, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML belgesi"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML belgesi"
+END
+
+#endif    // Turkish (Türkiye) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Estonian (Estonia) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ETI)
+LANGUAGE LANG_ESTONIAN, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML-dokument"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML-dokument"
+END
+
+#endif    // Estonian (Estonia) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Latvian (Latvia) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_LVI)
+LANGUAGE LANG_LATVIAN, SUBLANG_DEFAULT
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML dokuments"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML dokuments"
+END
+
+#endif    // Latvian (Latvia) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+// Lithuanian (Lithuania) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_LTH)
+LANGUAGE LANG_LITHUANIAN, SUBLANG_LITHUANIAN
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_HTML_DOCUMENT_TYPE  "HTML dokumentas"
+    IDS_XHTML_DOCUMENT_TYPE "XHTML dokumentas"
+END
+
+#endif    // Lithuanian (Lithuania) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+
+#ifndef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 3 resource.
+//
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_CSY)
+LANGUAGE LANG_CZECH, SUBLANG_DEFAULT
+IDI_WEBSCAPE ICON "WebScape.ico"
+IDR_IMAGE_LIBRARY RCDATA "Images.bin"
+IDR_LIBRARY_WEBP RCDATA "libwebp.packed"
+IDR_COOKIE_MANIFEST RCDATA "CookiePolicy.manifest.json"
+IDR_BLOCKER_DATA RCDATA "Blocker.bin"
+#endif
+
+/////////////////////////////////////////////////////////////////////////////
+#endif    // not APSTUDIO_INVOKED
+

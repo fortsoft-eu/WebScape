@@ -1,0 +1,134 @@
+﻿/**
+ * This is open-source software licensed under the terms of the MIT License.
+ *
+ * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ **
+ * Last modified for version 1.0.0.0
+ */
+
+#pragma once
+
+#include "WebScape.h"
+#include <cstdint>
+#include <span>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+#include <windows.h>
+#include <string_view>
+
+enum BookmarkIcon {
+    BookmarkEmptyFolder,
+    BookmarkFullFolder,
+    BookmarkHttps,
+    BookmarkHttp,
+    BookmarkGopher,
+    BookmarkFeed,
+    BookmarkImage,
+    BookmarkDocument,
+    BookmarkFtp,
+    BookmarkPdf,
+    BookmarkOpenFolder,
+    BookmarkOpenEmptyFolder
+};
+
+inline constexpr int BookmarkIconIndices[] = {
+    EmptyFolderIconIndex,
+    FullFolderIconIndex,
+    HttpsBookmarkIconIndex,
+    HttpBookmarkIconIndex,
+    GopherBookmarkIconIndex,
+    FeedBookmarkIconIndex,
+    ImageBookmarkIconIndex,
+    DocumentIconIndex,
+    FtpBookmarkIconIndex,
+    PdfIconIndex,
+    OpenFolderIconIndex,
+    OpenEmptyFolderIconIndex
+};
+
+inline constexpr std::span<const int> BookmarkMenuIconIndices{ BookmarkIconIndices, BookmarkOpenFolder };
+
+BookmarkIcon GetBookmarkIcon(std::wstring_view address, bool hasBookmarks, bool expanded = false);
+
+inline constexpr size_t NativeBookmarkMenuCapacity = 1000;
+inline constexpr size_t BookmarkRootReservedItems = 4;
+
+/// Returns the item capacity of a folder, allowing for commands in the root menu.
+size_t BookmarkFolderCapacity(unsigned int folder);
+
+struct Bookmark {
+    std::wstring url;
+    std::wstring title;
+    unsigned int id = 0;
+    unsigned int parent = 0;
+    bool expanded = true;
+};
+
+using BookmarkChildren = std::unordered_map<unsigned int, std::vector<const Bookmark*>>;
+using BookmarkExpansion = std::unordered_map<unsigned int, bool>;
+using BookmarkFolders = std::unordered_set<unsigned int>;
+
+class BookmarkManager {
+
+public:
+    bool Load();
+    bool ImportFirefox(const std::wstring& path, size_t& added, bool* folderFull = nullptr);
+    bool Add(const std::wstring& url, const std::wstring& title);
+    bool Remove(const std::wstring& url);
+    bool Contains(const std::wstring& url) const;
+    bool HasRoom(unsigned int parent) const;
+    bool CreateFolder(const std::wstring& title, unsigned int parent, unsigned int& created);
+    bool Rename(unsigned int id, const std::wstring& title);
+    bool SetAddress(unsigned int id, const std::wstring& address);
+    void BeginEdit();
+    bool Apply(const BookmarkManager& edited);
+    void UpdateExpansion(const BookmarkExpansion& expansion);
+    bool SaveExpansion(const BookmarkManager& edited) const;
+    bool RootExpanded() const;
+    bool SetExpanded(unsigned int id, bool expanded);
+    bool Equals(const BookmarkManager& other) const;
+    bool Move(unsigned int id, unsigned int parent);
+    bool Move(std::span<const unsigned int> ids, unsigned int parent, bool* folderFull = nullptr);
+    bool RemoveItem(unsigned int id);
+    bool Deduplicate(size_t& removed, size_t& moved);
+    const Bookmark* Find(unsigned int id) const;
+    const std::vector<Bookmark>& Items() const;
+    BookmarkChildren IndexChildren(BookmarkFolders* populated = nullptr) const;
+    std::uint64_t Revision() const;
+    std::wstring Path() const;
+
+private:
+    bool LoadLegacy();
+    bool Save() const;
+    bool Commit(const std::vector<Bookmark>& previous, bool sortItems = true);
+    bool ValidParent(unsigned int parent) const;
+    bool NameAvailable(const std::wstring& title, unsigned int parent, unsigned int except = 0) const;
+    unsigned int NextId() const;
+
+    std::vector<Bookmark> items;
+    std::wstring loadedFile;
+    BY_HANDLE_FILE_INFORMATION loadedInformation = {};
+    std::uint64_t revision = 0;
+    bool deferredSave = false;
+    bool rootExpanded = true;
+};

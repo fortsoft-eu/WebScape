@@ -1,0 +1,247 @@
+﻿/**
+ * This is open-source software licensed under the terms of the MIT License.
+ *
+ * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ **
+ * Last modified for version 1.0.0.0
+ */
+
+#pragma once
+
+#include "AboutForm.h"
+#include "FindForm.h"
+#include "HelpForm.h"
+#include "PrintSettings.h"
+#include "BookmarkManager.h"
+#include "BookmarksForm.h"
+#include "BrowserProfile.h"
+#include "TabStrip.h"
+#include "WebScape.h"
+#include "NetworkLogForm.h"
+#include "ExceptionsForm.h"
+#include <commctrl.h>
+#include <shellapi.h>
+#include <wrl.h>
+#include <string>
+#include <vector>
+
+class BrowserForm;
+class ModernPrintDialog;
+struct ICoreWebView2Environment;
+
+struct PendingBrowserPopup {
+    Microsoft::WRL::ComPtr<BrowserForm> page;
+    bool activate;
+};
+
+inline constexpr wchar_t BrowserFrameClassName[] = PRODUCT_ID L".BrowserFrame";
+inline constexpr ULONG_PTR BrowserOpenRequestIdentifier = 0x57534350;
+inline constexpr UINT BrowserOpenRequestsMessage = WM_APP + 44;
+inline constexpr UINT BrowserTitleChangedMessage = WM_APP + 30;
+inline constexpr UINT BrowserFullScreenChangedMessage = WM_APP + 43;
+inline constexpr UINT BrowserInitializationMessage = WM_APP + 48;
+inline constexpr UINT BROWSER_NAVIGATION_FINISHED = WM_APP + 50;
+inline constexpr UINT BrowserPopupResolvedMessage = WM_APP + 51;
+inline constexpr UINT BookmarkMenuWheelMessage = WM_APP + 86;
+inline constexpr UINT BrowserAddressChangedMessage = WM_APP + 87;
+
+class BrowserFrame final
+        : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
+        IUnknown> {
+
+public:
+    BrowserFrame();
+    ~BrowserFrame();
+    static bool Register(HINSTANCE instance);
+    static bool CreateNew(HINSTANCE instance, const std::wstring& target, int showCommand);
+    static bool CreateInitial(HINSTANCE instance, const std::wstring& target, int showCommand);
+    static bool Translate(MSG& message);
+    static void UpdateIdleStatus();
+    static void BrowsingDataChanged();
+    static bool AddPopup(HWND root, BrowserForm* browser, ICoreWebView2Environment* environment,
+        bool activate, bool waitForContent);
+    static bool OpenTab(HWND root, const std::wstring& target, bool activate,
+        const std::wstring& searchText = L"", BrowserForm* supplied = nullptr);
+    bool Create(HINSTANCE instance, const std::wstring& target, int showCommand,
+        const BrowserSession* session = nullptr);
+    HWND GetWindow() const;
+
+private:
+    struct ClearDataCallback {
+        UINT control;
+        HRESULT operator()(HRESULT result) const;
+    };
+
+    struct ClosedTab {
+        BrowserTabState state;
+        int index;
+    };
+
+    enum class TabCloseReason {
+        Command,
+        HeaderClick,
+        StartupFailure
+    };
+
+    static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
+    static LRESULT CALLBACK TabsProc(HWND tabs, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR subclass,
+        DWORD_PTR reference);
+    LRESULT HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
+    void RefreshMenuPopup(HMENU popup);
+    bool AddTab(const std::wstring& target, BrowserForm* supplied = nullptr,
+        ICoreWebView2Environment* sharedEnvironment = nullptr, bool activate = true,
+        bool deferInitialization = false, int position = -1);
+    bool InsertTab(BrowserForm* page, bool activate, int position = -1);
+    bool ResolvePendingPopup(HWND page, bool show);
+    bool StartTab(int index);
+    void StartRestoredTabs();
+    void CloseTab(int index, TabCloseReason reason = TabCloseReason::Command);
+    bool ShowTabContextMenu(POINT point);
+    bool ConfirmDownloadClose(HWND closing) const;
+    void MoveTab(int from, int index);
+    void ReopenTab();
+    void FinishStartup(HWND page, HRESULT result);
+    bool SaveOpenTabs(bool closing);
+    void ClearData(UINT control);
+    static HRESULT ClearProfileData(UINT control);
+    LRESULT QueueOpenRequests(const COPYDATASTRUCT* request);
+    void OpenPendingRequests();
+    void OpenDroppedFiles(HDROP drop);
+    void SelectTab(int index, bool layout = false);
+    void UpdateMetrics();
+    void UpdatePageTitle(HWND page);
+    void UpdateTabCaptions(HWND page = nullptr);
+    void UpdateWindowTitle();
+    void UpdateIcons();
+    void UpdateIcon(HWND page);
+    int TabImage(const BrowserForm& page, int slot) const;
+    void Layout();
+    bool ResizeFullScreen() const;
+    void SetFullScreen(bool enabled);
+    void UpdateFullScreen();
+    void ExitFullScreen();
+    void ToggleFullScreen();
+    void Execute(UINT command);
+    void ToggleProtection(UINT command) const;
+    static void SettingsChanged();
+    void UpdateMenu();
+    bool InitializeMenu();
+    void UpdateCommandIcons();
+    bool UpdateCommandIcon(UINT command, int iconIndex, HBITMAP& image, UINT dpi) const;
+    void RefreshLanguage();
+    void UpdateBookmarkStatus();
+    void BookmarksChanged();
+    void UpdateBookmarks();
+    void UpdateBookmarkPopup(HMENU menu);
+    bool AppendBookmarkItems(HMENU menu, unsigned int folder);
+    bool InsertBookmarkPopup(HMENU menu, UINT position, MENUITEMINFOW& entry, bool hasChildren);
+    void SelectMenuItem(HMENU menu, UINT position);
+    void ManageBookmarks();
+    void AddBookmark();
+    void RemoveBookmark();
+    void OpenPreferences() const;
+
+    friend void RefreshHelpForm(HWND window, HWND owner);
+    friend bool InitializeHelpForm(HWND window, HWND owner, PersistWindowState& state);
+
+    friend void RefreshInformationWindows(HWND owner);
+    friend void UpdateInformationWindowsTopmost(HWND owner);
+
+    static void RevealFindTarget(HWND target, HWND search);
+    static LRESULT CALLBACK AboutProductProc(HWND control, UINT message, WPARAM wParam, LPARAM lParam,
+        UINT_PTR subclass, DWORD_PTR reference);
+    static LRESULT CALLBACK InformationFormProc(HWND dialog, UINT message, WPARAM wParam, LPARAM lParam,
+        UINT_PTR subclass, DWORD_PTR reference);
+    static DWORD WINAPI PrintInformationDocument(void* parameter);
+    void ShowInformationWindow(bool showHelp);
+    void ConnectInformationForm(HWND dialog);
+    void RefreshInformation();
+    void UpdateFindTarget(HWND dialog);
+    HWND InformationTextTarget();
+    bool TranslateInformationMessage(MSG& message);
+    bool HandleInformationMessage(UINT message, WPARAM wParam, LPARAM lParam);
+    void HandleInformationCommand(UINT command);
+    void SetupInformationPage();
+    void PrintInformationReport();
+    void CompletePrint(PrintJob* job);
+    void CompleteModernPrint(ModernPrintDialog* completed);
+    void CloseInformationPrinting();
+    void CloseInformationForms();
+    void RefreshHelpWindow(HWND dialog);
+    bool InitializeHelpWindow(HWND dialog, PersistWindowState& state);
+
+    HWND window;
+    HWND tabs;
+    HWND status;
+    HWND informationSearchWindow = nullptr;
+    HBITMAP bookmarkImages[BookmarkMenuIconIndices.size()] = {};
+    HBITMAP preferencesImage = nullptr;
+    HBITMAP addImage = nullptr;
+    HBITMAP manageImage = nullptr;
+    HMENU favorites;
+    HMENU mainMenu;
+    HINSTANCE instance;
+    HACCEL accelerators = nullptr;
+    HANDLE printThread = nullptr;
+    HFONT font;
+    HFONT statusFont;
+    HIMAGELIST images;
+    LONG_PTR savedStyle = 0;
+    LONG_PTR savedExtendedStyle = 0;
+    WINDOWPLACEMENT savedPlacement = {};
+    bool fullScreen = false;
+    bool manualFullScreen = false;
+    bool startupComplete = false;
+    bool inactiveStatusTimer = false;
+    bool restorePending = false;
+    int initialShowCommand = SW_HIDE;
+    UINT commandMenuDpi = 0;
+    UINT bookmarkDpi = 0;
+    bool pageBookmarked = false;
+    bool bookmarkMenuReady = false;
+    std::uint64_t bookmarkMenuRevision = 0;
+    int selected;
+    TabStrip tabStrip;
+    const BrowserSession* initialSession = nullptr;
+    std::wstring initialTarget;
+    std::vector<std::wstring> pendingTargets;
+    std::vector<ClosedTab> closedTabs;
+    std::vector<Microsoft::WRL::ComPtr<BrowserForm>> pages;
+    std::vector<PendingBrowserPopup> pendingPopups;
+    PrintJob* activePrintJob = nullptr;
+    ModernPrintDialog* modernPrint = nullptr;
+    bool printDialogOpen = false;
+    bool informationClosing = false;
+    AppSettings informationSettings;
+    PrintSettings printSettings;
+    PersistWindowState aboutPlacement;
+    AboutForm about;
+    HelpForm help;
+    FindForm find;
+    BookmarkManager bookmarks;
+    BookmarkChildren bookmarkMenuChildren;
+    BookmarkFolders populatedFolders;
+    std::unordered_map<HMENU, unsigned int> pendingBookmarkPopups;
+    BookmarksForm bookmarksForm;
+    NetworkLogForm networkLog;
+    ExceptionsForm exceptions;
+    PersistWindowState placement;
+};
