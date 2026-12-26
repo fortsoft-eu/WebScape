@@ -251,7 +251,7 @@ private:
         bool recordVisit = true);
     void UpdateNavigationStatus();
     void UpdateGopherProgress() const;
-    void RestoreNativeNavigation();
+    void RestoreCurrentPage();
     void QueueGopherDownload(const std::wstring& target);
     void FailInitialization(const wchar_t* operation, HRESULT result);
     void Check(HRESULT result, const wchar_t* operation);
@@ -298,10 +298,10 @@ private:
     HRESULT initializationResult = E_PENDING;
     UINT dpi;
     int navigationHeight;
-    int historyDropHeight = 0;
     int initialShowCommand = SW_HIDE;
     INT64 visit = 0;
     UINT64 activeNavigation;
+    UINT64 previousNavigation = 0;
     UINT64 zoomNavigation = 0;
     UINT64 coveredNavigation = 0;
     unsigned int pageFeatures = 0;

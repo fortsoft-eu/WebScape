@@ -29,9 +29,12 @@
 #include <algorithm>
 #include <memory>
 
-static constexpr ULONG StreamFlags = ISC_REQ_SEQUENCE_DETECT | ISC_REQ_REPLAY_DETECT
-    | ISC_REQ_CONFIDENTIALITY | ISC_REQ_ALLOCATE_MEMORY | ISC_REQ_STREAM;
 static constexpr ULONG MaximumBufferedBytes = 256 * 1024;
+static constexpr ULONG StreamFlags = ISC_REQ_SEQUENCE_DETECT
+    | ISC_REQ_REPLAY_DETECT
+    | ISC_REQ_CONFIDENTIALITY
+    | ISC_REQ_ALLOCATE_MEMORY
+    | ISC_REQ_STREAM;
 
 /// Binds the channel to a socket and its cancellation flag before any TLS session is established.
 FtpChannel::FtpChannel(const SOCKET& connection, const std::atomic_bool& canceled)

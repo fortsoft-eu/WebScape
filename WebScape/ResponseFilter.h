@@ -54,6 +54,7 @@ public:
     HRESULT PrepareTextPage(TextPageResponse& response);
     bool FinishTextPage();
     PageContent PreviewContent() const;
+    bool GetNavigationError(COREWEBVIEW2_WEB_ERROR_STATUS& error) const;
     HRESULT Apply(ICoreWebView2CallDevToolsProtocolMethodCompletedHandler* callback, bool textMode);
     void UpdateOfflineMode();
     bool NetworkReady() const;
@@ -70,6 +71,7 @@ private:
     std::wstring Patterns() const;
     std::wstring page;
     std::wstring navigationSource;
+    std::wstring navigationError;
     std::wstring rootFrame;
     TextPageResponse textRequest;
     winrt::Windows::Data::Json::JsonArray textHeaders{ nullptr };

@@ -144,8 +144,8 @@ static const int GroupButtons[] = {
 
 struct ExtensionOption {
     int control;
-    bool BrowserSettings::*value;
-    ExtensionState ExtensionRule::*overrideValue;
+    bool BrowserSettings::* value;
+    ExtensionState ExtensionRule::* overrideValue;
     int general;
 };
 
@@ -860,7 +860,7 @@ bool PreferencesForm::InitializeProxyPage() {
 }
 
 /// Merges a menu change into the open editor without discarding unrelated edits.
-void PreferencesForm::RefreshBrowserOptions(const std::wstring& host, ExtensionState ExtensionRule::*option,
+void PreferencesForm::RefreshBrowserOptions(const std::wstring& host, ExtensionState ExtensionRule::* option,
         ExtensionState state) {
     if (!initialized) {
         return;

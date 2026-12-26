@@ -40,7 +40,6 @@
 #include <shlobj.h>
 #include <exception>
 
-static constexpr UINT StatusLinkMessage = WM_APP + 84;
 static constexpr const wchar_t* PageFeatureLabels[] = { L"\tCSS", L"\tRSS" };
 static constexpr PageFeature PageFeatureFlags[] = { AlternateStyles, SyndicationFeed };
 static constexpr const wchar_t* IndicatorLabels[] = { L"\tCAPS", L"\tNUM", L"\tSCRL" };
@@ -242,35 +241,35 @@ static void UpdateStatusCache(HWND status) {
     SetStatusIndicator(status, StatusCachePart, caption);
 }
 
-/// Fits the hovered link address to its status field with an ellipsis.
-static std::wstring FitStatusLink(HWND status, const std::wstring& link) {
+/// Fits the status text to its field with an ellipsis.
+static std::wstring FitStatusText(HWND status, const std::wstring& text) {
     RECT bounds = {};
     if (!SendMessageW(status, SB_GETRECT, 0, reinterpret_cast<LPARAM>(&bounds))) {
-        return link;
+        return text;
     }
     int borders[3] = {};
     SendMessageW(status, SB_GETBORDERS, 0, reinterpret_cast<LPARAM>(borders));
     int available = bounds.right - bounds.left - 2 * borders[2];
     HDC dc = GetDC(status);
     if (!dc) {
-        return link;
+        return text;
     }
     HFONT font = reinterpret_cast<HFONT>(SendMessageW(status, WM_GETFONT, 0, 0));
     HGDIOBJ previous = SelectObject(dc, font);
-    int length = static_cast<int>(link.size());
+    int length = static_cast<int>(text.size());
     SIZE size = {};
-    std::wstring caption = link;
-    if (GetTextExtentPoint32W(dc, link.c_str(), length, &size) && size.cx > available) {
+    std::wstring caption = text;
+    if (GetTextExtentPoint32W(dc, text.c_str(), length, &size) && size.cx > available) {
         SIZE ellipsis = {};
         GetTextExtentPoint32W(dc, L"\u2026", 1, &ellipsis);
         caption.clear();
         if (available >= ellipsis.cx) {
             int fit = 0;
-            GetTextExtentExPointW(dc, link.c_str(), length, available - ellipsis.cx, &fit, nullptr, &size);
-            if (fit > 0 && IS_HIGH_SURROGATE(link[fit - 1])) {
+            GetTextExtentExPointW(dc, text.c_str(), length, available - ellipsis.cx, &fit, nullptr, &size);
+            if (fit > 0 && IS_HIGH_SURROGATE(text[fit - 1])) {
                 --fit;
             }
-            caption = link.substr(0, fit) + L'\u2026';
+            caption = text.substr(0, fit) + L'\u2026';
         }
     }
     SelectObject(dc, previous);
@@ -278,9 +277,9 @@ static std::wstring FitStatusLink(HWND status, const std::wstring& link) {
     return caption;
 }
 
-/// Updates the native status bar with the visible portion of the link address.
-static LRESULT SetNativeStatusLink(HWND status, const std::wstring& link) {
-    std::wstring caption = FitStatusLink(status, link);
+/// Updates the native status bar with the visible portion of the message.
+static LRESULT SetNativeStatusText(HWND status, const std::wstring& text) {
+    std::wstring caption = FitStatusText(status, text);
     return DefSubclassProc(status, SB_SETTEXTW, SBT_NOBORDERS | SBT_NOTABPARSING,
         reinterpret_cast<LPARAM>(caption.c_str()));
 }
@@ -288,18 +287,10 @@ static LRESULT SetNativeStatusLink(HWND status, const std::wstring& link) {
 /// Handles native status bar drawing and application status updates.
 static LRESULT CALLBACK FlatStatusBarProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
     UINT_PTR subclass, DWORD_PTR reference) {
-    std::wstring* link = reinterpret_cast<std::wstring*>(reference);
+    std::wstring* text = reinterpret_cast<std::wstring*>(reference);
     if (message == BrowserCacheSizeChangedMessage) {
         UpdateStatusCache(window);
         return 0;
-    }
-    if (message == StatusLinkMessage) {
-        const wchar_t* address = reinterpret_cast<const wchar_t*>(lParam);
-        if (*link == address) {
-            return TRUE;
-        }
-        *link = address;
-        return SetNativeStatusLink(window, *link);
     }
     if (message == WM_WINDOWPOSCHANGING) {
         WINDOWPOS* position = reinterpret_cast<WINDOWPOS*>(lParam);
@@ -314,18 +305,23 @@ static LRESULT CALLBACK FlatStatusBarProc(HWND window, UINT message, WPARAM wPar
         ShowWindow(GetDlgItem(GetParent(window), STATUS_SIZE_GRIP), SW_HIDE);
     } else if (message == SB_SETTEXTW) {
         if (LOBYTE(wParam) == StatusMessagePart) {
-            link->clear();
+            const wchar_t* caption = lParam ? reinterpret_cast<const wchar_t*>(lParam) : L"";
+            if (*text == caption) {
+                return TRUE;
+            }
+            *text = caption;
+            return SetNativeStatusText(window, *text);
         }
         wParam |= SBT_NOBORDERS;
     } else if (message == WM_NCDESTROY) {
         GetBrowserCacheMonitor().Unwatch(window);
         RemoveWindowSubclass(window, FlatStatusBarProc, subclass);
-        delete link;
+        delete text;
         return DefSubclassProc(window, message, wParam, lParam);
     }
     LRESULT result = DefSubclassProc(window, message, wParam, lParam);
-    if ((message == SB_SETPARTS || message == WM_SETFONT) && !link->empty()) {
-        SetNativeStatusLink(window, *link);
+    if ((message == SB_SETPARTS || message == WM_SETFONT) && !text->empty()) {
+        SetNativeStatusText(window, *text);
     }
     return result;
 }
@@ -355,12 +351,12 @@ bool InstallFlatStatusBarHandler(HWND status, bool watchCache) {
         OutputDebugStringW(PRODUCT_NAME L": creating the status bar size grip failed.\n");
         return false;
     }
-    std::unique_ptr<std::wstring> link = std::make_unique<std::wstring>();
-    if (!SetWindowSubclass(status, FlatStatusBarProc, 0, reinterpret_cast<DWORD_PTR>(link.get()))) {
+    std::unique_ptr<std::wstring> text = std::make_unique<std::wstring>();
+    if (!SetWindowSubclass(status, FlatStatusBarProc, 0, reinterpret_cast<DWORD_PTR>(text.get()))) {
         OutputDebugStringW(PRODUCT_NAME L": installing the status-bar handler failed.\n");
         return false;
     }
-    link.release();
+    text.release();
     if (watchCache) {
         GetBrowserCacheMonitor().Watch(status);
     }
@@ -373,7 +369,7 @@ bool InstallFlatStatusBarHandler(HWND status, bool watchCache) {
 
 /// Sets the hovered link displayed in the status bar.
 void SetStatusLink(HWND status, const std::wstring& link) {
-    SendMessageW(status, StatusLinkMessage, 0, reinterpret_cast<LPARAM>(link.c_str()));
+    SendMessageW(status, SB_SETTEXTW, StatusMessagePart, reinterpret_cast<LPARAM>(link.c_str()));
 }
 
 /// Measures a status indicator using the status bar's current font.
@@ -454,10 +450,10 @@ void ShowStatusContextMenu(HWND owner, HWND status, POINT point) {
     }
     DWORD_PTR reference = 0;
     GetWindowSubclass(status, FlatStatusBarProc, 0, &reference);
-    const std::wstring* link = reinterpret_cast<const std::wstring*>(reference);
+    const std::wstring* original = reinterpret_cast<const std::wstring*>(reference);
     std::wstring text;
-    if (link && !link->empty()) {
-        text = *link;
+    if (original) {
+        text = *original;
     } else {
         DWORD length = LOWORD(SendMessageW(status, SB_GETTEXTLENGTHW, 0, 0));
         text.resize(length + 1);

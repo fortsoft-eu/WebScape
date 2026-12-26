@@ -201,13 +201,7 @@ void ConnectionStatus::Display() {
     } else {
         caption = notice;
     }
-    DWORD length = LOWORD(SendMessageW(status, SB_GETTEXTLENGTHW, 0, 0));
-    std::wstring current(length + 1, L'\0');
-    SendMessageW(status, SB_GETTEXTW, 0, reinterpret_cast<LPARAM>(current.data()));
-    current.resize(length);
-    if (current != caption) {
-        SendMessageW(status, SB_SETTEXTW, 0, reinterpret_cast<LPARAM>(caption.c_str()));
-    }
+    SendMessageW(status, SB_SETTEXTW, StatusMessagePart, reinterpret_cast<LPARAM>(caption.c_str()));
 }
 
 /// Tracks active downloads and updates the status text when a transfer starts or ends.

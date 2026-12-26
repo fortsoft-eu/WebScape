@@ -70,6 +70,8 @@ static constexpr wchar_t TextHeaders[] = LR"JSON([
     {"name":"Content-Security-Policy","value":"frame-ancestors 'none'; form-action http: https:"}
 ])JSON";
 static constexpr wchar_t ResponsePattern[] = L"{\"urlPattern\":\"http*\",\"requestStage\":\"Response\"}";
+static constexpr wchar_t FileResponsePattern[] =
+    L"{\"urlPattern\":\"file:*\",\"requestStage\":\"Response\",\"resourceType\":\"Document\"},";
 static constexpr wchar_t DocumentResponsePattern[] =
     L"{\"urlPattern\":\"http*\",\"requestStage\":\"Response\",\"resourceType\":\"Document\"}";
 
@@ -224,12 +226,33 @@ HRESULT ResponseFilter::ResponseRequest::Start(ResponseFilter* filter, const std
     try {
         event = JsonObject::Parse(json);
         identifier = event.GetNamedString(L"requestId");
+        JsonObject networkRequest = event.GetNamedObject(L"request");
+        address = networkRequest.GetNamedString(L"url");
         if (!event.HasKey(L"responseStatusCode")) {
+            winrt::hstring reason = event.GetNamedString(L"responseErrorReason", L"");
+            if (mainFrame
+                    && event.GetNamedString(L"resourceType", L"") == L"Document"
+                    && address == page.substr(0, page.find(L'#'))
+                    && !reason.empty()
+                    && reason != L"Aborted") {
+                filter->navigationError = reason;
+                step = ResponseRequestStep::Finished;
+                JsonObject arguments;
+                arguments.SetNamedValue(L"requestId", event.GetNamedValue(L"requestId"));
+                arguments.SetNamedValue(L"errorReason", JsonValue::CreateStringValue(L"Aborted"));
+                HRESULT result = Call(L"Fetch.failRequest", arguments);
+                if (FAILED(result)) {
+                    Fail(result);
+                }
+            } else {
+                Continue();
+            }
+            return S_OK;
+        }
+        if (address.starts_with(L"file:")) {
             Continue();
             return S_OK;
         }
-        JsonObject networkRequest = event.GetNamedObject(L"request");
-        address = networkRequest.GetNamedString(L"url");
         request.SetNamedValue(L"url", JsonValue::CreateStringValue(address));
         request.SetNamedValue(L"page", JsonValue::CreateStringValue(page));
         request.SetNamedValue(L"method", networkRequest.GetNamedValue(L"method"));
@@ -465,6 +488,7 @@ bool ResponseFilter::NetworkReady() const {
 void ResponseFilter::SetPage(const std::wstring& address, bool direct, bool redirected, bool textMode,
         bool source) {
     ++navigation;
+    navigationError.clear();
     previewContent = PageContent::Unknown;
     viewSource = source;
     activeTextMode = textMode;
@@ -490,6 +514,7 @@ std::wstring ResponseFilter::Patterns() const {
     } else if (textOnly) {
         patterns += TextRequestPattern;
     }
+    patterns += FileResponsePattern;
     patterns += filterAll ? ResponsePattern : DocumentResponsePattern;
     return patterns + L"]}";
 }
@@ -665,6 +690,30 @@ HRESULT ResponseFilter::PrepareTextPage(TextPageResponse& response) {
 /// Identifies the input of a completed preview independently of its generated HTML.
 PageContent ResponseFilter::PreviewContent() const {
     return previewContent;
+}
+
+bool ResponseFilter::GetNavigationError(COREWEBVIEW2_WEB_ERROR_STATUS& error) const {
+    if (navigationError.empty()) {
+        return false;
+    }
+    if (navigationError == L"NameNotResolved") {
+        error = COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED;
+    } else if (navigationError == L"ConnectionRefused" || navigationError == L"ConnectionFailed") {
+        error = COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT;
+    } else if (navigationError == L"TimedOut") {
+        error = COREWEBVIEW2_WEB_ERROR_STATUS_TIMEOUT;
+    } else if (navigationError == L"AddressUnreachable") {
+        error = COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE;
+    } else if (navigationError == L"InternetDisconnected") {
+        error = COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED;
+    } else if (navigationError == L"ConnectionReset" || navigationError == L"ConnectionClosed") {
+        error = COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET;
+    } else if (navigationError == L"ConnectionAborted") {
+        error = COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED;
+    } else {
+        error = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
+    }
+    return true;
 }
 
 /// Clears the pending text request and reports whether the response reached the page.

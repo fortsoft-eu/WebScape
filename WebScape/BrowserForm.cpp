@@ -261,25 +261,16 @@ static void PopulateBrowserHistory(HWND combo, const std::vector<std::wstring>& 
     SendMessageW(input, EM_GETSEL, reinterpret_cast<WPARAM>(&start), reinterpret_cast<LPARAM>(&end));
     LRESULT modified = SendMessageW(input, EM_GETMODIFY, 0, 0);
     SendMessageW(combo, CB_RESETCONTENT, 0, 0);
+    if (history.empty()) {
+        RECT bounds = ControlRect(combo, GetParent(combo));
+        SendMessageW(combo, CB_SETDROPPEDWIDTH, bounds.right - bounds.left, 0);
+    }
     for (const std::wstring& item : history) {
         SendMessageW(combo, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(item.c_str()));
     }
     SetWindowTextW(combo, text.c_str());
     SendMessageW(input, EM_SETSEL, start, end);
     SendMessageW(input, EM_SETMODIFY, modified, 0);
-}
-
-/// Populates a history combo box and preserves its dropdown height when the list is empty.
-static void PrepareHistoryDropDown(HWND combo, const std::vector<std::wstring>& history, int dropHeight) {
-    PopulateBrowserHistory(combo, history);
-    if (history.empty() && dropHeight > 0) {
-        RECT bounds = {};
-        if (GetWindowRect(combo, &bounds)) {
-            SetWindowPos(combo, nullptr, 0, 0, bounds.right - bounds.left, dropHeight,
-                SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
-        }
-    }
-    UpdateComboBoxDropDownSize(combo);
 }
 
 /// Initializes the browser page and its native control handles.
@@ -460,9 +451,9 @@ bool BrowserForm::CreateControls() {
     if (!inputCreation) {
         return false;
     }
-    addressCombo = CreateWindowExW(0, WC_COMBOBOXW, L"", inputStyle, 0, 0, 0, 200,
+    addressCombo = CreateWindowExW(0, WC_COMBOBOXW, L"", inputStyle, 0, 0, 0, 0,
         window, reinterpret_cast<HMENU>(IDC_ADDRESS), instance, nullptr);
-    searchCombo = CreateWindowExW(0, WC_COMBOBOXW, L"", inputStyle, 0, 0, 0, 200,
+    searchCombo = CreateWindowExW(0, WC_COMBOBOXW, L"", inputStyle, 0, 0, 0, 0,
         window, reinterpret_cast<HMENU>(IDC_SEARCH), instance, nullptr);
     if (!UnhookWindowsHookEx(inputCreation)) {
         ReportError(T(TXT_FINISH_CONFIGURING_THE_ADDRESS_AND_SEARCH_FIELDS),
@@ -667,9 +658,8 @@ void BrowserForm::Layout() {
     int available = std::max(0L, client.right - editLeft - 2 * inset);
     int searchWidth = std::min(MulDiv(240, dpi, USER_DEFAULT_SCREEN_DPI), available / 3);
     int editWidth = available - searchWidth;
-    int dropHeight = MulDiv(200, dpi, USER_DEFAULT_SCREEN_DPI);
-    RECT inputBounds = ControlRect(address, addressCombo);
-    int inputHeight = inputBounds.bottom + inputBounds.top;
+    RECT comboBounds = ControlRect(addressCombo, window);
+    int inputHeight = comboBounds.bottom - comboBounds.top;
     int rowHeight = std::max(inputHeight, static_cast<int>(toolbarSize.cy));
     navigationHeight = rowHeight + 2 * inset;
     int toolbarTop = inset + (rowHeight - toolbarSize.cy) / 2;
@@ -677,13 +667,10 @@ void BrowserForm::Layout() {
     UINT visibility = showButtons ? SWP_SHOWWINDOW : SWP_HIDEWINDOW;
     const ControlPlacement navigation[] = {
         { toolbar, inset, toolbarTop, toolbarSize.cx, toolbarSize.cy, visibility },
-        { addressCombo, editLeft, inputTop, editWidth, dropHeight },
-        { searchCombo, editLeft + editWidth + inset, inputTop, searchWidth, dropHeight }
+        { addressCombo, editLeft, inputTop, editWidth, inputHeight },
+        { searchCombo, editLeft + editWidth + inset, inputTop, searchWidth, inputHeight }
     };
     PositionControls(navigation);
-    RECT dropped = {};
-    SendMessageW(searchCombo, CB_GETDROPPEDCONTROLRECT, 0, reinterpret_cast<LPARAM>(&dropped));
-    historyDropHeight = dropped.bottom - dropped.top;
     UpdateEditMetrics(address, addressCombo);
     UpdateEditMetrics(search, searchCombo);
     AlignControlBaseline(searchCombo, addressCombo);
@@ -737,6 +724,9 @@ LRESULT CALLBACK BrowserForm::ComboProc(HWND handle, UINT message, WPARAM wParam
         browser->updatingComboLayout = true;
         LRESULT result = DefSubclassProc(handle, message, wParam, lParam);
         browser->updatingComboLayout = updating;
+        if (message == WM_SIZE && SendMessageW(handle, CB_GETCOUNT, 0, 0) == 0) {
+            SendMessageW(handle, CB_SETDROPPEDWIDTH, LOWORD(lParam), 0);
+        }
         return result;
     }
     if (message == WM_NCDESTROY) {
@@ -946,7 +936,10 @@ LRESULT BrowserForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
                     const std::vector<std::wstring>& history = combo == addressCombo
                         ? profile.addressHistory
                         : profile.searchHistory;
-                    PrepareHistoryDropDown(combo, history, historyDropHeight);
+                    PopulateBrowserHistory(combo, history);
+                    if (!history.empty()) {
+                        UpdateComboBoxDropDownSize(combo);
+                    }
                 } else if (HIWORD(wParam) == CBN_CLOSEUP) {
                     suggestions.Enable(GetBrowserSettings().autoComplete);
                 }
@@ -1457,7 +1450,10 @@ void BrowserForm::RememberLoadedTab() {
         return;
     }
     lastLoadedTab = GetSessionState();
+    previousNavigation = activeNavigation;
+    previousNavigationSite = policy->GetSite();
     if (IsBlankPage(lastLoadedTab.address) && lastLoadedTab.history.size() == 1) {
+        previousNavigation = 0;
         lastLoadedTab = BrowserTabState{};
     }
 }
@@ -1544,7 +1540,6 @@ void BrowserForm::QueueNavigation(const std::wstring& target, int entry) {
     typedAddress.clear();
     pendingNativePage = NativePageResponse{};
     initialTarget = target;
-    pageContent = PageContent::Unknown;
     navigationTarget = target;
     std::erase_if(webDialogs, IsNavigationError);
     reloadTextMode = false;
@@ -1563,7 +1558,6 @@ void BrowserForm::QueueNavigation(const std::wstring& target, int entry) {
     UpdateSource(false, true);
     UpdateNavigation();
     if (policy && policy->GetRevision()) {
-        previousNavigationSite = policy->GetSite();
         policy->SetPage(target, true);
         if (!reloadNative && (IsNativeAddress(target) || IsNativeSource(target))) {
             pendingNativePage = GopherClient::CachedPage(target);
@@ -1924,8 +1918,8 @@ void BrowserForm::ClearHistory(UINT control) {
     }
     if (control == IDC_CLEAR_SEARCH_HISTORY) {
         selectedSearchHistory.clear();
-        confirmedSearch.clear();
         searchSuggestions.SetHistory(GetBrowserProfile().searchHistory);
+        SetConfirmedSearch(L"");
         PopulateBrowserHistory(searchCombo, GetBrowserProfile().searchHistory);
         return;
     }
@@ -2922,12 +2916,16 @@ void BrowserForm::FailNavigation(bool report, const wchar_t* detail) {
     typedAddress.clear();
     loading = false;
     navigationQueued = false;
-    navigationFailed = true;
-    SetMuted(muted);
-    PageStyles::Reset(pageStyles);
-    SetPageFeatures(0);
-    SetContentReady(false);
     std::wstring message = T(TXT_THE_SITE_AT) + navigationTarget + T(TXT_COULD_NOT_BE_OPENED);
+    navigationFailed = !previousNavigation || !contentReady || !policyInitialized;
+    if (navigationFailed) {
+        PageStyles::Reset(pageStyles);
+        SetPageFeatures(0);
+        SetContentReady(false);
+    } else {
+        RestoreCurrentPage();
+    }
+    SetMuted(muted);
     WebDialogRequest request;
     request.error = message;
     if (detail && *detail) {
@@ -3242,12 +3240,9 @@ bool BrowserForm::IsNavigationError(const WebDialogRequest& request) {
     return !request.navigationStatus.empty();
 }
 
-/// Shows a pending error for this tab and skips obsolete navigation failures.
+/// Shows the pending error and acknowledges its status message.
 void BrowserForm::ShowTabError(const WebDialogRequest& request) {
     bool navigation = IsNavigationError(request);
-    if (navigation && !navigationFailed) {
-        return;
-    }
     MessageBoxW(GetAncestor(window, GA_ROOT), request.error.c_str(), PRODUCT_NAME, MB_OK | MB_ICONERROR);
     if (connectionStatus) {
         const std::wstring& message = navigation ? request.navigationStatus : request.error;
@@ -3573,13 +3568,22 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(HRESULT result, ICoreWebView2Contr
     return S_OK;
 }
 
-/// Restores the previous page and its network permissions after a download or canceled native request.
-void BrowserForm::RestoreNativeNavigation() {
+/// Restores the current document and its network permissions after an uncommitted navigation.
+void BrowserForm::RestoreCurrentPage() {
     RevealNativeDocument();
     navigationQueued = false;
     loading = false;
-    activeNavigation = 0;
+    activeNavigation = previousNavigation;
+    previousNavigation = 0;
     typedAddress.clear();
+    if (activeNavigation) {
+        navigationTarget = lastLoadedTab.address;
+        pageHistory.NewNavigation();
+        Check(policy->SetPageScript(navigationTarget), T(TXT_CONFIGURE_NETWORK_PROTECTION));
+        textMode = policy->TextMode();
+        imageDrag.Navigate(navigationTarget);
+        connectionStatus->CompletePage();
+    }
     UpdateSource(true, true);
     if (nativeBlankBackground) {
         SetContentReady(false);
@@ -3592,6 +3596,8 @@ void BrowserForm::RestoreNativeNavigation() {
     if (siteChanged) {
         policy->Apply();
     }
+    PostMessageW(GetAncestor(window, GA_ROOT), NETWORK_EXCEPTION_SITE_CHANGED,
+        reinterpret_cast<WPARAM>(window), 0);
     connectionStatus->End(L"");
     UpdateNavigation();
     NotifyNavigationFinished();
@@ -3600,7 +3606,7 @@ void BrowserForm::RestoreNativeNavigation() {
 /// Queues a native download and restores the page that was visible before the request.
 void BrowserForm::QueueGopherDownload(const std::wstring& target) {
     HRESULT result = downloads->QueueGopher(target);
-    RestoreNativeNavigation();
+    RestoreCurrentPage();
     if (result != S_OK) {
         Check(result, T(TXT_DOWNLOADING_FILE));
         ResolvePopup(false);
@@ -3672,9 +3678,6 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         ResolvePopup(false);
         return S_OK;
     }
-    if (!navigationQueued) {
-        previousNavigationSite = policy->GetSite();
-    }
     if (NativeText::UsesNativeScheme(requested)) {
         BOOL initiated = FALSE;
         arguments->get_IsUserInitiated(&initiated);
@@ -3710,11 +3713,9 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
     bool direct = navigationQueued;
     reloadTextMode = false;
     navigationQueued = false;
-    visit = 0;
     navigationFailed = false;
     std::erase_if(webDialogs, IsNavigationError);
     contentErrorPage = false;
-    pageContent = PageContent::Unknown;
     BOOL redirected = FALSE;
     arguments->get_IsRedirected(&redirected);
     if (!redirected) {
@@ -3765,6 +3766,9 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
     if (FAILED(result) || navigation != activeNavigation || navigationFailed) {
         return result;
     }
+    previousNavigation = 0;
+    visit = 0;
+    pageContent = PageContent::Unknown;
     PageInfoForm::Disconnect(webView.Get());
     imageDrag.Reset();
     ApplyImagePageStyle(webView.Get(), GetBrowserSettings().gopherBackgroundColor);
@@ -3932,6 +3936,10 @@ void BrowserForm::FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWE
         UpdateNavigation();
         return;
     }
+    if (policy && policy->GetNavigationError(error)) {
+        FailNavigation(true, WebErrorDescription(error));
+        return;
+    }
     if (gopherResult == S_FALSE && IsNativeSource(navigationTarget)) {
         gopherResult = HRESULT_FROM_WIN32(ERROR_BAD_FORMAT);
     }
@@ -3943,7 +3951,7 @@ void BrowserForm::FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWE
     if (gopherResult == HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
         restorePrevious = false;
         nativeBlankBackground = true;
-        RestoreNativeNavigation();
+        RestoreCurrentPage();
         ResolvePopup(false);
         return;
     }
@@ -3995,6 +4003,7 @@ void BrowserForm::FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWE
         typedAddress.clear();
     } else {
         FailNavigation(true, WebErrorDescription(error));
+        return;
     }
     UpdateSource(pageLoaded);
     SetMuted(muted);
@@ -4077,21 +4086,7 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         FailNavigation();
         return S_OK;
     }
-    RevealNativeDocument();
-    activeNavigation = 0;
-    loading = false;
-    navigationQueued = false;
-    typedAddress.clear();
-    UpdateSource();
-    bool siteChanged = policy->GetSite() != previousNavigationSite;
-    policy->SetSite(previousNavigationSite);
-    policy->SetPage(navigationTarget);
-    if (siteChanged) {
-        policy->Apply();
-    }
-    connectionStatus->End(L"");
-    UpdateNavigation();
-    NotifyNavigationFinished();
+    RestoreCurrentPage();
     ResolvePopup(false);
     if (SUCCEEDED(result)) {
         SHELLEXECUTEINFOW action = {};
@@ -4253,6 +4248,7 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         return S_OK;
     }
     RememberLoadedTab();
+    previousNavigation = 0;
     FailNavigation(true, T(TXT_A_BROWSER_ENGINE_PROCESS_FAILED));
     if (kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED) {
         formSuggestions.Close();

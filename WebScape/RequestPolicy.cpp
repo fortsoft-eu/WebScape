@@ -491,6 +491,10 @@ PageContent RequestPolicy::PreviewContent() const {
     return PageContent::Unknown;
 }
 
+bool RequestPolicy::GetNavigationError(COREWEBVIEW2_WEB_ERROR_STATUS& error) const {
+    return responses && responses->GetNavigationError(error);
+}
+
 /// Returns the display mode selected at the start of this navigation.
 bool RequestPolicy::TextMode() const {
     return textMode;

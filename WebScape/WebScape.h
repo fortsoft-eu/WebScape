@@ -49,6 +49,7 @@ inline constexpr int HtmlDocumentIconIndex = 9;
 inline constexpr int HttpsBookmarkIconIndex = 10;
 inline constexpr int HttpBookmarkIconIndex = 11;
 inline constexpr int GopherBookmarkIconIndex = 12;
+inline constexpr int FeedPageIconIndex = 13;
 inline constexpr int FeedBookmarkIconIndex = 14;
 inline constexpr int ImageBookmarkIconIndex = 15;
 inline constexpr int DocumentIconIndex = 16;

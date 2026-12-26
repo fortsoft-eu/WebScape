@@ -104,6 +104,8 @@ private:
         StartupFailure
     };
 
+    static constexpr size_t FeedItemImage = BookmarkMenuIconIndices.size();
+
     static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
     static LRESULT CALLBACK TabsProc(HWND tabs, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR subclass,
         DWORD_PTR reference);
@@ -112,8 +114,8 @@ private:
     void UpdateMenuLink(HMENU menu, WPARAM selection);
     bool AddTab(const std::wstring& target, BrowserForm* supplied = nullptr,
         ICoreWebView2Environment* sharedEnvironment = nullptr, bool activate = true,
-        bool deferInitialization = false, int position = -1);
-    bool InsertTab(BrowserForm* page, bool activate, int position = -1);
+        bool deferInitialization = false, int restoreIndex = -1);
+    bool InsertTab(BrowserForm* page, bool activate, int restoreIndex = -1);
     bool ResolvePendingPopup(HWND page, bool show);
     bool StartTab(int index);
     void StartRestoredTabs();
@@ -159,6 +161,7 @@ private:
     static DWORD WINAPI ReadBookmarks(void* context);
     void FinishBookmarkLoad();
     bool LoadBookmarks();
+    bool PrepareBookmarkImages(UINT dpi);
     const wchar_t* PrepareBookmarkMenu();
     void UpdateBookmarks();
     void UpdateFeedMenu(HMENU parent, UINT slot);
@@ -206,7 +209,7 @@ private:
     HWND tabs;
     HWND status;
     HWND informationSearchWindow = nullptr;
-    HBITMAP bookmarkImages[BookmarkMenuIconIndices.size()] = {};
+    HBITMAP bookmarkImages[FeedItemImage + 1] = {};
     HBITMAP preferencesImage = nullptr;
     HBITMAP addImage = nullptr;
     HBITMAP manageImage = nullptr;

@@ -78,7 +78,8 @@ HRESULT WebDavClient::Authenticate(HINTERNET request) {
 
 /// Supplies the XML reader with the next available part of the multistatus response.
 WebDavStream::WebDavStream(HINTERNET request, GopherClient& transfer)
-        : request(request), transfer(transfer) {}
+        : request(request),
+        transfer(transfer) {}
 
 /// Bounds the entire response and stops reading when the navigation is canceled.
 HRESULT STDMETHODCALLTYPE WebDavStream::Read(void* data, ULONG count, ULONG* read) {
