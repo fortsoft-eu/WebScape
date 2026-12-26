@@ -26,23 +26,116 @@
 
 #include "ContextMenu.h"
 #include APPLICATION_HEADER
+#include "BrowserDialogs.h"
+#include "NetworkRules.h"
+#include "RequestPolicy.h"
 #include "Localization.h"
 #include "resource.h"
 #include <windowsx.h>
 #include <winrt/Windows.Data.Json.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <utility>
+#include <algorithm>
 
 using Microsoft::WRL::ComPtr;
 using namespace winrt::Windows::Data::Json;
 
-static constexpr UINT SAVE_CONTEXT_IMAGE = 45020;
-static constexpr UINT SAVE_HIT_IMAGE = 45032;
+enum ContextCommand : UINT {
+    OpenLinkTab = 451,
+    OpenLinkWindow,
+    BookmarkLink,
+    CopyLink,
+    CopyContact,
+    OpenMediaTab,
+    SendMedia,
+    OpenFrameTab,
+    OpenFrameWindow,
+    BookmarkFrame,
+    CopyFrame,
+    FrameSource,
+    PlayMedia,
+    PauseMedia,
+    MuteMedia,
+    UnmuteMedia,
+    FullscreenMedia,
+    FirstMediaRate
+};
+
+static constexpr const wchar_t* MEDIA_COMMANDS[] = { L"play", L"pause", L"mute", L"unmute", L"fullscreen" };
+static constexpr const wchar_t* MEDIA_RATES[] = { L"0.5", L"1", L"1.25", L"1.5", L"2" };
+
+enum class ImageAction : UINT {
+    Open, Save, Copy, Address, Send
+};
+
+static constexpr TextId ImageCommands[] = {
+    TXT_OPEN_IMAGE_IN_NEW_TAB,
+    TXT_SAVE_IMAGE_AS,
+    TXT_COPY_IMAGE,
+    TXT_COPY_IMAGE_ADDRESS,
+    TXT_MENU_FILE_SEND_LINK
+};
+
+static constexpr UINT FirstImageCommand = 45032;
 static constexpr UINT IMAGE_MENU_NAME_LIMIT = 40;
+
+static constexpr wchar_t MEDIA_SCRIPT[] = LR"JS(
+((x, y, command, source) => {
+    x /= devicePixelRatio;
+    y /= devicePixelRatio;
+    let root = document;
+    while (root) {
+        const element = root.elementFromPoint(x, y);
+        if (!element) {
+            return {};
+        }
+        if (element.localName === 'iframe' && element.contentDocument) {
+            const rect = element.getBoundingClientRect();
+            x -= rect.left + element.clientLeft;
+            y -= rect.top + element.clientTop;
+            root = element.contentDocument;
+        } else if (element.shadowRoot && root !== element.shadowRoot) {
+            root = element.shadowRoot;
+        } else if (element.localName === 'video' || element.localName === 'audio') {
+            const doc = element.ownerDocument;
+            if (!command) {
+                return {
+                    enabled: !element.error && element.networkState !== element.NETWORK_NO_SOURCE,
+                    paused: element.paused || element.ended,
+                    muted: element.muted,
+                    fullscreen: element.localName === 'video'
+                        && doc.fullscreenEnabled
+                        && !doc.fullscreenElement,
+                    rate: element.duration === Infinity ? '' : String(element.playbackRate)
+                };
+            }
+            if (source !== element.currentSrc) {
+                return;
+            }
+            if (command === 'play') {
+                return element.play();
+            }
+            if (command === 'pause') {
+                element.pause();
+            } else if (command === 'mute' || command === 'unmute') {
+                element.muted = command === 'mute';
+            } else if (command === 'fullscreen') {
+                return element.requestFullscreen();
+            } else {
+                element.playbackRate = Number(command);
+            }
+            return;
+        } else {
+            return {};
+        }
+    }
+})
+)JS";
 
 static constexpr wchar_t HIT_IMAGE_SCRIPT[] = LR"JS(
 (async (x, y, native) => {
     const images = [];
+    let readOnly = false;
     const seen = new Map();
     const frames = new Map();
     function splitImages(value) {
@@ -66,6 +159,11 @@ static constexpr wchar_t HIT_IMAGE_SCRIPT[] = LR"JS(
         const win = doc.defaultView;
         frames.set(doc.URL, win);
         const stack = root.elementsFromPoint(x, y).filter(element => element.getRootNode() === root);
+        const field = stack[0];
+        if (field && (field.localName === 'textarea' || field.localName === 'input'
+                && /^(text|search|email|url|tel|password|number)$/.test(field.type))) {
+            readOnly = field.readOnly || field.disabled;
+        }
         const add = (url, width = 0, height = 0, fallback = '', measure = false) => {
             if (!url) {
                 return;
@@ -224,7 +322,7 @@ static constexpr wchar_t HIT_IMAGE_SCRIPT[] = LR"JS(
             await Promise.race([Promise.all(probes), new Promise(resolve => setTimeout(resolve, 200))]);
         }
     }
-    return images;
+    return { images, readOnly };
 })
 )JS";
 
@@ -235,8 +333,9 @@ static const wchar_t CONTEXT_MENU_GUARD[] = L"(function protectContextMenu(){"
 
 /// Registers native context-menu handling for the browser page.
 HRESULT ContextMenu::Initialize(ICoreWebView2* view, ICoreWebView2Controller* host, HWND window,
-        ContextMenuCommands buildCommands, ContextMenuSaveTarget buildSaveTarget) {
-    commands = buildCommands;
+        ContextMenuState pageState, ContextMenuOpen openTarget, ContextMenuSaveTarget buildSaveTarget) {
+    state = pageState;
+    open = openTarget;
     saveTarget = buildSaveTarget;
     owner = window;
     controller = host;
@@ -276,7 +375,7 @@ HRESULT ContextMenu::CompleteRegistration(HRESULT result, LPCWSTR id) {
 
 /// Defers a WebView context menu request to the application's menu handler.
 HRESULT STDMETHODCALLTYPE ContextMenu::Invoke(ICoreWebView2*,
-    ICoreWebView2ContextMenuRequestedEventArgs* arguments) {
+        ICoreWebView2ContextMenuRequestedEventArgs* arguments) {
     HRESULT result = arguments->put_Handled(TRUE);
     if (FAILED(result) || !owner || showing || pending) {
         return result;
@@ -297,7 +396,7 @@ HRESULT STDMETHODCALLTYPE ContextMenu::Invoke(ICoreWebView2*,
 
 /// Looks up a WebView menu item by its command name.
 ComPtr<ICoreWebView2ContextMenuItem> ContextMenu::FindItem(ICoreWebView2ContextMenuItemCollection* items,
-    const wchar_t* name) {
+        const wchar_t* name) {
     UINT32 count = 0;
     if (!items || FAILED(items->get_Count(&count))) {
         return nullptr;
@@ -331,36 +430,50 @@ ComPtr<ICoreWebView2ContextMenuItem> ContextMenu::FindItem(ICoreWebView2ContextM
 
 /// Adds an application command to the native context menu.
 void ContextMenu::AddItem(HMENU menu, const wchar_t* caption, ICoreWebView2ContextMenuItem* item,
-    UINT command, bool enabled) {
+        UINT command, bool enabled) {
     BOOL available = enabled;
+    BOOL checked = FALSE;
     INT32 coreCommand = -1;
     if (item) {
         item->get_IsEnabled(&available);
+        item->get_IsChecked(&checked);
         item->get_CommandId(&coreCommand);
     }
     MENUITEMINFOW entry = {};
     entry.cbSize = sizeof(entry);
     entry.fMask = MIIM_ID | MIIM_DATA | MIIM_STRING | MIIM_STATE;
-    entry.wID = static_cast<UINT>(GetMenuItemCount(menu) + 1);
+    UINT position = static_cast<UINT>(GetMenuItemCount(menu));
+    entry.wID = command ? command : position + 1;
     entry.dwTypeData = const_cast<PWSTR>(caption);
     entry.fState = available ? MFS_ENABLED : MFS_DISABLED;
+    if (checked) {
+        entry.fState |= MFS_CHECKED;
+    }
     if (coreCommand >= 0) {
         entry.dwItemData = static_cast<ULONG_PTR>(coreCommand) + 1;
     } else {
         entry.dwItemData = static_cast<ULONG_PTR>(-static_cast<LONG_PTR>(command));
     }
-    if (!InsertMenuItemW(menu, entry.wID - 1, TRUE, &entry)) {
+    if (!InsertMenuItemW(menu, position, TRUE, &entry)) {
         Diagnose(L"Append native web context command", HRESULT_FROM_WIN32(GetLastError()));
     }
 }
 
 /// Adds the specified native WebView command to the menu.
 void ContextMenu::AddNative(HMENU menu, ICoreWebView2ContextMenuItemCollection* items, const wchar_t* name,
-    const wchar_t* caption) {
+        const wchar_t* caption) {
     ComPtr<ICoreWebView2ContextMenuItem> item = FindItem(items, name);
-    if (item) {
+    if (!item) {
+        return;
+    }
+    PWSTR label = nullptr;
+    if (!caption && SUCCEEDED(item->get_Label(&label))) {
+        caption = label;
+    }
+    if (caption && *caption) {
         AddItem(menu, caption, item.Get());
     }
+    CoTaskMemFree(label);
 }
 
 /// Keeps the arrow cursor visible while the context menu owns input.
@@ -370,6 +483,28 @@ LRESULT CALLBACK ContextMenu::KeepMenuCursor(int code, WPARAM wParam, LPARAM lPa
         SetCursor(LoadCursorW(nullptr, IDC_ARROW));
     }
     return result;
+}
+
+/// Reads or controls just the player under the original click, including same-origin frames.
+HRESULT ContextMenu::InspectMedia(const wchar_t* command, const std::wstring& source) {
+    std::wstring script = MEDIA_SCRIPT;
+    script += L"(" + std::to_wstring(media.point.x) + L"," + std::to_wstring(media.point.y) + L",";
+    script += JsonValue::CreateStringValue(command).Stringify();
+    script += L",";
+    script += JsonValue::CreateStringValue(source).Stringify();
+    script += L")";
+    JsonObject request;
+    request.SetNamedValue(L"expression", JsonValue::CreateStringValue(script));
+    request.SetNamedValue(L"returnByValue", JsonValue::CreateBooleanValue(true));
+    request.SetNamedValue(L"userGesture", JsonValue::CreateBooleanValue(*command != 0));
+    return browser->CallDevToolsProtocolMethod(L"Runtime.evaluate", request.Stringify().c_str(),
+        *command ? nullptr : this);
+}
+
+/// Identifies both kinds of playable content reported by WebView.
+static bool IsMediaTarget(COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND kind) {
+    return kind == COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_VIDEO
+        || kind == COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_AUDIO;
 }
 
 /// Checks the document at the click position before opening the native menu.
@@ -385,6 +520,8 @@ void ContextMenu::Show() {
     }
     showing = true;
     hitTestComplete = false;
+    readOnly = false;
+    media = MediaState{};
     hitImages.clear();
     POINT point = {};
     HRESULT result = pending->get_Location(&point);
@@ -393,6 +530,13 @@ void ContextMenu::Show() {
         COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND kind = COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_PAGE;
         if (SUCCEEDED(pending->get_ContextMenuTarget(&target))) {
             target->get_Kind(&kind);
+        }
+        if (IsMediaTarget(kind)) {
+            media.point = point;
+            if (FAILED(InspectMedia(L"", L""))) {
+                OpenMenu();
+            }
+            return;
         }
         std::wstring native = L"null";
         HitImage image = {};
@@ -417,7 +561,7 @@ void ContextMenu::Show() {
     }
 }
 
-/// Receives the images under the pointer and opens the native context menu.
+/// Receives the element details under the pointer and opens the native context menu.
 HRESULT STDMETHODCALLTYPE ContextMenu::Invoke(HRESULT result, LPCWSTR id) {
     if (!owner) {
         return S_OK;
@@ -429,25 +573,36 @@ HRESULT STDMETHODCALLTYPE ContextMenu::Invoke(HRESULT result, LPCWSTR id) {
                     && id
                     && JsonObject::TryParse(id, response)
                     && !response.HasKey(L"exceptionDetails")) {
-                JsonArray images = response.GetNamedObject(L"result").GetNamedArray(L"value");
-                for (const IJsonValue& value : images) {
-                    JsonObject image = value.GetObject();
-                    UINT width = static_cast<UINT>(image.GetNamedNumber(L"width", 0));
-                    UINT height = static_cast<UINT>(image.GetNamedNumber(L"height", 0));
-                    HitImage item = {
-                        std::wstring(image.GetNamedString(L"url")),
-                        std::wstring(image.GetNamedString(L"frame")),
-                        std::wstring(image.GetNamedString(L"fallback", L"")),
-                        image.GetNamedBoolean(L"main"),
-                        width,
-                        height
-                    };
-                    hitImages.push_back(std::move(item));
+                JsonObject hit = response.GetNamedObject(L"result").GetNamedObject(L"value");
+                if (hit.HasKey(L"enabled")) {
+                    media.enabled = hit.GetNamedBoolean(L"enabled");
+                    media.paused = hit.GetNamedBoolean(L"paused");
+                    media.muted = hit.GetNamedBoolean(L"muted");
+                    media.fullscreen = hit.GetNamedBoolean(L"fullscreen");
+                    media.rate = hit.GetNamedString(L"rate");
+                    media.available = true;
+                } else if (hit.HasKey(L"images")) {
+                    readOnly = hit.GetNamedBoolean(L"readOnly");
+                    JsonArray images = hit.GetNamedArray(L"images");
+                    for (const IJsonValue& value : images) {
+                        JsonObject image = value.GetObject();
+                        UINT width = static_cast<UINT>(image.GetNamedNumber(L"width", 0));
+                        UINT height = static_cast<UINT>(image.GetNamedNumber(L"height", 0));
+                        HitImage item = {
+                            std::wstring(image.GetNamedString(L"url")),
+                            std::wstring(image.GetNamedString(L"frame")),
+                            std::wstring(image.GetNamedString(L"fallback", L"")),
+                            image.GetNamedBoolean(L"main"),
+                            width,
+                            height
+                        };
+                        hitImages.push_back(std::move(item));
+                    }
                 }
             }
         } catch (const winrt::hresult_error& error) {
             hitImages.clear();
-            Diagnose(L"Read images at the context menu position", error.code());
+            Diagnose(L"Read the context menu target", error.code());
         }
         hitTestComplete = true;
         if (!PostMessageW(owner, WEB_CONTEXT_MENU_SHOW, 0, 0)) {
@@ -462,60 +617,43 @@ HRESULT STDMETHODCALLTYPE ContextMenu::Invoke(HRESULT result, LPCWSTR id) {
     return CompleteRegistration(result, id);
 }
 
-/// Builds the available context commands from the target, selection and editing state.
-void ContextMenu::AddCommands(HMENU menu, ICoreWebView2ContextMenuItemCollection* defaults,
-        ICoreWebView2ContextMenuTarget* target, HWND input) const {
-    BOOL editable = FALSE;
-    BOOL selection = FALSE;
+/// Uses the same command order for an HTML editor and the native edit placed over a form field.
+void ContextMenu::AddEditCommands(HMENU menu, ICoreWebView2ContextMenuItemCollection* defaults,
+        HWND input, bool selection) const {
     bool canUndo = false;
     bool canPaste = false;
     bool canSelect = true;
+    bool masked = false;
     if (input) {
         DWORD first = 0;
         DWORD last = 0;
         SendMessageW(input, EM_GETSEL, reinterpret_cast<WPARAM>(&first), reinterpret_cast<LPARAM>(&last));
         DWORD length = static_cast<DWORD>(GetWindowTextLengthW(input));
-        editable = TRUE;
         selection = first != last;
+        masked = SendMessageW(input, EM_GETPASSWORDCHAR, 0, 0) != 0;
         canUndo = SendMessageW(input, EM_CANUNDO, 0, 0) != 0;
         canPaste = IsClipboardFormatAvailable(CF_UNICODETEXT) != FALSE;
         canSelect = length && (first != 0 || last != length);
-    } else {
-        target->get_IsEditable(&editable);
-        target->get_HasSelection(&selection);
     }
+    ComPtr<ICoreWebView2ContextMenuItem> undo = FindItem(defaults, L"undo");
+    ComPtr<ICoreWebView2ContextMenuItem> cut = FindItem(defaults, L"cut");
     ComPtr<ICoreWebView2ContextMenuItem> copy = FindItem(defaults, L"copy");
-    bool textFirst = editable || selection || copy;
-    if (!textFirst) {
-        commands(owner, menu);
-        AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    }
-    if (editable) {
-        ComPtr<ICoreWebView2ContextMenuItem> undo = FindItem(defaults, L"undo");
-        ComPtr<ICoreWebView2ContextMenuItem> cut = FindItem(defaults, L"cut");
-        ComPtr<ICoreWebView2ContextMenuItem> paste = FindItem(defaults, L"paste");
-        ComPtr<ICoreWebView2ContextMenuItem> remove = FindItem(defaults, L"delete");
-        AddItem(menu, T(TXT_MENU_EDIT_UNDO), undo.Get(), ID_EDIT_UNDO, canUndo);
-        AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-        AddItem(menu, T(TXT_MENU_EDIT_CUT), cut.Get(), ID_EDIT_CUT, input && selection);
-        AddItem(menu, T(TXT_COPY), copy.Get(), ID_EDIT_COPY, selection != FALSE);
-        AddItem(menu, T(TXT_MENU_EDIT_PASTE), paste.Get(), ID_EDIT_PASTE, canPaste);
-        AddItem(menu, T(TXT_MENU_EDIT_DELETE), remove.Get(), ID_EDIT_DELETE, selection != FALSE);
-    } else {
-        AddItem(menu, T(TXT_COPY), copy.Get(), ID_EDIT_COPY, selection != FALSE);
-    }
-    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    ComPtr<ICoreWebView2ContextMenuItem> paste = FindItem(defaults, L"paste");
+    ComPtr<ICoreWebView2ContextMenuItem> remove = FindItem(defaults, L"delete");
     ComPtr<ICoreWebView2ContextMenuItem> select = FindItem(defaults, L"selectAll");
+    AddItem(menu, T(TXT_MENU_EDIT_UNDO), undo.Get(), ID_EDIT_UNDO, canUndo);
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AddItem(menu, T(TXT_MENU_EDIT_CUT), cut.Get(), ID_EDIT_CUT, selection && !masked);
+    AddItem(menu, T(TXT_COPY), copy.Get(), ID_EDIT_COPY, selection && !masked);
+    AddItem(menu, T(TXT_MENU_EDIT_PASTE), paste.Get(), ID_EDIT_PASTE, canPaste);
+    AddItem(menu, T(TXT_MENU_EDIT_DELETE), remove.Get(), ID_EDIT_DELETE, selection);
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AddItem(menu, T(TXT_SELECT_ALL), select.Get(), ID_EDIT_SELECTALL, canSelect);
-    if (textFirst) {
-        AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-        commands(owner, menu);
-    }
 }
 
 /// Shows the browser editing menu for the focused native form field.
 void ContextMenu::ShowEdit(HWND input, LPARAM position) {
-    if (!owner || !commands || showing || pending || GetFocus() != input) {
+    if (!owner || showing || pending || GetFocus() != input) {
         return;
     }
     ComPtr<ContextMenu> lifetime(this);
@@ -525,7 +663,7 @@ void ContextMenu::ShowEdit(HWND input, LPARAM position) {
         return;
     }
     showing = true;
-    AddCommands(menu, nullptr, nullptr, input);
+    AddEditCommands(menu, nullptr, input, false);
     POINT point = { GET_X_LPARAM(position), GET_Y_LPARAM(position) };
     if (point.x == -1 && point.y == -1) {
         RECT bounds = {};
@@ -581,10 +719,7 @@ LONG_PTR ContextMenu::TrackMenu(HMENU menu, POINT point) const {
     if (cursorHook && !UnhookWindowsHookEx(cursorHook)) {
         Diagnose(L"Release native menu cursor", HRESULT_FROM_WIN32(GetLastError()));
     }
-    if (selected == SAVE_CONTEXT_IMAGE
-            || selected >= SAVE_HIT_IMAGE && selected < SAVE_HIT_IMAGE + hitImages.size()) {
-        action = -static_cast<LONG_PTR>(selected);
-    } else if (selected) {
+    if (selected) {
         MENUITEMINFOW entry = {};
         entry.cbSize = sizeof(entry);
         entry.fMask = MIIM_DATA;
@@ -593,6 +728,389 @@ LONG_PTR ContextMenu::TrackMenu(HMENU menu, POINT point) const {
         }
     }
     return action;
+}
+
+/// Reads a context address or label supplied by WebView for this specific click.
+static std::wstring TargetValue(ICoreWebView2ContextMenuTarget* hit,
+        HRESULT(STDMETHODCALLTYPE ICoreWebView2ContextMenuTarget::* get)(PWSTR*)) {
+    PWSTR value = nullptr;
+    std::wstring text;
+    if (SUCCEEDED((hit->*get)(&value)) && value) {
+        text = value;
+    }
+    CoTaskMemFree(value);
+    return text;
+}
+
+/// Restricts explicit navigation to supported documents and local links from local pages.
+static bool CanOpenTarget(const std::wstring& address, const std::wstring& page) {
+    if (address.starts_with(L"file:///")) {
+        return page.starts_with(L"file:///");
+    }
+    return CanViewSource(address);
+}
+
+/// Distinguishes the element under the pointer from the containing document and frame.
+ContextMenu::Target ContextMenu::ReadTarget(ICoreWebView2ContextMenuItemCollection* defaults,
+        ICoreWebView2ContextMenuTarget* hit) const {
+    Target target;
+    COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND kind = COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_PAGE;
+    BOOL editable = FALSE;
+    BOOL selected = FALSE;
+    BOOL link = FALSE;
+    hit->get_Kind(&kind);
+    hit->get_IsEditable(&editable);
+    hit->get_HasSelection(&selected);
+    hit->get_HasLinkUri(&link);
+    target.selected = selected || kind == COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_SELECTED_TEXT;
+    target.editable = editable != FALSE;
+    target.image = kind == COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_IMAGE;
+    target.media = IsMediaTarget(kind);
+    target.canvas = kind == COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_PAGE && FindItem(defaults, L"copyImage");
+    target.page = TargetValue(hit, &ICoreWebView2ContextMenuTarget::get_PageUri);
+    target.frame = TargetValue(hit, &ICoreWebView2ContextMenuTarget::get_FrameUri);
+    if (target.frame == target.page || !CanOpenTarget(target.frame, target.page)) {
+        target.frame.clear();
+    }
+    if (target.editable || readOnly) {
+        return target;
+    }
+    if (link) {
+        target.link = TargetValue(hit, &ICoreWebView2ContextMenuTarget::get_LinkUri);
+        target.title = TargetValue(hit, &ICoreWebView2ContextMenuTarget::get_LinkText);
+    } else if (target.selected) {
+        std::wstring text = TargetValue(hit, &ICoreWebView2ContextMenuTarget::get_SelectionText);
+        if ((text.starts_with(L"https://") || text.starts_with(L"http://"))
+                && text.find_first_of(L" \t\r\n") == text.npos
+                && !GetNavigationHost(text).empty()) {
+            target.link = text;
+        }
+    }
+    if (!target.link.empty() && target.link.find(L"://") != target.link.npos) {
+        target.link = BuildNavigationTarget(target.link);
+    }
+    if (target.title.empty()) {
+        target.title = target.link;
+    }
+    if (target.media || target.image) {
+        target.source = TargetValue(hit, &ICoreWebView2ContextMenuTarget::get_SourceUri);
+    }
+    return target;
+}
+
+/// Separates adjacent nonempty groups without putting a separator at the top.
+static void StartGroup(HMENU menu) {
+    if (GetMenuItemCount(menu) > 0) {
+        AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    }
+}
+
+/// Keeps link commands independent of any image that is also part of the link.
+void ContextMenu::AddLink(HMENU menu, ICoreWebView2ContextMenuItemCollection* defaults,
+        const ContextPage& page, const Target& target) {
+    StartGroup(menu);
+    if (target.link.starts_with(L"mailto:") || target.link.starts_with(L"tel:")) {
+        TextId label = target.link.starts_with(L"mailto:") ? TXT_COPY_EMAIL_ADDRESS : TXT_COPY_PHONE_NUMBER;
+        AddItem(menu, T(label), nullptr, CopyContact, true);
+        return;
+    }
+    if (CanOpenTarget(target.link, target.page)) {
+        bool enabled = page.policy && page.policy->Allows(target.link);
+        ComPtr<ICoreWebView2ContextMenuItem> tab = FindItem(defaults, L"openLinkInNewWindow");
+        AddItem(menu, T(TXT_OPEN_LINK_IN_NEW_TAB), enabled ? tab.Get() : nullptr, OpenLinkTab, enabled);
+        if (page.newWindow) {
+            AddItem(menu, T(TXT_OPEN_LINK_IN_NEW_WINDOW), nullptr, OpenLinkWindow, enabled);
+        }
+        StartGroup(menu);
+        AddItem(menu, T(TXT_BOOKMARK_LINK), nullptr, BookmarkLink, true);
+        if (!saveTarget || !saveTarget(owner, menu, target.link.c_str())) {
+            AddNative(menu, defaults, L"saveLinkAs", T(TXT_SAVE_TARGET_AS));
+        }
+    }
+    AddItem(menu, T(TXT_COPY_LINK_ADDRESS), nullptr, CopyLink, true);
+}
+
+/// Offers the image under the pointer while retaining the complete overlapping image list.
+void ContextMenu::AddImages(HMENU menu, ICoreWebView2ContextMenuItemCollection* defaults,
+        const ContextPage& page, ICoreWebView2ContextMenuTarget* hit, const Target& target) {
+    StartGroup(menu);
+    if (target.canvas) {
+        AddNative(menu, defaults, L"saveImageAs", T(TXT_SAVE_IMAGE_AS));
+        AddNative(menu, defaults, L"copyImage", T(TXT_COPY_IMAGE));
+        if (target.link.empty() && !target.selected) {
+            StartGroup(menu);
+            AddItem(menu, T(TXT_SELECT_ALL), nullptr, ID_EDIT_SELECTALL, true);
+        }
+        return;
+    }
+    if (hitImages.empty()) {
+        HitImage image;
+        if (!target.image || FAILED(ReadNativeImage(hit, image))) {
+            AddNative(menu, defaults, L"saveImageAs", T(TXT_SAVE_IMAGE_AS));
+            AddNative(menu, defaults, L"copyImage", T(TXT_COPY_IMAGE));
+            return;
+        }
+        hitImages.push_back(std::move(image));
+    }
+    ComPtr<ICoreWebView2ContextMenuItem> copy = FindItem(defaults, L"copyImage");
+    ComPtr<ICoreWebView2ContextMenuItem> save = FindItem(defaults, L"saveImageAs");
+    BOOL canSave = TRUE;
+    if (save) {
+        save->get_IsEnabled(&canSave);
+    }
+    bool multiple = hitImages.size() > 1;
+    std::vector<std::wstring> captions;
+    if (multiple) {
+        captions.reserve(hitImages.size());
+        for (size_t index = 0; index < hitImages.size(); ++index) {
+            captions.push_back(ImageCaption(hitImages[index], index));
+        }
+    }
+    for (UINT action = 0; action < ARRAYSIZE(ImageCommands); ++action) {
+        HMENU items = multiple ? CreatePopupMenu() : menu;
+        if (!items) {
+            continue;
+        }
+        const wchar_t* label = T(ImageCommands[action]);
+        bool applicable = false;
+        for (UINT index = 0; index < hitImages.size(); ++index) {
+            const HitImage& image = hitImages[index];
+            bool original = target.image && image.address == target.source;
+            bool show = true;
+            bool enabled = true;
+            ICoreWebView2ContextMenuItem* native = nullptr;
+            switch (static_cast<ImageAction>(action)) {
+                case ImageAction::Open:
+                    show = image.address != target.page && CanOpenTarget(image.address, target.page);
+                    enabled = show && page.policy && page.policy->Allows(image.address);
+                    break;
+                case ImageAction::Save:
+                    enabled = !imageSaver && (!original || canSave);
+                    break;
+                case ImageAction::Copy:
+                    native = original ? copy.Get() : nullptr;
+                    enabled = !imageSaver;
+                    break;
+                case ImageAction::Address:
+                    break;
+                case ImageAction::Send:
+                    show = CanOpenTarget(image.address, target.page);
+                    enabled = show;
+                    break;
+            }
+            applicable = applicable || show;
+            if (multiple || show) {
+                UINT id = FirstImageCommand + index * static_cast<UINT>(ARRAYSIZE(ImageCommands)) + action;
+                AddItem(items, multiple ? captions[index].c_str() : label, native, id, enabled);
+            }
+        }
+        if (multiple) {
+            UINT_PTR handle = reinterpret_cast<UINT_PTR>(items);
+            if (!applicable || !AppendMenuW(menu, MF_POPUP, handle, label)) {
+                DestroyMenu(items);
+            }
+        }
+    }
+}
+
+/// Mirrors the player state without changing the mute setting of the entire tab.
+void ContextMenu::AddPlayback(HMENU menu) const {
+    AddItem(menu, T(media.paused ? TXT_MEDIA_PLAY : TXT_PAUSE), nullptr,
+        media.paused ? PlayMedia : PauseMedia, media.enabled);
+    AddItem(menu, T(media.muted ? TXT_MEDIA_UNMUTE : TXT_MEDIA_MUTE), nullptr,
+        media.muted ? UnmuteMedia : MuteMedia, media.enabled);
+    if (media.rate.empty()) {
+        return;
+    }
+    HMENU rates = CreatePopupMenu();
+    if (!rates) {
+        return;
+    }
+    for (UINT index = 0; index < ARRAYSIZE(MEDIA_RATES); ++index) {
+        std::wstring caption = MEDIA_RATES[index];
+        caption += L"×";
+        AddItem(rates, caption.c_str(), nullptr, FirstMediaRate + index, media.enabled);
+        if (media.rate == MEDIA_RATES[index]) {
+            CheckMenuRadioItem(rates, index, index, index, MF_BYPOSITION);
+        }
+    }
+    UINT flags = MF_POPUP | (media.enabled ? MF_ENABLED : MF_GRAYED);
+    if (!AppendMenuW(menu, flags, reinterpret_cast<UINT_PTR>(rates), T(TXT_SPEED))) {
+        DestroyMenu(rates);
+    }
+}
+
+/// Uses the localized native controls and download permissions for the particular audio or video.
+void ContextMenu::AddMedia(HMENU menu, ICoreWebView2ContextMenuItemCollection* defaults,
+        const ContextPage& page, const Target& target) {
+    StartGroup(menu);
+    if (media.available) {
+        AddPlayback(menu);
+    }
+    AddNative(menu, defaults, L"loop");
+    AddNative(menu, defaults, L"showAllControls");
+    if (media.fullscreen) {
+        std::wstring caption = T(TXT_MENU_VIEW_FULLSCREEN);
+        caption = caption.substr(0, caption.find(L'\t'));
+        AddItem(menu, caption.c_str(), nullptr, FullscreenMedia, media.enabled);
+    }
+    bool reusable = CanOpenTarget(target.source, target.page);
+    if (!reusable && !FindItem(defaults, L"saveMediaAs") && !FindItem(defaults, L"copyLink")) {
+        return;
+    }
+    StartGroup(menu);
+    if (reusable && target.source != target.page) {
+        bool enabled = page.policy && page.policy->Allows(target.source);
+        AddItem(menu, T(TXT_OPEN_IN_NEW_TAB), nullptr, OpenMediaTab, enabled);
+    }
+    AddNative(menu, defaults, L"saveMediaAs");
+    AddNative(menu, defaults, L"copyLink", T(TXT_COPY_LINK_ADDRESS));
+    if (reusable) {
+        AddItem(menu, T(TXT_MENU_FILE_SEND_LINK), nullptr, SendMedia, true);
+    }
+}
+
+/// Groups commands for a separately addressable embedded document.
+void ContextMenu::AddFrame(HMENU menu, const ContextPage& page, const Target& target) const {
+    HMENU frame = CreatePopupMenu();
+    if (!frame) {
+        return;
+    }
+    bool enabled = page.policy && page.policy->Allows(target.frame);
+    AddItem(frame, T(TXT_OPEN_IN_NEW_TAB), nullptr, OpenFrameTab, enabled);
+    if (page.newWindow) {
+        AddItem(frame, T(TXT_OPEN_IN_NEW_WINDOW), nullptr, OpenFrameWindow, enabled);
+    }
+    StartGroup(frame);
+    AddItem(frame, T(TXT_BOOKMARK_LINK), nullptr, BookmarkFrame, true);
+    AddItem(frame, T(TXT_COPY_LINK_ADDRESS), nullptr, CopyFrame, true);
+    StartGroup(frame);
+    std::wstring source = T(TXT_MENU_VIEW_SOURCE);
+    source = source.substr(0, source.find(L'\t'));
+    AddItem(frame, source.c_str(), nullptr, FrameSource, enabled);
+    StartGroup(menu);
+    if (!AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(frame), T(TXT_CONTEXT_FRAME))) {
+        DestroyMenu(frame);
+    }
+}
+
+/// Shows navigation only for the document background, without a selection or an interactive target.
+void ContextMenu::AddCommands(HMENU menu, ICoreWebView2ContextMenuItemCollection* defaults,
+        ICoreWebView2ContextMenuTarget* hit, const Target& target) {
+    ContextPage page = state(owner);
+    if (target.editable && !readOnly) {
+        AddEditCommands(menu, defaults, nullptr, target.selected);
+    } else if (target.selected || readOnly) {
+        ComPtr<ICoreWebView2ContextMenuItem> copy = FindItem(defaults, L"copy");
+        AddItem(menu, T(TXT_COPY), copy.Get(), ID_EDIT_COPY, target.selected);
+        StartGroup(menu);
+        AddItem(menu, T(TXT_SELECT_ALL), nullptr, ID_EDIT_SELECTALL, true);
+    } else if (target.link.empty() && !target.image && !target.canvas && !target.media) {
+        AddItem(menu, T(TXT_WEB_MENU_GO_BACK), nullptr, ID_NAV_BACK, page.back);
+        AddItem(menu, T(TXT_WEB_MENU_GO_FORWARD), nullptr, ID_NAV_FORWARD, page.forward);
+        if (page.loading) {
+            AddItem(menu, T(TXT_MENU_NAV_STOP), nullptr, ID_NAV_STOP, true);
+        } else {
+            AddItem(menu, T(TXT_MENU_NAV_RELOAD), nullptr, ID_NAV_RELOAD, page.reload);
+        }
+        StartGroup(menu);
+        AddItem(menu, T(TXT_MENU_BOOKMARK_ADD), nullptr, ID_BOOKMARK_ADD, page.loaded);
+        AddItem(menu, T(TXT_MENU_FILE_SAVE_PAGE_AS), nullptr, ID_FILE_SAVEAS, page.loaded);
+        StartGroup(menu);
+        AddItem(menu, T(TXT_SELECT_ALL), nullptr, ID_EDIT_SELECTALL, true);
+        if (page.source) {
+            StartGroup(menu);
+            AddItem(menu, T(TXT_MENU_VIEW_SOURCE), nullptr, ID_VIEW_SOURCE, page.loaded);
+        }
+    }
+    if (!target.link.empty()) {
+        AddLink(menu, defaults, page, target);
+    }
+    if (!target.editable && !readOnly) {
+        if (target.media) {
+            AddMedia(menu, defaults, page, target);
+        } else if (target.canvas || target.image || !target.selected && !hitImages.empty()) {
+            AddImages(menu, defaults, page, hit, target);
+        }
+    }
+    if (!target.frame.empty()) {
+        AddFrame(menu, page, target);
+    }
+}
+
+/// Copies only the recipient or number, omitting the URI scheme and message parameters.
+static void CopyContactAddress(HWND owner, const std::wstring& address) {
+    size_t start = address.find(L':') + 1;
+    std::wstring value = address.substr(start, address.find_first_of(L"?#", start) - start);
+    try {
+        winrt::hstring decoded = winrt::Windows::Foundation::Uri::UnescapeComponent(value);
+        CopyTextToClipboard(owner, decoded.c_str());
+    } catch (const winrt::hresult_error& error) {
+        OutputDebugStringW(error.message().c_str());
+        CopyTextToClipboard(owner, value);
+    }
+}
+
+/// Returns the display name for an image address.
+static std::wstring ImageMenuName(std::wstring_view address) {
+    if (address.starts_with(L"data:")) {
+        return std::wstring(address.substr(0, address.find_first_of(L";,")));
+    }
+    std::wstring_view path = address.substr(0, address.find_first_of(L"?#"));
+    return std::wstring(path.substr(path.find_last_of(L'/') + 1));
+}
+
+/// Dispatches the chosen target only after completing the original WebView request.
+void ContextMenu::ExecuteTarget(UINT command, const Target& target) {
+    if (command >= PlayMedia && command < FirstMediaRate + ARRAYSIZE(MEDIA_RATES)) {
+        const wchar_t* action = command < FirstMediaRate
+            ? MEDIA_COMMANDS[command - PlayMedia]
+            : MEDIA_RATES[command - FirstMediaRate];
+        Diagnose(L"Control the selected media element", InspectMedia(action, target.source));
+        return;
+    }
+    HWND root = GetAncestor(owner, GA_ROOT);
+    switch (command) {
+        case OpenLinkTab:
+            open(root, ContextAction::Tab, target.link, target.title);
+            break;
+        case OpenLinkWindow:
+            open(root, ContextAction::Window, target.link, target.title);
+            break;
+        case BookmarkLink:
+            open(root, ContextAction::Bookmark, target.link, target.title);
+            break;
+        case CopyLink:
+            CopyTextToClipboard(owner, target.link);
+            break;
+        case CopyContact:
+            CopyContactAddress(owner, target.link);
+            break;
+        case OpenMediaTab:
+            open(root, ContextAction::Tab, target.source, target.source);
+            break;
+        case SendMedia:
+            SendPageLink(root, ImageMenuName(target.source), target.source);
+            break;
+        case OpenFrameTab:
+            open(root, ContextAction::Tab, target.frame, target.frame);
+            break;
+        case OpenFrameWindow:
+            open(root, ContextAction::Window, target.frame, target.frame);
+            break;
+        case BookmarkFrame:
+            open(root, ContextAction::Bookmark, target.frame, target.frame);
+            break;
+        case CopyFrame:
+            CopyTextToClipboard(owner, target.frame);
+            break;
+        case FrameSource:
+            open(root, ContextAction::Tab, ViewSourcePrefix + target.frame, target.frame);
+            break;
+        default:
+            PostMessageW(owner, WM_COMMAND, command, 0);
+            break;
+    }
 }
 
 /// Builds and opens the native menu for the pending WebView request.
@@ -604,50 +1122,17 @@ void ContextMenu::OpenMenu() {
     deferral.Swap(pendingDeferral);
     showing = true;
     ComPtr<ICoreWebView2ContextMenuItemCollection> defaults;
-    ComPtr<ICoreWebView2ContextMenuTarget> target;
+    ComPtr<ICoreWebView2ContextMenuTarget> hit;
     HRESULT result = arguments->get_MenuItems(&defaults);
     if (SUCCEEDED(result)) {
-        result = arguments->get_ContextMenuTarget(&target);
-    }
-    ComPtr<ICoreWebView2ContextMenuItem> image;
-    if (SUCCEEDED(result)) {
-        image = FindItem(defaults.Get(), L"saveImageAs");
-    }
-    if (!commands && hitImages.empty() && !image) {
-        Diagnose(L"Restore default web context menu", arguments->put_Handled(FALSE));
-        Diagnose(L"Complete default web context menu", deferral->Complete());
-        showing = false;
-        return;
+        result = arguments->get_ContextMenuTarget(&hit);
     }
     HMENU menu = SUCCEEDED(result) ? CreatePopupMenu() : nullptr;
     LONG_PTR action = 0;
+    Target target;
     if (menu) {
-        if (commands) {
-            AddCommands(menu, defaults.Get(), target.Get(), nullptr);
-        }
-        BOOL link = FALSE;
-        target->get_HasLinkUri(&link);
-        if (link) {
-            if (GetMenuItemCount(menu)) {
-                AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-            }
-            AddNative(menu, defaults.Get(), L"openLinkInNewWindow", T(TXT_OPEN_LINK_IN_NEW_TAB));
-            PWSTR address = nullptr;
-            bool custom = saveTarget
-                && SUCCEEDED(target->get_LinkUri(&address))
-                && address
-                && saveTarget(owner, menu, address);
-            CoTaskMemFree(address);
-            if (!custom) {
-                AddNative(menu, defaults.Get(), L"saveLinkAs", T(TXT_SAVE_TARGET_AS));
-            }
-            AddNative(menu, defaults.Get(), L"copyLinkLocation", T(TXT_COPY_LINK_ADDRESS));
-        }
-        AddHitImages(menu, target.Get(), image != nullptr);
-        if (image) {
-            AddNative(menu, defaults.Get(), L"copyImage", T(TXT_COPY_IMAGE));
-            AddNative(menu, defaults.Get(), L"copyImageLocation", T(TXT_COPY_IMAGE_ADDRESS));
-        }
+        target = ReadTarget(defaults.Get(), hit.Get());
+        AddCommands(menu, defaults.Get(), hit.Get(), target);
         POINT point = {};
         RECT bounds = {};
         arguments->get_Location(&point);
@@ -667,14 +1152,13 @@ void ContextMenu::OpenMenu() {
     Diagnose(L"Prepare native web context menu", result);
     Diagnose(L"Complete native web context menu", deferral->Complete());
     showing = false;
-    if (action == -static_cast<LONG_PTR>(SAVE_CONTEXT_IMAGE) && owner) {
-        SaveNativeImage(target.Get());
-    } else if (action <= -static_cast<LONG_PTR>(SAVE_HIT_IMAGE)
-            && action > -static_cast<LONG_PTR>(SAVE_HIT_IMAGE + hitImages.size())
-            && owner) {
-        SaveHitImage(hitImages[static_cast<size_t>(-action - SAVE_HIT_IMAGE)]);
-    } else if (action < 0 && owner) {
-        PostMessageW(owner, WM_COMMAND, static_cast<WPARAM>(-action), 0);
+    if (action < 0 && owner) {
+        UINT command = static_cast<UINT>(-action);
+        if (command >= FirstImageCommand) {
+            ExecuteImage(command);
+        } else {
+            ExecuteTarget(command, target);
+        }
     }
     hitImages.clear();
 }
@@ -738,103 +1222,84 @@ static void FormatMiddleCaption(const wchar_t* name, UINT limit, bool keepExtens
     caption[used] = 0;
 }
 
-/// Returns the display name for an image address.
-static std::wstring ImageMenuName(std::wstring_view address) {
-    if (address.starts_with(L"data:")) {
-        return std::wstring(address.substr(0, address.find_first_of(L";,")));
-    }
-    std::wstring_view path = address.substr(0, address.find_first_of(L"?#"));
-    return std::wstring(path.substr(path.find_last_of(L'/') + 1));
-}
-
-/// Adds a direct image save or a submenu for several overlapping images.
-void ContextMenu::AddHitImages(HMENU menu, ICoreWebView2ContextMenuTarget* target, bool hasNativeImage) {
-    std::wstring nativeAddress;
-    if (hasNativeImage) {
-        PWSTR address = nullptr;
-        if (SUCCEEDED(target->get_SourceUri(&address)) && address) {
-            nativeAddress = address;
-        }
-        CoTaskMemFree(address);
-        for (const HitImage& item : hitImages) {
-            if (item.address == nativeAddress || !item.fallback.empty() && item.fallback == nativeAddress) {
-                hasNativeImage = false;
-                break;
+/// Uses the same numbered name and pixel dimensions in every image action submenu.
+std::wstring ContextMenu::ImageCaption(const HitImage& image, size_t index) {
+    std::wstring_view address = image.address;
+    UINT width = image.width;
+    UINT height = image.height;
+    std::wstring caption = std::to_wstring(index + 1) + L". ";
+    std::wstring name = ImageMenuName(address);
+    if (name.empty()) {
+        caption += T(TXT_SAVE_IMAGE_AS);
+    } else {
+        wchar_t shortened[IMAGE_MENU_NAME_LIMIT + 1] = {};
+        size_t dot = name.find_last_of(L'.');
+        bool keepExtension = dot != std::wstring::npos
+            && dot > 0
+            && name.size() - dot + 3 <= IMAGE_MENU_NAME_LIMIT;
+        FormatMiddleCaption(name.c_str(), IMAGE_MENU_NAME_LIMIT, keepExtension, shortened,
+            ARRAYSIZE(shortened));
+        for (const wchar_t* ch = shortened; *ch; ++ch) {
+            if (*ch == L'&') {
+                caption += L'&';
+            }
+            if (*ch >= L' ') {
+                caption += *ch;
             }
         }
     }
-    UINT nativeCount = hasNativeImage ? 1 : 0;
-    size_t count = nativeCount + hitImages.size();
-    if (!count) {
+    if (width && height) {
+        caption += L"\t" + std::to_wstring(width) + L" × " + std::to_wstring(height);
+    } else {
+        caption += L"\t? × ?";
+    }
+    return caption;
+}
+
+/// Applies the chosen command to the selected layer, independently of the topmost element.
+void ContextMenu::ExecuteImage(UINT command) {
+    UINT offset = command - FirstImageCommand;
+    size_t index = offset / ARRAYSIZE(ImageCommands);
+    if (index >= hitImages.size()) {
         return;
     }
-    if (GetMenuItemCount(menu)) {
-        AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    }
-    if (count == 1) {
-        UINT command = hasNativeImage ? SAVE_CONTEXT_IMAGE : SAVE_HIT_IMAGE;
-        AddItem(menu, T(TXT_SAVE_IMAGE_AS), nullptr, command, !imageSaver);
-        return;
-    }
-    HMENU images = CreatePopupMenu();
-    if (!images) {
-        return;
-    }
-    for (UINT i = 0; i < count; ++i) {
-        UINT command = SAVE_CONTEXT_IMAGE;
-        std::wstring_view address = nativeAddress;
-        UINT width = 0;
-        UINT height = 0;
-        if (i >= nativeCount) {
-            UINT index = i - nativeCount;
-            command = SAVE_HIT_IMAGE + index;
-            const HitImage& image = hitImages[index];
-            address = image.address;
-            width = image.width;
-            height = image.height;
-        }
-        std::wstring caption = std::to_wstring(i + 1) + L". ";
-        std::wstring name = ImageMenuName(address);
-        if (name.empty()) {
-            caption += T(TXT_SAVE_IMAGE_AS);
-        } else {
-            wchar_t shortened[IMAGE_MENU_NAME_LIMIT + 1] = {};
-            size_t dot = name.find_last_of(L'.');
-            bool keepExtension = dot != std::wstring::npos
-                && dot > 0
-                && name.size() - dot + 3 <= IMAGE_MENU_NAME_LIMIT;
-            FormatMiddleCaption(name.c_str(), IMAGE_MENU_NAME_LIMIT, keepExtension, shortened,
-                ARRAYSIZE(shortened));
-            for (const wchar_t* ch = shortened; *ch; ++ch) {
-                if (*ch == L'&') {
-                    caption += L'&';
-                }
-                if (*ch >= L' ') {
-                    caption += *ch;
-                }
+    const HitImage& image = hitImages[index];
+    ImageAction action = static_cast<ImageAction>(offset % ARRAYSIZE(ImageCommands));
+    HWND root = GetAncestor(owner, GA_ROOT);
+    switch (action) {
+        case ImageAction::Open:
+            open(root, ContextAction::Tab, image.address, image.address);
+            break;
+        case ImageAction::Save:
+        case ImageAction::Copy:
+            imageSaver = Microsoft::WRL::Make<ImageSaver>();
+            if (imageSaver) {
+                UINT ready = action == ImageAction::Save ? WEB_IMAGE_SAVE_READY : WEB_IMAGE_COPY_READY;
+                imageSaver->Start(browser.Get(), owner, image.address, image.frame, ready, image.mainFrame);
             }
-        }
-        if (width && height) {
-            caption += L"\t" + std::to_wstring(width) + L" × " + std::to_wstring(height);
-        } else {
-            caption += L"\t? × ?";
-        }
-        UINT flags = MF_STRING | (imageSaver ? MF_GRAYED : MF_ENABLED);
-        if (!AppendMenuW(images, flags, command, caption.c_str())) {
-            Diagnose(L"Append image save command", HRESULT_FROM_WIN32(GetLastError()));
-        }
-    }
-    if (!AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(images), T(TXT_IMAGES_AT_POINT))) {
-        DestroyMenu(images);
+            break;
+        case ImageAction::Address:
+            CopyTextToClipboard(owner, image.address);
+            break;
+        case ImageAction::Send:
+            SendPageLink(root, ImageMenuName(image.address), image.address);
+            break;
     }
 }
 
-/// Retrieves a DOM image from the document or frame that reported it.
-void ContextMenu::SaveHitImage(const HitImage& image) {
-    imageSaver = Microsoft::WRL::Make<ImageSaver>();
-    if (imageSaver) {
-        imageSaver->Start(browser.Get(), owner, image.address, image.frame, WEB_IMAGE_SAVE_READY,
-            image.mainFrame);
+/// Copies a retrieved image directly to the clipboard without showing a file dialog.
+void ContextMenu::CopyImage() {
+    if (!imageSaver) {
+        return;
+    }
+    ComPtr<ImageSaver> image;
+    image.Swap(imageSaver);
+    HRESULT result = image->CopyToClipboard();
+    image->Close();
+    if (FAILED(result)) {
+        Diagnose(L"Copy the selected image", result);
+        MessageBoxW(GetAncestor(owner, GA_ROOT), T(TXT_IMAGE_COPY_FAILED), PRODUCT_NAME,
+            MB_OK | MB_ICONERROR);
     }
 }
 
@@ -854,7 +1319,8 @@ HRESULT ContextMenu::ReadNativeImage(ICoreWebView2ContextMenuTarget* target, Hit
         if (address && *address) {
             image.address = address;
             image.frame = frameAddress ? frameAddress : L"";
-            image.mainFrame = mainFrame != FALSE;
+            image.mainFrame = mainFrame
+                || image.frame == TargetValue(target, &ICoreWebView2ContextMenuTarget::get_PageUri);
         } else {
             status = HRESULT_FROM_WIN32(ERROR_NOT_FOUND);
         }
@@ -864,17 +1330,7 @@ HRESULT ContextMenu::ReadNativeImage(ICoreWebView2ContextMenuTarget* target, Hit
     return status;
 }
 
-/// Saves the image identified by WebView2's native context menu target.
-void ContextMenu::SaveNativeImage(ICoreWebView2ContextMenuTarget* target) {
-    HitImage image = {};
-    HRESULT status = ReadNativeImage(target, image);
-    if (SUCCEEDED(status)) {
-        SaveHitImage(image);
-    }
-    Diagnose(L"Prepare image saving", status);
-}
-
-/// Detaches context-menu handling and releases pending request state.
+/// Releases the pending request and disconnects the document event handler.
 void ContextMenu::Close() {
     owner = nullptr;
     if (imageSaver) {
@@ -915,11 +1371,11 @@ ContextMenu::~ContextMenu() {
 }
 
 /// Starts saving the image selected by the context menu.
-void ContextMenu::PromptImage(ImageSavedHandler saved) {
+void ContextMenu::PromptImage(ImageSavedHandler saved, const DownloadManager* history) {
     if (imageSaver) {
         ComPtr<ImageSaver> saving;
         saving.Swap(imageSaver);
-        saving->Prompt(saved);
+        saving->Prompt(saved, history);
         saving->Close();
     }
 }

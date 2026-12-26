@@ -25,9 +25,11 @@
  */
 
 #include "BrowserPresets.h"
-#include "SelectionEdit.h"
+#include "BrowserDialogs.h"
 #include "resource.h"
 #include <commctrl.h>
+#include <shlwapi.h>
+#include <algorithm>
 #include <set>
 #include <string_view>
 #include <utility>
@@ -38,6 +40,7 @@
 using namespace winrt::Windows::Data::Xml::Dom;
 
 static constexpr UINT FirstSearchEngineCommand = 42000;
+static UINT DefaultSearchEngine = 0;
 static std::vector<SearchEngine> SearchEngines;
 
 /// Sets the native selection style while the input edits are created.
@@ -87,11 +90,11 @@ void PopulateBrowserHeader(HWND combo, std::span<const wchar_t* const> presets, 
     SendMessageW(edit, EM_SETCUEBANNER, FALSE, reinterpret_cast<LPARAM>(L"WebView2"));
 }
 
-/// Installs the selection handler on the editable HTTP header controls.
+/// Installs selection gestures and the edit menu on the HTTP header controls.
 bool InstallBrowserHeaderSelection(HWND parent) {
     for (int id : { IDC_USER_AGENT, IDC_ACCEPT_LANGUAGE, IDC_ACCEPT }) {
         HWND edit = BrowserHeaderEdit(GetDlgItem(parent, id));
-        if (!edit || !InstallSelectionEditHandler(edit)) {
+        if (!edit || !InstallBrowserEditHandler(edit)) {
             return false;
         }
     }
@@ -194,6 +197,21 @@ HRESULT SetBrowserUserAgent(ICoreWebView2Settings* settings, const std::wstring&
     return result;
 }
 
+/// Orders search engines by their display names using the same collation as bookmarks.
+static bool CompareSearchEngines(const SearchEngine& first, const SearchEngine& second) {
+    return StrCmpLogicalW(first.name.c_str(), second.name.c_str()) < 0;
+}
+
+/// Finds the saved engine identifier or uses the first entry from the XML file.
+static UINT SearchEngineIndex(const std::wstring& selection) {
+    for (UINT index = 0; index < SearchEngines.size(); ++index) {
+        if (selection == SearchEngines[index].id) {
+            return index;
+        }
+    }
+    return DefaultSearchEngine;
+}
+
 /// Loads and validates the embedded search engine list on first use.
 static bool LoadSearchEngines() {
     if (!SearchEngines.empty()) {
@@ -243,7 +261,10 @@ static bool LoadSearchEngines() {
         if (engines.empty()) {
             winrt::throw_hresult(E_INVALIDARG);
         }
+        const std::wstring preferred = engines.front().id;
+        std::sort(engines.begin(), engines.end(), CompareSearchEngines);
         SearchEngines = std::move(engines);
+        DefaultSearchEngine = SearchEngineIndex(preferred);
         return true;
     } catch (const winrt::hresult_error& error) {
         wchar_t message[128] = {};
@@ -254,17 +275,7 @@ static bool LoadSearchEngines() {
     }
 }
 
-/// Finds the saved engine identifier or selects the first entry if it is unavailable.
-static UINT SearchEngineIndex(const std::wstring& selection) {
-    for (UINT index = 0; index < SearchEngines.size(); ++index) {
-        if (selection == SearchEngines[index].id) {
-            return index;
-        }
-    }
-    return 0;
-}
-
-/// Builds the search engine submenu in the order specified by the embedded XML.
+/// Builds the search engine submenu in alphabetical order.
 bool AppendSearchEngineMenu(HMENU navigation, const wchar_t* caption) {
     if (!LoadSearchEngines()) {
         return false;
@@ -287,16 +298,14 @@ bool AppendSearchEngineMenu(HMENU navigation, const wchar_t* caption) {
     return true;
 }
 
-/// Checks the selected engine when the search engine submenu opens.
+/// Marks the active search engine as the single choice in the submenu.
 bool UpdateSearchEngineMenu(HMENU popup, const std::wstring& selection) {
     if (GetMenuItemID(popup, 0) != FirstSearchEngineCommand) {
         return false;
     }
     UINT selected = SearchEngineIndex(selection);
-    for (UINT index = 0; index < SearchEngines.size(); ++index) {
-        UINT state = index == selected ? MF_CHECKED : MF_UNCHECKED;
-        CheckMenuItem(popup, index, MF_BYPOSITION | state);
-    }
+    UINT last = static_cast<UINT>(SearchEngines.size()) - 1;
+    CheckMenuRadioItem(popup, 0, last, selected, MF_BYPOSITION);
     return true;
 }
 

@@ -13,11 +13,11 @@
 [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
 WebScape er vafri fyrir Windows með flipum, efnissíum og textaham. Einnig er hægt að skoða möppur á fjarlægum
-þjónum og sækja skrár.
+þjónum og sækja skrár. Vafrinn birtir einnig RSS- og Atom-strauma.
 
 ## SAMSKIPTAREGLUR
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher yfir TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## KERFISKRÖFUR
 - Windows 10 / Windows 11
@@ -29,7 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Opnaðu lausnina í Visual Studio og byggðu hana aftur. Þau söfn sem vantar eru sótt sjálfkrafa.
+Settu upp verkfæri til að þróa skjáborðsforrit í C++. Opnaðu lausnina í Visual Studio og byggðu hana aftur.
+Þau söfn sem vantar eru sótt sjálfkrafa.
 
 **Developer PowerShell**
 
@@ -40,11 +41,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## VISTUÐ GÖGN
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Stillingar
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Lénahópar, stillingar vefsvæða og vistaðir flipar
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Bókamerki
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Vafraferill
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Niðurhalsferill
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Gögn vefsvæða
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Dulkóðað afrit af setuvafrakökum
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Netskrá
 
 ## LEYFI
 WebScape er í boði samkvæmt [MIT-leyfinu](../license.txt).

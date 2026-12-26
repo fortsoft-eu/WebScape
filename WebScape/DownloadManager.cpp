@@ -196,7 +196,14 @@ static HRESULT ChooseFilePath(HWND owner, const std::wstring& suggested, bool ht
 /// Shows the native download dialog for a file with a suggested name.
 HRESULT ChooseDownloadPath(HWND owner, const std::wstring& suggested, std::wstring& path,
         const std::wstring& extension) {
-    std::wstring name = DownloadName(suggested, extension);
+    std::wstring base = PathFindFileNameW(suggested.c_str());
+    if (!ValidDownloadName(base)) {
+        base = L"download";
+    }
+    std::wstring name = DownloadName(base, extension);
+    if (!ValidDownloadName(name)) {
+        name = L"download" + extension;
+    }
     HRESULT result = ChooseFilePath(owner, name, false, path, nullptr);
     if (SUCCEEDED(result)) {
         std::filesystem::path destination = DownloadName(path, extension);
@@ -209,9 +216,141 @@ HRESULT ChooseDownloadPath(HWND owner, const std::wstring& suggested, std::wstri
     return result;
 }
 
+/// Discards only the temporary files belonging to this individual download.
+DownloadStage::~DownloadStage() {
+    Detach();
+    if (!path.empty()) {
+        DeleteFileW(path.c_str());
+        DeleteFileW((path + L".crdownload").c_str());
+    }
+    if (!directory.empty()) {
+        RemoveDirectoryW(directory.c_str());
+    }
+}
+
+/// Reserves a separate temporary location for validation before replacing the selected file.
+HRESULT DownloadStage::Prepare(std::wstring& file) {
+    wchar_t temporary[MAX_PATH + 1] = {};
+    DWORD length = GetTempPathW(ARRAYSIZE(temporary), temporary);
+    if (!length || length >= ARRAYSIZE(temporary)) {
+        return HRESULT_FROM_WIN32(ERROR_BAD_PATHNAME);
+    }
+    GUID id = {};
+    HRESULT result = CoCreateGuid(&id);
+    wchar_t name[40] = {};
+    if (FAILED(result) || !StringFromGUID2(id, name, ARRAYSIZE(name))) {
+        return E_FAIL;
+    }
+    std::wstring folder = std::wstring(temporary) + name;
+    if (!CreateDirectoryW(folder.c_str(), nullptr)) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    directory = std::move(folder);
+    path = directory + L"\\content.part";
+    file = path;
+    return S_OK;
+}
+
+/// Receives a single untyped response without repeating the request or guessing the file type.
+HRESULT DownloadStage::Start(DownloadManager* manager, ICoreWebView2DownloadStartingEventArgs* arguments,
+        ICoreWebView2DownloadOperation* download) {
+    std::wstring file;
+    HRESULT result = Prepare(file);
+    if (FAILED(result)) {
+        return result;
+    }
+    operation = download;
+    result = arguments->put_ResultFilePath(file.c_str());
+    if (SUCCEEDED(result)) {
+        result = operation->add_BytesReceivedChanged(manager, &bytesToken);
+    }
+    if (SUCCEEDED(result)) {
+        result = operation->add_StateChanged(manager, &stateToken);
+    }
+    return result;
+}
+
+/// Uses the prefix as soon as it is readable, including short files at completion.
+HRESULT DownloadStage::Inspect(std::wstring& extension) const {
+    COREWEBVIEW2_DOWNLOAD_STATE state = COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS;
+    HRESULT result = operation->get_State(&state);
+    if (FAILED(result)) {
+        return result;
+    }
+    if (state == COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED) {
+        return HRESULT_FROM_WIN32(ERROR_OPERATION_ABORTED);
+    }
+    if (state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED) {
+        return ReadDownloadHeader(path, extension, true);
+    }
+    INT64 bytes = 0;
+    result = operation->get_BytesReceived(&bytes);
+    if (FAILED(result)) {
+        return result;
+    }
+    if (bytes >= static_cast<INT64>(DownloadHeaderSize)) {
+        result = ReadDownloadHeader(path + L".crdownload", extension, false);
+        if (result == HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)) {
+            result = ReadDownloadHeader(path, extension, false);
+        }
+        if (SUCCEEDED(result)) {
+            return result;
+        }
+    }
+    return E_PENDING;
+}
+
+/// Publishes the file under the confirmed name and applies the Windows attachment policy.
+HRESULT DownloadStage::Publish(const std::wstring& destination, const std::wstring& address) {
+    std::wstring checked = directory + L"\\" + PathFindFileNameW(destination.c_str());
+    if (!ValidDownloadName(PathFindFileNameW(destination.c_str()))) {
+        return HRESULT_FROM_WIN32(ERROR_INVALID_NAME);
+    }
+    if (checked != path && !MoveFileExW(path.c_str(), checked.c_str(), MOVEFILE_WRITE_THROUGH)) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    path = std::move(checked);
+    HRESULT result = CheckDownloadAttachment(path, address);
+    if (FAILED(result)) {
+        return HRESULT_FROM_WIN32(ERROR_ACCESS_DISABLED_BY_POLICY);
+    }
+    DWORD flags = MOVEFILE_COPY_ALLOWED | MOVEFILE_WRITE_THROUGH | MOVEFILE_REPLACE_EXISTING;
+    if (!MoveFileExW(path.c_str(), destination.c_str(), flags)) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    path.clear();
+    return S_OK;
+}
+
+/// Stops prefix notifications before ownership passes to the downloads list.
+void DownloadStage::Detach() {
+    if (operation && bytesToken.value) {
+        operation->remove_BytesReceivedChanged(bytesToken);
+        bytesToken = {};
+    }
+    if (operation && stateToken.value) {
+        operation->remove_StateChanged(stateToken);
+        stateToken = {};
+    }
+    operation.Reset();
+}
+
+/// Stops a transfer whose save dialog was canceled.
+void DownloadStage::Cancel() {
+    ComPtr<ICoreWebView2DownloadOperation> download = operation;
+    Detach();
+    if (download) {
+        download->Cancel();
+    }
+}
+
 /// Cancels the pending download or Save As request.
 static void CancelRequest(const DownloadRequest& request) {
-    if (request.page) {
+    if (request.transfer) {
+        request.transfer->Cancel();
+    } else if (request.stage) {
+        request.stage->Cancel();
+    } else if (request.page) {
         request.page->put_Cancel(TRUE);
     } else if (request.arguments) {
         request.arguments->put_Cancel(TRUE);
@@ -252,7 +391,16 @@ HRESULT DownloadManager::ShowPageSave(ICoreWebView2ShowSaveAsUICompletedHandler*
 
 /// Queues a native save prompt and notifies the browser window.
 HRESULT DownloadManager::QueuePrompt(const DownloadRequest& request) {
-    pending.push_back(request);
+    try {
+        pending.push_back(request);
+    } catch (const std::exception& error) {
+        OutputDebugStringA(error.what());
+        CancelRequest(request);
+        if (request.deferral) {
+            request.deferral->Complete();
+        }
+        return E_OUTOFMEMORY;
+    }
     if (PostMessageW(owner, DownloadPromptMessage, TRUE, 0)) {
         return S_OK;
     }
@@ -270,9 +418,10 @@ HRESULT DownloadManager::QueueGopher(const std::wstring& address) {
     if (!policy || !policy->Allows(address)) {
         return E_ACCESSDENIED;
     }
-    if (!restoredAddress.empty() && restoredAddress == address) {
+    bool restored = !restoredAddress.empty() && restoredAddress == address;
+    if (restored) {
         restoredAddress.clear();
-        if (GetDownloadsForm().HasCompleted(address)) {
+        if (HasCompleted(address)) {
             return S_FALSE;
         }
     }
@@ -284,9 +433,16 @@ HRESULT DownloadManager::QueueGopher(const std::wstring& address) {
             return S_OK;
         }
     }
+    if (IsWorkingOffline()) {
+        return HRESULT_FROM_WIN32(ERROR_NETWORK_UNREACHABLE);
+    }
     DownloadRequest request;
     request.source.address = address;
+    request.checkHistory = restored;
     request.transfer = std::make_shared<GopherClient>(address, owner);
+    if (!GopherClient::IsScpDirectory(address)) {
+        GopherClient::BeginDownload(request.transfer, owner);
+    }
     return QueuePrompt(request);
 }
 
@@ -309,9 +465,11 @@ HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*,
         return arguments->put_Cancel(TRUE);
     }
     bool allowed = SUCCEEDED(result) && address && policy && policy->Allows(address);
-    if (allowed && !restoredAddress.empty() && (restoredAddress == address || policy->GetPage() == address)) {
+    bool restored = allowed && !restoredAddress.empty()
+        && (restoredAddress == address || policy->GetPage() == address);
+    if (restored) {
         restoredAddress.clear();
-        if (GetDownloadsForm().HasCompleted(address)) {
+        if (HasCompleted(address)) {
             CoTaskMemFree(address);
             return arguments->put_Cancel(TRUE);
         }
@@ -323,6 +481,8 @@ HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*,
         return result;
     }
     DownloadRequest request;
+    request.checkHistory = restored;
+    request.source.address = address;
     INT64 size = 0;
     if (SUCCEEDED(operation->get_TotalBytesToReceive(&size))) {
         for (std::vector<DownloadSource>::reverse_iterator source = sources.rbegin();
@@ -338,9 +498,26 @@ HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*,
         }
     }
     CoTaskMemFree(address);
-    request.arguments = arguments;
-    result = arguments->put_Handled(TRUE);
-    if (SUCCEEDED(result)) {
+    request.operation = operation;
+    PWSTR suggested = nullptr;
+    PWSTR mime = nullptr;
+    result = arguments->get_ResultFilePath(&suggested);
+    if (SUCCEEDED(result) && suggested) {
+        request.suggested = suggested;
+        result = arguments->put_Handled(TRUE);
+    } else {
+        result = E_FAIL;
+    }
+    CoTaskMemFree(suggested);
+    if (SUCCEEDED(operation->get_MimeType(&mime)) && mime) {
+        request.extension = DownloadExtension(mime);
+    }
+    CoTaskMemFree(mime);
+    if (SUCCEEDED(result) && request.extension.empty()) {
+        request.stage = std::make_shared<DownloadStage>();
+        result = request.stage->Start(this, arguments, operation.Get());
+    } else if (SUCCEEDED(result)) {
+        request.arguments = arguments;
         result = arguments->GetDeferral(&request.deferral);
     }
     if (FAILED(result)) {
@@ -411,6 +588,17 @@ HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*,
     return S_OK;
 }
 
+/// Resumes the save prompt when WebView makes the first bytes or the finished file available.
+HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2DownloadOperation* sender, IUnknown*) {
+    for (const DownloadRequest& request : pending) {
+        if (request.stage && request.operation.Get() == sender && owner && !prompting) {
+            PostMessageW(owner, DownloadPromptMessage, TRUE, 0);
+            break;
+        }
+    }
+    return S_OK;
+}
+
 /// Closes the WebView's default download dialog if it opens.
 HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*, IUnknown*) {
     BOOL opened = FALSE;
@@ -426,6 +614,7 @@ HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*,
     ICoreWebView2SaveAsUIShowingEventArgs* arguments) {
     DownloadRequest request;
     request.page = arguments;
+    request.source.address = policy->GetPage();
     HRESULT result = arguments->GetDeferral(&request.deferral);
     if (SUCCEEDED(result)) {
         result = arguments->put_SuppressDefaultDialog(TRUE);
@@ -462,11 +651,11 @@ HRESULT DownloadManager::SavePageImage(ICoreWebView2SaveAsUIShowingEventArgs* ar
 }
 
 /// Prompts for the pending image once and records the completed save in download history.
-void DownloadManager::PromptImage() {
+void DownloadManager::PromptImage(bool deferred) {
     if (savingImage) {
         ComPtr<ImageSaver> saving;
         saving.Swap(savingImage);
-        saving->Prompt(RecordImageDownload);
+        saving->Prompt(RecordImageDownload, deferred ? this : nullptr);
         saving->Close();
     }
 }
@@ -522,14 +711,10 @@ HRESULT DownloadManager::ChoosePagePath(ICoreWebView2SaveAsUIShowingEventArgs* a
 
 /// Prompts for a download path and adds the operation to the Downloads window.
 HRESULT DownloadManager::PromptDownload(bool keepPopup, ConnectionStatus* connection) {
-    if (!active.arguments) {
+    if (active.transfer) {
         DownloadRecord record;
         record.address = active.source.address;
-        std::wstring extension;
-        std::shared_ptr<GopherClient> client = policy->CurrentGopher();
-        if (client && policy->GetPage() == record.address) {
-            extension = client->ImageSuffix();
-        }
+        std::wstring extension = active.extension;
         std::wstring suggested = GopherClient::FileName(record.address, extension);
         HRESULT result = GopherClient::IsScpDirectory(record.address)
             ? ChooseDownloadDirectory(owner, suggested, record)
@@ -542,30 +727,15 @@ HRESULT DownloadManager::PromptDownload(bool keepPopup, ConnectionStatus* connec
         }
         return GetDownloadsForm().AddGopher(record, active.transfer, connection);
     }
-    ComPtr<ICoreWebView2DownloadOperation> operation;
-    HRESULT result = active.arguments->get_DownloadOperation(&operation);
-    PWSTR suggested = nullptr;
-    if (SUCCEEDED(result)) {
-        result = active.arguments->get_ResultFilePath(&suggested);
-    }
     std::wstring path;
-    if (SUCCEEDED(result)) {
-        PWSTR mime = nullptr;
-        std::wstring extension;
-        if (SUCCEEDED(operation->get_MimeType(&mime)) && mime) {
-            extension = DownloadExtension(mime);
-        }
-        CoTaskMemFree(mime);
-        result = ChooseDownloadPath(owner, suggested, path, extension);
-    }
-    CoTaskMemFree(suggested);
+    HRESULT result = ChooseDownloadPath(owner, active.suggested, path, active.extension);
     if (FAILED(result)) {
         return result;
     }
     if (!owner) {
         return HRESULT_FROM_WIN32(ERROR_CANCELLED);
     }
-    if (!active.source.etag.empty()) {
+    if (!active.stage && !active.source.etag.empty()) {
         DownloadRecord record;
         record.address = active.source.address;
         record.path = path;
@@ -579,12 +749,24 @@ HRESULT DownloadManager::PromptDownload(bool keepPopup, ConnectionStatus* connec
             return result;
         }
     }
-    result = active.arguments->put_ResultFilePath(path.c_str());
+    if (active.stage) {
+        COREWEBVIEW2_DOWNLOAD_STATE state = COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS;
+        result = active.operation->get_State(&state);
+        if (state == COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED) {
+            return HRESULT_FROM_WIN32(ERROR_OPERATION_ABORTED);
+        }
+        keepPopup = keepPopup && state == COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS;
+    } else {
+        result = active.arguments->put_ResultFilePath(path.c_str());
+    }
     if (SUCCEEDED(result)) {
         if (keepPopup) {
             ++popupDownloads;
         }
-        result = GetDownloadsForm().Add(operation.Get(), path, keepPopup ? this : nullptr, connection);
+        result = GetDownloadsForm().Add(active, path, keepPopup ? this : nullptr, connection);
+        if (SUCCEEDED(result) && active.stage) {
+            active.stage->Detach();
+        }
         if (FAILED(result) && keepPopup) {
             --popupDownloads;
         }
@@ -592,19 +774,61 @@ HRESULT DownloadManager::PromptDownload(bool keepPopup, ConnectionStatus* connec
     return result;
 }
 
+/// Rechecks downloads that waited for their tab, including transfers still awaiting their first bytes.
+void DownloadManager::DeferPrompts() {
+    for (DownloadRequest& request : pending) {
+        request.checkHistory = true;
+    }
+}
+
+/// Checks the download history associated with this tab.
+bool DownloadManager::HasCompleted(const std::wstring& address) const {
+    return !address.empty() && GetDownloadsForm().HasCompleted(address);
+}
+
+/// Distinguishes save requests from notifications that only release a download popup.
+bool DownloadManager::HasPendingPrompt() const {
+    return !pending.empty();
+}
+
+/// Keeps a hidden popup alive until the last prompt and transfer have finished.
+bool DownloadManager::CanClosePopup() const {
+    return !prompting && pending.empty() && popupDownloads == 0;
+}
+
 /// Processes the next deferred native save prompt.
 bool DownloadManager::Prompt(bool keepPopup, ConnectionStatus* connection) {
-    if (prompting || !owner) {
+    if (prompting || !owner || pending.empty()) {
         return false;
     }
-    if (pending.empty()) {
-        return popupDownloads == 0;
-    }
     ComPtr<DownloadManager> lifetime(this);
+    HRESULT readiness = S_OK;
+    std::vector<DownloadRequest>::iterator next = pending.begin();
+    while (next != pending.end()) {
+        if (next->checkHistory && HasCompleted(next->source.address)) {
+            readiness = HRESULT_FROM_WIN32(ERROR_CANCELLED);
+            break;
+        }
+        if (next->transfer) {
+            readiness = next->transfer->DownloadStatus(next->extension);
+        } else {
+            readiness = next->stage ? next->stage->Inspect(next->extension) : S_OK;
+        }
+        if (readiness != E_PENDING) {
+            break;
+        }
+        ++next;
+    }
+    if (next == pending.end()) {
+        return false;
+    }
     prompting = true;
-    active = pending.front();
-    pending.erase(pending.begin());
-    HRESULT result = active.page ? ChoosePagePath(active.page.Get()) : PromptDownload(keepPopup, connection);
+    active = std::move(*next);
+    pending.erase(next);
+    HRESULT result = readiness;
+    if (SUCCEEDED(result)) {
+        result = active.page ? ChoosePagePath(active.page.Get()) : PromptDownload(keepPopup, connection);
+    }
     if (FAILED(result)) {
         CancelRequest(active);
         if (owner && result != HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
@@ -622,7 +846,7 @@ bool DownloadManager::Prompt(bool keepPopup, ConnectionStatus* connection) {
     if (!pending.empty() && owner) {
         PostMessageW(owner, DownloadPromptMessage, TRUE, 0);
     }
-    return pending.empty() && popupDownloads == 0;
+    return CanClosePopup();
 }
 
 /// Releases the popup download reference and signals completion when appropriate.

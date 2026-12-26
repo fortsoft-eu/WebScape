@@ -26,10 +26,12 @@
 
 #include "ImageTools.h"
 #include "DownloadFormat.h"
+#include "DownloadManager.h"
 #include "ImageExport.h"
 #include <wincodec.h>
 #include APPLICATION_HEADER
 #include "Localization.h"
+#include "NetworkLog.h"
 #include <winrt/Windows.Data.Json.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <wincrypt.h>
@@ -137,13 +139,50 @@ static constexpr wchar_t ImageDragScript[] = LR"JS(
     });
 })();)JS";
 
+/// Formats a Windows color for a page style.
+std::wstring CssColor(COLORREF color) {
+    wchar_t text[8] = {};
+    swprintf_s(text, L"#%02X%02X%02X", GetRValue(color), GetGValue(color), GetBValue(color));
+    return text;
+}
+
+/// Keeps standalone images at the top left even when the browser updates their inline zoom styles.
+std::wstring ImagePageStyle(COLORREF background) {
+    return L":root{background-color:" + CssColor(background) + L"!important}:root>body,:root>body>img{"
+        L"margin:0!important;background:transparent!important}:root>body>img{flex:none!important;"
+        L"width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;"
+        L"display:block;transition:none!important;cursor:default!important;user-select:none}";
+}
+
+/// Applies the image style only to a top-level image document.
+void ApplyImagePageStyle(ICoreWebView2* view, COLORREF background) {
+    std::wstring script = LR"JS(if (document.contentType.startsWith("image/")) {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(")JS" + ImagePageStyle(background) + LR"JS(");
+    document.adoptedStyleSheets.push(sheet);
+    document.addEventListener("click", function (event) {
+        if (event.target instanceof HTMLImageElement && event.target.parentNode === document.body) {
+            event.stopPropagation();
+        }
+    }, true);
+})JS";
+    HRESULT result = view->ExecuteScript(script.c_str(), nullptr);
+    if (FAILED(result)) {
+        LogNetworkDiagnostic(L"Could not apply the image page style. HRESULT " + std::to_wstring(result));
+    }
+}
+
 /// Removes the fragment used to navigate within a document or image.
 static std::wstring_view AddressWithoutFragment(std::wstring_view address) {
     return address.substr(0, address.find(L'#'));
 }
 
 /// Finds the WebView frame containing the requested image resource.
-static std::wstring FindImageFrame(const JsonObject& tree, std::wstring_view address) {
+static std::wstring FindImageFrame(const JsonObject& tree, std::wstring_view address,
+        unsigned int depth = 0) {
+    if (depth >= 128) {
+        return {};
+    }
     JsonObject frame = tree.GetNamedObject(L"frame");
     winrt::hstring url = frame.GetNamedString(L"url");
     if (AddressWithoutFragment(url) == address) {
@@ -151,7 +190,7 @@ static std::wstring FindImageFrame(const JsonObject& tree, std::wstring_view add
     }
     if (tree.HasKey(L"childFrames")) {
         for (const IJsonValue& child : tree.GetNamedArray(L"childFrames")) {
-            std::wstring found = FindImageFrame(child.GetObject(), address);
+            std::wstring found = FindImageFrame(child.GetObject(), address, depth + 1);
             if (!found.empty()) {
                 return found;
             }
@@ -161,7 +200,11 @@ static std::wstring FindImageFrame(const JsonObject& tree, std::wstring_view add
 }
 
 /// Finds the media type associated with the requested image.
-static std::wstring FindImageMime(const JsonObject& tree, std::wstring_view address) {
+static std::wstring FindImageMime(const JsonObject& tree, std::wstring_view address,
+        unsigned int depth = 0) {
+    if (depth >= 128) {
+        return {};
+    }
     JsonObject frame = tree.GetNamedObject(L"frame");
     winrt::hstring frameAddress = frame.GetNamedString(L"url");
     if (AddressWithoutFragment(frameAddress) == address) {
@@ -178,7 +221,7 @@ static std::wstring FindImageMime(const JsonObject& tree, std::wstring_view addr
     }
     if (tree.HasKey(L"childFrames")) {
         for (const IJsonValue& child : tree.GetNamedArray(L"childFrames")) {
-            std::wstring found = FindImageMime(child.GetObject(), address);
+            std::wstring found = FindImageMime(child.GetObject(), address, depth + 1);
             if (!found.empty()) {
                 return found;
             }
@@ -223,10 +266,15 @@ HRESULT STDMETHODCALLTYPE ImageSaver::Invoke(HRESULT status, IStream* stream) {
     if (SUCCEEDED(status) && stream) {
         status = IStream_Size(stream, &size);
     }
+    if (SUCCEEDED(status) && size.QuadPart > content.max_size()) {
+        Finish(HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE));
+        return S_OK;
+    }
     if (SUCCEEDED(status) && !size.HighPart && size.LowPart) {
         try {
             content.resize(size.LowPart);
-        } catch (const std::bad_alloc&) {
+        } catch (const std::exception& error) {
+            OutputDebugStringA(error.what());
             Finish(E_OUTOFMEMORY);
             return S_OK;
         }
@@ -357,6 +405,9 @@ HRESULT STDMETHODCALLTYPE ImageSaver::Invoke(HRESULT status, LPCWSTR json) {
         }
     } catch (const winrt::hresult_error& error) {
         Finish(error.code());
+    } catch (const std::exception& error) {
+        OutputDebugStringA(error.what());
+        Finish(E_OUTOFMEMORY);
     }
     return S_OK;
 }
@@ -387,7 +438,7 @@ HRESULT ImageSaver::Decode(const std::wstring& body, bool base64) {
 /// Records the result and notifies the owner that retrieval has finished.
 void ImageSaver::Finish(HRESULT status) {
     result = status;
-    if (SUCCEEDED(status) && !content.empty()) {
+    if (SUCCEEDED(status) && !content.empty() && DownloadExtension(mime).empty()) {
         std::string_view bytes(reinterpret_cast<const char*>(content.data()), content.size());
         const wchar_t* image = ImageMime(bytes);
         if (image) {
@@ -419,8 +470,8 @@ std::wstring ImageSaver::SuggestedName() const {
 }
 
 /// Writes the retrieved image bytes to the chosen local file.
-HRESULT ImageSaver::SaveFile(const std::wstring& path, DWORD creation) const {
-    HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, creation,
+HRESULT ImageSaver::SaveFile(const std::wstring& path) const {
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
         FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
         return HRESULT_FROM_WIN32(GetLastError());
@@ -432,7 +483,7 @@ HRESULT ImageSaver::SaveFile(const std::wstring& path, DWORD creation) const {
         status = HRESULT_FROM_WIN32(ERROR_WRITE_FAULT);
     }
     CloseHandle(file);
-    if (FAILED(status) && creation == CREATE_NEW) {
+    if (FAILED(status)) {
         DeleteFileW(path.c_str());
     }
     return status;
@@ -491,23 +542,12 @@ HRESULT ImageSaver::PrepareDragFile(std::wstring& path) const {
     if (!PathYetAnotherMakeUniqueName(file, directory.c_str(), nullptr, name.c_str())) {
         return HRESULT_FROM_WIN32(ERROR_CANNOT_MAKE);
     }
-    HRESULT status = SaveFile(file, CREATE_NEW);
+    HRESULT status = SaveFile(file);
     if (FAILED(status)) {
         return status;
     }
-    ComPtr<IAttachmentExecute> attachment;
-    status = CoCreateInstance(CLSID_AttachmentServices, nullptr, CLSCTX_INPROC_SERVER,
-        IID_PPV_ARGS(&attachment));
-    if (SUCCEEDED(status)) {
-        status = attachment->SetLocalPath(file);
-    }
-    if (SUCCEEDED(status)) {
-        bool embedded = address.starts_with(L"data:") || address.starts_with(L"blob:");
-        status = attachment->SetSource(embedded ? frameAddress.c_str() : address.c_str());
-    }
-    if (SUCCEEDED(status)) {
-        status = attachment->Save();
-    }
+    bool embedded = address.starts_with(L"data:") || address.starts_with(L"blob:");
+    status = CheckDownloadAttachment(file, embedded ? frameAddress : address);
     if (FAILED(status)) {
         DeleteFileW(file);
         return status;
@@ -516,8 +556,104 @@ HRESULT ImageSaver::PrepareDragFile(std::wstring& path) const {
     return S_OK;
 }
 
+/// Converts the selected resource at its original size to a top-down clipboard bitmap with alpha.
+static HRESULT ClipboardBitmap(std::span<const BYTE> bytes, HGLOBAL& memory) {
+    if (bytes.empty() || bytes.size() > MAXUINT) {
+        return E_INVALIDARG;
+    }
+    ComPtr<IStream> stream;
+    stream.Attach(SHCreateMemStream(bytes.data(), static_cast<UINT>(bytes.size())));
+    if (!stream) {
+        return E_OUTOFMEMORY;
+    }
+    ComPtr<IWICImagingFactory> factory;
+    ComPtr<IWICBitmapDecoder> decoder;
+    ComPtr<IWICBitmapFrameDecode> frame;
+    ComPtr<IWICBitmapSource> source;
+    HRESULT status = CoCreateInstance(CLSID_WICImagingFactory1, nullptr, CLSCTX_INPROC_SERVER,
+        IID_PPV_ARGS(&factory));
+    if (SUCCEEDED(status)) {
+        status = factory->CreateDecoderFromStream(stream.Get(), nullptr, WICDecodeMetadataCacheOnDemand,
+            &decoder);
+    }
+    if (SUCCEEDED(status)) {
+        status = decoder->GetFrame(0, &frame);
+    }
+    if (SUCCEEDED(status)) {
+        status = WICConvertBitmapSource(GUID_WICPixelFormat32bppBGRA, frame.Get(), &source);
+    }
+    UINT width = 0;
+    UINT height = 0;
+    if (SUCCEEDED(status)) {
+        status = source->GetSize(&width, &height);
+    }
+    if (FAILED(status)) {
+        return status;
+    }
+    if (!width
+            || !height
+            || width > 32768
+            || height > 32768
+            || height > (MAXUINT - sizeof(BITMAPV5HEADER)) / (4 * width)) {
+        return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+    }
+    UINT stride = width * 4;
+    UINT size = stride * height;
+    memory = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, sizeof(BITMAPV5HEADER) + size);
+    if (!memory) {
+        return E_OUTOFMEMORY;
+    }
+    BITMAPV5HEADER* header = static_cast<BITMAPV5HEADER*>(GlobalLock(memory));
+    if (!header) {
+        return E_OUTOFMEMORY;
+    }
+    header->bV5Size = sizeof(*header);
+    header->bV5Width = static_cast<LONG>(width);
+    header->bV5Height = -static_cast<LONG>(height);
+    header->bV5Planes = 1;
+    header->bV5BitCount = 32;
+    header->bV5Compression = BI_BITFIELDS;
+    header->bV5SizeImage = size;
+    header->bV5RedMask = 0x00FF0000;
+    header->bV5GreenMask = 0x0000FF00;
+    header->bV5BlueMask = 0x000000FF;
+    header->bV5AlphaMask = 0xFF000000;
+    header->bV5CSType = LCS_sRGB;
+    status = source->CopyPixels(nullptr, stride, size, reinterpret_cast<BYTE*>(header + 1));
+    GlobalUnlock(memory);
+    return status;
+}
+
+/// Transfers the decoded image to Windows only after the entire bitmap has been prepared.
+HRESULT ImageSaver::CopyToClipboard() const {
+    if (FAILED(result)) {
+        return result;
+    }
+    HGLOBAL memory = nullptr;
+    HRESULT status = ClipboardBitmap(content, memory);
+    if (SUCCEEDED(status)) {
+        if (OpenClipboard(owner)) {
+            if (EmptyClipboard() && SetClipboardData(CF_DIBV5, memory)) {
+                memory = nullptr;
+            } else {
+                status = CLIPBRD_E_CANT_SET;
+            }
+            CloseClipboard();
+        } else {
+            status = CLIPBRD_E_CANT_OPEN;
+        }
+    }
+    if (memory) {
+        GlobalFree(memory);
+    }
+    return status;
+}
+
 /// Prompts for a path and saves the retrieved image.
-void ImageSaver::Prompt(ImageSavedHandler saved) {
+void ImageSaver::Prompt(ImageSavedHandler saved, const DownloadManager* history) {
+    if (history && history->HasCompleted(address)) {
+        return;
+    }
     HRESULT status = result;
     std::wstring path;
     if (SUCCEEDED(status)) {
@@ -525,7 +661,16 @@ void ImageSaver::Prompt(ImageSavedHandler saved) {
         status = ChooseDownloadPath(owner, SuggestedName(), path, extension);
     }
     if (SUCCEEDED(status)) {
-        status = SaveFile(path);
+        DownloadStage download;
+        std::wstring temporary;
+        status = download.Prepare(temporary);
+        if (SUCCEEDED(status)) {
+            status = SaveFile(temporary);
+        }
+        if (SUCCEEDED(status)) {
+            bool embedded = address.starts_with(L"data:") || address.starts_with(L"blob:");
+            status = download.Publish(path, embedded ? frameAddress : address);
+        }
     }
     if (SUCCEEDED(status) && saved) {
         status = saved(address, path, content.size());
@@ -1006,7 +1151,7 @@ static ComPtr<IWICBitmapFrameDecode> SelectFaviconFrame(IWICBitmapDecoder* decod
 }
 
 /// Resamples transparent pixels in premultiplied form and supplies straight alpha to the native image list.
-HBITMAP DecodeFavicon(IStream* stream, int size) {
+HBITMAP DecodeFavicon(IStream* stream, int size, bool premultiply) {
     if (!stream || size <= 0) {
         return nullptr;
     }
@@ -1065,8 +1210,11 @@ HBITMAP DecodeFavicon(IStream* stream, int size) {
     ComPtr<IWICFormatConverter> converter;
     result = factory->CreateFormatConverter(&converter);
     if (SUCCEEDED(result)) {
-        result = converter->Initialize(source.Get(), GUID_WICPixelFormat32bppBGRA,
-            WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom);
+        const WICPixelFormatGUID& format = premultiply
+            ? GUID_WICPixelFormat32bppPBGRA
+            : GUID_WICPixelFormat32bppBGRA;
+        result = converter->Initialize(source.Get(), format, WICBitmapDitherTypeNone, nullptr, 0.0,
+            WICBitmapPaletteTypeCustom);
     }
     if (FAILED(result)) {
         return nullptr;
@@ -1162,6 +1310,10 @@ HRESULT STDMETHODCALLTYPE Favicon::Invoke(HRESULT result, IStream* stream) {
     if (current) {
         restored = false;
         image = SUCCEEDED(result) ? stream : nullptr;
+        PWSTR address = nullptr;
+        HRESULT source = browser->get_Source(&address);
+        imageAddress = SUCCEEDED(source) && address ? address : L"";
+        CoTaskMemFree(address);
         Notify();
     }
     if (refresh || !current) {
@@ -1172,13 +1324,13 @@ HRESULT STDMETHODCALLTYPE Favicon::Invoke(HRESULT result, IStream* stream) {
 }
 
 /// Returns a bitmap of the favicon suitable for rendering.
-HBITMAP Favicon::GetBitmap(int size) const {
-    return DecodeFavicon(image.Get(), size);
+HBITMAP Favicon::GetBitmap(int size, bool premultiply) const {
+    return DecodeFavicon(image.Get(), size, premultiply);
 }
 
-/// Serializes the favicon to include it in the saved tab state.
-std::wstring Favicon::SaveImage() const {
-    if (!image) {
+/// Uses only the matching document's favicon when an address is specified for history.
+std::wstring Favicon::SaveImage(const std::wstring& address) const {
+    if (!image || !address.empty() && address != imageAddress) {
         return {};
     }
     STATSTG information = {};

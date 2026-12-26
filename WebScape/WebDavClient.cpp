@@ -27,14 +27,13 @@
 #include "WebDavClient.h"
 #include "FtpClient.h"
 #include "WebScape.h"
-#include <winrt/Windows.Data.Xml.Dom.h>
-#include <winrt/Windows.Foundation.Collections.h>
+#include <xmllite.h>
 
 using namespace NativeText;
-using namespace winrt::Windows::Data::Xml::Dom;
+using Microsoft::WRL::ComPtr;
 using HttpHandle = std::unique_ptr<void, decltype(&WinHttpCloseHandle)>;
 
-static constexpr wchar_t DavNamespace[] = L"xmlns:d='DAV:'";
+static constexpr wchar_t DavNamespace[] = L"DAV:";
 static constexpr char Properties[] = "<propfind xmlns=\"DAV:\"><prop><resourcetype/></prop></propfind>";
 
 /// Binds WebDAV requests to the current native transfer.
@@ -77,14 +76,50 @@ HRESULT WebDavClient::Authenticate(HINTERNET request) {
     return result;
 }
 
-/// Extracts the child resource name from a WebDAV response URL.
-static std::string ResourceName(const IXmlNode& response,
-        const winrt::Windows::Foundation::IInspectable& namespaces) {
-    IXmlNode href = response.SelectSingleNodeNS(L"d:href", namespaces);
-    if (!href) {
-        return {};
+/// Supplies the XML reader with the next available part of the multistatus response.
+WebDavStream::WebDavStream(HINTERNET request, GopherClient& transfer)
+        : request(request), transfer(transfer) {}
+
+/// Bounds the entire response and stops reading when the navigation is canceled.
+HRESULT STDMETHODCALLTYPE WebDavStream::Read(void* data, ULONG count, ULONG* read) {
+    if (read) {
+        *read = 0;
     }
-    std::string url = winrt::to_string(href.InnerText());
+    if (transfer.canceled) {
+        return HRESULT_FROM_WIN32(ERROR_CANCELLED);
+    }
+    DWORD bytes = 0;
+    if (!WinHttpReadData(request, data, count, &bytes)) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    received += bytes;
+    if (received > 32 * 1024 * 1024) {
+        return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+    }
+    if (bytes) {
+        try {
+            transfer.AppendSource(std::string_view(static_cast<const char*>(data), bytes));
+        } catch (const std::exception& error) {
+            OutputDebugStringA(error.what());
+            return E_OUTOFMEMORY;
+        }
+    }
+    if (read) {
+        *read = bytes;
+    }
+    return bytes || !count ? S_OK : S_FALSE;
+}
+
+/// Keeps the response stream read-only.
+HRESULT STDMETHODCALLTYPE WebDavStream::Write(const void*, ULONG, ULONG* written) {
+    if (written) {
+        *written = 0;
+    }
+    return STG_E_ACCESSDENIED;
+}
+
+/// Extracts the child resource name from a WebDAV response URL.
+static std::string ResourceName(std::string url) {
     url.resize(std::min(url.find_first_of("?#"), url.size()));
     size_t authority = url.find("://");
     if (authority != url.npos) {
@@ -107,48 +142,118 @@ static std::string ResourceName(const IXmlNode& response,
     return path;
 }
 
-/// Parses the WebDAV multistatus document into the common directory listing.
-HRESULT WebDavClient::ReadListing(const NativeAddress& target, const std::string& xml) {
-    XmlDocument document;
-    XmlLoadSettings settings;
-    settings.ProhibitDtd(true);
-    settings.ResolveExternals(false);
-    settings.MaxElementDepth(32);
-    std::wstring text = DecodeText(xml);
-    if (!text.empty() && text.front() == 0xFEFF) {
-        text.erase(0, 1);
+/// Adds only direct descendants of this collection to the common directory listing.
+HRESULT WebDavClient::AddResource(const NativeAddress& target, const std::string& base,
+        const std::wstring& url, bool folder, bool& collection) {
+    std::string name = ResourceName(Utf8(url));
+    if (name.empty() || name + "/" == base) {
+        collection = collection || folder;
+        return S_OK;
     }
-    document.LoadXml(text, settings);
-    winrt::Windows::Foundation::IInspectable namespaces = winrt::box_value(DavNamespace);
-    XmlNodeList entries = document.SelectNodesNS(L"/d:multistatus/d:response", namespaces);
-    if (!entries.Size()) {
-        return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+    if (!name.starts_with(base)) {
+        return S_OK;
+    }
+    name.erase(0, base.size());
+    collection = true;
+    return transfer.AddDirectoryEntry(target, name, folder);
+}
+
+/// Tracks the DAV element path and publishes a resource when its response element ends.
+HRESULT WebDavClient::ReadListing(HINTERNET request, const NativeAddress& target) {
+    ComPtr<WebDavStream> stream = Microsoft::WRL::Make<WebDavStream>(request, transfer);
+    if (!stream) {
+        return E_OUTOFMEMORY;
+    }
+    ComPtr<IXmlReader> reader;
+    HRESULT result = CreateXmlReader(__uuidof(IXmlReader), reinterpret_cast<void**>(reader.GetAddressOf()),
+        nullptr);
+    if (SUCCEEDED(result)) {
+        result = reader->SetProperty(XmlReaderProperty_DtdProcessing, DtdProcessing_Prohibit);
+    }
+    if (SUCCEEDED(result)) {
+        result = reader->SetProperty(XmlReaderProperty_MaxElementDepth, 32);
+    }
+    if (SUCCEEDED(result)) {
+        result = reader->SetInput(stream.Get());
+    }
+    if (FAILED(result)) {
+        return result;
     }
     std::string base = target.selector;
     if (!base.empty() && !base.ends_with('/')) {
         base += '/';
     }
     bool collection = base.empty() || target.selector.ends_with('/');
-    for (const IXmlNode& entry : entries) {
+    bool found = false;
+    bool folder = false;
+    std::wstring href;
+    std::wstring path[6];
+    XmlNodeType node = XmlNodeType_None;
+    while ((result = reader->Read(&node)) == S_OK) {
         if (transfer.canceled) {
             return HRESULT_FROM_WIN32(ERROR_CANCELLED);
         }
-        std::string name = ResourceName(entry, namespaces);
-        IXmlNode folder = entry.SelectSingleNodeNS(L"d:propstat/d:prop/d:resourcetype/d:collection",
-            namespaces);
-        if (name.empty() || name + "/" == base) {
-            collection = collection || folder != nullptr;
-            continue;
-        }
-        if (!name.starts_with(base)) {
-            continue;
-        }
-        name.erase(0, base.size());
-        HRESULT result = transfer.AddDirectoryEntry(name, folder != nullptr);
+        UINT depth = 0;
+        result = reader->GetDepth(&depth);
         if (FAILED(result)) {
             return result;
         }
-        collection = true;
+        if (depth >= ARRAYSIZE(path)) {
+            continue;
+        }
+        if (node == XmlNodeType_Element) {
+            const wchar_t* uri = nullptr;
+            const wchar_t* name = nullptr;
+            result = reader->GetNamespaceUri(&uri, nullptr);
+            if (SUCCEEDED(result)) {
+                result = reader->GetLocalName(&name, nullptr);
+            }
+            if (FAILED(result)) {
+                return result;
+            }
+            path[depth] = uri && !wcscmp(uri, DavNamespace) ? name : L"";
+            if (!depth && path[0] != L"multistatus") {
+                return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+            }
+            if (depth == 1) {
+                href.clear();
+                folder = false;
+            }
+        }
+        if (!depth || path[1] != L"response") {
+            continue;
+        }
+        if (depth == 3 && path[2] == L"href" && (node == XmlNodeType_Text || node == XmlNodeType_CDATA)) {
+            const wchar_t* value = nullptr;
+            UINT length = 0;
+            result = reader->GetValue(&value, &length);
+            if (FAILED(result)) {
+                return result;
+            }
+            if (!value || length > MaximumAddressLength - href.size()) {
+                return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+            }
+            href.append(value, length);
+        } else if (depth == 5
+                && node == XmlNodeType_Element
+                && path[2] == L"propstat"
+                && path[3] == L"prop"
+                && path[4] == L"resourcetype"
+                && path[5] == L"collection") {
+            folder = true;
+        } else if (depth == 1 && node == XmlNodeType_EndElement) {
+            found = true;
+            result = AddResource(target, base, href, folder, collection);
+            if (FAILED(result)) {
+                return result;
+            }
+        }
+    }
+    if (FAILED(result)) {
+        return result;
+    }
+    if (!found) {
+        return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
     }
     if (!collection) {
         return S_FALSE;
@@ -156,11 +261,32 @@ HRESULT WebDavClient::ReadListing(const NativeAddress& target, const std::string
     return transfer.FormatDirectory(target, true);
 }
 
-/// Reads the response into the directory parser, document preview or destination file.
+/// Retains the response headers supplied by WinHTTP for the final WebDAV resource.
+void WebDavClient::ReadHeaders(HINTERNET request) {
+    transfer.sourceHeaders.clear();
+    transfer.sourceBytes.clear();
+    transfer.sourceOverflow = false;
+    DWORD size = 0;
+    WinHttpQueryHeaders(request, WINHTTP_QUERY_RAW_HEADERS_CRLF, nullptr, nullptr, &size, nullptr);
+    if (GetLastError() != ERROR_INSUFFICIENT_BUFFER || !size || size > 1024 * 1024) {
+        return;
+    }
+    std::wstring headers(size / sizeof(wchar_t), L'\0');
+    BOOL obtained = WinHttpQueryHeaders(request, WINHTTP_QUERY_RAW_HEADERS_CRLF, nullptr, headers.data(),
+        &size, nullptr);
+    if (obtained) {
+        headers.resize(size / sizeof(wchar_t));
+        transfer.sourceHeaders = Utf8(headers);
+    }
+}
+
+/// Reads the directory from the network stream or delivers a preview or download.
 HRESULT WebDavClient::ReadBody(HINTERNET request, const NativeAddress& target, bool list, HANDLE file) {
-    std::string xml;
-    std::vector<char> buffer(65536);
     transfer.ReportProgress(TXT_DOWNLOADING_PAGE);
+    if (list) {
+        return ReadListing(request, target);
+    }
+    std::vector<char> buffer(65536);
     while (!transfer.canceled) {
         DWORD bytes = 0;
         BOOL received = WinHttpReadData(request, buffer.data(), static_cast<DWORD>(buffer.size()), &bytes);
@@ -168,20 +294,10 @@ HRESULT WebDavClient::ReadBody(HINTERNET request, const NativeAddress& target, b
             return HRESULT_FROM_WIN32(GetLastError());
         }
         if (!bytes) {
-            if (list) {
-                return ReadListing(target, xml);
-            }
             if (file || transfer.ftpStream) {
                 return S_OK;
             }
             return transfer.DescribeFtpFile(target.selector);
-        }
-        if (list) {
-            if (xml.size() + bytes > 32 * 1024 * 1024) {
-                return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
-            }
-            xml.append(buffer.data(), bytes);
-            continue;
         }
         HRESULT result = file
             ? transfer.WriteData(file, buffer.data(), bytes)
@@ -269,13 +385,16 @@ HRESULT WebDavClient::Request(HINTERNET connection, const NativeAddress& target,
     if (authenticated) {
         transfer.RememberFtpLogin();
     }
-    if (!list && !file) {
+    if (!list) {
         wchar_t type[1024] = {};
         DWORD length = sizeof(type);
         BOOL found = WinHttpQueryHeaders(handle, WINHTTP_QUERY_CONTENT_TYPE, nullptr, type, &length, nullptr);
         if (found) {
             transfer.readerType = Utf8(type);
         }
+    }
+    if (!file) {
+        ReadHeaders(handle);
     }
     return ReadBody(handle, target, list, file);
 }

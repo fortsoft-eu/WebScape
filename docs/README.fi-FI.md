@@ -13,11 +13,11 @@
 [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
 WebScape on Windows-selain, jossa on välilehdet, sisällönsuodatus ja tekstitila. Sillä voi myös selata
-palvelinten hakemistoja ja ladata tiedostoja.
+palvelinten hakemistoja ja ladata tiedostoja. Selain näyttää myös RSS- ja Atom-syötteet.
 
 ## TUETUT YHTEYSKÄYTÄNNÖT
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher TLS-yhteydellä (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
+TFTP, FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## JÄRJESTELMÄVAATIMUKSET
 - Windows 10 / Windows 11
@@ -29,7 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Avaa ratkaisu Visual Studiossa ja käännä se uudelleen. Puuttuvat riippuvuudet ladataan automaattisesti.
+Asenna C++-työpöytäsovellusten kehitystyökalut. Avaa ratkaisu Visual Studiossa ja käännä se uudelleen.
+Puuttuvat riippuvuudet ladataan automaattisesti.
 
 **Developer PowerShell**
 
@@ -40,11 +41,15 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## TALLENNETUT TIEDOT
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Asetukset
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Verkkotunnusryhmät, sivustokohtaiset asetukset ja tallennetut
+  välilehdet
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Kirjanmerkit
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Selaushistoria
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Lataushistoria
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Sivustotiedot
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Istuntoevästeiden salattu kopio
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Verkkoloki
 
 ## LISENSSI
 WebScape on saatavilla [MIT-lisenssillä](../license.txt).

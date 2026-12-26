@@ -30,6 +30,7 @@
 #include <string_view>
 
 inline constexpr wchar_t GopherPrefix[] = L"gopher://";
+inline constexpr wchar_t GophersPrefix[] = L"gophers://";
 inline constexpr wchar_t FtpPrefix[] = L"ftp://";
 inline constexpr wchar_t FtpsPrefix[] = L"ftps://";
 inline constexpr wchar_t SftpPrefix[] = L"sftp://";
@@ -53,6 +54,7 @@ inline constexpr wchar_t FtpScheme[] = L"native-ftp://";
 
 enum class NativeProtocol {
     Gopher,
+    Gophers,
     Ftp,
     Ftps,
     Sftp,
@@ -84,6 +86,7 @@ struct NativeService {
 
 inline constexpr NativeService NativeServices[] = {
     { NativeProtocol::Gopher, GopherPrefix, L"gopher", L"gopher-source", 70 },
+    { NativeProtocol::Gophers, GophersPrefix, L"gophers", L"gophers-source", 70 },
     { NativeProtocol::Ftp, FtpPrefix, L"native-ftp", L"ftp-source", 21 },
     { NativeProtocol::Ftps, FtpsPrefix, L"ftps", L"ftps-source", 990 },
     { NativeProtocol::Sftp, SftpPrefix, L"sftp", L"sftp-source", 22 },
@@ -117,6 +120,12 @@ struct NativeAddress {
 };
 
 namespace NativeText {
+
+    inline constexpr size_t MaximumPageSize = 32 * 1024 * 1024;
+    inline constexpr size_t MaximumAddressLength = 65536;
+    inline constexpr size_t MaximumLineSize = 65536;
+    inline constexpr size_t MaximumListingEntries = 250000;
+
     std::string Utf8(std::wstring_view text);
     bool HasUtf16Bom(std::string_view bytes);
     std::wstring DecodeText(std::string_view text);
@@ -126,8 +135,12 @@ namespace NativeText {
     std::wstring Authority(const NativeAddress& target, bool includePort = false);
     const wchar_t* AddressPrefix(const NativeAddress& target);
     bool ParsePort(std::wstring_view text, unsigned short& port);
+    bool IsSafeLink(std::string_view link, bool relative);
     bool ParseServer(std::wstring_view authority, NativeAddress& target);
     bool ParseAddress(const std::wstring& value, NativeAddress& target);
+    const NativeService* FindService(std::wstring_view address);
+    bool IsGopher(NativeProtocol protocol);
+    bool IsFileService(NativeProtocol protocol);
     bool IsWebDav(NativeProtocol protocol);
     bool IsImap(NativeProtocol protocol);
     bool IsMailbox(NativeProtocol protocol);

@@ -33,6 +33,22 @@
 
 inline constexpr UINT PreferencesAppliedMessage = WM_APP + 82;
 
+class ClearDataForm {
+
+public:
+    bool Show(HWND owner, DWORD& selection, std::vector<int>& controls, bool hasProfile);
+
+private:
+    static INT_PTR CALLBACK DialogProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
+    static void Layout(HWND window);
+    void Initialize(HWND window) const;
+    void ReadSelection(HWND window);
+
+    DWORD checked = 0;
+    bool profileAvailable = false;
+    std::vector<int> selected;
+};
+
 class PreferencesForm {
 
 public:
@@ -42,7 +58,8 @@ public:
     HWND Owner() const;
     bool Translate(MSG& message);
     void RefreshLanguage();
-    void RefreshBrowserOptions();
+    void RefreshBrowserOptions(const std::wstring& host, ExtensionState ExtensionRule::* option,
+        ExtensionState state);
     void UpdateHistoryButtons() const;
     void BrowsingDataChanged() const;
     void ReportClearError(UINT control, HRESULT result);
@@ -66,7 +83,7 @@ private:
     static INT_PTR CALLBACK PageProcedure(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
     bool Initialize(HINSTANCE instance);
     bool CreateTabs();
-    bool CreatePage(int index);
+    HWND CreatePage(int index);
     bool InitializePage(int index);
     void CapturePageLayout(HWND page);
     bool InitializeGeneralPage() const;
@@ -112,7 +129,6 @@ private:
     void RefreshExtensionDefaults();
     void SelectExtensionRule(int index);
     void UpdateExtensionRow(int index);
-    void ChangeExtensionOption(int control);
     void SaveExtensionDomain();
     void EditExtensionDomain();
     void CancelExtensionDomainEdit();

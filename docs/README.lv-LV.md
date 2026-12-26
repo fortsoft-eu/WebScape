@@ -13,11 +13,11 @@
 [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
 WebScape ir Windows tīmekļa pārlūks ar cilnēm, satura filtriem un teksta režīmu. Tas ļauj arī pārlūkot attālo
-serveru mapes un lejupielādēt failus.
+serveru mapes un lejupielādēt failus. Tas rāda arī RSS un Atom plūsmas.
 
 ## ATBALSTĪTIE PROTOKOLI
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher ar TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## PRASĪBAS
 - Windows 10 / Windows 11
@@ -29,8 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Atveriet risinājumu programmā Visual Studio un kompilējiet to no jauna. Trūkstošās atkarības tiks
-lejupielādētas automātiski.
+Instalējiet C++ darbvirsmas lietotņu izstrādes rīkus. Atveriet risinājumu programmā Visual Studio un
+kompilējiet to no jauna. Trūkstošās atkarības tiks lejupielādētas automātiski.
 
 **Developer PowerShell**
 
@@ -41,11 +41,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## SAGLABĀTIE DATI
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Iestatījumi
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Domēnu grupas, vietņu iestatījumi un saglabātās cilnes
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Grāmatzīmes
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Pārlūkošanas vēsture
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Lejupielāžu vēsture
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Vietņu dati
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Šifrēta sesijas sīkfailu kopija
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Tīkla žurnāls
 
 ## LICENCE
 WebScape ir pieejams saskaņā ar [MIT licenci](../license.txt).

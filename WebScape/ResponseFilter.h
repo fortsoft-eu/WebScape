@@ -27,6 +27,7 @@
 #pragma once
 
 #include "ContentPolicy.h"
+#include "WebScape.h"
 #include <windows.h>
 #include <wrl.h>
 #include <WebView2.h>
@@ -48,11 +49,14 @@ class ResponseFilter final
 
 public:
     HRESULT Initialize(ICoreWebView2* browser, ContentPolicy* policy);
-    void SetPage(const std::wstring& address, bool direct, bool redirected);
+    void SetPage(const std::wstring& address, bool direct, bool redirected, bool textMode, bool source);
     HRESULT RefreshMainFrame();
     HRESULT PrepareTextPage(TextPageResponse& response);
     bool FinishTextPage();
-    HRESULT Apply(ICoreWebView2CallDevToolsProtocolMethodCompletedHandler* callback);
+    PageContent PreviewContent() const;
+    HRESULT Apply(ICoreWebView2CallDevToolsProtocolMethodCompletedHandler* callback, bool textMode);
+    void UpdateOfflineMode();
+    bool NetworkReady() const;
     void Close();
     HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender,
         ICoreWebView2DevToolsProtocolEventReceivedEventArgs* arguments) override;
@@ -61,6 +65,7 @@ public:
 private:
     class ResponseRequest;
     HRESULT Attach(const std::wstring& session);
+    HRESULT SetSessionOffline(const std::wstring& session, bool offline);
     HRESULT ContinueRequest(const winrt::Windows::Data::Json::JsonObject& event, LPCWSTR session);
     std::wstring Patterns() const;
     std::wstring page;
@@ -69,8 +74,13 @@ private:
     TextPageResponse textRequest;
     winrt::Windows::Data::Json::JsonArray textHeaders{ nullptr };
     bool textOnly = false;
+    bool activeTextMode = false;
+    UINT64 navigation = 0;
+    bool viewSource = false;
+    PageContent previewContent = PageContent::Unknown;
     bool textSent = false;
     bool enabled = false;
+    bool offlineReady = false;
     bool filterAll = false;
     bool targetReferer = false;
     std::set<std::wstring> sessions;
@@ -90,8 +100,8 @@ class ResponseFilter::ResponseRequest final
         ICoreWebView2CallDevToolsProtocolMethodCompletedHandler> {
 
 public:
-    HRESULT Start(ICoreWebView2_11* browser, ContentPolicy* policy, const std::wstring& session,
-        const std::wstring& event, const std::wstring& page, bool mainFrame);
+    HRESULT Start(ResponseFilter* filter, const std::wstring& session, const std::wstring& event,
+        bool mainFrame);
     HRESULT STDMETHODCALLTYPE Invoke(HRESULT result, LPCWSTR json) override;
 
 private:
@@ -108,11 +118,16 @@ private:
     void Fail(HRESULT result);
     Microsoft::WRL::ComPtr<ICoreWebView2_11> browser;
     Microsoft::WRL::ComPtr<ContentPolicy> policy;
+    Microsoft::WRL::ComPtr<ResponseFilter> previewOwner;
+    winrt::Windows::Data::Json::JsonObject filteredHeaders{ nullptr };
     winrt::Windows::Data::Json::JsonObject event;
     winrt::Windows::Data::Json::JsonObject request;
     std::wstring identifier;
     std::wstring session;
     std::wstring page;
     std::wstring address;
+    std::string markdownType;
+    UINT64 navigation = 0;
+    bool textDocument = false;
     ResponseRequestStep step = ResponseRequestStep::Headers;
 };

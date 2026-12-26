@@ -32,6 +32,7 @@
 #include <shobjidl.h>
 #include <wrl.h>
 #include <WebView2.h>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -46,8 +47,33 @@ struct DownloadSource {
     INT64 size = 0;
 };
 
+class DownloadStage {
+
+public:
+    ~DownloadStage();
+    HRESULT Prepare(std::wstring& file);
+    HRESULT Start(DownloadManager* manager, ICoreWebView2DownloadStartingEventArgs* arguments,
+        ICoreWebView2DownloadOperation* download);
+    HRESULT Inspect(std::wstring& extension) const;
+    HRESULT Publish(const std::wstring& destination, const std::wstring& address);
+    void Detach();
+    void Cancel();
+
+private:
+    Microsoft::WRL::ComPtr<ICoreWebView2DownloadOperation> operation;
+    EventRegistrationToken bytesToken = {};
+    EventRegistrationToken stateToken = {};
+    std::wstring directory;
+    std::wstring path;
+};
+
 struct DownloadRequest {
+    bool checkHistory = false;
     DownloadSource source;
+    std::wstring suggested;
+    std::wstring extension;
+    std::shared_ptr<DownloadStage> stage;
+    Microsoft::WRL::ComPtr<ICoreWebView2DownloadOperation> operation;
     std::shared_ptr<GopherClient> transfer;
     std::wstring sourcePage;
     std::wstring site;
@@ -59,6 +85,8 @@ struct DownloadRequest {
 class DownloadManager final
         : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
         ICoreWebView2DownloadStartingEventHandler,
+        ICoreWebView2BytesReceivedChangedEventHandler,
+        ICoreWebView2StateChangedEventHandler,
         ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler,
         ICoreWebView2SaveAsUIShowingEventHandler,
         ICoreWebView2WebResourceResponseReceivedEventHandler> {
@@ -68,13 +96,18 @@ public:
     HRESULT ShowPageSave(ICoreWebView2ShowSaveAsUICompletedHandler* callback);
     HRESULT QueueGopher(const std::wstring& address);
     void SetRestoredAddress(const std::wstring& address);
+    void DeferPrompts();
+    bool HasCompleted(const std::wstring& address) const;
+    bool HasPendingPrompt() const;
+    bool CanClosePopup() const;
     bool Prompt(bool keepPopup, ConnectionStatus* connection);
-    void PromptImage();
+    void PromptImage(bool deferred);
     void FinishPopupDownload();
     void Close();
     HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender,
         ICoreWebView2DownloadStartingEventArgs* arguments) override;
     HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender, IUnknown* arguments) override;
+    HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2DownloadOperation* sender, IUnknown* arguments) override;
     HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender,
         ICoreWebView2SaveAsUIShowingEventArgs* arguments) override;
 

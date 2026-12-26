@@ -62,6 +62,7 @@ private:
 
     HWND window = nullptr;
     HWND browserWindow = nullptr;
+    HWND status = nullptr;
     HINSTANCE instance = nullptr;
     HFONT font = nullptr;
     HIMAGELIST images = nullptr;
@@ -81,7 +82,6 @@ private:
     bool populating = false;
     bool expansionChanged = false;
     bool labelEditRejected = false;
-    bool refreshPending = false;
     SiblingTreeView selection;
     std::vector<unsigned int> excluded;
     std::vector<unsigned int> dragged;
@@ -93,6 +93,7 @@ private:
     BookmarkFolders populatedFolders;
     std::vector<TreeLevel> treeLevels;
     std::shared_ptr<EditJob> editJob;
+    std::unordered_map<std::wstring, PageContent> pendingContent;
 
 public:
     ~BookmarksForm();
@@ -101,6 +102,8 @@ public:
     bool Translate(MSG& message);
     HWND GetWindow() const;
     void RefreshLanguage();
+    void UpdateStatus() const;
+    void UpdateContent(const std::wstring& address, PageContent content);
 
 private:
     static INT_PTR CALLBACK DialogProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
@@ -108,7 +111,7 @@ private:
         UINT_PTR subclass, DWORD_PTR reference);
     INT_PTR ShowDialog(HWND owner, UINT resource);
     unsigned int ItemId(HTREEITEM item) const;
-    std::vector<unsigned int> SelectedIds() const;
+    std::vector<unsigned int> SelectedIds(std::vector<HTREEITEM>* nodes = nullptr) const;
     void MoveItems(std::vector<unsigned int> items, unsigned int parent);
     void Deduplicate();
     void StartEdit(std::vector<unsigned int> items, unsigned int parent, unsigned int selected);

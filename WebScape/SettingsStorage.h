@@ -32,6 +32,11 @@
 #include "NetworkRules.h"
 #include "Localization.h"
 
+inline constexpr DWORD LogCopySelection = 0x01;
+inline constexpr DWORD LogCopyDouble = 0x02;
+inline constexpr DWORD LogCopyTriple = 0x04;
+inline constexpr DWORD LogCopyMask = LogCopySelection | LogCopyDouble | LogCopyTriple;
+
 enum class ExtensionState {
     Inherit = -1,
     Disabled,
@@ -45,6 +50,9 @@ struct ExtensionRule {
     ExtensionState enhancer = ExtensionState::Inherit;
     ExtensionState shorts = ExtensionState::Inherit;
     ExtensionState searchLinkFix = ExtensionState::Inherit;
+    ExtensionState javaScript = ExtensionState::Inherit;
+    ExtensionState cookies = ExtensionState::Inherit;
+    ExtensionState textOnly = ExtensionState::Inherit;
 
     /// Compares extension rules for equivalent domains and settings.
     bool operator==(const ExtensionRule& other) const = default;
@@ -55,16 +63,17 @@ struct BrowserSettings : ProxySettings {
     bool blockThirdParty = true;
     bool restoreTabs = true;
     bool closeTabsOnDoubleClick = false;
-    bool boldActiveTab = false;
+    bool boldActiveTab = true;
     bool textOnly = false;
-    bool wrapText = false;
+    bool wrapText = true;
     UINT wrapWidth = 800;
     bool useSystemPrintDialog = false;
-    bool progressiveGopher = false;
-    COLORREF gopherBackgroundColor = RGB(255, 255, 255);
+    COLORREF gopherBackgroundColor = GetSysColor(COLOR_BTNFACE);
     bool formAutofill = true;
     bool autoComplete = true;
-    bool showNavigationButtons = true;
+    DWORD clearDataSelection = 0;
+    DWORD logCopy = LogCopyMask;
+    bool showNavigationButtons = false;
     bool javaScript = true;
     bool cookies = true;
     bool sendFetchMetadata = true;
@@ -83,11 +92,16 @@ struct BrowserSettings : ProxySettings {
     std::wstring filterLists;
     std::wstring userFilters;
     std::wstring searchEngine;
+    std::wstring homePage = InitialPage;
     std::wstring userAgent;
     std::wstring acceptLanguage;
     std::wstring accept;
     std::vector<DomainGroup> domainGroups;
     std::vector<ExtensionRule> extensionRules;
+
+    bool SiteEnabled(const std::wstring& host, ExtensionState ExtensionRule::* option, bool fallback) const;
+    void SetSiteOption(const std::wstring& host, ExtensionState ExtensionRule::* option,
+        ExtensionState state);
 
     /// Compares browser preference snapshots to detect changes.
     bool operator==(const BrowserSettings& other) const = default;
@@ -102,6 +116,7 @@ struct SettingValue {
 class SettingsStorage {
 
 public:
+    bool SetLogCopy(DWORD options);
     bool UsesXml();
     bool SwitchBackend(bool xml);
     LSTATUS Read(const wchar_t* name, DWORD type, void* data, DWORD* size);

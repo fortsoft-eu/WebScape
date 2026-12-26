@@ -27,6 +27,7 @@
 #include "BookmarkManager.h"
 #include "Localization.h"
 #include "NetworkRules.h"
+#include "NativeAddress.h"
 #include "SettingsStorage.h"
 #include "BrowserProfile.h"
 #include <shlobj.h>
@@ -119,19 +120,30 @@ static bool IsFeedAddress(std::wstring_view path, std::wstring_view query) {
     return false;
 }
 
-/// Chooses a folder or URL icon from the bookmark destination.
-BookmarkIcon GetBookmarkIcon(std::wstring_view address, bool hasBookmarks, bool expanded) {
-    if (address.empty()) {
-        if (expanded) {
-            if (hasBookmarks) {
-                return BookmarkOpenFolder;
-            }
-            return BookmarkOpenEmptyFolder;
-        }
+/// Chooses the appropriate folder icon for the tree or menu.
+BookmarkIcon BookmarkFolderIcon(bool hasBookmarks, bool expanded) {
+    if (expanded) {
         if (hasBookmarks) {
-            return BookmarkFullFolder;
+            return BookmarkOpenFolder;
         }
-        return BookmarkEmptyFolder;
+        return BookmarkOpenEmptyFolder;
+    }
+    if (hasBookmarks) {
+        return BookmarkFullFolder;
+    }
+    return BookmarkEmptyFolder;
+}
+
+/// Uses the document actually displayed, consulting the filename only for unvisited destinations.
+static BookmarkIcon BookmarkPageIcon(std::wstring_view address, PageContent content) {
+    if (content == PageContent::Feed) {
+        return BookmarkFeed;
+    }
+    if (content == PageContent::Image) {
+        return BookmarkImage;
+    }
+    if (content == PageContent::Pdf) {
+        return BookmarkPdf;
     }
     address = address.substr(0, address.find(L'#'));
     size_t question = address.find(L'?');
@@ -150,19 +162,25 @@ BookmarkIcon GetBookmarkIcon(std::wstring_view address, bool hasBookmarks, bool 
         size_t slash = path.find(L'/', 2);
         if (slash == std::wstring_view::npos) {
             path = std::wstring_view{};
+        } else {
+            path = path.substr(slash);
         }
-        path = path.substr(slash);
     }
-    if (SameBookmarkPart(scheme, L"finger")) {
-        return BookmarkGopher;
-    }
-    bool gopher = SameBookmarkPart(scheme, L"gopher");
-    if (gopher && path.starts_with(L"/P")) {
-        return BookmarkPdf;
+    const NativeService* service = NativeText::FindService(address);
+    if (service) {
+        NativeProtocol protocol = service->protocol;
+        if (NativeText::IsMailbox(protocol)
+                || protocol == NativeProtocol::Nntp
+                || protocol == NativeProtocol::Finger) {
+            return BookmarkGopher;
+        }
+        if (content == PageContent::Unknown && NativeText::IsGopher(protocol) && path.starts_with(L"/P")) {
+            return BookmarkPdf;
+        }
     }
     std::wstring_view name = path.substr(path.find_last_of(L"/\\") + 1);
     size_t dot = name.find_last_of(L'.');
-    if (dot != std::wstring_view::npos) {
+    if (content == PageContent::Unknown && dot != std::wstring_view::npos) {
         std::wstring_view suffix = name.substr(dot);
         if (SameBookmarkPart(suffix, L".pdf")) {
             return BookmarkPdf;
@@ -173,14 +191,10 @@ BookmarkIcon GetBookmarkIcon(std::wstring_view address, bool hasBookmarks, bool 
             }
         }
     }
-    if (SameBookmarkPart(scheme, L"feed") || IsFeedAddress(path, query)) {
+    bool directory = service && path.ends_with(L'/');
+    if (SameBookmarkPart(scheme, L"feed")
+            || content == PageContent::Unknown && !directory && IsFeedAddress(path, query)) {
         return BookmarkFeed;
-    }
-    if (gopher
-            || SameBookmarkPart(scheme, L"gemini")
-            || SameBookmarkPart(scheme, L"nex")
-            || SameBookmarkPart(scheme, L"spartan")) {
-        return BookmarkGopher;
     }
     if (SameBookmarkPart(scheme, L"https")) {
         return BookmarkHttps;
@@ -188,19 +202,30 @@ BookmarkIcon GetBookmarkIcon(std::wstring_view address, bool hasBookmarks, bool 
     if (SameBookmarkPart(scheme, L"http")) {
         return BookmarkHttp;
     }
-    if (SameBookmarkPart(scheme, L"ftp")
-            || SameBookmarkPart(scheme, L"ftps")
-            || SameBookmarkPart(scheme, L"sftp")
-            || SameBookmarkPart(scheme, L"scp")
-            || SameBookmarkPart(scheme, L"fsp")
-            || SameBookmarkPart(scheme, L"dav")
-            || SameBookmarkPart(scheme, L"davs")
-            || SameBookmarkPart(scheme, L"webdav")
-            || SameBookmarkPart(scheme, L"webdavs")
-            || SameBookmarkPart(scheme, L"tftp")) {
-        return BookmarkFtp;
+    if (service) {
+        if (NativeText::IsFileService(service->protocol)) {
+            return BookmarkFtp;
+        }
+        return BookmarkGopher;
     }
     return BookmarkDocument;
+}
+
+/// Supplies the same icon to the bookmarks menu and the manager tree.
+BookmarkIcon Bookmark::Icon(bool hasBookmarks) const {
+    if (url.empty()) {
+        return BookmarkFolderIcon(hasBookmarks);
+    }
+    return BookmarkPageIcon(url, content);
+}
+
+/// Stores only results that change the icon inferred from the address.
+static PageContent BookmarkOverride(const std::wstring& address, PageContent content) {
+    if (content == PageContent::Unknown
+            || BookmarkPageIcon(address, content) == BookmarkPageIcon(address, PageContent::Unknown)) {
+        return PageContent::Unknown;
+    }
+    return content;
 }
 
 /// Orders folders before other entries and compares their display names naturally.
@@ -299,6 +324,16 @@ static void ReadBookmarkChildren(const IXmlNode& element, unsigned int parent, s
         item.parent = parent;
         if (kind == L"Page") {
             item.url = std::wstring(entry.GetAttribute(L"url"));
+            winrt::hstring type = entry.GetAttribute(L"content");
+            if (type == L"feed") {
+                item.content = PageContent::Feed;
+            } else if (type == L"image") {
+                item.content = PageContent::Image;
+            } else if (type == L"pdf") {
+                item.content = PageContent::Pdf;
+            } else if (type == L"page") {
+                item.content = PageContent::Page;
+            }
             std::wstring target = BuildNavigationTarget(item.url);
             if (target.empty() || target == InitialPage) {
                 winrt::throw_hresult(E_INVALIDARG);
@@ -321,26 +356,35 @@ static void ReadBookmarkChildren(const IXmlNode& element, unsigned int parent, s
     }
 }
 
-/// Loads the bookmark tree and its saved state.
-bool BookmarkManager::Load() {
+/// Checks the identity of the current file, including replacements made by another window.
+static HRESULT ReadBookmarkInformation(const std::wstring& file, BY_HANDLE_FILE_INFORMATION& information) {
+    HANDLE handle = CreateFileW(file.c_str(), FILE_READ_ATTRIBUTES,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (handle == INVALID_HANDLE_VALUE) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    BOOL inspected = GetFileInformationByHandle(handle, &information);
+    CloseHandle(handle);
+    return inspected ? S_OK : S_FALSE;
+}
+
+/// Loads the bookmark tree, leaving migration of legacy settings to the UI thread.
+bool BookmarkManager::Load(bool loadLegacy) {
     std::wstring file = Path();
     if (file.empty()) {
         return false;
     }
-    HANDLE handle = CreateFileW(file.c_str(), FILE_READ_ATTRIBUTES,
-        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
-    if (handle == INVALID_HANDLE_VALUE) {
-        DWORD error = GetLastError();
-        if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) {
-            loadedFile.clear();
-            return LoadLegacy();
-        }
-        return BookmarkFailure(L"Read favorites XML", HRESULT_FROM_WIN32(error));
-    }
     BY_HANDLE_FILE_INFORMATION information = {};
-    BOOL inspected = GetFileInformationByHandle(handle, &information);
-    CloseHandle(handle);
-    if (inspected && file == loadedFile && SameBookmarkFile(information, loadedInformation)) {
+    HRESULT result = ReadBookmarkInformation(file, information);
+    if (result == HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)
+            || result == HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND)) {
+        loadedFile.clear();
+        return loadLegacy && LoadLegacy();
+    }
+    if (FAILED(result)) {
+        return BookmarkFailure(L"Read favorites XML", result);
+    }
+    if (result == S_OK && file == loadedFile && SameBookmarkFile(information, loadedInformation)) {
         return true;
     }
     try {
@@ -355,7 +399,7 @@ bool BookmarkManager::Load() {
         std::sort(loaded.begin(), loaded.end(), CompareBookmarks);
         items.swap(loaded);
         rootExpanded = root.GetAttribute(L"expanded") != L"false";
-        loadedFile = inspected ? file : std::wstring();
+        loadedFile = result == S_OK ? file : std::wstring();
         loadedInformation = information;
         ++revision;
         return true;
@@ -625,6 +669,15 @@ static void WriteBookmarkChildren(const XmlDocument& document, const IXmlNode& p
                 WriteBookmarkChildren(document, element, children, item->id, depth + 1);
             } else {
                 element.SetAttribute(L"url", item->url);
+                if (item->content == PageContent::Feed) {
+                    element.SetAttribute(L"content", L"feed");
+                } else if (item->content == PageContent::Image) {
+                    element.SetAttribute(L"content", L"image");
+                } else if (item->content == PageContent::Pdf) {
+                    element.SetAttribute(L"content", L"pdf");
+                } else if (item->content == PageContent::Page) {
+                    element.SetAttribute(L"content", L"page");
+                }
             }
         }
     }
@@ -632,7 +685,7 @@ static void WriteBookmarkChildren(const XmlDocument& document, const IXmlNode& p
 }
 
 /// Saves the current bookmark tree to disk.
-bool BookmarkManager::Save() const {
+bool BookmarkManager::Save() {
     std::wstring path = Path();
     if (path.empty()) {
         return false;
@@ -645,6 +698,8 @@ bool BookmarkManager::Save() const {
         document.AppendChild(root);
         WriteBookmarkChildren(document, root, IndexChildren(), 0, 1);
         winrt::check_hresult(SaveXmlFile(path, document));
+        HRESULT result = ReadBookmarkInformation(path, loadedInformation);
+        loadedFile = result == S_OK ? path : std::wstring();
         return true;
     } catch (const winrt::hresult_error& failure) {
         return BookmarkFailure(L"Save favorites XML", failure.code());
@@ -656,13 +711,14 @@ bool BookmarkManager::Commit(const std::vector<Bookmark>& previous, bool sortIte
     if (sortItems) {
         std::sort(items.begin(), items.end(), CompareBookmarks);
     }
-    if (deferredSave || Save()) {
+    if (deferredSave) {
         loadedFile.clear();
-        ++revision;
-        return true;
+    } else if (!Save()) {
+        items = previous;
+        return false;
     }
-    items = previous;
-    return false;
+    ++revision;
+    return true;
 }
 
 /// Prepares the copied bookmark manager for staged edits.
@@ -670,10 +726,29 @@ void BookmarkManager::BeginEdit() {
     deferredSave = true;
 }
 
-/// Commits the edits made in a separate bookmark manager.
-bool BookmarkManager::Apply(const BookmarkManager& edited) {
-    std::vector<Bookmark> previous = items;
-    items = edited.items;
+/// Keeps pages bookmarked in the browser while the manager was editing its own copy.
+bool BookmarkManager::Apply(const BookmarkManager& original, BookmarkManager edited) {
+    std::unordered_set<std::wstring> previousAddresses;
+    for (const Bookmark& item : original.items) {
+        if (!item.url.empty()) {
+            previousAddresses.insert(item.url);
+        }
+    }
+    std::vector<Bookmark> additions;
+    for (const Bookmark& item : items) {
+        if (!item.parent && !item.url.empty() && !previousAddresses.contains(item.url)) {
+            additions.push_back(item);
+        }
+    }
+    if (!additions.empty()) {
+        edited.BeginEdit();
+        bool folderFull = false;
+        if (!edited.AddTabs(additions, folderFull)) {
+            return false;
+        }
+    }
+    std::vector<Bookmark> previous = std::move(items);
+    items = std::move(edited.items);
     bool previousRootExpanded = rootExpanded;
     rootExpanded = edited.rootExpanded;
     if (!Commit(previous)) {
@@ -823,10 +898,29 @@ bool BookmarkManager::SetAddress(unsigned int id, const std::wstring& url) {
     for (Bookmark& item : items) {
         if (item.id == id) {
             item.url = address;
+            item.content = PageContent::Unknown;
             break;
         }
     }
     return Commit(previous);
+}
+
+/// Resolves the highlighted bookmark by position because all entries share one command.
+std::wstring BookmarkManager::HighlightedAddress(HMENU menu) const {
+    MENUITEMINFOW item = {};
+    item.cbSize = sizeof(item);
+    item.fMask = MIIM_STATE | MIIM_DATA;
+    int count = GetMenuItemCount(menu);
+    for (int position = 0; position < count; ++position) {
+        if (GetMenuItemInfoW(menu, position, TRUE, &item) && item.fState & MFS_HILITE) {
+            const Bookmark* bookmark = Find(static_cast<unsigned int>(item.dwItemData));
+            if (bookmark) {
+                return bookmark->url;
+            }
+            break;
+        }
+    }
+    return {};
 }
 
 /// Locates a bookmark or folder by its persistent identifier.
@@ -893,8 +987,53 @@ bool BookmarkManager::HasRoom(unsigned int parent) const {
     return true;
 }
 
-/// Adds a bookmark using the supplied address and title.
-bool BookmarkManager::Add(const std::wstring& url, const std::wstring& title) {
+/// Distinguishes Gopher results from the search form when bookmarking one or all tabs.
+static std::wstring BookmarkTitle(const std::wstring& title, const std::wstring& address) {
+    std::wstring name = BookmarkName(title);
+    if (name.empty()) {
+        name = GetNavigationHost(address);
+        if (name.empty()) {
+            name = address;
+        }
+    }
+    NativeAddress target;
+    if (IsGopherAddress(address) && NativeText::ParseAddress(address, target) && !target.query.empty()) {
+        name = NativeText::DecodeText(target.query) + L" — " + name;
+    }
+    return name;
+}
+
+/// Updates matching pages in place so open menus and deferred tree edits keep their item references.
+bool BookmarkManager::UpdateContent(const std::wstring& address, PageContent content) {
+    if (address.empty() || content == PageContent::Unknown) {
+        return false;
+    }
+    PageContent value = BookmarkOverride(address, content);
+    std::vector<std::pair<Bookmark*, PageContent>> previous;
+    for (Bookmark& item : items) {
+        if (item.content != value && item.url == address) {
+            previous.emplace_back(&item, item.content);
+            item.content = value;
+        }
+    }
+    if (previous.empty()) {
+        return false;
+    }
+    if (deferredSave) {
+        return true;
+    }
+    if (!Save()) {
+        for (const std::pair<Bookmark*, PageContent>& entry : previous) {
+            entry.first->content = entry.second;
+        }
+        return false;
+    }
+    ++revision;
+    return true;
+}
+
+/// Adds a bookmark using the supplied address, title and detected content.
+bool BookmarkManager::Add(const std::wstring& url, const std::wstring& title, PageContent content) {
     std::wstring address = BookmarkAddress(url);
     if (address.empty()) {
         return false;
@@ -905,15 +1044,46 @@ bool BookmarkManager::Add(const std::wstring& url, const std::wstring& title) {
     if (!HasRoom(0)) {
         return false;
     }
-    std::wstring name = BookmarkName(title);
-    if (name.empty()) {
-        name = GetNavigationHost(address);
-        if (name.empty()) {
-            name = address;
+    std::wstring name = BookmarkTitle(title, address);
+    std::vector<Bookmark> previous = items;
+    PageContent value = BookmarkOverride(address, content);
+    items.push_back(Bookmark{ address, name, NextId(), 0, true, value });
+    return Commit(previous);
+}
+
+/// Commits all distinct page addresses together, leaving the tree unchanged if they do not fit.
+bool BookmarkManager::AddTabs(std::span<const Bookmark> tabs, bool& folderFull) {
+    folderFull = false;
+    size_t count = 0;
+    std::unordered_set<std::wstring> known;
+    for (const Bookmark& item : items) {
+        if (!item.parent) {
+            ++count;
+        }
+        if (!item.url.empty()) {
+            known.insert(item.url);
         }
     }
+    unsigned int id = NextId();
+    std::vector<Bookmark> additions;
+    for (const Bookmark& tab : tabs) {
+        std::wstring address = BookmarkAddress(tab.url);
+        if (address.empty() || !known.insert(address).second) {
+            continue;
+        }
+        if (count + additions.size() >= BookmarkFolderCapacity(0)) {
+            folderFull = true;
+            return false;
+        }
+        std::wstring name = BookmarkTitle(tab.title, address);
+        PageContent value = BookmarkOverride(address, tab.content);
+        additions.push_back(Bookmark{ address, name, id++, 0, true, value });
+    }
+    if (additions.empty()) {
+        return true;
+    }
     std::vector<Bookmark> previous = items;
-    items.push_back(Bookmark{ address, name, NextId(), 0 });
+    items.insert(items.end(), additions.begin(), additions.end());
     return Commit(previous);
 }
 
@@ -947,14 +1117,15 @@ bool BookmarkManager::Rename(unsigned int id, const std::wstring& title) {
     if (!entry || name.empty() || entry->url.empty() && !NameAvailable(name, entry->parent, id)) {
         return false;
     }
-    std::vector<Bookmark> previous = items;
-    for (Bookmark& item : items) {
-        if (item.id == id) {
-            item.title = name;
-            break;
-        }
+    if (entry->title == name) {
+        return true;
     }
-    return Commit(previous);
+    std::vector<Bookmark> previous;
+    if (!deferredSave) {
+        previous = items;
+    }
+    items[entry - items.data()].title = std::move(name);
+    return Commit(previous, !deferredSave);
 }
 
 /// Checks whether a moving subtree fits within the allowed nesting depth.
@@ -1138,6 +1309,7 @@ bool BookmarkManager::Deduplicate(size_t& removed, size_t& moved) {
             if (!item.url.empty()) {
                 size_t address = addresses.at(BookmarkAddressKey(item.url)).address;
                 item.url = items[address].url;
+                item.content = items[address].content;
             }
             children[item.parent].push_back(retained.size());
             retained.push_back(std::move(item));
@@ -1164,7 +1336,9 @@ bool BookmarkManager::Deduplicate(size_t& removed, size_t& moved) {
 /// Collects the selected folder and its descendants for removal.
 static void CollectBookmarkIds(const BookmarkChildren& children, unsigned int id,
     std::unordered_set<unsigned int>& removed) {
-    removed.insert(id);
+    if (!removed.insert(id).second) {
+        return;
+    }
     BookmarkChildren::const_iterator found = children.find(id);
     if (found != children.end()) {
         for (const Bookmark* item : found->second) {
@@ -1173,30 +1347,45 @@ static void CollectBookmarkIds(const BookmarkChildren& children, unsigned int id
     }
 }
 
-/// Removes the specified bookmark or folder from the tree.
-bool BookmarkManager::RemoveItem(unsigned int id) {
-    const Bookmark* entry = Find(id);
-    if (!entry) {
+/// Removes the selected entries and their descendants in one change.
+bool BookmarkManager::RemoveItems(std::span<const unsigned int> ids) {
+    if (ids.empty()) {
         return false;
     }
+    const Bookmark* entry = ids.size() == 1 ? Find(ids.front()) : nullptr;
     std::vector<Bookmark> previous;
     if (!deferredSave) {
         previous = items;
     }
-    if (!entry->url.empty()) {
+    if (entry && !entry->url.empty()) {
         items.erase(items.begin() + (entry - items.data()));
-    } else {
-        std::unordered_set<unsigned int> removed;
-        CollectBookmarkIds(IndexChildren(), id, removed);
-        std::vector<Bookmark> retained;
-        retained.reserve(items.size() - removed.size());
-        for (Bookmark& item : items) {
-            if (!removed.contains(item.id)) {
-                retained.push_back(std::move(item));
-            }
-        }
-        items.swap(retained);
+        return Commit(previous, false);
     }
+    BookmarkChildren children = IndexChildren();
+    std::unordered_set<unsigned int> removed;
+    for (unsigned int id : ids) {
+        if (!id) {
+            return false;
+        }
+        CollectBookmarkIds(children, id, removed);
+    }
+    size_t matches = 0;
+    for (const Bookmark& item : items) {
+        if (removed.contains(item.id)) {
+            ++matches;
+        }
+    }
+    if (matches != removed.size()) {
+        return false;
+    }
+    std::vector<Bookmark> retained;
+    retained.reserve(items.size() - removed.size());
+    for (Bookmark& item : items) {
+        if (!removed.contains(item.id)) {
+            retained.push_back(std::move(item));
+        }
+    }
+    items.swap(retained);
     return Commit(previous, false);
 }
 
@@ -1205,7 +1394,7 @@ bool BookmarkManager::Remove(const std::wstring& url) {
     std::wstring address = BookmarkAddress(url);
     for (const Bookmark& item : items) {
         if (!item.url.empty() && item.url == address) {
-            return RemoveItem(item.id);
+            return RemoveItems(std::span<const unsigned int>(&item.id, 1));
         }
     }
     return true;

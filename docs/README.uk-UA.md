@@ -13,11 +13,11 @@
 [Српски](README.sr-Cyrl-RS.md) · **Українська** · [Русский](README.ru-RU.md)
 
 WebScape — браузер для Windows із вкладками, фільтрами вмісту та текстовим режимом. Дає змогу також
-переглядати віддалені каталоги й завантажувати файли.
+переглядати віддалені каталоги й завантажувати файли. Браузер також показує стрічки RSS і Atom.
 
 ## ПІДТРИМУВАНІ ПРОТОКОЛИ
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher через TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## ВИМОГИ
 - Windows 10 / Windows 11
@@ -29,7 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Відкрийте рішення у Visual Studio та перебудуйте його. Відсутні залежності завантажаться автоматично.
+Інсталюйте засоби розробки класичних програм мовою C++. Відкрийте рішення у Visual Studio та перебудуйте його.
+Відсутні залежності завантажаться автоматично.
 
 **Developer PowerShell**
 
@@ -40,11 +41,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## ЗБЕРЕЖЕНІ ДАНІ
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Налаштування
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Групи доменів, налаштування сайтів і збережені вкладки
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Закладки
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Історія перегляду
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Історія завантажень
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Дані сайтів
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Зашифрована копія сеансових файлів cookie
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Журнал мережі
 
 ## ЛІЦЕНЗІЯ
 WebScape поширюється за [ліцензією MIT](../license.txt).

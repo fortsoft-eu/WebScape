@@ -30,7 +30,6 @@
 #include "ConnectionStatus.h"
 #include "Localization.h"
 #include "SystemDialogTemplate.h"
-#include "TabControl.h"
 #include APPLICATION_HEADER
 #include "resource.h"
 #include <commctrl.h>
@@ -48,6 +47,9 @@ using namespace winrt::Windows::Data::Json;
 
 static constexpr UINT PAGE_MEDIA_SAVED = WM_APP + 93;
 static constexpr UINT PAGE_PREVIEW_READY = WM_APP + 94;
+static constexpr UINT PAGE_INFO_LAYOUT = WM_APP + 111;
+static constexpr int FooterButtons[] = { IDCANCEL, IDC_PAGE_CERTIFICATE, IDC_PAGE_MEDIA_SAVE };
+static std::vector<ComPtr<PageInfoForm>> informationWindows;
 
 static constexpr wchar_t InspectDocument[] = LR"JS(
 (() => {
@@ -108,7 +110,7 @@ static constexpr wchar_t InspectDocument[] = LR"JS(
     inspect(document);
     const navigation = performance.getEntriesByType('navigation')[0];
     return {encoding: document.characterSet, mode: document.compatMode, mime: document.contentType,
-        modified: document.lastModified, size: navigation?.decodedBodySize || 0, media};
+        size: navigation?.decodedBodySize || 0, media};
 })()
 )JS";
 
@@ -222,9 +224,45 @@ static HBITMAP CreatePreview(std::span<const BYTE> bytes, HWND control, UINT& wi
     return bitmap;
 }
 
-/// Opens the information dialog for the currently displayed document.
+/// Routes keyboard input through the native dialog manager for the active information window.
+bool PageInfoForm::Translate(MSG& message) {
+    if (informationWindows.empty()) {
+        return false;
+    }
+    HWND root = GetAncestor(message.hwnd, GA_ROOT);
+    for (const ComPtr<PageInfoForm>& form : informationWindows) {
+        if (root && form->window == root) {
+            return IsDialogMessageW(root, &message) != FALSE;
+        }
+    }
+    return false;
+}
+
+/// Keeps the captured details visible without using the renderer of a replacement document.
+void PageInfoForm::Disconnect(ICoreWebView2* view) {
+    for (const ComPtr<PageInfoForm>& form : informationWindows) {
+        if (view && form->connected && form->browser.Get() == view) {
+            form->ReleaseDocument();
+            form->UpdateMediaDetails();
+            return;
+        }
+    }
+}
+
+/// Opens one modeless information window for the current document.
 void PageInfoForm::Show(HWND owner, HINSTANCE module, ICoreWebView2* view, const std::wstring& uri,
-        const std::wstring& name, const ConnectionStatus* connection) {
+        const std::wstring& name, const ConnectionStatus* connection, std::wstring_view channel,
+        std::wstring_view remote) {
+    for (const ComPtr<PageInfoForm>& form : informationWindows) {
+        if (form->connected && form->browser.Get() == view) {
+            HWND existing = form->window;
+            if (IsIconic(existing)) {
+                ShowWindow(existing, SW_RESTORE);
+            }
+            SetForegroundWindow(GetLastActivePopup(existing));
+            return;
+        }
+    }
     DLGTEMPLATE* definition = LoadSystemDialogTemplate(module, IDD_PAGE_INFO, owner);
     if (!definition) {
         MessageBoxW(owner, T(TXT_VALUE_UNAVAILABLE), FormatWindowTitle(TXT_PAGE_INFO).c_str(),
@@ -234,27 +272,47 @@ void PageInfoForm::Show(HWND owner, HINSTANCE module, ICoreWebView2* view, const
     browser = view;
     address = uri;
     title = name;
-    if (connection) {
-        response = connection->GetDocumentResponse(uri);
-        security = connection->GetVisibleSecurity();
+    transport = channel;
+    endpoint = remote;
+    size_t separator = address.find(L':');
+    if (separator != std::wstring::npos) {
+        protocol = address.substr(0, separator);
+        std::transform(protocol.begin(), protocol.end(), protocol.begin(), towupper);
+        if (protocol == L"GOPHER") {
+            protocol = L"Gopher";
+        } else if (protocol == L"GOPHERS") {
+            protocol = L"Gophers";
+        }
     }
-    INT_PTR shown = DialogBoxIndirectParamW(module, definition, owner, DialogProc,
+    if (connection && (protocol == L"HTTP" || protocol == L"HTTPS")) {
+        response = connection->GetDocumentResponse(uri);
+        if (response) {
+            security = connection->GetVisibleSecurity();
+        }
+    }
+    HWND created = CreateDialogIndirectParamW(module, definition, owner, DialogProc,
         reinterpret_cast<LPARAM>(this));
     HeapFree(GetProcessHeap(), 0, definition);
-    if (shown == -1) {
+    if (!created || !window) {
         MessageBoxW(owner, T(TXT_VALUE_UNAVAILABLE), FormatWindowTitle(TXT_PAGE_INFO).c_str(),
             MB_OK | MB_ICONERROR);
+        return;
     }
+    informationWindows.emplace_back(this);
+    ShowWindow(window, SW_SHOW);
 }
 
 /// Initializes the tab control, media list and localized captions.
 bool PageInfoForm::Initialize() {
     tabs = GetDlgItem(window, IDC_PAGE_INFO_TABS);
     list = GetDlgItem(window, IDC_PAGE_MEDIA);
-    if (!tabs || !list || !InstallBorderlessTabHandler(tabs)) {
+    if (!tabs
+            || !list
+            || !InstallBrowserEditHandler(GetDlgItem(window, IDC_PAGE_DETAILS))
+            || !InstallBrowserEditHandler(GetDlgItem(window, IDC_PAGE_SECURITY))
+            || !InstallBrowserEditHandler(GetDlgItem(window, IDC_PAGE_MEDIA_DETAILS))) {
         return false;
     }
-    SetWindowPos(tabs, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     SetWindowTextW(window, FormatWindowTitle(TXT_PAGE_INFO).c_str());
     ApplyBrowserWindowIcons(window);
     SetDlgItemTextW(window, IDCANCEL, T(TXT_CLOSE));
@@ -274,26 +332,95 @@ bool PageInfoForm::Initialize() {
             return false;
         }
     }
-    RECT bounds = {};
-    GetClientRect(list, &bounds);
     const wchar_t* captions[] = { T(TXT_ADDRESS), L"MIME", T(TXT_MEDIA_SIZE), T(TXT_MEDIA_DIMENSIONS) };
-    const int widths[] = { 48, 23, 12, 15 };
     for (int i = 0; i < static_cast<int>(ARRAYSIZE(captions)); ++i) {
         LVCOLUMNW column = {};
-        column.mask = LVCF_TEXT | LVCF_WIDTH;
+        column.mask = LVCF_TEXT;
         column.pszText = const_cast<PWSTR>(captions[i]);
-        column.cx = MulDiv(bounds.right, widths[i], 100);
         if (ListView_InsertColumn(list, i, &column) < 0) {
             return false;
         }
     }
     ListView_SetExtendedListViewStyle(list, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | LVS_EX_LABELTIP);
-    SelectPage();
+    Layout();
     UpdateDetails();
     UpdateSecurity();
+    UpdateMediaDetails();
+    SelectPage();
     CenterBrowserDialog(window);
     Call(Step::Enable, L"Page.enable", L"{}");
     return true;
+}
+
+/// Fits the tab display and footer to the dialog font and the current native tab metrics.
+void PageInfoForm::Layout() const {
+    RECT bounds = { 0, 0, 414, 227 };
+    RECT inset = { 8, 3, 8, 3 };
+    RECT gap = { 0, 0, 4, 2 };
+    RECT padding = { 3, 3, 3, 3 };
+    RECT minimum = { 0, 0, 43, 13 };
+    MapDialogRect(window, &bounds);
+    MapDialogRect(window, &inset);
+    MapDialogRect(window, &gap);
+    MapDialogRect(window, &padding);
+    MapDialogRect(window, &minimum);
+    SIZE button = { minimum.right, minimum.bottom };
+    for (int id : FooterButtons) {
+        SIZE preferred = PreferredButtonSize(GetDlgItem(window, id), button);
+        button.cx = std::max(button.cx, preferred.cx);
+    }
+    SendMessageW(tabs, TCM_ADJUSTRECT, TRUE, reinterpret_cast<LPARAM>(&bounds));
+    LONG tabWidth = bounds.right - bounds.left;
+    LONG tabHeight = bounds.bottom - bounds.top;
+    RECT outer = {};
+    RECT client = {};
+    GetWindowRect(window, &outer);
+    GetClientRect(window, &client);
+    int width = tabWidth + 2 * inset.left + outer.right - outer.left - client.right;
+    int height = inset.top + tabHeight + gap.bottom + button.cy + inset.bottom + outer.bottom
+        - outer.top - client.bottom;
+    if (outer.right - outer.left != width || outer.bottom - outer.top != height) {
+        SetWindowPos(window, nullptr, 0, 0, width, height, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    SetWindowPos(tabs, HWND_BOTTOM, inset.left, inset.top, tabWidth, tabHeight, SWP_NOACTIVATE);
+    RECT display = {};
+    GetClientRect(tabs, &display);
+    SendMessageW(tabs, TCM_ADJUSTRECT, FALSE, reinterpret_cast<LPARAM>(&display));
+    MapWindowPoints(tabs, window, reinterpret_cast<POINT*>(&display), 2);
+    InflateRect(&display, -padding.left, -padding.top);
+    LONG contentWidth = display.right - display.left;
+    LONG contentHeight = display.bottom - display.top;
+    constexpr UINT flags = SWP_NOZORDER | SWP_NOACTIVATE;
+    for (int id : { IDC_PAGE_DETAILS, IDC_PAGE_SECURITY }) {
+        SetWindowPos(GetDlgItem(window, id), nullptr, display.left, display.top, contentWidth, contentHeight,
+            flags);
+    }
+    RECT previewSize = { 0, 0, 95, 43 };
+    MapDialogRect(window, &previewSize);
+    LONG mediaTop = display.bottom - previewSize.bottom;
+    LONG previewLeft = display.right - previewSize.right;
+    SetWindowPos(list, nullptr, display.left, display.top, contentWidth, mediaTop - gap.right - display.top,
+        flags);
+    SetWindowPos(GetDlgItem(window, IDC_PAGE_MEDIA_DETAILS), nullptr, display.left, mediaTop,
+        previewLeft - gap.right - display.left, previewSize.bottom, flags);
+    SetWindowPos(GetDlgItem(window, IDC_PAGE_MEDIA_PREVIEW), nullptr, previewLeft, mediaTop,
+        previewSize.right, previewSize.bottom, flags);
+    GetClientRect(list, &bounds);
+    const int widths[] = { 48, 23, 12, 15 };
+    for (int i = 0; i < static_cast<int>(ARRAYSIZE(widths)); ++i) {
+        ListView_SetColumnWidth(list, i, MulDiv(bounds.right, widths[i], 100));
+    }
+    LONG right = display.right - button.cx;
+    LONG top = inset.top + tabHeight + gap.bottom;
+    HWND close = GetDlgItem(window, IDCANCEL);
+    for (int id : FooterButtons) {
+        HWND control = GetDlgItem(window, id);
+        LONG left = id == IDCANCEL ? right : right - gap.right - button.cx;
+        SetWindowPos(control, nullptr, left, top, button.cx, button.cy, flags);
+        if (id != IDCANCEL) {
+            AlignControlBaseline(control, close);
+        }
+    }
 }
 
 /// Switches the controls visible on the selected page.
@@ -301,69 +428,104 @@ void PageInfoForm::SelectPage() const {
     int selected = TabCtrl_GetCurSel(tabs);
     ShowWindow(GetDlgItem(window, IDC_PAGE_DETAILS), selected == 0 ? SW_SHOWNA : SW_HIDE);
     ShowWindow(GetDlgItem(window, IDC_PAGE_SECURITY), selected == 1 ? SW_SHOWNA : SW_HIDE);
-    ShowWindow(GetDlgItem(window, IDC_PAGE_CERTIFICATE), selected == 1 ? SW_SHOWNA : SW_HIDE);
+    bool certificate = selected == 1 && !certificates.empty();
+    ShowWindow(GetDlgItem(window, IDC_PAGE_CERTIFICATE), certificate ? SW_SHOWNA : SW_HIDE);
     ShowWindow(list, selected == 2 ? SW_SHOWNA : SW_HIDE);
     ShowWindow(GetDlgItem(window, IDC_PAGE_MEDIA_DETAILS), selected == 2 ? SW_SHOWNA : SW_HIDE);
     ShowWindow(GetDlgItem(window, IDC_PAGE_MEDIA_PREVIEW), selected == 2 ? SW_SHOWNA : SW_HIDE);
     ShowWindow(GetDlgItem(window, IDC_PAGE_MEDIA_SAVE), selected == 2 ? SW_SHOWNA : SW_HIDE);
 }
 
-/// Updates the general page details from the document and its response.
+/// Displays document metadata without attributing the generated presentation to a native server.
 void PageInfoForm::UpdateDetails() {
     std::wstring text;
     AppendDetail(text, T(TXT_PAGE_TITLE), title);
     AppendDetail(text, T(TXT_ADDRESS), address);
-    std::wstring type = TextField(document, L"mime");
-    AppendDetail(text, L"MIME", type.empty() ? TextField(response, L"mimeType") : type);
-    AppendDetail(text, T(TXT_PAGE_ENCODING), TextField(document, L"encoding"));
-    AppendDetail(text, T(TXT_PAGE_RENDERING), TextField(document, L"mode"));
-    if (document) {
-        INT64 size = static_cast<INT64>(document.GetNamedNumber(L"size", 0));
-        if (size > 0) {
-            AppendDetail(text, T(TXT_MEDIA_SIZE), ShowSize(size));
+    if (transport.empty()) {
+        std::wstring type = TextField(document, L"mime");
+        AppendDetail(text, L"MIME", type.empty() ? TextField(response, L"mimeType") : type);
+        AppendDetail(text, T(TXT_PAGE_ENCODING), TextField(document, L"encoding"));
+        if (type == L"text/html") {
+            AppendDetail(text, T(TXT_PAGE_RENDERING), TextField(document, L"mode"));
         }
-        AppendDetail(text, T(TXT_PAGE_MODIFIED), TextField(document, L"modified"));
-    }
-    SetDlgItemTextW(window, IDC_PAGE_DETAILS, text.c_str());
-}
-
-/// Displays Chromium's security assessment and details of the current HTTP connection.
-void PageInfoForm::UpdateSecurity() {
-    std::wstring text;
-    AppendDetail(text, T(TXT_ADDRESS), address);
-    std::wstring state = response ? TextField(security, L"securityState") : std::wstring();
-    if (state.empty()) {
-        state = TextField(response, L"securityState");
-    }
-    if (state == L"secure" && !address.starts_with(L"http://")) {
-        text += T(TXT_CONNECTION_SECURE);
-    } else if (state == L"insecure"
-            || state == L"neutral"
-            || state == L"insecure-broken"
-            || address.starts_with(L"http://")) {
-        text += T(TXT_CONNECTION_INSECURE);
-    } else {
-        text += T(TXT_VALUE_UNAVAILABLE);
-    }
-    text += L"\r\n\r\n";
-    if (security && response) {
-        JsonArray issues = security.GetNamedArray(L"securityStateIssueIds", JsonArray{ nullptr });
-        if (issues) {
-            for (const IJsonValue& issue : issues) {
-                winrt::hstring name = issue.GetString();
-                if (std::wstring_view(name).find(L"mixed-content") != std::wstring_view::npos) {
-                    text += T(TXT_MIXED_CONTENT);
-                    text += L"\r\n";
+        if (document) {
+            INT64 size = static_cast<INT64>(document.GetNamedNumber(L"size", 0));
+            if (size > 0) {
+                AppendDetail(text, T(TXT_MEDIA_SIZE), ShowSize(size));
+            }
+        }
+        JsonObject headers = response ? response.GetNamedObject(L"headers", nullptr) : nullptr;
+        if (headers) {
+            using Header = winrt::Windows::Foundation::Collections::IKeyValuePair<winrt::hstring, IJsonValue>;
+            for (const Header& item : headers) {
+                if (!_wcsicmp(item.Key().c_str(), L"last-modified")) {
+                    AppendDetail(text, T(TXT_PAGE_MODIFIED), item.Value().GetString());
                     break;
                 }
             }
         }
     }
-    AppendDetail(text, L"HTTP", TextField(response, L"protocol"));
-    AppendDetail(text, L"IP", TextField(response, L"remoteIPAddress"));
+    SetDlgItemTextW(window, IDC_PAGE_DETAILS, text.c_str());
+}
+
+/// Formats the negotiated web version separately from the original application protocol.
+static std::wstring ConnectionProtocol(const std::wstring& scheme, const std::wstring& transport,
+        const JsonObject& response) {
+    if (!transport.empty()) {
+        return scheme + L" (" + transport + L")";
+    }
+    std::wstring version = TextField(response, L"protocol");
+    if (version == L"h2") {
+        version = L"2";
+    } else if (version == L"h3") {
+        version = L"3";
+    } else if (version.starts_with(L"http/")) {
+        version.erase(0, 5);
+    } else {
+        return scheme;
+    }
+    if (scheme == L"HTTP") {
+        return L"HTTP/" + version;
+    }
+    return scheme + L" (HTTP/" + version + L")";
+}
+
+/// Displays only the connection details applicable to the inspected document.
+void PageInfoForm::UpdateSecurity() {
+    std::wstring text;
+    AppendDetail(text, T(TXT_ADDRESS), address);
+    AppendDetail(text, T(TXT_PROTOCOL), ConnectionProtocol(protocol, transport, response));
+    AppendDetail(text, L"IP", response ? TextField(response, L"remoteIPAddress") : endpoint);
+    std::wstring state = TextField(security, L"securityState");
+    if (state.empty()) {
+        state = TextField(response, L"securityState");
+    }
+    if (protocol == L"HTTP" || transport == L"TCP" || transport == L"UDP") {
+        text += T(TXT_CONNECTION_INSECURE);
+    } else if (state == L"secure" || transport == L"TLS" || transport == L"SSH") {
+        text += T(TXT_CONNECTION_SECURE);
+    } else if (state == L"insecure" || state == L"neutral" || state == L"insecure-broken") {
+        text += T(TXT_CONNECTION_INSECURE);
+    } else if (protocol == L"HTTPS") {
+        text += T(TXT_VALUE_UNAVAILABLE);
+    }
+    if (security) {
+        JsonArray issues = security.GetNamedArray(L"securityStateIssueIds", JsonArray{ nullptr });
+        if (issues) {
+            for (const IJsonValue& issue : issues) {
+                winrt::hstring name = issue.GetString();
+                if (std::wstring_view(name).find(L"mixed-content") != std::wstring_view::npos) {
+                    text += L"\r\n";
+                    text += T(TXT_MIXED_CONTENT);
+                    break;
+                }
+            }
+        }
+    }
     JsonObject tls = response ? response.GetNamedObject(L"securityDetails", nullptr) : nullptr;
     if (tls) {
-        std::wstring protocol = TextField(tls, L"protocol");
+        text += L"\r\n\r\n";
+        std::wstring version = TextField(tls, L"protocol");
         std::wstring cipher = TextField(tls, L"cipher");
         std::wstring group = TextField(tls, L"keyExchangeGroup");
         if (!group.empty()) {
@@ -372,19 +534,13 @@ void PageInfoForm::UpdateSecurity() {
             }
             cipher += group;
         }
-        if (protocol == L"QUIC") {
-            AppendDetail(text, L"QUIC", cipher);
-        } else {
-            if (!cipher.empty()) {
-                protocol += L" · " + cipher;
-            }
-            AppendDetail(text, L"TLS", protocol);
-        }
+        AppendDetail(text, version.empty() ? L"TLS" : version.c_str(), cipher);
         AppendDetail(text, L"CN", TextField(tls, L"subjectName"));
         AppendDetail(text, T(TXT_CERTIFICATE_ISSUER), TextField(tls, L"issuer"));
     }
-    EnableWindow(GetDlgItem(window, IDC_PAGE_CERTIFICATE), !certificates.empty());
     SetDlgItemTextW(window, IDC_PAGE_SECURITY, text.c_str());
+    bool certificate = TabCtrl_GetCurSel(tabs) == 1 && !certificates.empty();
+    ShowWindow(GetDlgItem(window, IDC_PAGE_CERTIFICATE), certificate ? SW_SHOWNA : SW_HIDE);
 }
 
 /// Opens Windows' certificate viewer using the certificate chain sent by Chromium.
@@ -449,17 +605,18 @@ HRESULT STDMETHODCALLTYPE PageInfoForm::Invoke(HRESULT result, LPCWSTR json) {
         if (SUCCEEDED(result) && json) {
             reply = JsonObject::Parse(json);
         }
-        if (window) {
+        if (connected) {
             Advance(reply);
-        } else if (step == Step::Attach && reply) {
+        } else if (step == Step::Attach) {
             Detach(TextField(reply, L"sessionId"));
+            browser.Reset();
         }
     } catch (const winrt::hresult_error& error) {
         wchar_t message[120] = {};
         swprintf_s(message, PRODUCT_NAME L": page information request failed (0x%08X).\n",
             static_cast<unsigned int>(error.code()));
         OutputDebugStringW(message);
-        if (window) {
+        if (connected) {
             collecting = false;
             step = Step::Done;
             UpdateMediaDetails();
@@ -679,8 +836,10 @@ void PageInfoForm::Detach(const std::wstring& id) const {
     }
 }
 
-/// Cancels pending media work and releases dialog-owned resources.
-void PageInfoForm::Close() {
+/// Stops live inspection when the original document is replaced or its tab is closed.
+void PageInfoForm::ReleaseDocument() {
+    connected = false;
+    collecting = false;
     if (saving) {
         saving->Close();
         saving.Reset();
@@ -689,12 +848,24 @@ void PageInfoForm::Close() {
         previewing->Close();
         previewing.Reset();
     }
-    if (preview) {
-        DeleteObject(preview);
-        preview = nullptr;
-    }
     for (const std::wstring& id : sessions) {
         Detach(id);
+    }
+    sessions.clear();
+    if (step != Step::Attach) {
+        browser.Reset();
+    }
+}
+
+/// Releases the preview after the window stops using the document.
+void PageInfoForm::Close() {
+    if (connected) {
+        ReleaseDocument();
+    }
+    if (preview) {
+        SendDlgItemMessageW(window, IDC_PAGE_MEDIA_PREVIEW, STM_SETIMAGE, IMAGE_BITMAP, 0);
+        DeleteObject(preview);
+        preview = nullptr;
     }
     window = nullptr;
 }
@@ -711,7 +882,7 @@ void PageInfoForm::SelectMedium() {
         preview = nullptr;
     }
     int row = ListView_GetNextItem(list, -1, LVNI_SELECTED);
-    if (row >= 0 && media[row].mime.starts_with(L"image/")) {
+    if (connected && row >= 0 && media[row].mime.starts_with(L"image/")) {
         const Medium& item = media[row];
         const Frame& frame = frames[item.frame];
         previewing = Microsoft::WRL::Make<ImageSaver>();
@@ -742,7 +913,7 @@ void PageInfoForm::UpdatePreview() {
 /// Saves the original bytes of the selected resource using the existing download path.
 void PageInfoForm::SaveMedium() {
     int row = ListView_GetNextItem(list, -1, LVNI_SELECTED);
-    if (row < 0 || saving) {
+    if (!connected || row < 0 || saving) {
         return;
     }
     const Medium& item = media[row];
@@ -758,7 +929,7 @@ void PageInfoForm::SaveMedium() {
 /// Displays the selected source address and its media properties.
 void PageInfoForm::UpdateMediaDetails() {
     int row = ListView_GetNextItem(list, -1, LVNI_SELECTED);
-    EnableWindow(GetDlgItem(window, IDC_PAGE_MEDIA_SAVE), row >= 0 && !saving);
+    EnableWindow(GetDlgItem(window, IDC_PAGE_MEDIA_SAVE), connected && row >= 0 && !saving);
     std::wstring text;
     if (row >= 0) {
         const Medium& item = media[row];
@@ -828,7 +999,7 @@ INT_PTR PageInfoForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
         case WM_COMMAND:
             switch (LOWORD(wParam)) {
                 case IDCANCEL:
-                    EndDialog(window, IDCANCEL);
+                    DestroyWindow(window);
                     return TRUE;
                 case IDC_PAGE_MEDIA_SAVE:
                     SaveMedium();
@@ -842,14 +1013,28 @@ INT_PTR PageInfoForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
             return Notify(*reinterpret_cast<NMHDR*>(lParam));
         case PAGE_MEDIA_SAVED:
             if (saving) {
-                saving->Prompt(RecordImageDownload);
-                saving->Close();
-                saving.Reset();
-                UpdateMediaDetails();
+                ComPtr<ImageSaver> download;
+                download.Swap(saving);
+                download->Prompt(RecordImageDownload);
+                download->Close();
+                if (window) {
+                    UpdateMediaDetails();
+                }
             }
             return TRUE;
         case PAGE_PREVIEW_READY:
             UpdatePreview();
+            return TRUE;
+        case WM_DPICHANGED:
+        case WM_SETTINGCHANGE:
+        case WM_THEMECHANGED:
+            PostMessageW(window, PAGE_INFO_LAYOUT, 0, 0);
+            break;
+        case PAGE_INFO_LAYOUT:
+            Layout();
+            return TRUE;
+        case WM_CLOSE:
+            DestroyWindow(window);
             return TRUE;
         case WM_DESTROY:
             Close();
@@ -865,12 +1050,18 @@ INT_PTR CALLBACK PageInfoForm::DialogProc(HWND handle, UINT message, WPARAM wPar
         form->window = handle;
         SetWindowLongPtrW(handle, DWLP_USER, reinterpret_cast<LONG_PTR>(form));
         if (!form->Initialize()) {
-            EndDialog(handle, IDCANCEL);
+            DestroyWindow(handle);
+            return FALSE;
         }
         return TRUE;
     }
     PageInfoForm* form = reinterpret_cast<PageInfoForm*>(GetWindowLongPtrW(handle, DWLP_USER));
-    if (form) {
+    if (form && message == WM_NCDESTROY) {
+        SetWindowLongPtrW(handle, DWLP_USER, 0);
+        ComPtr<PageInfoForm> lifetime(form);
+        std::erase(informationWindows, lifetime);
+    } else if (form && form->window) {
+        ComPtr<PageInfoForm> lifetime(form);
         return form->HandleMessage(message, wParam, lParam);
     }
     return FALSE;

@@ -214,7 +214,12 @@ HRESULT FspClient::ReadDirectory(const NativeAddress& target, const std::string&
                 return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
             }
             std::string_view name(reply.data() + start, end - start);
-            result = transfer.AddDirectoryEntry(name.substr(0, name.find('\n')), type == 2);
+            if (name.empty() || name.find_first_of("\r\n") != name.npos) {
+                return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+            }
+            transfer.AppendSource(name);
+            transfer.AppendSource("\n");
+            result = transfer.AddDirectoryEntry(target, name, type == 2);
             if (FAILED(result)) {
                 return result;
             }
@@ -368,6 +373,9 @@ HRESULT TftpClient::WriteBlock(const NativeAddress& target, HANDLE file, char* d
 
 /// Receives and acknowledges TFTP data blocks while handling retries and duplicate packets.
 HRESULT TftpClient::Receive(const NativeAddress& target, HANDLE file, const ADDRINFOW& server) {
+    if (!server.ai_addr || !server.ai_addrlen || server.ai_addrlen > sizeof(peer)) {
+        return E_INVALIDARG;
+    }
     peerSize = static_cast<int>(server.ai_addrlen);
     memcpy(&peer, server.ai_addr, peerSize);
     HRESULT result = SendPacket();

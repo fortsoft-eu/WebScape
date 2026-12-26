@@ -26,6 +26,7 @@
 
 #include "BrowserDialogs.h"
 #include "NetworkLog.h"
+#include "NetworkRules.h"
 #include "PrintSettings.h"
 #include "Localization.h"
 #include "SelectionEdit.h"
@@ -33,6 +34,8 @@
 #include APPLICATION_HEADER
 #include "resource.h"
 #include <algorithm>
+#include <shellapi.h>
+#include <windowsx.h>
 #include <winrt/Windows.Data.Json.h>
 
 static constexpr UINT InputMetricsMessage = WM_APP + 25;
@@ -164,6 +167,115 @@ static const wchar_t CapturePageText[] = LR"JS(
 })()
 )JS";
 
+/// Adds an editing command with the current interface language and selection state.
+static bool AppendEditCommand(HMENU menu, UINT command, TextId caption, bool enabled) {
+    UINT flags = enabled ? MF_ENABLED : MF_GRAYED;
+    return AppendMenuW(menu, flags, command, T(caption)) != FALSE;
+}
+
+/// Offers only Copy and Select All in read-only controls.
+static bool PopulateEditMenu(HMENU menu, HWND input, bool canRedo) {
+    DWORD first = 0;
+    DWORD last = 0;
+    SendMessageW(input, EM_GETSEL, reinterpret_cast<WPARAM>(&first), reinterpret_cast<LPARAM>(&last));
+    DWORD length = static_cast<DWORD>(GetWindowTextLengthW(input));
+    bool selected = first != last;
+    bool copy = selected && !SendMessageW(input, EM_GETPASSWORDCHAR, 0, 0);
+    bool canSelect = length != 0 && (first != 0 || last != length);
+    if (GetWindowLongPtrW(input, GWL_STYLE) & ES_READONLY) {
+        return AppendEditCommand(menu, WM_COPY, TXT_COPY_KOPIROVAT, copy)
+            && AppendMenuW(menu, MF_SEPARATOR, 0, nullptr)
+            && AppendEditCommand(menu, EM_SETSEL, TXT_SELECT_ALL_VYBRAT_VSE, canSelect);
+    }
+    bool undo = !canRedo && SendMessageW(input, EM_CANUNDO, 0, 0);
+    bool paste = IsClipboardFormatAvailable(CF_UNICODETEXT) != FALSE;
+    return AppendEditCommand(menu, EM_UNDO, TXT_UNDO, undo)
+        && AppendMenuW(menu, MF_SEPARATOR, 0, nullptr)
+        && AppendEditCommand(menu, WM_CUT, TXT_CUT, copy)
+        && AppendEditCommand(menu, WM_COPY, TXT_COPY_KOPIROVAT, copy)
+        && AppendEditCommand(menu, WM_PASTE, TXT_PASTE, paste)
+        && AppendEditCommand(menu, WM_CLEAR, TXT_DELETE, selected)
+        && AppendMenuW(menu, MF_SEPARATOR, 0, nullptr)
+        && AppendEditCommand(menu, EM_SETSEL, TXT_SELECT_ALL_VYBRAT_VSE, canSelect);
+}
+
+/// Displays the native edit menu for a mouse or keyboard request.
+void ShowBrowserEditMenu(HWND input, LPARAM position, bool* canRedo) {
+    SetFocus(input);
+    HMENU menu = CreatePopupMenu();
+    HWND owner = GetAncestor(input, GA_ROOT);
+    if (!menu) {
+        MessageBoxW(owner, T(TXT_CREATE_THE_EDITING_CONTEXT_MENU), PRODUCT_NAME, MB_OK | MB_ICONERROR);
+        return;
+    }
+    if (!PopulateEditMenu(menu, input, canRedo && *canRedo)) {
+        DestroyMenu(menu);
+        MessageBoxW(owner, T(TXT_POPULATE_THE_EDITING_CONTEXT_MENU), PRODUCT_NAME, MB_OK | MB_ICONERROR);
+        return;
+    }
+    ResolveMenuMnemonics(menu);
+    POINT point = POINT{ GET_X_LPARAM(position), GET_Y_LPARAM(position) };
+    if (point.x == -1 && point.y == -1) {
+        RECT bounds = {};
+        SendMessageW(input, EM_GETRECT, 0, reinterpret_cast<LPARAM>(&bounds));
+        point = POINT{ bounds.left, bounds.bottom };
+        ClientToScreen(input, &point);
+    }
+    UINT flags = TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON;
+    UINT command = static_cast<UINT>(TrackPopupMenuEx(menu, flags, point.x, point.y, owner, nullptr));
+    DestroyMenu(menu);
+    if (!command || !IsWindow(input)) {
+        return;
+    }
+    if (command == EM_SETSEL) {
+        SendMessageW(input, EM_SETSEL, 0, -1);
+    } else {
+        LRESULT result = SendMessageW(input, command, 0, 0);
+        if (command == EM_UNDO && result && canRedo) {
+            *canRedo = true;
+        }
+    }
+}
+
+/// Routes context menu requests from a native edit to the browser's editing commands.
+static LRESULT CALLBACK BrowserEditMenuProc(HWND input, UINT message, WPARAM wParam, LPARAM lParam,
+        UINT_PTR subclass, DWORD_PTR data) {
+    if (message == WM_CONTEXTMENU) {
+        ShowBrowserEditMenu(input, lParam, reinterpret_cast<bool*>(data));
+        return 0;
+    }
+    if (message == WM_NCDESTROY) {
+        RemoveWindowSubclass(input, BrowserEditMenuProc, subclass);
+    }
+    return DefSubclassProc(input, message, wParam, lParam);
+}
+
+/// Attaches the menu without changing an edit's existing selection handling.
+bool InstallBrowserEditMenu(HWND input, bool* canRedo) {
+    return SetWindowSubclass(input, BrowserEditMenuProc, 0, reinterpret_cast<DWORD_PTR>(canRedo)) != FALSE;
+}
+
+/// Installs selection gestures and the browser menu on an application edit.
+bool InstallBrowserEditHandler(HWND input, bool* canRedo) {
+    return InstallSelectionEditHandler(input) && InstallBrowserEditMenu(input, canRedo);
+}
+
+/// Opens a draft in the user's default mail client without sending it.
+void SendPageLink(HWND owner, const std::wstring& title, const std::wstring& address) {
+    std::wstring target = BuildMailTarget(title, address);
+    SHELLEXECUTEINFOW action = {};
+    action.cbSize = sizeof(action);
+    action.fMask = SEE_MASK_NOASYNC;
+    action.hwnd = owner;
+    action.lpVerb = L"open";
+    action.lpFile = target.c_str();
+    action.nShow = SW_SHOWNORMAL;
+    if (!ShellExecuteExW(&action)) {
+        DWORD error = GetLastError();
+        LogNetworkDiagnostic(L"Opening the mail client failed: " + std::to_wstring(error));
+    }
+}
+
 /// Centers a modal dialog over its owner and keeps it within the monitor work area.
 void CenterBrowserDialog(HWND window) {
     HWND owner = GetWindow(window, GW_OWNER);
@@ -225,7 +337,8 @@ INT_PTR CALLBACK ScriptPromptForm::DialogProc(HWND window, UINT message, WPARAM 
         UpdateEditMetrics(edit, nullptr);
         AlignControlBaseline(GetDlgItem(window, IDCANCEL), GetDlgItem(window, IDOK));
         CenterBrowserDialog(window);
-        if (!InstallSelectionEditHandler(edit)) {
+        if (!InstallBrowserEditHandler(GetDlgItem(window, IDC_SCRIPT_MESSAGE))
+                || !InstallBrowserEditHandler(edit)) {
             MessageBoxW(window, T(TXT_DIALOG_INPUT_FAILED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
             EndDialog(window, IDCANCEL);
         }
@@ -290,7 +403,7 @@ INT_PTR CALLBACK BookmarkNameForm::DialogProc(HWND window, UINT message, WPARAM 
         UpdateEditMetrics(edit, nullptr);
         AlignControlBaseline(GetDlgItem(window, IDCANCEL), GetDlgItem(window, IDOK));
         CenterBrowserDialog(window);
-        if (!InstallSelectionEditHandler(edit)) {
+        if (!InstallBrowserEditHandler(edit)) {
             MessageBoxW(window, T(TXT_THE_NAME_EDITOR_COULD_NOT_BE_INITIALIZED), PRODUCT_NAME,
                 MB_OK | MB_ICONERROR);
             EndDialog(window, IDCANCEL);
@@ -337,49 +450,104 @@ void ShowInformationFind(FindForm& find, HWND owner) {
     }
 }
 
-/// Closes the Find form and releases the page search resources.
+/// Uses the same modeless Find form for browser documents and native text controls.
+PageFind::PageFind(FindForm& dialog) : form(dialog) {}
+
+/// Releases the page search resources before the associated Find form is destroyed.
 PageFind::~PageFind() {
-    Close();
+    SetEdit(nullptr);
+}
+
+/// Discards pending results and redirects the open Find dialog to a native edit or no document.
+void PageFind::SetEdit(HWND edit) {
+    if (pending) {
+        pending->search = nullptr;
+        pending.Reset();
+    }
+    webView.Reset();
+    form.SetTarget(edit);
+    if (target) {
+        DestroyWindow(target);
+        target = nullptr;
+    }
+    owner = nullptr;
+    text.clear();
+}
+
+/// Reports whether page search is attached to a document.
+bool PageFind::Active() const {
+    return webView != nullptr;
+}
+
+/// Refreshes the search text on document changes without activating or closing the dialog.
+void PageFind::SetPage(HWND parent, ICoreWebView2* view, UINT64 identifier, UINT action) {
+    bool changed = view != webView.Get() || identifier != navigation;
+    if (changed || !view) {
+        SetEdit(nullptr);
+        owner = parent;
+        webView = view;
+        navigation = identifier;
+    }
+    if (view && (action || changed && form.GetWindow())) {
+        Start(action);
+    }
 }
 
 /// Reports a failed page search to the browser or Find dialog.
 void PageFind::ReportFailure(HRESULT result) const {
     std::wstring diagnostic = L"Page find failed: " + std::to_wstring(result);
     LogNetworkDiagnostic(diagnostic);
+    if (!command) {
+        return;
+    }
     MessageBoxW(form.GetWindow() ? form.GetWindow() : owner, T(TXT_FIND_FAILED), PRODUCT_NAME,
         MB_OK | MB_ICONERROR);
 }
 
 /// Starts a text search in the current WebView page.
-void PageFind::Start(ICoreWebView2* view, HWND parent, bool show, bool reverse) {
+void PageFind::Start(UINT action) {
+    command = action;
     if (pending) {
         return;
     }
-    owner = parent;
-    webView = view;
-    showForm = show;
-    reverseSearch = reverse;
     if (!target) {
         target = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | ES_MULTILINE | ES_READONLY,
             0, 0, 0, 0, owner, nullptr, GetModuleHandleW(nullptr), nullptr);
         if (!target || !SetWindowSubclass(target, TargetProc, 0, reinterpret_cast<DWORD_PTR>(this))) {
-            ReportFailure(HRESULT_FROM_WIN32(GetLastError()));
-            Close();
+            HRESULT failure = HRESULT_FROM_WIN32(GetLastError());
+            if (target) {
+                DestroyWindow(target);
+                target = nullptr;
+            }
+            ReportFailure(failure);
             return;
         }
         SendMessageW(target, EM_SETLIMITTEXT, 0x7FFFFFFE, 0);
     }
-    pending = true;
-    HRESULT result = webView->ExecuteScript(CapturePageText, this);
+    pending = Microsoft::WRL::Make<Capture>();
+    if (!pending) {
+        ReportFailure(E_OUTOFMEMORY);
+        return;
+    }
+    pending->search = this;
+    HRESULT result = webView->ExecuteScript(CapturePageText, pending.Get());
     if (FAILED(result)) {
-        pending = false;
+        pending.Reset();
         ReportFailure(result);
     }
 }
 
+/// Ignores captures from a document that no longer owns the search target.
+HRESULT STDMETHODCALLTYPE PageFind::Capture::Invoke(HRESULT result, LPCWSTR json) {
+    if (!search) {
+        return S_OK;
+    }
+    return search->Complete(result, json);
+}
+
 /// Applies the WebView script result to the pending Find request.
-HRESULT STDMETHODCALLTYPE PageFind::Invoke(HRESULT result, LPCWSTR json) {
-    pending = false;
+HRESULT PageFind::Complete(HRESULT result, LPCWSTR json) {
+    pending.Reset();
     if (!webView || !owner || !IsWindow(owner)) {
         return S_OK;
     }
@@ -414,10 +582,10 @@ HRESULT STDMETHODCALLTYPE PageFind::Invoke(HRESULT result, LPCWSTR json) {
         }
         updating = false;
         form.SetTarget(target);
-        if (showForm) {
+        if (command == ID_EDIT_FIND) {
             ShowInformationFind(form, owner);
-        } else {
-            form.FindNext(owner, reverseSearch);
+        } else if (command) {
+            form.FindNext(owner, command == ID_EDIT_FIND_PREVIOUS);
         }
     } catch (const winrt::hresult_error& error) {
         ReportFailure(error.code());
@@ -448,6 +616,7 @@ LRESULT CALLBACK PageFind::TargetProc(HWND window, UINT message, WPARAM wParam, 
     } else if (message == WM_SETFOCUS) {
         SetFocus(find->owner);
     } else if (message == WM_NCDESTROY) {
+        find->target = nullptr;
         RemoveWindowSubclass(window, TargetProc, subclass);
     }
     return result;
@@ -457,12 +626,15 @@ LRESULT CALLBACK PageFind::TargetProc(HWND window, UINT message, WPARAM wParam, 
 LRESULT CALLBACK PageFind::FormProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
     UINT_PTR subclass, DWORD_PTR reference) {
     PageFind* find = reinterpret_cast<PageFind*>(reference);
-    if (message == WM_COMMAND && LOWORD(wParam) == IDOK) {
-        find->Start(find->webView.Get(), find->owner, false, GetKeyState(VK_SHIFT) < 0);
+    if (find->webView && message == WM_COMMAND && LOWORD(wParam) == IDOK) {
+        find->Start(GetKeyState(VK_SHIFT) < 0 ? ID_EDIT_FIND_PREVIOUS : ID_EDIT_FIND_NEXT);
         return 0;
     }
     if (message == WM_NCDESTROY) {
         RemoveWindowSubclass(window, FormProc, subclass);
+        if (find->webView) {
+            find->SetEdit(nullptr);
+        }
     }
     return DefSubclassProc(window, message, wParam, lParam);
 }
@@ -475,41 +647,19 @@ bool PageFind::AttachForm() {
             && SetWindowSubclass(window, FormProc, 0, reinterpret_cast<DWORD_PTR>(this));
 }
 
-/// Routes keyboard input to Find when the dialog is active.
+/// Refreshes web text before searching and uses native Find handling for other targets.
 bool PageFind::Translate(MSG& message) {
     HWND window = form.GetWindow();
-    if (window && GetAncestor(message.hwnd, GA_ROOT) == window && message.message == WM_KEYDOWN) {
-        if (message.wParam == VK_F1) {
-            SendMessageW(owner, WM_COMMAND, ID_HELP_CONTENTS, 0);
-            return true;
-        }
+    if (webView && window && GetAncestor(message.hwnd, GA_ROOT) == window && message.message == WM_KEYDOWN) {
         if (message.wParam == VK_F3
             || message.wParam == VK_RETURN
                 && GetFocus() != GetDlgItem(window, IDCANCEL)
                 && !SendDlgItemMessageW(window, IDC_FIND_TEXT, CB_GETDROPPEDSTATE, 0, 0)) {
-            Start(webView.Get(), owner, false, GetKeyState(VK_SHIFT) < 0);
+            Start(GetKeyState(VK_SHIFT) < 0 ? ID_EDIT_FIND_PREVIOUS : ID_EDIT_FIND_NEXT);
             return true;
         }
     }
     return form.Translate(&message);
-}
-
-/// Updates the page Find dialog for the selected interface language.
-void PageFind::RefreshLanguage() {
-    form.RefreshLanguage();
-}
-
-/// Closes Find for the page and clears its active search.
-void PageFind::Close() {
-    form.Close();
-    form.SetTarget(nullptr);
-    if (target && IsWindow(target)) {
-        DestroyWindow(target);
-    }
-    target = nullptr;
-    owner = nullptr;
-    text.clear();
-    webView.Reset();
 }
 
 /// Builds a print job from the current information text and page settings.

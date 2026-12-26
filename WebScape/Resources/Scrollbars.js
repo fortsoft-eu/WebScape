@@ -38,6 +38,16 @@
     const mutations = new MutationObserver(update);
     let frame = 0;
 
+    /** Reports the top document's viewport for Back and Forward navigation. */
+    function recordScroll() {
+        window.chrome.webview.postMessage("scroll:" + Math.round(window.scrollX) + ","
+            + Math.round(window.scrollY));
+    }
+
+    if (window === window.top) {
+        window.addEventListener("scroll", recordScroll, { passive: true });
+    }
+
     function schedule() {
         if (!frame) {
             frame = requestAnimationFrame(refresh);

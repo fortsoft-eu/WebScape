@@ -27,6 +27,7 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include "GopherClient.h"
+#include "FtpChannel.h"
 #include "FtpClient.h"
 #include "CapsuleClient.h"
 #include "UdpClients.h"
@@ -36,6 +37,8 @@
 #include "RequestPolicy.h"
 #include "resource.h"
 #include "DownloadFormat.h"
+#include "DownloadManager.h"
+#include "ImageTools.h"
 #include "WebScape.h"
 #include "SettingsStorage.h"
 #pragma warning(push)
@@ -46,6 +49,7 @@
 #include <winhttp.h>
 #include <wincodec.h>
 #include <wincrypt.h>
+#include <winrt/Windows.Data.Json.h>
 #include <algorithm>
 #include <charconv>
 #include <cctype>
@@ -70,60 +74,28 @@ struct FtpDirectoryEntry {
     FtpEntryType type;
 };
 
-static constexpr size_t MaximumPageSize = 32 * 1024 * 1024;
-static constexpr size_t PageBatchSize = 64 * 1024;
 static constexpr size_t MaximumPendingParts = 8;
-static constexpr int PageBatchInterval = 100;
 
 static constexpr wchar_t AppendPagePart[] = LR"JS(
-(function appendPart(key, encoded, last) {
-    if (location.protocol !== 'gopher:') {
+(function appendPart(protocol, key, encoded, last) {
+    if (location.protocol !== protocol) {
         return false;
     }
     function displayImage(state, bytes) {
         if (bytes.length) {
             state.parts.push(new Blob([bytes]));
         }
-        const now = performance.now();
-        if (!last && (state.busy || now < state.next)) {
-            return;
-        }
-        state.busy = true;
-        state.next = now + 200;
         const parts = state.parts.slice();
         if (!last && state.type === 'image/jpeg') {
             parts.push(new Uint8Array([0xFF, 0xD9]));
         }
         const url = URL.createObjectURL(new Blob(parts, { type: state.type }));
-        const image = new Image();
-        state.pending = image;
-        function discard() {
-            URL.revokeObjectURL(url);
-            if (state.pending === image) {
-                state.busy = false;
-            }
+        const previous = state.url;
+        state.url = url;
+        state.node.src = url;
+        if (previous) {
+            URL.revokeObjectURL(previous);
         }
-        function show() {
-            image.onload = null;
-            image.onerror = null;
-            if (state.pending !== image) {
-                discard();
-                return;
-            }
-            if (state.url) {
-                URL.revokeObjectURL(state.url);
-            }
-            state.url = url;
-            state.busy = false;
-            if (last) {
-                image.className = 'ready';
-            }
-            state.node.replaceWith(image);
-            state.node = image;
-        }
-        image.onload = show;
-        image.onerror = last ? show : discard;
-        image.src = url;
     }
     const token = Symbol.for(key);
     let state = document[token];
@@ -133,11 +105,8 @@ static constexpr wchar_t AppendPagePart[] = LR"JS(
             return false;
         }
         const type = marker.content;
-        if (type === 'html') {
-            document.open();
-        }
         const node = document.getElementById('gopher-content') || document.getElementById('gopher-menu');
-        state = { type, node, parts: [], next: 0 };
+        state = { type, node, parts: [] };
         document[token] = state;
     }
     const raw = atob(encoded);
@@ -149,18 +118,18 @@ static constexpr wchar_t AppendPagePart[] = LR"JS(
         displayImage(state, bytes);
     } else {
         const text = new TextDecoder().decode(bytes);
-        if (state.type === 'menu') {
+        if (state.type === 'menu' || state.type === 'listing' || state.type === 'markdown') {
+            if (last && state.type === 'listing') {
+                state.node.replaceChildren();
+            }
             state.node.insertAdjacentHTML('beforeend', text);
         } else if (state.type === 'text') {
             state.node.append(text);
         } else {
-            document.write(text);
-            if (last) {
-                document.close();
-            }
+            return false;
         }
     }
-    if (last) {
+    if (last || state.type === 'listing') {
         delete document[token];
     }
     return true;
@@ -168,6 +137,7 @@ static constexpr wchar_t AppendPagePart[] = LR"JS(
 )JS";
 
 static UINT64 nextDocument = 0;
+static std::map<std::wstring, NativePageResponse> nativePages;
 static std::map<std::wstring, std::shared_ptr<FtpSession>> ftpSessions;
 
 /// Initializes a native request and associates it with the appropriate server session.
@@ -194,6 +164,7 @@ GopherClient::GopherClient(const std::wstring& url, HWND owner)
 
 /// Forgets the retained file transfer sessions when the browser shuts down.
 void GopherClient::CloseFtpSessions() {
+    ClearPageCache();
     ftpSessions.clear();
 }
 
@@ -269,7 +240,7 @@ std::wstring GopherClient::Normalize(const std::wstring& address) {
         if (!target.query.empty()) {
             normalized += L"?" + DecodeText(target.query);
         }
-    } else if (target.protocol != NativeProtocol::Gopher) {
+    } else if (!IsGopher(target.protocol)) {
         normalized += DecodeText(EncodeSelector(target.selector));
         if (target.netAscii) {
             normalized += L";mode=netascii";
@@ -280,7 +251,7 @@ std::wstring GopherClient::Normalize(const std::wstring& address) {
         normalized += static_cast<wchar_t>(target.type);
         normalized += DecodeText(EncodeSelector(target.selector));
     }
-    if (target.protocol == NativeProtocol::Gopher && !target.query.empty()) {
+    if (IsGopher(target.protocol) && !target.query.empty()) {
         normalized += L"%09" + DecodeText(EncodeSelector(target.query));
     }
     size_t fragment = address.find(L'#');
@@ -304,44 +275,147 @@ bool GopherClient::IsScpDirectory(std::wstring_view address) {
     return address.starts_with(ScpPrefix) && address.substr(0, address.find(L'#')).ends_with('/');
 }
 
-/// Determines whether a selector should be downloaded instead of opened as a document.
-bool GopherClient::IsDownload(const std::wstring& address) {
-    NativeAddress target;
-    if (!ParseAddress(address, target)) {
-        return false;
-    }
-    if (IsMailbox(target.protocol) || target.protocol == NativeProtocol::Nntp) {
-        return target.query.starts_with("part=");
-    }
-    if (target.protocol == NativeProtocol::Scp && target.type == '1') {
-        return true;
-    }
-    if (target.protocol != NativeProtocol::Gopher) {
-        if (target.type != '9') {
-            return false;
-        }
-        std::wstring name = DecodeText(target.selector);
-        return PathMatchSpecW(name.c_str(), L"*.zip;*.rar;*.7z;*.tar;*.gz;*.tgz;*.bz2;*.xz;*.zst;*.cab;"
-            L"*.iso;*.exe;*.msi;*.dll;*.sys;*.deb;*.rpm;*.jar;*.apk;*.doc;*.docx;*.xls;*.xlsx;*.ppt;*.pptx");
-    }
-    if (target.type == '9') {
-        std::wstring selector = DecodeText(target.selector);
-        return !PathMatchSpecW(selector.c_str(), L"*.bmp;*.gif;*.jpe;*.jpeg;*.jfif;*.jpg;*.png;*.webp");
-    }
-    return std::string_view("017gIph").find(target.type) == std::string_view::npos;
-}
-
 /// Reports whether the completed transfer represents a file on a remote server.
 bool GopherClient::IsFtpFile() const {
     return transferResult == S_OK && ftpFile;
 }
 
-/// Returns the filename suffix for a successfully received image.
-std::wstring GopherClient::ImageSuffix() const {
-    if (transferResult == S_OK && mime.starts_with(L"image/")) {
-        return DownloadExtension(mime);
+/// Reads the prefix of a single transfer before displaying its destination dialog.
+void GopherClient::BeginDownload(const std::shared_ptr<GopherClient>& client, HWND owner) {
+    client->downloadWindow = owner;
+    client->downloadTask = RunDownload(client);
+}
+
+/// Keeps the source alive until the transfer ends, including cancellation before the dialog.
+winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::RunDownload(
+        std::shared_ptr<GopherClient> client) {
+    HRESULT result = E_FAIL;
+    try {
+        result = co_await client->FetchAsync(INVALID_HANDLE_VALUE);
+    } catch (const winrt::hresult_error& error) {
+        result = error.code();
+    } catch (const std::exception& error) {
+        OutputDebugStringA(error.what());
+        result = E_OUTOFMEMORY;
     }
-    return {};
+    if (client->downloadStatus == E_PENDING) {
+        client->downloadStatus = FAILED(result) ? result : HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+        if (!client->canceled) {
+            PostMessageW(client->downloadWindow, DownloadPromptMessage, TRUE, 0);
+        }
+    }
+    client.reset();
+    co_return result;
+}
+
+/// Publishes the suggested extension only once the worker has finished identifying the content.
+HRESULT GopherClient::DownloadStatus(std::wstring& extension) const {
+    if (!downloadWindow) {
+        return S_OK;
+    }
+    HRESULT status = downloadStatus.load();
+    if (status == S_OK) {
+        extension = downloadExtension;
+    }
+    return status;
+}
+
+/// Hands the selected file to the waiting worker without opening a second connection.
+winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::ContinueDownload(HANDLE file) {
+    std::lock_guard<std::mutex> guard(progressLock);
+    downloadFile = file;
+    partConsumed.notify_one();
+    return downloadTask;
+}
+
+/// Checks untyped file prefixes for plain text after binary signatures have been ruled out.
+static bool PlainTextPrefix(std::string_view bytes) {
+    if (HasUtf16Bom(bytes)) {
+        return true;
+    }
+    for (unsigned char ch : bytes) {
+        if (ch == 0x7F || ch < ' ' && ch != '\t' && ch != '\r' && ch != '\n' && ch != '\f') {
+            return false;
+        }
+    }
+    return !bytes.empty();
+}
+
+/// Distinguishes common document headers from plain text when the server omits its media type.
+static std::wstring TextExtension(std::string_view bytes) {
+    if (!PlainTextPrefix(bytes)) {
+        return {};
+    }
+    if (bytes.starts_with("\xEF\xBB\xBF")) {
+        bytes.remove_prefix(3);
+    }
+    size_t start = bytes.find_first_not_of(" \t\r\n");
+    if (start == bytes.npos || bytes[start] != '<') {
+        return L".txt";
+    }
+    bytes.remove_prefix(start);
+    if (bytes.starts_with("<?xml")) {
+        size_t end = bytes.find("?>");
+        if (end != bytes.npos) {
+            bytes.remove_prefix(end + 2);
+            start = bytes.find_first_not_of(" \t\r\n");
+            if (start != bytes.npos && bytes.substr(start).starts_with("<svg")) {
+                return L".svg";
+            }
+        }
+        return L".xml";
+    }
+    if (bytes.starts_with("<svg")) {
+        return L".svg";
+    }
+    if (bytes.size() >= 15 && !_strnicmp(bytes.data(), "<!doctype html>", 15)
+            || bytes.size() >= 5 && !_strnicmp(bytes.data(), "<html", 5)) {
+        return L".html";
+    }
+    return L".txt";
+}
+
+/// Buffers only the file prefix and writes it exactly once after the user confirms the name.
+HRESULT GopherClient::WriteDownload(const char* data, DWORD size, bool final) {
+    if (!downloadFile) {
+        if (size) {
+            size_t count = std::min<size_t>(size, DownloadHeaderSize - downloadHeader.size());
+            downloadHeader.append(data, count);
+            data += count;
+            size -= static_cast<DWORD>(count);
+        }
+        if (!final && downloadHeader.size() < DownloadHeaderSize) {
+            return S_OK;
+        }
+        const BYTE* bytes = reinterpret_cast<const BYTE*>(downloadHeader.data());
+        std::span<const BYTE> prefix(bytes, downloadHeader.size());
+        downloadExtension = DownloadExtension(DecodeText(readerType), prefix);
+        if (downloadExtension.empty()) {
+            downloadExtension = TextExtension(downloadHeader);
+        }
+        downloadStatus = S_OK;
+        if (!PostMessageW(downloadWindow, DownloadPromptMessage, TRUE, 0)) {
+            return HRESULT_FROM_WIN32(GetLastError());
+        }
+        std::unique_lock<std::mutex> guard(progressLock);
+        while (!downloadFile && !canceled) {
+            partConsumed.wait(guard);
+        }
+        if (canceled) {
+            return HRESULT_FROM_WIN32(ERROR_CANCELLED);
+        }
+        guard.unlock();
+        DWORD length = static_cast<DWORD>(downloadHeader.size());
+        HRESULT result = WriteData(downloadFile, downloadHeader.data(), length);
+        downloadHeader.clear();
+        if (FAILED(result)) {
+            return result;
+        }
+    }
+    if (!size) {
+        return S_OK;
+    }
+    return WriteData(downloadFile, data, size);
 }
 
 /// Derives a suggested local filename from the remote address.
@@ -349,6 +423,9 @@ std::wstring GopherClient::FileName(const std::wstring& address, std::wstring& e
     NativeAddress target;
     ParseAddress(address, target);
     std::wstring name = DecodeText(target.selector);
+    if (target.protocol == NativeProtocol::Finger && extension.empty()) {
+        extension = L".txt";
+    }
     if (target.protocol == NativeProtocol::Scp && name.ends_with(L'/')) {
         name.pop_back();
     }
@@ -373,23 +450,14 @@ std::wstring GopherClient::FileName(const std::wstring& address, std::wstring& e
             ch = L'_';
         }
     }
-    if (extension.empty()) {
-        switch (target.type) {
-            case '0':
-                extension = L".txt";
-                break;
-            case 'g':
-                extension = L".gif";
-                break;
-            case 'p':
-                extension = L".png";
-                break;
-            case 'h':
-                extension = L".html";
-                break;
-            case 'P':
-                extension = L".pdf";
-                break;
+    if (!IsScpDirectory(address)
+        && PathMatchSpecW(name.c_str(),
+            L"*.jpg;*.jpeg;*.jpe;*.jfif;*.gif;*.png;*.apng;*.bmp;*.webp;*.avif;*.ico;*.tif;*.tiff;*.svg")) {
+        if (extension.empty()) {
+            extension = L".bin";
+        }
+        if (DownloadName(name, extension) != name) {
+            name.resize(PathFindExtensionW(name.c_str()) - name.c_str());
         }
     }
     return name;
@@ -534,22 +602,18 @@ static HRESULT ResolveProxy(const NativeAddress& target, ProxySettings& proxy) {
 }
 
 /// Waits for socket readiness while checking cancellation and the transfer deadline.
-HRESULT NativeSocket::WaitSocket(SOCKET connection, bool write, const std::atomic_bool& canceled,
-        bool pending) {
+HRESULT NativeSocket::WaitSocket(SOCKET connection, bool write, const std::atomic_bool& canceled) {
     ULONGLONG deadline = GetTickCount64() + TransferTimeout;
     while (!canceled) {
         WSAPOLLFD request = {};
         request.fd = connection;
         request.events = write ? POLLWRNORM : POLLRDNORM;
-        int ready = WSAPoll(&request, 1, pending ? PageBatchInterval : 200);
+        int ready = WSAPoll(&request, 1, 200);
         if (ready == SOCKET_ERROR) {
             return HRESULT_FROM_WIN32(WSAGetLastError());
         }
         if (ready) {
             return S_OK;
-        }
-        if (pending) {
-            return S_FALSE;
         }
         if (GetTickCount64() >= deadline) {
             return HRESULT_FROM_WIN32(WSAETIMEDOUT);
@@ -755,18 +819,17 @@ static std::string MenuLink(char type, std::string_view selector, std::string_vi
         std::string_view port, const NativeAddress& current) {
     if (type == 'h' && (selector.starts_with("URL:") || selector.starts_with("/URL:"))) {
         selector.remove_prefix(selector.front() == '/' ? 5 : 4);
-        if (selector.starts_with("https://") || selector.starts_with("http://")) {
-            return Utf8(DecodeText(selector));
+        std::wstring address = DecodeText(selector);
+        if (IsNativeAddress(address)) {
+            return Utf8(GopherClient::Normalize(address));
         }
-        if (IsNativeAddress(DecodeText(selector))) {
-            return Utf8(GopherClient::Normalize(DecodeText(selector)));
-        }
-        return {};
+        return Utf8(address);
     }
     if (std::string_view("01245679+TgIphsd;:<PXM").find(type) == std::string_view::npos) {
         return {};
     }
     NativeAddress target;
+    target.protocol = current.protocol;
     if (host.empty() || host == "+") {
         target.host = current.host;
         target.port = current.port;
@@ -776,7 +839,7 @@ static std::string MenuLink(char type, std::string_view selector, std::string_vi
     if (!port.empty() && port != "+" && !ParsePort(DecodeText(port), target.port)) {
         return {};
     }
-    return "gopher://" + Utf8(Authority(target)) + "/" + type + EncodeSelector(selector);
+    return Utf8(AddressPrefix(target) + Authority(target)) + "/" + type + EncodeSelector(selector);
 }
 
 /// Chooses the folder, document or file icon for a directory entry.
@@ -820,7 +883,7 @@ static void AppendMenuRow(std::string& page, std::string_view line, const Native
         selector = fields[0];
         link = MenuLink(type, selector, fields[1], fields[2], current);
     }
-    if (link.empty()) {
+    if (link.empty() || !IsSafeLink(link, false)) {
         page += label;
     } else {
         if (label.empty()) {
@@ -938,12 +1001,7 @@ static std::string MenuStyle() {
 /// Applies the selected background color and optional centered text width.
 std::wstring GopherClient::PageStyle() {
     const BrowserSettings& settings = GetBrowserSettings();
-    COLORREF color = settings.gopherBackgroundColor;
-    wchar_t text[8] = {};
-    swprintf_s(text, L"#%02X%02X%02X", GetRValue(color), GetGValue(color), GetBValue(color));
-    std::wstring style = L"body{background-color:";
-    style += text;
-    style += L"}";
+    std::wstring style = L"body{background-color:" + CssColor(settings.gopherBackgroundColor) + L"}";
     if (settings.wrapText) {
         style += L"body{max-width:" + std::to_wstring(settings.wrapWidth) +
             L"px;margin-inline:auto!important;padding-inline:8px}body,pre{overflow-wrap:normal!important;"
@@ -958,13 +1016,12 @@ std::string GopherClient::PageHeader(const NativeAddress& target) const {
     if (!target.selector.empty()) {
         title += " " + Utf8(DecodeText(target.selector));
     }
-    std::string markup = "<!doctype html><meta charset=utf-8><title>" + Escape(title) +
-        "</title><style>" + Utf8(TextStyle) + "body{margin:1em}pre{white-space:pre-wrap;overflow-wrap:"
-        "anywhere}input,button{font:inherit}</style>";
-    if (!mime.starts_with(L"image/")) {
-        markup += "<style id=page-presentation>" + pageStyle + "</style>";
+    std::string markup = "<!doctype html><meta charset=utf-8><title>" + Escape(title) + "</title>";
+    if (mime.starts_with(L"image/")) {
+        return markup + "<style>" + Utf8(ImagePageStyle(backgroundColor)) + "</style>";
     }
-    return markup;
+    return markup + "<style>" + Utf8(TextStyle) + "body{margin:1em}pre{white-space:pre-wrap;overflow-wrap:"
+        "anywhere}input,button{font:inherit}</style><style id=page-presentation>" + pageStyle + "</style>";
 }
 
 /// Checks for byte patterns that are unlikely to represent plain text.
@@ -989,36 +1046,40 @@ static const wchar_t* FtpDocumentType(const std::wstring& name, std::string_view
             || PathMatchSpecW(name.c_str(), L"*.pdf") && bytes.substr(0, 1024).find("%PDF-") != bytes.npos) {
         return L"application/pdf";
     }
-    if (PathMatchSpecW(name.c_str(), L"*.mp3")) {
+    std::span<const BYTE> header(reinterpret_cast<const BYTE*>(bytes.data()), bytes.size());
+    std::wstring extension = DownloadExtension(L"", header);
+    if (extension == L".mp3"
+        || bytes.size() > 3
+            && bytes[0] == '\xFF'
+            && (bytes[1] & 0xE6) == 0xE2
+            && (bytes[2] & 0xF0) != 0xF0
+            && (bytes[2] & 0x0C) != 0x0C) {
         return L"audio/mpeg";
     }
-    if (PathMatchSpecW(name.c_str(), L"*.ogg;*.oga;*.opus")) {
+    if (extension == L".ogg") {
+        if (PathMatchSpecW(name.c_str(), L"*.ogv") || bytes.substr(0, 128).find("theora") != bytes.npos) {
+            return L"video/ogg";
+        }
         return L"audio/ogg";
     }
-    if (PathMatchSpecW(name.c_str(), L"*.wav")) {
+    if (extension == L".wav") {
         return L"audio/wav";
     }
-    if (PathMatchSpecW(name.c_str(), L"*.flac")) {
+    if (extension == L".flac") {
         return L"audio/flac";
     }
-    if (PathMatchSpecW(name.c_str(), L"*.m4a")) {
+    if (extension == L".m4a") {
         return L"audio/mp4";
     }
-    if (PathMatchSpecW(name.c_str(), L"*.mp4;*.m4v")) {
+    if (extension == L".mp4") {
         return L"video/mp4";
     }
-    if (PathMatchSpecW(name.c_str(), L"*.webm")) {
+    if (extension == L".webm") {
         return L"video/webm";
     }
-    if (PathMatchSpecW(name.c_str(), L"*.ogv")) {
-        return L"video/ogg";
-    }
     bool utf16 = HasUtf16Bom(bytes);
-    if (!utf16) {
-        std::span<const BYTE> header(reinterpret_cast<const BYTE*>(bytes.data()), bytes.size());
-        if (BinaryContent(bytes) || !DownloadExtension(L"", header).empty()) {
-            return nullptr;
-        }
+    if (!extension.empty() || !bytes.empty() && !PlainTextPrefix(bytes.substr(0, DownloadHeaderSize))) {
+        return nullptr;
     }
     if (PathMatchSpecW(name.c_str(), L"*.xml;*.xsl;*.xslt;*.xsd;*.rss;*.atom;*.rdf")) {
         return L"application/xml";
@@ -1047,13 +1108,17 @@ static const wchar_t* FtpDocumentType(const std::wstring& name, std::string_view
 
 /// Sets up a remote file preview or marks the response for download.
 HRESULT GopherClient::DescribeFtpFile(const std::string& name) {
+    if (streaming) {
+        return Publish(previewTarget, true);
+    }
     const wchar_t* type = FtpDocumentType(DecodeText(name), body);
     if (!type) {
         return S_FALSE;
     }
     mime = type;
     ftpFile = true;
-    if (mime != L"text/html" && mime != L"application/xhtml+xml" && readerType.empty()) {
+    if (IsBinaryPage()
+            || mime != L"text/html" && mime != L"application/xhtml+xml" && readerType.empty()) {
         return S_OK;
     }
     NativeAddress target;
@@ -1067,9 +1132,13 @@ HRESULT GopherClient::DescribeFtpFile(const std::string& name) {
     for (char& ch : format) {
         ch = static_cast<char>(tolower(static_cast<unsigned char>(ch)));
     }
-    bool plain = format == "text/plain";
-    if (!plain
-            && format != "text/html"
+    bool plain = format.starts_with("text/") && format != "text/html";
+    if (plain) {
+        decodeText = true;
+        mime = L"text/plain; charset=utf-8";
+        return S_OK;
+    }
+    if (format != "text/html"
             && format != "application/xhtml+xml"
             && mime != L"text/html"
             && mime != L"application/xhtml+xml") {
@@ -1078,9 +1147,9 @@ HRESULT GopherClient::DescribeFtpFile(const std::string& name) {
     if (!mime.starts_with(L"text/") && mime != L"application/xhtml+xml") {
         return S_OK;
     }
-    convertHtml = !plain;
+    convertHtml = true;
     decodeText = true;
-    mime = plain ? L"text/plain" : L"text/html; charset=utf-8";
+    mime = L"text/html; charset=utf-8";
     return S_OK;
 }
 
@@ -1118,22 +1187,63 @@ HRESULT GopherClient::OpenFtpStream(const std::string& name) {
     return result;
 }
 
+/// Starts incremental display only for recognized images and plain text.
+HRESULT GopherClient::PreviewFile(const std::string& name) {
+    if (documentKey.empty()
+            || previewChecked
+            || body.size() < 16 && (body.find('\n') == body.npos || !PlainTextPrefix(body))) {
+        return S_OK;
+    }
+    previewChecked = true;
+    const wchar_t* type = FtpDocumentType(DecodeText(name), body);
+    if (!type || HasUtf16Bom(body) || !ParseAddress(address, previewTarget)) {
+        return S_OK;
+    }
+    if (!ImageMime(body)) {
+        if (!std::wstring_view(type).starts_with(L"text/plain")
+                || FeedPreview::MayBeFeed(body)
+                || _strnicmp(readerType.c_str(), "text/html", 9) == 0
+                || _strnicmp(readerType.c_str(), "application/xhtml+xml", 21) == 0) {
+            return S_OK;
+        }
+    }
+    ftpFile = true;
+    HRESULT result = Publish(previewTarget, false);
+    previewChecked = streaming;
+    return result;
+}
+
 /// Buffers a small file in memory and switches to a stream for larger previews.
 HRESULT GopherClient::WriteFtpData(const std::string& name, const char* data, DWORD size) {
+    if (!IsGopherAddress(address)) {
+        AppendSource(std::string_view(data, size));
+    }
+    if (streaming) {
+        HRESULT result = WriteData(nullptr, data, size);
+        if (FAILED(result)) {
+            return result;
+        }
+        return Publish(previewTarget, false);
+    }
     if (!ftpStream) {
         if (body.size() + size <= MaximumPageSize) {
-            constexpr size_t headerSize = 8192;
-            bool inspect = body.size() < headerSize && body.size() + size >= headerSize;
+            bool inspect = body.size() < DownloadHeaderSize && body.size() + size >= DownloadHeaderSize;
             HRESULT result = WriteData(nullptr, data, size);
-            if (SUCCEEDED(result) && inspect && !FtpDocumentType(DecodeText(name), body)) {
+            if (FAILED(result)) {
+                return result;
+            }
+            if (inspect && !FtpDocumentType(DecodeText(name), body)) {
                 return S_FALSE;
             }
-            return result;
+            return PreviewFile(name);
         }
         HRESULT result = OpenFtpStream(name);
         if (result != S_OK) {
             return result;
         }
+    }
+    if (received.load() > INT64_MAX - size) {
+        return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
     }
     HRESULT result = WriteStreamData(ftpStream.Get(), data, size);
     if (SUCCEEDED(result)) {
@@ -1143,12 +1253,19 @@ HRESULT GopherClient::WriteFtpData(const std::string& name, const char* data, DW
 }
 
 /// Splits the menu into individual rows and appends their HTML representation.
-static HRESULT AppendMenu(std::string& page, std::string_view rest, const NativeAddress& target) {
+static HRESULT AppendMenu(std::string& page, std::string_view rest, const NativeAddress& target,
+        size_t& rows) {
     while (!rest.empty()) {
         size_t end = rest.find('\n');
         std::string_view line = rest.substr(0, end);
         if (line.ends_with('\r')) {
             line.remove_suffix(1);
+        }
+        if (line.size() > MaximumLineSize || ++rows > MaximumListingEntries) {
+            return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+        }
+        if (line.find('\0') != line.npos || line.find('\r') != line.npos) {
+            return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
         }
         AppendMenuRow(page, line, target);
         if (page.size() > MaximumPageSize) {
@@ -1185,12 +1302,16 @@ static void AppendFtpLink(std::string& page, const std::string& base, const FtpD
     } else if (entry.type == FtpEntryType::File && ftp) {
         link += ";type=i";
     }
+    if (link.size() > MaximumAddressLength) {
+        page += Escape(Utf8(entry.label)) + "\n";
+        return;
+    }
     page += "<a class=i" + std::to_string(index) + " href=\"" + Escape(link) + "\">";
     page += Escape(Utf8(entry.label)) + "</a>\n";
 }
 
 /// Adds a valid child name to the common directory listing format.
-HRESULT GopherClient::AddDirectoryEntry(std::string_view name, bool directory) {
+HRESULT GopherClient::AddDirectoryEntry(const NativeAddress& target, std::string_view name, bool directory) {
     if (name.empty()
             || name == "."
             || name == ".."
@@ -1201,25 +1322,49 @@ HRESULT GopherClient::AddDirectoryEntry(std::string_view name, bool directory) {
     std::string line = directory ? "type=dir; " : "type=file; ";
     line += name;
     line += '\n';
-    return WriteData(nullptr, line.data(), static_cast<DWORD>(line.size()));
+    return WriteDirectory(target, true, line.data(), static_cast<DWORD>(line.size()));
 }
 
-/// Parses and sorts a remote directory listing before rendering its links.
-HRESULT GopherClient::FormatDirectory(const NativeAddress& target, bool machine) {
+/// Keeps an incomplete directory line for the next read and publishes all complete entries.
+HRESULT GopherClient::WriteDirectory(const NativeAddress& target, bool machine, const char* data,
+        DWORD size) {
+    HRESULT result = WriteData(nullptr, data, size);
+    if (FAILED(result) || documentKey.empty()) {
+        return result;
+    }
+    if (!memchr(data, '\n', size)) {
+        if (body.size() - directoryOffset > MaximumLineSize) {
+            return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+        }
+        return S_OK;
+    }
+    return FormatDirectory(target, machine, false);
+}
+
+/// Renders new directory entries and applies the full directory ordering at completion.
+HRESULT GopherClient::FormatDirectory(const NativeAddress& target, bool machine, bool final) {
     mime = L"text/html; charset=utf-8";
-    std::string page = PageHeader(target) + menuStyle + "<pre id=gopher-menu>";
+    std::string page;
+    if (final) {
+        page = PageHeader(target) + menuStyle + "<pre id=gopher-menu>";
+    }
     std::string base = Utf8(AddressPrefix(target)) + Utf8(Authority(target)) + "/";
     base += EncodeSelector(target.selector);
     if (!base.ends_with('/')) {
         base += '/';
     }
-    if (!target.selector.empty()) {
+    if (!target.selector.empty() && (final || !streaming)) {
         size_t parent = base.rfind('/', base.size() - 2);
         page += "<a class=i" + std::to_string(FullFolderIconIndex) + " href=\"";
         page += Escape(base.substr(0, parent + 1)) + "\">..</a>\n";
     }
     std::vector<FtpDirectoryEntry> entries;
     std::string_view remaining(body);
+    if (!final) {
+        size_t end = body.rfind('\n') + 1;
+        remaining = remaining.substr(directoryOffset, end - directoryOffset);
+        directoryOffset = end;
+    }
     while (!remaining.empty()) {
         if (canceled) {
             return HRESULT_FROM_WIN32(ERROR_CANCELLED);
@@ -1229,6 +1374,9 @@ HRESULT GopherClient::FormatDirectory(const NativeAddress& target, bool machine)
         remaining.remove_prefix(end == std::string_view::npos ? remaining.size() : end + 1);
         if (line.ends_with('\r')) {
             line.remove_suffix(1);
+        }
+        if (line.size() > MaximumLineSize || entries.size() >= MaximumListingEntries) {
+            return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
         }
         FtpEntryType type = FtpEntryType::Unknown;
         std::string_view name = FtpClient::EntryName(line, machine, type);
@@ -1253,21 +1401,18 @@ HRESULT GopherClient::FormatDirectory(const NativeAddress& target, bool machine)
             return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
         }
     }
-    page += "</pre>";
-    body.swap(page);
-    return S_OK;
+    if (!final) {
+        formattedSize += page.size();
+        if (formattedSize > MaximumPageSize) {
+            return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+        }
+        return PublishRows(target, page);
+    }
+    return FinishRows(target, page);
 }
 
-/// Builds the response for a Gopher image, text file or menu.
+/// Builds the response for a Gopher text file or menu.
 HRESULT GopherClient::FormatPage(const NativeAddress& target) {
-    const wchar_t* image = ImageMime(body);
-    if (image) {
-        mime = image;
-        return S_OK;
-    }
-    if (target.type == 'I' || target.type == 'g' || target.type == 'p' || target.type == '9') {
-        return HRESULT_FROM_WIN32(ERROR_BAD_FORMAT);
-    }
     mime = L"text/html; charset=utf-8";
     if (target.type == 'h') {
         body = Utf8(DecodeText(body));
@@ -1279,7 +1424,7 @@ HRESULT GopherClient::FormatPage(const NativeAddress& target) {
         return S_OK;
     }
     std::string page = "<pre id=gopher-menu>";
-    HRESULT result = AppendMenu(page, body, target);
+    HRESULT result = AppendMenu(page, body, target, menuRows);
     if (FAILED(result)) {
         return result;
     }
@@ -1291,6 +1436,12 @@ HRESULT GopherClient::FormatPage(const NativeAddress& target) {
 
 /// Writes received bytes to the destination file or the pending page body.
 HRESULT GopherClient::WriteData(HANDLE file, const char* data, DWORD size) {
+    if (file == INVALID_HANDLE_VALUE) {
+        return WriteDownload(data, size, false);
+    }
+    if (received.load() > INT64_MAX - size) {
+        return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+    }
     if (file) {
         DWORD written = 0;
         if (!WriteFile(file, data, size, &written, nullptr)) {
@@ -1300,7 +1451,7 @@ HRESULT GopherClient::WriteData(HANDLE file, const char* data, DWORD size) {
             return HRESULT_FROM_WIN32(ERROR_WRITE_FAULT);
         }
     } else {
-        if (received.load() + size > static_cast<INT64>(MaximumPageSize)) {
+        if (received.load() > static_cast<INT64>(MaximumPageSize) - size) {
             return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
         }
         body.append(data, size);
@@ -1354,6 +1505,93 @@ static size_t TextBoundary(std::string_view bytes) {
     return end;
 }
 
+/// Encodes one document update for the matching native page.
+std::wstring GopherClient::PagePart(std::string_view input, bool final) const {
+    const NativeService* service = FindService(address);
+    if (!service) {
+        return {};
+    }
+    std::string encoded;
+    if (!input.empty()) {
+        const BYTE* bytes = reinterpret_cast<const BYTE*>(input.data());
+        encoded = Base64(bytes, static_cast<DWORD>(input.size()));
+        if (encoded.empty()) {
+            return {};
+        }
+    }
+    std::wstring script = AppendPagePart;
+    script += L"('";
+    script += service->scheme;
+    script += L":','" + documentKey + L"','";
+    script.append(encoded.begin(), encoded.end());
+    script += final ? L"',true)" : L"',false)";
+    return script;
+}
+
+/// Displays the first rows with the document and combines further rows while WebView is busy.
+HRESULT GopherClient::PublishRows(const NativeAddress& target, std::string_view rows, bool final) {
+    if (documentKey.empty() || !final && rows.empty()) {
+        return S_OK;
+    }
+    if (rows.size() > 2 * MaximumPageSize || !final && publishedSize > 2 * MaximumPageSize - rows.size()) {
+        return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+    }
+    if (!final) {
+        publishedSize += rows.size();
+    }
+    std::string opening;
+    if (!streaming) {
+        opening = PageHeader(target) + "<meta id=" + Utf8(documentKey) + " content=listing>";
+        if (IsCapsule(target.protocol)) {
+            opening += "<style>h1,h2,h3{display:inline;font:inherit}</style><body><pre id=gopher-content>";
+        } else {
+            opening += menuStyle + "<body><pre id=gopher-menu>";
+        }
+        opening += rows;
+        opening += "</pre>";
+    }
+    std::lock_guard<std::mutex> guard(progressLock);
+    bool notify = !streaming || pendingRows.empty();
+    if (!streaming) {
+        header = std::move(opening);
+        streaming = true;
+    } else if (final) {
+        pendingRows = rows;
+        finalRows = true;
+    } else {
+        pendingRows += rows;
+    }
+    if (notify && !PostMessageW(progressWindow, GopherContentMessage, 0, 0)) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    return S_OK;
+}
+
+/// Applies the final order and paging links to a progressively displayed listing.
+HRESULT GopherClient::FinishRows(const NativeAddress& target, std::string& page, bool ordered) {
+    if (streaming) {
+        size_t first = page.find('>', page.find("<pre"));
+        if (first == page.npos) {
+            return E_UNEXPECTED;
+        }
+        std::string_view rows(page);
+        rows.remove_prefix(first + 1);
+        if (ordered) {
+            if (publishedSize > rows.size()) {
+                return E_UNEXPECTED;
+            }
+            rows.remove_prefix(publishedSize);
+        }
+        HRESULT result = PublishRows(target, rows, !ordered);
+        if (FAILED(result)) {
+            return result;
+        }
+    }
+    page += "</pre>";
+    body = std::move(page);
+    return S_OK;
+}
+
 /// Waits for room in the document update queue and stops on timeout or cancellation.
 HRESULT GopherClient::QueuePart(std::string opening, std::wstring script) {
     std::unique_lock<std::mutex> guard(progressLock);
@@ -1378,23 +1616,22 @@ HRESULT GopherClient::QueuePart(std::string opening, std::wstring script) {
 
 /// Sends only new bytes. Menu selectors and their labels stay together across network reads.
 HRESULT GopherClient::Publish(const NativeAddress& target, bool final) {
+    bool gopher = IsGopher(target.protocol) && !ftpFile;
     if (!streaming) {
         const wchar_t* image = ImageMime(body);
         if (image) {
             mime = image;
-        } else if (target.type == 'I' || target.type == 'g' || target.type == 'p' || target.type == '9') {
-            return HRESULT_FROM_WIN32(ERROR_BAD_FORMAT);
         }
     }
-    bool menu = mime.empty() && (target.type == '1' || target.type == '7');
+    bool menu = gopher && mime.empty() && (target.type == '1' || target.type == '7');
+    bool headings = !menu && mime.empty() && IsMarkdown();
     size_t length = body.size();
     if (!final && mime.empty()) {
-        if (menu) {
-            size_t end = body.rfind('\n');
-            if (end == std::string::npos) {
-                return S_OK;
+        if (menu || headings) {
+            length = body.rfind('\n') + 1;
+            if (menu && !length && body.size() > MaximumLineSize) {
+                return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
             }
-            length = end + 1;
         } else {
             length = TextBoundary(body);
         }
@@ -1408,81 +1645,96 @@ HRESULT GopherClient::Publish(const NativeAddress& target, bool final) {
     if (!streaming) {
         opening = PageHeader(target) + "<meta id=" + Utf8(documentKey) + " content=\"";
         if (!mime.empty()) {
-            opening += Utf8(mime) + "\"><style>html,body{height:100%}body{display:flex;margin:0;"
-                "background:#0E0E0E}img{margin:auto;max-width:100%;max-height:100%;background:hsl(0 0% 25%);"
-                "user-select:none}img.ready{background:hsl(0 0% 90%)}</style><body><img id=gopher-content>";
+            opening += Utf8(mime) + "\"><body><img id=gopher-content>";
         } else if (menu) {
             opening += "menu\">";
-        } else if (target.type == '0') {
-            opening += "text\"><body><pre id=gopher-content></pre>";
         } else {
-            opening += "html\"><body>";
+            opening += headings ? "markdown" : "text";
+            opening += "\"><body><pre id=gopher-content>";
         }
     }
     if (menu) {
-        HRESULT result = AppendMenu(data, input, target);
+        HRESULT result = AppendMenu(data, input, target, menuRows);
         if (FAILED(result)) {
             return result;
         }
         if (!streaming) {
-            opening += menuStyle + "<body><pre id=gopher-menu></pre>";
+            opening += menuStyle + "<body><pre id=gopher-menu>";
         }
-        formattedSize += data.size();
-        if (formattedSize > MaximumPageSize) {
+    } else if (mime.empty()) {
+        if (!gopher && !readerType.empty()) {
+            data = MimeMessage::DecodeTextPart(input, readerType);
+        } else {
+            data = Utf8(DecodeText(input));
+        }
+        if (headings) {
+            data = markdown.Render(data);
+        }
+    }
+    if (mime.empty()) {
+        if (!streaming) {
+            streamedDocument = opening;
+        }
+        streamedDocument += menu || headings ? data : Escape(data);
+        if (streamedDocument.size() > MaximumPageSize) {
             return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
         }
-        input = data;
-    } else if (mime.empty()) {
-        data = Utf8(DecodeText(input));
-        input = data;
+        if (!streaming) {
+            opening = streamedDocument + "</pre>";
+            input = {};
+        } else {
+            input = data;
+        }
     }
-    const BYTE* bytes = reinterpret_cast<const BYTE*>(input.data());
-    std::string encoded = Base64(bytes, static_cast<DWORD>(input.size()));
-    if (encoded.empty() && !input.empty()) {
+    std::wstring script = PagePart(input, final);
+    if (script.empty()) {
         return E_FAIL;
     }
-    std::wstring script = AppendPagePart;
-    script += L"('" + documentKey + L"','";
-    script.append(encoded.begin(), encoded.end());
-    script += final ? L"',true)" : L"',false)";
     HRESULT queued = QueuePart(std::move(opening), std::move(script));
     if (FAILED(queued)) {
         return queued;
     }
     body.erase(0, length);
+    if (final && mime.empty()) {
+        streamedDocument += "</pre>";
+        body = std::move(streamedDocument);
+    }
     streaming = true;
     return S_OK;
 }
 
-/// Receives Gopher data and publishes incremental updates when streaming is enabled.
-HRESULT GopherClient::Receive(SOCKET connection, HANDLE file, const NativeAddress& target) {
+/// Sends the selector over the requested transport and publishes each part of the reply as it arrives.
+HRESULT GopherClient::FetchGopher(SOCKET connection, HANDLE file, const NativeAddress& target) {
+    FtpChannel channel(connection, canceled);
+    if (target.protocol == NativeProtocol::Gophers) {
+        HRESULT secured = channel.Secure(target.host);
+        if (FAILED(secured)) {
+            return secured;
+        }
+    }
+    std::string request = target.selector;
+    if (target.type == '7') {
+        request += '\t';
+        request += target.query;
+    }
+    request += "\r\n";
+    HRESULT result = channel.Send(request);
+    if (FAILED(result)) {
+        return result;
+    }
+    ReportProgress(TXT_SERVER_FOUND_WAITING_FOR_A_RESPONSE);
     std::vector<char> buffer(65536);
     bool text = target.type == '1' || target.type == '0' || target.type == '7';
+    bool preview = !file && !text && target.type != 'h';
     bool first = true;
     bool lineStart = true;
-    ULONGLONG updated = GetTickCount64();
-    size_t pending = 0;
     int buffered = 0;
     while (!canceled) {
-        if (pending && (pending >= PageBatchSize || GetTickCount64() - updated >= PageBatchInterval)) {
-            HRESULT published = Publish(target, false);
-            if (FAILED(published)) {
-                return published;
-            }
-            pending = 0;
-            updated = GetTickCount64();
-        }
-        HRESULT result = WaitSocket(connection, false, canceled, pending != 0);
-        if (result == S_FALSE) {
-            continue;
-        }
+        int capacity = static_cast<int>(buffer.size()) - buffered;
+        int count = 0;
+        result = channel.Receive(buffer.data() + buffered, capacity, count);
         if (FAILED(result)) {
             return result;
-        }
-        int capacity = static_cast<int>(buffer.size()) - buffered;
-        int count = recv(connection, buffer.data() + buffered, capacity, 0);
-        if (count == SOCKET_ERROR) {
-            return HRESULT_FROM_WIN32(WSAGetLastError());
         }
         if (progressWindow && first && !buffered && count > 0) {
             if (proxy.proxyMode == ProxyMode::Direct) {
@@ -1490,6 +1742,9 @@ HRESULT GopherClient::Receive(SOCKET connection, HANDLE file, const NativeAddres
             } else {
                 ReportProgress(TXT_DOWNLOADING_PAGE);
             }
+        }
+        if (!file && count) {
+            AppendSource(std::string_view(buffer.data() + buffered, count));
         }
         bool finished = !count;
         count += buffered;
@@ -1499,19 +1754,14 @@ HRESULT GopherClient::Receive(SOCKET connection, HANDLE file, const NativeAddres
             if ((text || !file)
                     && !finished
                     && count < 16
-                    && !sample.ends_with(".\r\n")
-                    && !sample.ends_with(".\n")) {
+                    && (!text || sample.find('\n') == sample.npos)) {
                 buffered = count;
                 continue;
             }
             first = false;
-            if (ImageMime(sample)) {
+            if (ImageMime(sample) || BinaryContent(sample)) {
                 text = false;
-            } else if (BinaryContent(sample)) {
-                if (!file) {
-                    return HRESULT_FROM_WIN32(ERROR_BAD_FORMAT);
-                }
-                text = false;
+                preview = !file;
             }
         }
         int length = count;
@@ -1519,19 +1769,32 @@ HRESULT GopherClient::Receive(SOCKET connection, HANDLE file, const NativeAddres
             length = DecodeLines(buffer.data(), count, lineStart, buffered, finished);
         }
         if (length) {
-            result = WriteData(file, buffer.data(), length);
+            result = preview
+                ? WriteFtpData(target.selector, buffer.data(), length)
+                : WriteData(file, buffer.data(), length);
         }
-        if (FAILED(result)) {
+        if (result != S_OK) {
             return result;
         }
         if (finished) {
+            if (preview && !ftpStream) {
+                return DescribeFtpFile(target.selector);
+            }
             if (streaming) {
                 return Publish(target, true);
             }
             return S_OK;
         }
-        if (!file && !documentKey.empty()) {
-            pending += length;
+        if (!file
+                && !preview
+                && !documentKey.empty()
+                && target.type != 'h'
+                && length
+                && (streaming || target.type != '0' || !FeedPreview::MayBeFeed(body))) {
+            result = Publish(target, false);
+            if (FAILED(result)) {
+                return result;
+            }
         }
         if (buffered) {
             memmove(buffer.data(), buffer.data() + count - buffered, buffered);
@@ -1659,6 +1922,9 @@ HRESULT GopherClient::Fetch(HANDLE file) {
             " <button type=submit>" + Escape(submit) + "</button></form>";
         return S_OK;
     }
+    if (IsWorkingOffline()) {
+        return HRESULT_FROM_WIN32(ERROR_NETWORK_UNREACHABLE);
+    }
     HRESULT result = ResolveProxy(target, proxy);
     if (FAILED(result)) {
         return result;
@@ -1702,18 +1968,8 @@ HRESULT GopherClient::Fetch(HANDLE file) {
             ReportProgress(TXT_SERVER_FOUND_WAITING_FOR_A_RESPONSE);
             FtpClient ftp(*this, connection);
             result = ftp.Fetch(target, file);
-        } else if (SUCCEEDED(result) && target.protocol == NativeProtocol::Gopher) {
-            std::string request = target.selector;
-            if (target.type == '7') {
-                request += '\t';
-                request += target.query;
-            }
-            request += "\r\n";
-            result = SendAll(connection, request, canceled);
-            if (SUCCEEDED(result)) {
-                ReportProgress(TXT_SERVER_FOUND_WAITING_FOR_A_RESPONSE);
-                result = Receive(connection, file, target);
-            }
+        } else if (SUCCEEDED(result) && IsGopher(target.protocol)) {
+            result = FetchGopher(connection, file, target);
         }
     } catch (const std::exception& error) {
         OutputDebugStringA(error.what());
@@ -1723,7 +1979,10 @@ HRESULT GopherClient::Fetch(HANDLE file) {
         closesocket(connection);
     }
     WSACleanup();
-    if (SUCCEEDED(result) && target.protocol == NativeProtocol::Gopher && !file && !streaming) {
+    if (result == S_OK && file == INVALID_HANDLE_VALUE && !downloadFile) {
+        return WriteDownload(nullptr, 0, true);
+    }
+    if (result == S_OK && IsGopher(target.protocol) && !file && !streaming && !ftpFile) {
         result = FormatPage(target);
     }
     return result;
@@ -1757,7 +2016,7 @@ INT64 GopherClient::Received() const {
 /// Builds the WebView resource response from the completed native request.
 HRESULT GopherClient::Respond(HRESULT result, const std::string& content, const std::wstring& contentType) {
     if (result != S_OK) {
-        if (address.starts_with(GopherPrefix)
+        if (IsGopherAddress(address)
             && (result == HRESULT_FROM_WIN32(ERROR_BAD_FORMAT)
                 || result == HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE))) {
             pageResult = S_FALSE;
@@ -1772,10 +2031,16 @@ HRESULT GopherClient::Respond(HRESULT result, const std::string& content, const 
         }
         return result;
     }
+    if (content.size() > 2 * MaximumPageSize
+            || contentType.empty()
+            || contentType.find_first_of(L"\r\n") != contentType.npos
+            || contentType.find(L'\0') != contentType.npos) {
+        return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+    }
     std::wstring headers = L"Content-Type: " + contentType + L"\r\nCache-Control: no-store\r\n"
         L"X-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"
-        L"Content-Security-Policy: default-src 'none'; script-src 'none'; "
-        L"style-src 'unsafe-inline'; img-src data:";
+        L"Content-Security-Policy: default-src 'none'; script-src 'none'; object-src 'none'; "
+        L"frame-src 'none'; connect-src 'none'; style-src 'unsafe-inline'; img-src data:";
     if (pageResult == E_PENDING) {
         headers += L" blob:";
     }
@@ -1783,10 +2048,11 @@ HRESULT GopherClient::Respond(HRESULT result, const std::string& content, const 
         headers += L"; media-src 'self'";
     }
     headers += L"; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
-    if (!address.starts_with(GopherPrefix)) {
-        headers += L"\r\nContent-Disposition: inline";
+    headers += L"\r\nContent-Disposition: inline";
+    ComPtr<IStream> stream;
+    if (pageResult != E_PENDING) {
+        stream = ftpStream;
     }
-    ComPtr<IStream> stream = ftpStream;
     if (stream) {
         result = stream->Seek(LARGE_INTEGER{}, STREAM_SEEK_SET, nullptr);
         if (FAILED(result)) {
@@ -1851,7 +2117,17 @@ void GopherClient::StartDocument() {
 
 /// Takes the next page update and signals that the queue has room for another part.
 std::wstring GopherClient::NextPart() {
-    std::lock_guard<std::mutex> guard(progressLock);
+    std::unique_lock<std::mutex> guard(progressLock);
+    if (!pendingRows.empty() || finalRows) {
+        std::string rows = std::exchange(pendingRows, {});
+        bool last = std::exchange(finalRows, false);
+        guard.unlock();
+        std::wstring script = PagePart(rows, last);
+        if (script.empty()) {
+            pageResult = E_FAIL;
+        }
+        return script;
+    }
     if (parts.empty()) {
         return {};
     }
@@ -1867,7 +2143,28 @@ HRESULT GopherClient::ScriptCompleted(const std::weak_ptr<GopherClient>& client,
     std::shared_ptr<GopherClient> current = client.lock();
     if (current && !current->canceled) {
         current->sending = false;
-        if (FAILED(result) || !value || wcscmp(value, L"true") != 0) {
+        if (SUCCEEDED(result) && value && *value == L'"') {
+            try {
+                winrt::hstring html = winrt::Windows::Data::Json::JsonValue::Parse(value).GetString();
+                if (html.size() > 2 * MaximumPageSize) {
+                    current->pageResult = HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+                } else {
+                    std::string document = Utf8(html);
+                    if (document.empty() || document.size() > 2 * MaximumPageSize) {
+                        current->pageResult = HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
+                    } else {
+                        current->renderedPage = std::make_shared<const std::string>(std::move(document));
+                    }
+                }
+            } catch (const winrt::hresult_error& error) {
+                OutputDebugStringW(PRODUCT_NAME L": could not read the native history document.\n");
+                OutputDebugStringW(error.message().c_str());
+                current->pageResult = error.code();
+            } catch (const std::exception& error) {
+                OutputDebugStringA(error.what());
+                current->pageResult = E_OUTOFMEMORY;
+            }
+        } else if (FAILED(result) || !value || wcscmp(value, L"true") != 0) {
             current->pageResult = FAILED(result) ? result : E_FAIL;
         }
         PostMessageW(current->progressWindow, GopherContentMessage, 0, 0);
@@ -1891,16 +2188,26 @@ void GopherClient::Deliver(ICoreWebView2* browser, bool ready) {
     if (!hasDocument || sending || pageResult != E_PENDING || canceled) {
         return;
     }
-    if (FAILED(transferResult) && transferResult != E_PENDING) {
+    if (transferResult != S_OK && transferResult != E_PENDING) {
         pageResult = transferResult;
-        if (pageResult == HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE)) {
+        if (IsGopherAddress(address) && pageResult == HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE)) {
             pageResult = S_FALSE;
         }
         return;
     }
-    std::wstring script = NextPart();
+    std::wstring script;
+    try {
+        script = NextPart();
+    } catch (const std::exception& error) {
+        OutputDebugStringA(error.what());
+        Cancel();
+        pageResult = E_OUTOFMEMORY;
+        return;
+    }
     if (script.empty()) {
-        pageResult = transferResult;
+        if (pageResult == E_PENDING) {
+            pageResult = transferResult;
+        }
         return;
     }
     sending = true;
@@ -1911,9 +2218,197 @@ void GopherClient::Deliver(ICoreWebView2* browser, bool ready) {
     }
 }
 
-/// Returns the retained source snapshot for the current native document.
-std::shared_ptr<const std::string> GopherClient::PageSource() const {
-    return pageSource;
+/// Retains the response before the protocol parser changes any lines or builds a preview.
+void GopherClient::AppendSource(std::string_view bytes) {
+    if (sourceOverflow || ftpStream || IsBinaryPage()) {
+        return;
+    }
+    if (bytes.size() > 2 * MaximumPageSize - sourceBytes.size()) {
+        sourceOverflow = true;
+        std::string().swap(sourceBytes);
+        return;
+    }
+    sourceBytes.append(bytes);
+}
+
+/// Keeps the received text and available response headers separate from the rendered document.
+void GopherClient::FinishSource() {
+    if (sourceOverflow || ftpStream || IsBinaryPage()) {
+        std::string().swap(sourceBytes);
+        return;
+    }
+    if (!sourceBytes.empty()) {
+        int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, sourceBytes.data(),
+            static_cast<int>(sourceBytes.size()), nullptr, 0);
+        if (!length || HasUtf16Bom(sourceBytes)) {
+            sourceBytes = MimeMessage::DecodeTextPart(sourceBytes, readerType);
+        }
+    }
+    if (sourceBytes.size() > 2 * MaximumPageSize - sourceHeaders.size()) {
+        std::string().swap(sourceBytes);
+        return;
+    }
+    if (!sourceHeaders.empty()) {
+        sourceBytes.insert(0, sourceHeaders);
+    }
+    pageSource = std::make_shared<const std::string>(std::move(sourceBytes));
+}
+
+/// Opens a response as inert text, sharing the existing stream for large documents.
+NativePageResponse GopherClient::PageSource() const {
+    NativePageResponse snapshot;
+    if (pageSource || ftpStream && !IsBinaryPage()) {
+        snapshot.storage = ftpStorage;
+        snapshot.stream = ftpStream;
+        snapshot.document = pageSource;
+        snapshot.mime = L"text/plain; charset=utf-8";
+    }
+    return snapshot;
+}
+
+/// Keeps the original document type even when WebView receives a generated HTML preview.
+PageContent GopherClient::GetPageContent() const {
+    if (documentContent != PageContent::Unknown) {
+        return documentContent;
+    }
+    return PageContentFromMime(mime);
+}
+
+/// Reports the native transport of a completed transfer, including optional mail and news upgrades.
+const wchar_t* GopherClient::Transport() const {
+    const NativeService* service = FindService(address);
+    if (!service || transferResult != S_OK) {
+        return L"";
+    }
+    switch (service->protocol) {
+        case NativeProtocol::Gophers:
+        case NativeProtocol::Ftps:
+        case NativeProtocol::Gemini:
+        case NativeProtocol::Davs:
+        case NativeProtocol::WebDavs:
+        case NativeProtocol::Imap:
+        case NativeProtocol::Imaps:
+        case NativeProtocol::Pop3s:
+            return L"TLS";
+        case NativeProtocol::Nntp:
+        case NativeProtocol::Pop3:
+            return mailTls ? L"TLS" : L"TCP";
+        case NativeProtocol::Sftp:
+        case NativeProtocol::Scp:
+            return L"SSH";
+        case NativeProtocol::Fsp:
+        case NativeProtocol::Tftp:
+            return L"UDP";
+        default:
+            return L"TCP";
+    }
+}
+
+/// Returns the recorded numeric address of a direct connection without another DNS lookup.
+std::wstring_view GopherClient::Endpoint() const {
+    if (transferResult != S_OK
+            || proxy.proxyMode != ProxyMode::Direct
+            || serverAddress.find_first_not_of(L"0123456789ABCDEFabcdef.:%") != std::wstring::npos) {
+        return {};
+    }
+    return serverAddress;
+}
+
+/// Identifies media previews that do not belong in the text history.
+bool GopherClient::IsBinaryPage() const {
+    return mime.starts_with(L"image/") && mime != L"image/svg+xml"
+        || mime.starts_with(L"audio/")
+        || mime.starts_with(L"video/")
+        || mime == L"application/pdf";
+}
+
+/// Uses the full native address including the query, excluding only the document fragment.
+static std::wstring NativePageKey(const std::wstring& address) {
+    return BuildNavigationTarget(address.substr(0, address.find(L'#')));
+}
+
+/// Returns a completed text document without starting another transfer.
+NativePageResponse GopherClient::CachedPage(const std::wstring& url) {
+    bool source = IsNativeSource(url);
+    std::wstring key = NativePageKey(source ? url.substr(wcslen(ViewSourcePrefix)) : url);
+    std::map<std::wstring, NativePageResponse>::const_iterator page = nativePages.find(key);
+    if (page == nativePages.end()) {
+        return {};
+    }
+    if (!source) {
+        return page->second;
+    }
+    NativePageResponse snapshot;
+    if (page->second.source || page->second.stream) {
+        snapshot.storage = page->second.storage;
+        snapshot.stream = page->second.stream;
+        snapshot.document = page->second.source;
+        snapshot.mime = L"text/plain; charset=utf-8";
+    }
+    return snapshot;
+}
+
+/// Releases all native text documents when the session ends or the user clears the cache.
+void GopherClient::ClearPageCache() {
+    nativePages.clear();
+}
+
+/// Shares completed text documents between tabs without retaining their WebViews.
+void GopherClient::CachePage(const std::wstring& url) const {
+    if (pageResult != S_OK
+            || transferResult != S_OK
+            || IsBinaryPage()
+            || !renderedPage && !ftpStream) {
+        return;
+    }
+    try {
+        std::wstring key = NativePageKey(url);
+        if (key.empty()) {
+            return;
+        }
+        NativePageResponse snapshot;
+        snapshot.storage = ftpStorage;
+        snapshot.stream = ftpStream;
+        snapshot.document = renderedPage;
+        snapshot.source = pageSource;
+        snapshot.mime = streaming || convertHtml ? L"text/html; charset=utf-8" : mime;
+        snapshot.ftpFile = ftpFile;
+        snapshot.mailTls = mailTls;
+        snapshot.endpoint = Endpoint();
+        snapshot.content = GetPageContent();
+        nativePages.insert_or_assign(std::move(key), std::move(snapshot));
+    } catch (const std::exception& error) {
+        OutputDebugStringW(PRODUCT_NAME L": could not cache the native page.\n");
+        OutputDebugStringA(error.what());
+    }
+}
+
+/// Uses the declared media type or the filename for services that return plain text.
+bool GopherClient::IsMarkdown() const {
+    if (readerType.empty()) {
+        return MarkdownPreview::IsFile(address);
+    }
+    if (MarkdownPreview::IsType(DecodeText(readerType))) {
+        return true;
+    }
+    return _strnicmp(readerType.c_str(), "text/plain", 10) == 0 && MarkdownPreview::IsFile(address);
+}
+
+/// Applies the same heading format to documents received without incremental updates.
+std::string GopherClient::PreviewDocument() {
+    if (mime.starts_with(L"text/plain") && IsMarkdown()) {
+        NativeAddress target;
+        if (!ParseAddress(address, target)) {
+            return {};
+        }
+        std::string text = MimeMessage::DecodeTextPart(body, "text/plain");
+        return PageHeader(target) + "<body><pre>" + markdown.Render(text) + "</pre>";
+    }
+    std::string page = FeedPreview::Render(body, address, backgroundColor);
+    if (!page.empty()) {
+        documentContent = PageContent::Feed;
+    }
+    return page;
 }
 
 /// Queues the text conversion of a native document or an HTML message.
@@ -1923,8 +2418,7 @@ HRESULT GopherClient::PrepareTextPage(const std::shared_ptr<GopherClient>& clien
         return E_INVALIDARG;
     }
     if (!IsMailbox(target.protocol) && target.protocol != NativeProtocol::Nntp) {
-        pageSource = std::make_shared<const std::string>(std::move(body));
-        body = PageHeader(target) + "<body><template id=reader-body>" + Escape(*pageSource) + "</template>";
+        body = PageHeader(target) + "<body><template id=reader-body>" + Escape(body) + "</template>";
     }
     std::wstring script;
     HRESULT result = RequestPolicy::LoadDocumentScript(IDR_TEXT_PAGE_SCRIPT, script);
@@ -1937,7 +2431,8 @@ HRESULT GopherClient::PrepareTextPage(const std::shared_ptr<GopherClient>& clien
         return E_FAIL;
     }
     script.replace(style, token.size(), DecodeText(pageStyle));
-    script += L"\n;!document.querySelector('template#reader-body')";
+    script += L"\n;!document.querySelector('template#reader-body') && '<!doctype html>' + "
+        L"document.documentElement.outerHTML";
     std::weak_ptr<GopherClient> current = client;
     callback = Microsoft::WRL::Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
         std::bind_front(&GopherClient::ScriptCompleted, current));
@@ -1955,28 +2450,49 @@ winrt::fire_and_forget GopherClient::LoadPage(std::shared_ptr<GopherClient> clie
     HRESULT result = E_FAIL;
     try {
         result = co_await client->FetchAsync();
-        if (result == S_OK && !client->streaming) {
-            bool binary = client->mime.starts_with(L"image/") && client->mime != L"image/svg+xml"
-                || client->mime.starts_with(L"audio/")
-                || client->mime.starts_with(L"video/")
-                || client->mime == L"application/pdf";
+        if (result == S_OK) {
+            client->FinishSource();
+        }
+        if (result == S_OK && source) {
+            if (client->IsBinaryPage() || !client->pageSource && !client->ftpStream) {
+                result = HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED);
+            }
+            client->convertHtml = false;
+            client->mime = L"text/plain; charset=utf-8";
+            client->renderedPage = client->pageSource;
+        } else if (result == S_OK && !client->streaming) {
             if (client->decodeText && !client->ftpStream) {
                 client->body = MimeMessage::DecodeTextPart(client->body, client->readerType);
                 if (!client->convertHtml) {
                     client->mime = L"text/plain; charset=utf-8";
                 }
             }
-            if (source) {
-                if (binary) {
-                    result = HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED);
-                }
-                client->mime = L"text/plain; charset=utf-8";
+            if (client->body.size() > 2 * MaximumPageSize) {
+                result = HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
             } else if (client->convertHtml) {
                 result = client->PrepareTextPage(client);
-            } else if (!binary && !client->ftpStream) {
-                client->pageSource = std::make_shared<const std::string>(std::move(client->body));
+            } else if (!client->ftpStream
+                    && (client->mime == L"application/xml" || client->mime.starts_with(L"text/plain"))) {
+                std::string page = client->PreviewDocument();
+                if (!page.empty()) {
+                    client->renderedPage = std::make_shared<const std::string>(std::move(page));
+                    client->mime = L"text/html; charset=utf-8";
+                }
             }
         }
+        if (result == S_OK
+                && !client->renderedPage
+                && !client->ftpStream
+                && !client->convertHtml
+                && !client->IsBinaryPage()) {
+            if (client->pageSource && *client->pageSource == client->body) {
+                client->renderedPage = client->pageSource;
+            } else {
+                client->renderedPage = std::make_shared<const std::string>(std::move(client->body));
+            }
+        }
+    } catch (const winrt::hresult_error& error) {
+        result = error.code();
     } catch (const std::exception& error) {
         OutputDebugStringA(error.what());
         result = E_OUTOFMEMORY;
@@ -1989,11 +2505,12 @@ winrt::fire_and_forget GopherClient::LoadPage(std::shared_ptr<GopherClient> clie
     }
     client->transferResult = result;
     if (client->deferral) {
-        if (client->streaming && SUCCEEDED(result) && !client->canceled) {
+        if (client->streaming && result == S_OK && !client->canceled) {
             client->StartDocument();
+        } else if (client->renderedPage) {
+            client->CompleteResponse(result, *client->renderedPage, client->mime);
         } else {
-            const std::string& content = client->pageSource ? *client->pageSource : client->body;
-            client->CompleteResponse(result, content, client->mime);
+            client->CompleteResponse(result, client->body, client->mime);
         }
     } else if (!client->canceled) {
         PostMessageW(client->progressWindow, GopherContentMessage, 0, 0);
@@ -2004,25 +2521,44 @@ winrt::fire_and_forget GopherClient::LoadPage(std::shared_ptr<GopherClient> clie
 /// Connects a deferred WebView request to a native transfer or a saved source snapshot.
 HRESULT GopherClient::Show(const std::shared_ptr<GopherClient>& client, ICoreWebView2Environment* environment,
         ICoreWebView2WebResourceRequestedEventArgs* arguments, HWND owner, bool source,
-        std::shared_ptr<const std::string> snapshot) {
+        NativePageResponse snapshot) {
     static const std::string style = MenuStyle();
     client->menuStyle = style;
     client->pageStyle = Utf8(PageStyle());
+    client->backgroundColor = GetBrowserSettings().gopherBackgroundColor;
     client->progressWindow = owner;
-    if (!source && client->address.starts_with(GopherPrefix) && GetBrowserSettings().progressiveGopher) {
+    if (snapshot.mime.empty() && !source) {
         std::weak_ptr<GopherClient> current = client;
         client->callback = Microsoft::WRL::Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
             std::bind_front(&GopherClient::ScriptCompleted, current));
-        if (client->callback) {
-            client->documentKey = L"gopher-part-" + std::to_wstring(++nextDocument);
+        if (!client->callback) {
+            return E_OUTOFMEMORY;
         }
+        client->documentKey = L"gopher-part-" + std::to_wstring(++nextDocument);
     }
     HRESULT result = arguments->GetDeferral(&client->deferral);
     if (SUCCEEDED(result)) {
         client->arguments = arguments;
         client->environment = environment;
-        if (source && snapshot) {
-            client->CompleteResponse(S_OK, *snapshot, L"text/plain; charset=utf-8");
+        if (!snapshot.mime.empty()) {
+            client->ftpStorage = std::move(snapshot.storage);
+            if (snapshot.stream) {
+                result = snapshot.stream->Clone(&client->ftpStream);
+                if (FAILED(result)) {
+                    client->CompleteResponse(result, client->body, snapshot.mime);
+                    return S_OK;
+                }
+            }
+            client->ftpFile = snapshot.ftpFile;
+            client->mailTls = snapshot.mailTls;
+            client->serverAddress = std::move(snapshot.endpoint);
+            client->documentContent = snapshot.content;
+            client->mime = std::move(snapshot.mime);
+            client->pageSource = std::move(snapshot.source);
+            client->renderedPage = std::move(snapshot.document);
+            client->transferResult = S_OK;
+            const std::string& content = client->renderedPage ? *client->renderedPage : client->body;
+            client->CompleteResponse(S_OK, content, client->mime);
         } else {
             LoadPage(client, source);
         }

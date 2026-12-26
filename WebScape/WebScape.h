@@ -29,7 +29,9 @@
 #include "PersistWindowState.h"
 #include "Localization.h"
 #include "ProgramIcons.h"
+#include "StatusIndicators.h"
 #include <string>
+#include <string_view>
 
 #define PRODUCT_ID COMPANY_NAME L"." PRODUCT_NAME
 #define PRODUCT_PATH COMPANY_NAME L"\\" PRODUCT_NAME
@@ -59,11 +61,20 @@ inline constexpr int OpenFolderIconIndex = 22;
 inline constexpr int EmptyFolderIconIndex = 23;
 inline constexpr int OpenEmptyFolderIconIndex = 24;
 
+enum class PageContent {
+    Unknown,
+    Page,
+    Feed,
+    Image,
+    Pdf
+};
+
 struct AppSettings {
     PersistWindowStateData aboutWindowState;
     PersistWindowStateData helpWindowState;
 };
 
+PageContent PageContentFromMime(std::wstring_view mime);
 bool CanShowTabDialog(HWND page);
 int WINAPI ComponentMessageBoxW(HWND owner, LPCWSTR text, LPCWSTR title, UINT type);
 #ifndef MessageBoxW

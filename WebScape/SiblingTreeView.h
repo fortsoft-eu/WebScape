@@ -51,7 +51,7 @@ public:
     void SelectNode(HTREEITEM node, bool control, bool shift);
     bool SelectionChanged(const NMTREEVIEWW& notification);
     bool IsSelected(HTREEITEM node) const;
-    void CancelPendingClick();
+    void FinishClick(bool dragging);
     const std::vector<HTREEITEM>& SelectedNodes() const;
     LRESULT CustomDraw(const NMTVCUSTOMDRAW& draw) const;
 

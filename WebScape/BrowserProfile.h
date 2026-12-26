@@ -27,6 +27,7 @@
 #pragma once
 
 #include "NetworkRules.h"
+#include "HistoryForm.h"
 #include <winrt/Windows.Data.Xml.Dom.h>
 #include <cstdint>
 #include "SettingsStorage.h"
@@ -38,19 +39,10 @@
 
 inline constexpr UINT BrowserHistoryLimit = 30;
 
-struct BrowserTabState {
-    std::wstring address;
-    std::wstring title;
-    std::wstring favicon;
-    int historyIndex = 0;
-    bool muted = false;
-    double zoomFactor = 1.0;
-    std::vector<std::wstring> history;
-};
-
 struct BrowserSession {
     int selected = 0;
     std::vector<BrowserTabState> tabs;
+    std::vector<ClosedTab> closedTabs;
 };
 
 class BrowserProfile {
@@ -66,11 +58,12 @@ public:
     bool restoreTabs = true;
     std::wstring enhancerPreferences;
     std::vector<DomainGroup> domainGroups;
-    std::map<std::wstring, std::set<std::wstring>> networkExceptions;
+    NetworkExceptionRules networkExceptions;
     std::vector<ExtensionRule> extensionRules = {
         ExtensionRule{ L"eportal.cssz.cz", ExtensionState::Disabled },
         ExtensionRule{ L"www.scribd.com", ExtensionState::Disabled }
     };
+    BrowsingHistory visits;
     std::vector<BrowserSession> windows;
     std::vector<std::wstring> addressHistory;
     std::vector<std::wstring> searchHistory;

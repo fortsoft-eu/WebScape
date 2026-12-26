@@ -32,6 +32,8 @@
 #include <string>
 #include <string_view>
 
+inline constexpr size_t DownloadHeaderSize = 8192;
+
 const wchar_t* ImageMime(std::string_view bytes);
 const wchar_t* ImageExtension(std::wstring_view mime);
 std::wstring DownloadExtension(std::wstring_view mime, std::span<const BYTE> content = {});
@@ -40,4 +42,5 @@ std::filesystem::path AvailableDownloadName(const std::filesystem::path& directo
     const std::filesystem::path& name);
 bool ValidDownloadName(std::wstring_view name);
 HRESULT CheckDownloadAttachment(const std::wstring& path, const std::wstring& address);
-HRESULT CompleteDownloadFile(std::wstring& path, bool partial, bool replace = true);
+HRESULT ReadDownloadHeader(const std::wstring& path, std::wstring& extension, bool complete);
+HRESULT CompleteDownloadFile(std::wstring& path, bool replace = true);

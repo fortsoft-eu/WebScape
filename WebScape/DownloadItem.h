@@ -38,8 +38,7 @@ class DownloadsForm::DownloadItem final
 
 public:
     explicit DownloadItem(DownloadsForm* owner);
-    HRESULT Attach(ICoreWebView2DownloadOperation* operation, const std::wstring& path,
-        DownloadManager* popup);
+    HRESULT Attach(const DownloadRequest& request, const std::wstring& path, DownloadManager* popup);
     HRESULT StartGopher(const DownloadRecord& source, const std::shared_ptr<GopherClient>& client);
     void TrackDownload(ConnectionStatus* connection);
     void UpdateDownloadStatus();
@@ -78,6 +77,7 @@ private:
 
     DownloadsForm* owner = nullptr;
     DownloadRecord record;
+    std::shared_ptr<DownloadStage> stage;
     std::shared_ptr<GopherClient> gopher;
     HANDLE partial = INVALID_HANDLE_VALUE;
     std::wstring ticket;

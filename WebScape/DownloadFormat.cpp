@@ -44,7 +44,6 @@ struct DownloadType {
     const wchar_t* extension;
 };
 
-static constexpr size_t HeaderSize = 8192;
 static constexpr DownloadSignature Signatures[] = {
     DownloadSignature{ "%PDF-", L".pdf" },
     DownloadSignature{ "{\\rtf", L".rtf" },
@@ -73,13 +72,22 @@ static constexpr DownloadSignature Signatures[] = {
 
 static constexpr DownloadType DownloadTypes[] = {
     DownloadType{ L"application/pdf", L".pdf" },
+    DownloadType{ L"application/xhtml+xml", L".xhtml" },
+    DownloadType{ L"application/zstd", L".zst" },
+    DownloadType{ L"application/x-xz", L".xz" },
+    DownloadType{ L"application/x-bzip2", L".bz2" },
+    DownloadType{ L"application/x-rar-compressed", L".rar" },
+    DownloadType{ L"message/rfc822", L".eml" },
     DownloadType{ L"application/zip", L".zip" },
+    DownloadType{ L"application/ogg", L".ogg" },
+    DownloadType{ L"application/vnd.oasis.opendocument.text", L".odt" },
+    DownloadType{ L"application/vnd.oasis.opendocument.spreadsheet", L".ods" },
+    DownloadType{ L"application/vnd.oasis.opendocument.presentation", L".odp" },
     DownloadType{ L"application/x-zip-compressed", L".zip" },
     DownloadType{ L"application/gzip", L".gz" },
     DownloadType{ L"application/x-gzip", L".gz" },
     DownloadType{ L"application/x-7z-compressed", L".7z" },
     DownloadType{ L"application/vnd.rar", L".rar" },
-    DownloadType{ L"application/x-rar-compressed", L".rar" },
     DownloadType{ L"application/x-tar", L".tar" },
     DownloadType{ L"application/json", L".json" },
     DownloadType{ L"application/xml", L".xml" },
@@ -92,6 +100,8 @@ static constexpr DownloadType DownloadTypes[] = {
     DownloadType{ L"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", L".xlsx" },
     DownloadType{ L"application/vnd.openxmlformats-officedocument.presentationml.presentation", L".pptx" },
     DownloadType{ L"text/plain", L".txt" },
+    DownloadType{ L"text/gemini", L".gmi" },
+    DownloadType{ L"text/markdown", L".md" },
     DownloadType{ L"text/html", L".html" },
     DownloadType{ L"text/xml", L".xml" },
     DownloadType{ L"text/css", L".css" },
@@ -273,9 +283,20 @@ static std::wstring MimeExtension(std::wstring_view value) {
     if (first == std::wstring_view::npos) {
         return {};
     }
-    std::wstring mime(value.substr(first, value.find_last_not_of(L" \t") - first + 1));
+    size_t length = value.find_last_not_of(L" \t") - first + 1;
+    if (length > 255) {
+        return {};
+    }
+    std::wstring mime(value.substr(first, length));
     CharLowerBuffW(mime.data(), static_cast<DWORD>(mime.size()));
+    if (mime.find(L'\0') != mime.npos || mime.find(L'/') == mime.npos) {
+        return {};
+    }
     if (mime == L"application/octet-stream"
+            || mime == L"application/x-octet-stream"
+            || mime == L"application/force-download"
+            || mime == L"application/download"
+            || mime == L"application/x-download"
             || mime == L"binary/octet-stream"
             || mime == L"application/binary"
             || mime == L"application/unknown"
@@ -333,6 +354,8 @@ static bool MatchesExtension(const std::wstring& current, const std::wstring& ex
     return extension == L".tif" && current == L".tiff"
         || extension == L".png" && current == L".apng"
         || extension == L".html" && current == L".htm"
+        || extension == L".gmi" && current == L".gemini"
+        || extension == L".md" && current == L".markdown"
         || extension == L".mpeg" && current == L".mpg"
         || extension == L".gz" && current == L".tgz"
         || extension == L".bz2" && current == L".tbz2"
@@ -346,18 +369,16 @@ static bool MatchesExtension(const std::wstring& current, const std::wstring& ex
         || extension == L".pptx" && current == L".pptm";
 }
 
-/// Prefers a recognized file signature when choosing an extension for a download.
+/// Uses a specific media type first and inspects the actual bytes for untyped downloads.
 std::wstring DownloadExtension(std::wstring_view mime, std::span<const BYTE> content) {
     std::wstring declared = MimeExtension(mime);
-    if (!content.empty()) {
-        size_t length = std::min(content.size(), HeaderSize);
-        std::string_view bytes(reinterpret_cast<const char*>(content.data()), length);
-        const wchar_t* detected = SignatureExtension(bytes);
-        if (detected && !MatchesExtension(declared, detected)) {
-            return detected;
-        }
+    if (!declared.empty() || content.empty()) {
+        return declared;
     }
-    return declared;
+    size_t length = std::min(content.size(), DownloadHeaderSize);
+    std::string_view bytes(reinterpret_cast<const char*>(content.data()), length);
+    const wchar_t* detected = SignatureExtension(bytes);
+    return detected ? detected : L"";
 }
 
 /// Appends the detected extension unless the suggested name already has a matching suffix.
@@ -391,7 +412,7 @@ std::filesystem::path AvailableDownloadName(const std::filesystem::path& directo
     std::wstring stem = name.stem().native();
     std::wstring extension = name.extension().native();
     size_t index = 1;
-    while(true) {
+    while (true) {
         std::wstring number = L"[" + std::to_wstring(index) + L"]";
         std::filesystem::path candidate(stem + number + extension);
         if (DownloadNameAvailable(directory / candidate)) {
@@ -402,14 +423,14 @@ std::filesystem::path AvailableDownloadName(const std::filesystem::path& directo
 }
 
 /// Reads the leading bytes of a download while allowing the transfer to continue.
-static HRESULT ReadDownloadHeader(const std::wstring& path, std::wstring& extension) {
+HRESULT ReadDownloadHeader(const std::wstring& path, std::wstring& extension, bool complete) {
     DWORD sharing = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
     HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, sharing, nullptr, OPEN_EXISTING,
         FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
         return HRESULT_FROM_WIN32(GetLastError());
     }
-    std::array<char, HeaderSize> buffer = {};
+    std::array<char, DownloadHeaderSize> buffer = {};
     DWORD length = 0;
     BY_HANDLE_FILE_INFORMATION info = {};
     HRESULT result = S_OK;
@@ -421,6 +442,9 @@ static HRESULT ReadDownloadHeader(const std::wstring& path, std::wstring& extens
         result = HRESULT_FROM_WIN32(GetLastError());
     }
     CloseHandle(file);
+    if (SUCCEEDED(result) && !complete && length < buffer.size()) {
+        return E_PENDING;
+    }
     if (SUCCEEDED(result) && length) {
         std::string_view bytes(buffer.data(), length);
         const wchar_t* detected = SignatureExtension(bytes);
@@ -441,7 +465,7 @@ bool ValidDownloadName(std::wstring_view name) {
         return false;
     }
     for (wchar_t ch : name) {
-        if (ch < L' ') {
+        if (ch < L' ' || ch == 0x7F || ch >= 0x202A && ch <= 0x202E || ch >= 0x2066 && ch <= 0x2069) {
             return false;
         }
     }
@@ -481,34 +505,24 @@ HRESULT CheckDownloadAttachment(const std::wstring& path, const std::wstring& ad
     return result;
 }
 
-/// Only the path confirmed in the save dialog may replace an existing file.
-HRESULT CompleteDownloadFile(std::wstring& path, bool partial, bool replace) {
-    std::wstring source = path;
-    if (partial) {
-        source += DOWNLOAD_PART_SUFFIX;
-    }
-    std::wstring extension;
-    HRESULT result = ReadDownloadHeader(source, extension);
-    if (FAILED(result)) {
-        return result;
-    }
-    std::filesystem::path destination = DownloadName(path, extension);
-    if (destination.native() == path) {
-        DWORD flags = MOVEFILE_WRITE_THROUGH;
-        if (replace) {
-            flags |= MOVEFILE_REPLACE_EXISTING;
+/// Keeps the chosen name. Only an unprompted directory member still needs signature detection.
+HRESULT CompleteDownloadFile(std::wstring& path, bool replace) {
+    std::wstring source = path + DOWNLOAD_PART_SUFFIX;
+    DWORD flags = MOVEFILE_WRITE_THROUGH;
+    std::wstring destination = path;
+    if (replace) {
+        flags |= MOVEFILE_REPLACE_EXISTING;
+    } else {
+        std::wstring extension;
+        HRESULT result = ReadDownloadHeader(source, extension, true);
+        if (FAILED(result)) {
+            return result;
         }
-        if (partial && !MoveFileExW(source.c_str(), path.c_str(), flags)) {
-            return HRESULT_FROM_WIN32(GetLastError());
-        }
-        return S_OK;
+        destination = DownloadName(path, extension);
     }
-    std::filesystem::path directory = destination.parent_path();
-    std::filesystem::path name = destination.filename();
-    destination = directory / AvailableDownloadName(directory, name);
-    if (!MoveFileExW(source.c_str(), destination.c_str(), MOVEFILE_WRITE_THROUGH)) {
+    if (!MoveFileExW(source.c_str(), destination.c_str(), flags)) {
         return HRESULT_FROM_WIN32(GetLastError());
     }
-    path = destination.native();
+    path = std::move(destination);
     return S_OK;
 }

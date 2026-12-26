@@ -262,13 +262,14 @@ std::string MimeMessage::Summary(std::string_view headers) {
 
 /// Splits a multipart body at its boundary and processes the enclosed parts.
 void MimeMessage::Multipart(std::string_view body, const std::string& boundary, size_t depth) {
-    if (boundary.empty() || boundary.size() > 200) {
+    if (boundary.empty() || boundary.size() > 200 || boundary.find_first_of("\r\n") != boundary.npos) {
+        invalid = true;
         return;
     }
     std::string separator = "--" + boundary;
     size_t start = body.npos;
     size_t offset = 0;
-    while (offset < body.size() && parts < 1000) {
+    while (!invalid && offset < body.size()) {
         size_t end = body.find('\n', offset);
         std::string_view line = TrimField(body.substr(offset, end - offset));
         size_t next = end == body.npos ? body.size() : end + 1;
@@ -283,6 +284,7 @@ void MimeMessage::Multipart(std::string_view body, const std::string& boundary, 
                     ReadPart(child, depth + 1);
                 }
                 if (!suffix.empty()) {
+                    invalid = invalid || start == body.npos;
                     return;
                 }
                 start = next;
@@ -290,19 +292,26 @@ void MimeMessage::Multipart(std::string_view body, const std::string& boundary, 
         }
         offset = next;
     }
+    invalid = true;
 }
 
 /// Classifies a message part while enforcing nesting and part count limits.
 void MimeMessage::ReadPart(std::string_view part, size_t depth) {
     if (depth > 16 || ++parts > 1000) {
+        invalid = true;
         return;
     }
     size_t split = part.find("\r\n\r\n");
-    if (split == part.npos) {
+    bool headerless = part.starts_with("\r\n");
+    if (headerless) {
+        split = 0;
+    }
+    if (split == part.npos || split > 256 * 1024 || part.substr(0, split).find('\0') != part.npos) {
+        invalid = true;
         return;
     }
     std::string_view headers = part.substr(0, split);
-    std::string_view body = part.substr(split + 4);
+    std::string_view body = part.substr(headerless ? 2 : split + 4);
     std::string type = Field(headers, "Content-Type");
     std::string_view format(type);
     format = TrimField(format.substr(0, format.find(';')));
@@ -315,7 +324,12 @@ void MimeMessage::ReadPart(std::string_view part, size_t depth) {
     if (name.empty()) {
         name = Parameter(type, "name");
     }
-    std::string bytes = DecodeBytes(body, Field(headers, "Content-Transfer-Encoding"), false);
+    std::string encoding = Field(headers, "Content-Transfer-Encoding");
+    std::string bytes = DecodeBytes(body, encoding, false);
+    if (Equals(encoding, "base64") && bytes.empty() && !TrimField(body).empty()) {
+        invalid = true;
+        return;
+    }
     bool text = format.empty() || Equals(format, "text/plain");
     bool markup = Equals(format, "text/html");
     std::string_view kind(disposition);
@@ -324,10 +338,10 @@ void MimeMessage::ReadPart(std::string_view part, size_t depth) {
         name.erase(0, name.find_last_of("/\\") + 1);
         if (name.empty() || name == "." || name == "..") {
             name = "part-" + std::to_string(parts);
-            const wchar_t* mime = ImageMime(bytes);
-            if (mime) {
-                name += Utf8(ImageExtension(mime));
-            }
+            const BYTE* data = reinterpret_cast<const BYTE*>(bytes.data());
+            std::span<const BYTE> content(data, bytes.size());
+            std::wstring mediaType = DecodeText(format);
+            name += Utf8(DownloadExtension(mediaType, content));
         }
         std::string id = Field(headers, "Content-ID");
         if (id.starts_with('<') && id.ends_with('>')) {
@@ -336,13 +350,24 @@ void MimeMessage::ReadPart(std::string_view part, size_t depth) {
         if (id.empty()) {
             id = Field(headers, "Content-Location");
         }
-        MessageAttachment item{ std::move(name), std::move(bytes), std::move(id) };
+        if (name.size() > 4096
+                || name.find('\0') != name.npos
+                || id.size() > MaximumAddressLength
+                || format.size() > 255) {
+            invalid = true;
+            return;
+        }
+        std::string mediaType(format);
+        MessageAttachment item{ std::move(name), std::move(bytes), std::move(id), std::move(mediaType) };
         attachments.push_back(std::move(item));
     } else if (text) {
         hasPlain = true;
         plain += DecodeTextPart(bytes, type);
     } else if (plain.empty()) {
         html += DecodeTextPart(bytes, type);
+    }
+    if (plain.size() + html.size() > MaximumPageSize) {
+        invalid = true;
     }
 }
 
@@ -373,7 +398,8 @@ void MimeMessage::ExtractImages() {
         }
         std::string id = "image-" + std::to_string(attachments.size() + 1);
         std::string name = id + Utf8(ImageExtension(mime));
-        MessageAttachment item{ std::move(name), std::move(bytes), id };
+        std::string mediaType = Utf8(mime);
+        MessageAttachment item{ std::move(name), std::move(bytes), id, std::move(mediaType) };
         attachments.push_back(std::move(item));
         source.append(html, cursor, position - cursor);
         source += "cid:" + id;
@@ -387,11 +413,15 @@ void MimeMessage::ExtractImages() {
 }
 
 /// Parses the message and collects embedded images when HTML is the only text representation.
-void MimeMessage::Read(std::string_view message) {
+bool MimeMessage::Read(std::string_view message) {
+    if (message.size() > MaximumPageSize) {
+        return false;
+    }
     ReadPart(message, 0);
-    if (IsHtml()) {
+    if (!invalid && IsHtml()) {
         ExtractImages();
     }
+    return !invalid;
 }
 
 /// Reports whether the message must be displayed using its HTML alternative.

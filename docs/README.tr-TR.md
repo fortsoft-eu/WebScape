@@ -13,11 +13,11 @@
 [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
 WebScape, Windows için sekmeli bir web tarayıcısıdır. İçerik filtreleme ve metin modu sunar. Uzak dizinlere
-göz atabilir ve dosya indirebilirsiniz.
+göz atabilir ve dosya indirebilirsiniz. RSS ve Atom akışlarını da görüntüler.
 
 ## DESTEKLENEN PROTOKOLLER
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, TLS üzerinden Gopher (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
+TFTP, FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## GEREKSİNİMLER
 - Windows 10 / Windows 11
@@ -29,7 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Çözümü Visual Studio’da açıp yeniden derleyin. Eksik bağımlılıklar otomatik olarak indirilir.
+C++ ile masaüstü geliştirme iş yükünü yükleyin. Çözümü Visual Studio’da açıp yeniden derleyin. Eksik
+bağımlılıklar otomatik olarak indirilir.
 
 **Developer PowerShell**
 
@@ -40,11 +41,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## KAYITLI VERİLER
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Tercihler
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Etki alanı grupları, site ayarları ve kayıtlı sekmeler
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Yer imleri
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Tarama geçmişi
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — İndirme geçmişi
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Site verileri
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Oturum çerezlerinin şifreli kopyası
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Ağ Günlüğü
 
 ## LİSANS
 WebScape, [MIT Lisansı](../license.txt) altında sunulur.

@@ -35,8 +35,28 @@
 
 inline constexpr UINT WEB_CONTEXT_MENU_READY = WM_APP + 71;
 inline constexpr UINT WEB_CONTEXT_MENU_SHOW = WM_APP + 72;
+inline constexpr UINT WEB_IMAGE_COPY_READY = WM_APP + 110;
 
-using ContextMenuCommands = void (*)(HWND owner, HMENU menu);
+class RequestPolicy;
+
+enum class ContextAction {
+    Tab, Window, Bookmark
+};
+
+struct ContextPage {
+    RequestPolicy* policy = nullptr;
+    bool back = false;
+    bool forward = false;
+    bool loading = false;
+    bool reload = false;
+    bool loaded = false;
+    bool source = false;
+    bool newWindow = false;
+};
+
+using ContextMenuState = ContextPage(*)(HWND owner);
+using ContextMenuOpen = void (*)(HWND root, ContextAction action, const std::wstring& address,
+    const std::wstring& title);
 using ContextMenuSaveTarget = bool (*)(HWND owner, HMENU menu, const wchar_t* address);
 
 class ContextMenu final
@@ -47,9 +67,10 @@ class ContextMenu final
 
 public:
     ~ContextMenu();
-    void PromptImage(ImageSavedHandler saved = nullptr);
+    void CopyImage();
+    void PromptImage(ImageSavedHandler saved, const DownloadManager* history);
     HRESULT Initialize(ICoreWebView2* browser, ICoreWebView2Controller* controller, HWND owner,
-        ContextMenuCommands commands = nullptr, ContextMenuSaveTarget saveTarget = nullptr);
+        ContextMenuState state, ContextMenuOpen open, ContextMenuSaveTarget saveTarget = nullptr);
     void Show();
     void ShowEdit(HWND input, LPARAM position);
     static Microsoft::WRL::ComPtr<ICoreWebView2ContextMenuItem> FindItem(
@@ -66,29 +87,68 @@ private:
         std::wstring address;
         std::wstring frame;
         std::wstring fallback;
-        bool mainFrame;
+        bool mainFrame = false;
         UINT width = 0;
         UINT height = 0;
+    };
+
+    struct MediaState {
+        POINT point = {};
+        bool available = false;
+        bool enabled = false;
+        bool paused = false;
+        bool muted = false;
+        bool fullscreen = false;
+        std::wstring rate;
+    };
+
+    struct Target {
+        std::wstring page;
+        std::wstring frame;
+        std::wstring link;
+        std::wstring title;
+        std::wstring source;
+        bool selected = false;
+        bool editable = false;
+        bool image = false;
+        bool media = false;
+        bool canvas = false;
     };
 
     static void Diagnose(const wchar_t* operation, HRESULT result);
     static LRESULT CALLBACK KeepMenuCursor(int code, WPARAM wParam, LPARAM lParam);
     void OpenMenu();
+    Target ReadTarget(ICoreWebView2ContextMenuItemCollection* defaults,
+        ICoreWebView2ContextMenuTarget* hit) const;
+    void AddEditCommands(HMENU menu, ICoreWebView2ContextMenuItemCollection* defaults, HWND input,
+        bool selection) const;
     void AddCommands(HMENU menu, ICoreWebView2ContextMenuItemCollection* defaults,
-        ICoreWebView2ContextMenuTarget* target, HWND input) const;
+        ICoreWebView2ContextMenuTarget* hit, const Target& target);
+    void AddLink(HMENU menu, ICoreWebView2ContextMenuItemCollection* defaults, const ContextPage& page,
+        const Target& target);
+    void AddImages(HMENU menu, ICoreWebView2ContextMenuItemCollection* defaults, const ContextPage& page,
+        ICoreWebView2ContextMenuTarget* hit, const Target& target);
+    void AddMedia(HMENU menu, ICoreWebView2ContextMenuItemCollection* defaults, const ContextPage& page,
+        const Target& target);
+    void AddPlayback(HMENU menu) const;
+    HRESULT InspectMedia(const wchar_t* command, const std::wstring& source);
+    void AddFrame(HMENU menu, const ContextPage& page, const Target& target) const;
+    void ExecuteTarget(UINT command, const Target& target);
     LONG_PTR TrackMenu(HMENU menu, POINT point) const;
     HRESULT CompleteRegistration(HRESULT result, LPCWSTR id);
-    void AddHitImages(HMENU menu, ICoreWebView2ContextMenuTarget* target, bool hasNativeImage);
-    void SaveHitImage(const HitImage& image);
+    static std::wstring ImageCaption(const HitImage& image, size_t index);
+    void ExecuteImage(UINT command);
     static HRESULT ReadNativeImage(ICoreWebView2ContextMenuTarget* target, HitImage& image);
-    void SaveNativeImage(ICoreWebView2ContextMenuTarget* target);
     void AddNative(HMENU menu, ICoreWebView2ContextMenuItemCollection* items, const wchar_t* name,
-        const wchar_t* caption);
+        const wchar_t* caption = nullptr);
 
     HWND owner = nullptr;
     bool showing = false;
     bool hitTestComplete = false;
-    ContextMenuCommands commands = nullptr;
+    bool readOnly = false;
+    MediaState media;
+    ContextMenuState state = nullptr;
+    ContextMenuOpen open = nullptr;
     ContextMenuSaveTarget saveTarget = nullptr;
     std::wstring scriptId;
     std::vector<HitImage> hitImages;

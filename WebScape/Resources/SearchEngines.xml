@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <SearchEngines>
-	<SearchEngine id="google" name="Google" url="https://www.google.com/search?q=" />
 	<SearchEngine id="ddg" name="DuckDuckGo" url="https://duckduckgo.com/?q=" />
+	<SearchEngine id="google" name="Google" url="https://www.google.com/search?q=" />
 	<SearchEngine id="bing" name="Bing" url="https://www.bing.com/search?q=" />
 	<SearchEngine id="ecosia" name="Ecosia search" url="https://www.ecosia.org/search?q=" />
 	<SearchEngine id="wikipedia-en" name="Wikipedia (en)" url="https://en.wikipedia.org/wiki/Special:Search?search=" />

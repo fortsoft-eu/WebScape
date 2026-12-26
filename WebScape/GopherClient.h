@@ -34,6 +34,8 @@
 #include <WebView2.h>
 #include <winrt/Windows.Foundation.h>
 #include "Localization.h"
+#include "WebScape.h"
+#include "FeedPreview.h"
 #include <atomic>
 #include <condition_variable>
 #include <deque>
@@ -49,13 +51,25 @@ namespace NativeSocket {
 
     inline constexpr DWORD TransferTimeout = 30000;
 
-    HRESULT WaitSocket(SOCKET connection, bool write, const std::atomic_bool& canceled, bool pending = false);
+    HRESULT WaitSocket(SOCKET connection, bool write, const std::atomic_bool& canceled);
     HRESULT SendAll(SOCKET connection, std::string_view bytes, const std::atomic_bool& canceled);
 }
 
 struct GopherProgress {
     TextId text;
     std::wstring detail;
+};
+
+struct NativePageResponse {
+    Microsoft::WRL::ComPtr<IStorage> storage;
+    Microsoft::WRL::ComPtr<IStream> stream;
+    std::shared_ptr<const std::string> document;
+    std::shared_ptr<const std::string> source;
+    std::wstring mime;
+    bool ftpFile = false;
+    bool mailTls = false;
+    std::wstring endpoint;
+    PageContent content = PageContent::Unknown;
 };
 
 struct FtpSession;
@@ -75,15 +89,22 @@ public:
     static std::wstring DisplayAddress(std::wstring address);
     static std::wstring Normalize(const std::wstring& address);
     static std::wstring Host(const std::wstring& address);
-    static bool IsDownload(const std::wstring& address);
     static bool IsScpDirectory(std::wstring_view address);
     static std::wstring FileName(const std::wstring& address, std::wstring& extension);
     bool IsFtpFile() const;
-    std::wstring ImageSuffix() const;
-    std::shared_ptr<const std::string> PageSource() const;
+    static void BeginDownload(const std::shared_ptr<GopherClient>& client, HWND owner);
+    HRESULT DownloadStatus(std::wstring& extension) const;
+    winrt::Windows::Foundation::IAsyncOperation<int32_t> ContinueDownload(HANDLE file);
+    NativePageResponse PageSource() const;
+    PageContent GetPageContent() const;
+    const wchar_t* Transport() const;
+    std::wstring_view Endpoint() const;
+    static NativePageResponse CachedPage(const std::wstring& url);
+    static void ClearPageCache();
+    void CachePage(const std::wstring& url) const;
     static HRESULT Show(const std::shared_ptr<GopherClient>& client, ICoreWebView2Environment* environment,
         ICoreWebView2WebResourceRequestedEventArgs* arguments, HWND owner, bool source,
-        std::shared_ptr<const std::string> snapshot);
+        NativePageResponse snapshot);
     bool NextProgress(GopherProgress& update);
     void Deliver(ICoreWebView2* browser, bool ready);
     bool HasDocument() const;
@@ -95,6 +116,8 @@ public:
     HRESULT PageResult() const;
 
 private:
+    friend class FtpChannel;
+    friend class WebDavStream;
     friend class FtpClient;
     friend class TftpClient;
     friend class SshClient;
@@ -106,30 +129,46 @@ private:
     HRESULT Fetch(HANDLE file);
     void RememberFtpLogin();
     HRESULT OpenConnection(const NativeAddress& target, SOCKET& connection);
+    static winrt::Windows::Foundation::IAsyncOperation<int32_t> RunDownload(
+        std::shared_ptr<GopherClient> client);
+    HRESULT WriteDownload(const char* data, DWORD size, bool final);
     HRESULT WriteData(HANDLE file, const char* data, DWORD size);
     HRESULT DescribeFtpFile(const std::string& name);
     HRESULT OpenFtpStream(const std::string& name);
+    HRESULT PreviewFile(const std::string& name);
     HRESULT WriteFtpData(const std::string& name, const char* data, DWORD size);
-    HRESULT AddDirectoryEntry(std::string_view name, bool directory);
-    HRESULT FormatDirectory(const NativeAddress& target, bool machine);
+    HRESULT AddDirectoryEntry(const NativeAddress& target, std::string_view name, bool directory);
+    HRESULT WriteDirectory(const NativeAddress& target, bool machine, const char* data, DWORD size);
+    HRESULT FormatDirectory(const NativeAddress& target, bool machine, bool final = true);
     static winrt::fire_and_forget LoadPage(std::shared_ptr<GopherClient> client, bool source);
     static HRESULT ScriptCompleted(const std::weak_ptr<GopherClient>& client, HRESULT result, LPCWSTR value);
     std::string PageHeader(const NativeAddress& target) const;
     HRESULT FormatPage(const NativeAddress& target);
     HRESULT Publish(const NativeAddress& target, bool final);
+    std::wstring PagePart(std::string_view input, bool final) const;
+    HRESULT PublishRows(const NativeAddress& target, std::string_view rows, bool final = false);
+    HRESULT FinishRows(const NativeAddress& target, std::string& page, bool ordered = false);
     HRESULT QueuePart(std::string opening, std::wstring script);
     std::wstring NextPart();
     std::string TakeHeader();
     void StartDocument();
+    void AppendSource(std::string_view bytes);
+    void FinishSource();
+    bool IsBinaryPage() const;
+    bool IsMarkdown() const;
+    std::string PreviewDocument();
     HRESULT PrepareTextPage(const std::shared_ptr<GopherClient>& client);
     void CompleteResponse(HRESULT result, const std::string& content, const std::wstring& contentType);
     void ReportProgress(TextId text, const std::wstring& detail = L"");
     HRESULT ConnectServer(const std::wstring& host, unsigned short port, SOCKET& connection);
-    HRESULT Receive(SOCKET connection, HANDLE file, const NativeAddress& target);
+    HRESULT FetchGopher(SOCKET connection, HANDLE file, const NativeAddress& target);
     HRESULT Respond(HRESULT result, const std::string& content, const std::wstring& contentType);
 
     HWND progressWindow = nullptr;
     HWND loginOwner = nullptr;
+    HWND downloadWindow = nullptr;
+    HANDLE downloadFile = nullptr;
+    winrt::Windows::Foundation::IAsyncOperation<int32_t> downloadTask{ nullptr };
     winrt::handle loginReady;
     Microsoft::WRL::ComPtr<ICoreWebView2Environment> environment;
     Microsoft::WRL::ComPtr<ICoreWebView2WebResourceRequestedEventArgs> arguments;
@@ -143,6 +182,9 @@ private:
     std::wstring serverAddress;
     std::wstring serverKey;
     std::wstring downloadDirectory;
+    std::wstring downloadExtension;
+    std::string downloadHeader;
+    std::atomic<HRESULT> downloadStatus = E_PENDING;
     ProxySettings proxy;
     std::mutex progressLock;
     std::condition_variable partConsumed;
@@ -150,17 +192,33 @@ private:
     std::atomic_bool canceled = false;
     std::atomic<INT64> received = 0;
     std::string body;
+    std::string sourceHeaders;
+    std::string sourceBytes;
+    bool sourceOverflow = false;
     std::shared_ptr<const std::string> pageSource;
+    std::shared_ptr<const std::string> renderedPage;
     std::wstring mime;
     std::string readerType;
+    MarkdownPreview markdown;
+    PageContent documentContent = PageContent::Unknown;
     std::string header;
+    std::string pendingRows;
+    std::string streamedDocument;
+    bool finalRows = false;
     std::deque<std::wstring> parts;
     std::string menuStyle;
     std::string pageStyle;
+    COLORREF backgroundColor = 0;
     size_t formattedSize = 0;
+    size_t menuRows = 0;
+    size_t publishedSize = 0;
+    size_t directoryOffset = 0;
     std::wstring documentKey;
+    bool mailTls = false;
     bool ftpAuthenticated = false;
     bool ftpFile = false;
+    bool previewChecked = false;
+    NativeAddress previewTarget;
     bool convertHtml = false;
     bool decodeText = false;
     bool streaming = false;

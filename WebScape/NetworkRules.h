@@ -26,6 +26,7 @@
 
 #pragma once
 
+#include <map>
 #include <set>
 #include <string>
 #include <string_view>
@@ -33,6 +34,9 @@
 
 extern const wchar_t InitialPage[];
 extern const wchar_t ViewSourcePrefix[];
+
+using NetworkTargets = std::map<std::wstring, bool>;
+using NetworkExceptionRules = std::map<std::wstring, NetworkTargets>;
 
 struct DomainGroup {
     std::wstring name;
@@ -94,8 +98,12 @@ struct ProxySettings {
 bool LoadPublicSuffixRules();
 std::wstring RegistrableDomain(const std::wstring& host);
 bool DomainMatches(const std::wstring& host, const std::wstring& allowed);
+std::wstring ParentDomain(const std::wstring& host);
 std::wstring CanonicalDomain(const std::wstring& input);
 std::wstring CanonicalNetworkException(const std::wstring& input);
+std::set<std::wstring> AllowedNetworkExceptions(const NetworkExceptionRules& rules, const std::wstring& host);
+void ChangeNetworkExceptions(NetworkExceptionRules& rules, const std::wstring& source,
+    const std::set<std::wstring>& add, const std::set<std::wstring>& remove);
 bool NetworkExceptionMatches(const std::wstring& host, const std::set<std::wstring>& exceptions);
 bool IsRequestDomainAllowed(const std::wstring& host, const std::wstring& site,
     const std::vector<std::wstring>& allowed, bool strict);
@@ -110,11 +118,15 @@ std::wstring BuildFileTarget(const std::wstring& path);
 std::wstring BuildExternalTarget(const std::wstring& value);
 std::wstring CompleteAddressDomain(const std::wstring& input, bool control, bool shift);
 bool CanViewSource(const std::wstring& address);
+void RestoreSourceAddress(std::wstring& address, std::wstring_view target);
+bool IsGopherAddress(std::wstring_view address);
 bool IsFtpAddress(std::wstring_view address);
 bool IsNativeAddress(std::wstring_view address);
 bool IsNativeSource(std::wstring_view address);
 std::wstring BuildNavigationTarget(const std::wstring& input);
+std::wstring BuildHomePageTarget(const std::wstring& input);
 std::wstring BuildSearchTarget(const std::wstring& input, const std::wstring& engine);
+std::wstring BuildMailTarget(std::wstring title, const std::wstring& address);
 std::wstring BuildParentTarget(const std::wstring& address);
 std::wstring GetNavigationHost(const std::wstring& address);
 

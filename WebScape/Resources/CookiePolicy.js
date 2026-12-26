@@ -118,6 +118,7 @@ async function initializeCookiePolicy() {
     let enhancerScript = "";
     let searchLinkFixScript = "";
     let blockerSettings;
+    let cookieSettings = "";
     let networkExceptions = [];
     let networkRuleUpdate = Promise.resolve();
     let networkLogTimer = 0;
@@ -344,10 +345,20 @@ async function initializeCookiePolicy() {
                     continue;
                 }
                 const host = new URL(address).hostname.replace(/^\[|\]$|\.$/g, "");
-                if (!tabIds.has(host)) {
-                    tabIds.set(host, []);
+                let source = "";
+                for (const rule of networkExceptions) {
+                    if (rule.source.length > source.length
+                            && (host === rule.source || host.endsWith("." + rule.source))) {
+                        source = rule.source;
+                    }
                 }
-                tabIds.get(host).push(tab.id);
+                if (!source) {
+                    continue;
+                }
+                if (!tabIds.has(source)) {
+                    tabIds.set(source, []);
+                }
+                tabIds.get(source).push(tab.id);
             }
         }
         const addRules = [];
@@ -573,14 +584,43 @@ async function initializeCookiePolicy() {
         }
     }
 
+    /** Applies cookie rules to each domain and its descendants, with the closest rule taking precedence. */
+    async function configureCookies(configuration) {
+        const current = JSON.stringify([configuration.cookies, configuration.cookieSites]);
+        if (current === cookieSettings) {
+            return;
+        }
+        cookieSettings = "";
+        const cookies = chrome.contentSettings.cookies;
+        await cookies.clear({ scope: "regular" });
+        await cookies.set({
+            primaryPattern: "<all_urls>",
+            setting: configuration.cookies ? "allow" : "block",
+            scope: "regular"
+        });
+        for (const [host, allow] of Object.entries(configuration.cookieSites)) {
+            let domain = host;
+            if (host.includes(":")) {
+                if (!host.startsWith("[")) {
+                    domain = "[" + host + "]";
+                }
+            } else if (host.includes(".") && !/^\d+(\.\d+){3}$/.test(host)) {
+                domain = "*." + host;
+            }
+            await cookies.set({
+                primaryPattern: "<all_urls>",
+                secondaryPattern: "*://" + domain + "/*",
+                setting: allow ? "allow" : "block",
+                scope: "regular"
+            });
+        }
+        cookieSettings = current;
+    }
+
     /** Applies cookie settings, domain exceptions and blocker rules for the requested configuration. */
     async function configureContentPolicy(configuration, refresh) {
         try {
-            await chrome.contentSettings.cookies.set({
-                primaryPattern: "<all_urls>",
-                setting: configuration.cookies ? "allow" : "block",
-                scope: "regular"
-            });
+            await configureCookies(configuration);
             const rules = [];
             if (configuration.strict) {
                 const condition = {

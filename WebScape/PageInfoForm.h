@@ -32,6 +32,7 @@
 #include <WebView2.h>
 #include <winrt/Windows.Data.Json.h>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -45,7 +46,10 @@ class PageInfoForm final
 
 public:
     void Show(HWND owner, HINSTANCE module, ICoreWebView2* view, const std::wstring& uri,
-        const std::wstring& name, const ConnectionStatus* connection);
+        const std::wstring& name, const ConnectionStatus* connection, std::wstring_view transport = {},
+        std::wstring_view endpoint = {});
+    static bool Translate(MSG& message);
+    static void Disconnect(ICoreWebView2* view);
     HRESULT STDMETHODCALLTYPE Invoke(HRESULT result, LPCWSTR json) override;
 
 private:
@@ -75,7 +79,9 @@ private:
     static INT_PTR CALLBACK DialogProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
     INT_PTR HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
     bool Initialize();
+    void Layout() const;
     void SelectPage() const;
+    void ReleaseDocument();
     void UpdateDetails();
     void UpdateSecurity();
     void ShowCertificate() const;
@@ -102,8 +108,12 @@ private:
     Step step = Step::Done;
     size_t frameIndex = 0;
     bool collecting = true;
+    bool connected = true;
     std::wstring title;
     std::wstring address;
+    std::wstring protocol;
+    std::wstring transport;
+    std::wstring endpoint;
     std::wstring session;
     std::vector<std::wstring> sessions;
     std::vector<std::wstring> certificates;

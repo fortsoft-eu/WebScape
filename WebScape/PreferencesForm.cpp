@@ -25,12 +25,12 @@
  */
 
 #include "PreferencesForm.h"
+#include "BrowserDialogs.h"
 #include "BrowserPresets.h"
 #include "DownloadsForm.h"
 #include "BrowserRegistration.h"
 #include "Localization.h"
 #include "NetworkRules.h"
-#include "SelectionEdit.h"
 #include "SystemDialogTemplate.h"
 #include "WebScape.h"
 #include "SettingsStorage.h"
@@ -72,6 +72,9 @@ static constexpr PreferencesPageInfo PreferencesPages[] = {
     { IDD_DOMAIN_GROUPS, TXT_DOMAIN_GROUPS_TAB },
     { IDD_PREFERENCES_HISTORY, TXT_HISTORY_TAB }
 };
+
+static constexpr UINT ClearDataMetricsMessage = WM_APP + 105;
+static constexpr TextId ClearDataCancel = TXT_CANCEL_ZRUSIT;
 
 static constexpr HistoryControl HistoryControls[] = {
     { IDC_ADDRESS_HISTORY_LABEL, IDC_CLEAR_ADDRESS_HISTORY, TXT_ADDRESS_HISTORY },
@@ -139,12 +142,22 @@ static const int GroupButtons[] = {
     IDC_GROUP_DOMAIN_REMOVE
 };
 
-static const int ExtensionControls[] = {
-    IDC_EXTENSION_UBLOCK,
-    IDC_EXTENSION_PERSONAL,
-    IDC_EXTENSION_ENHANCER,
-    IDC_EXTENSION_SHORTS,
-    IDC_EXTENSION_SEARCHLINKFIX
+struct ExtensionOption {
+    int control;
+    bool BrowserSettings::*value;
+    ExtensionState ExtensionRule::*overrideValue;
+    int general;
+};
+
+static constexpr ExtensionOption ExtensionControls[] = {
+    { IDC_EXTENSION_UBLOCK, &BrowserSettings::blockContent, &ExtensionRule::ublock, 0 },
+    { IDC_EXTENSION_PERSONAL, &BrowserSettings::customFiltersEnabled, &ExtensionRule::personal, 0 },
+    { IDC_EXTENSION_ENHANCER, &BrowserSettings::enhancerEnabled, &ExtensionRule::enhancer, 0 },
+    { IDC_EXTENSION_SHORTS, &BrowserSettings::shortsEnabled, &ExtensionRule::shorts, 0 },
+    { IDC_EXTENSION_SEARCHLINKFIX, &BrowserSettings::searchLinkFixEnabled, &ExtensionRule::searchLinkFix, 0 },
+    { IDC_SITE_JAVASCRIPT, &BrowserSettings::javaScript, &ExtensionRule::javaScript, IDC_ENABLE_JAVASCRIPT },
+    { IDC_SITE_COOKIES, &BrowserSettings::cookies, &ExtensionRule::cookies, IDC_ENABLE_COOKIES },
+    { IDC_SITE_TEXT_ONLY, &BrowserSettings::textOnly, &ExtensionRule::textOnly, IDC_TEXT_ONLY }
 };
 
 static constexpr TextId ExtensionColumns[] = {
@@ -153,8 +166,13 @@ static constexpr TextId ExtensionColumns[] = {
     TXT_PERSONAL_LIST,
     TXT_ENHANCER,
     TXT_SHORTS,
-    TXT_SEARCH_LINK_FIX
+    TXT_SEARCH_LINK_FIX,
+    TXT_ENABLE_JAVASCRIPT,
+    TXT_ENABLE_COOKIES,
+    TXT_TEXT_ONLY
 };
+
+static_assert(ARRAYSIZE(ExtensionColumns) == ARRAYSIZE(ExtensionControls) + 1);
 
 static COLORREF customColors[16]{};
 
@@ -357,6 +375,123 @@ static SIZE DialogButtonSize(HWND button, int resourceId) {
     return size;
 }
 
+/// Returns the selected cleanup commands only after the user confirms the dialog.
+bool ClearDataForm::Show(HWND owner, DWORD& selection, std::vector<int>& controls, bool hasProfile) {
+    checked = selection;
+    profileAvailable = hasProfile;
+    HINSTANCE instance = GetModuleHandleW(nullptr);
+    DLGTEMPLATE* definition = LoadSystemDialogTemplate(instance, IDD_CLEAR_DATA, owner);
+    if (!definition) {
+        MessageBoxW(owner, T(TXT_DIALOG_OPEN_FAILED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
+        return false;
+    }
+    INT_PTR result = DialogBoxIndirectParamW(instance, definition, owner, DialogProc,
+        reinterpret_cast<LPARAM>(this));
+    HeapFree(GetProcessHeap(), 0, definition);
+    if (result == -1) {
+        MessageBoxW(owner, T(TXT_DIALOG_OPEN_FAILED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
+    }
+    if (result != IDOK) {
+        return false;
+    }
+    selection = checked;
+    controls = std::move(selected);
+    return true;
+}
+
+/// Fits both localized buttons to the available space and aligns their text.
+void ClearDataForm::Layout(HWND window) {
+    HWND accept = GetDlgItem(window, IDOK);
+    HWND cancel = GetDlgItem(window, IDCANCEL);
+    SIZE first = DialogButtonSize(accept, IDD_CLEAR_DATA);
+    SIZE second = DialogButtonSize(cancel, IDD_CLEAR_DATA);
+    LONG width = std::max(first.cx, second.cx);
+    RECT bounds = ControlRect(accept, window);
+    RECT gap = { 0, 0, 5, 0 };
+    MapDialogRect(window, &gap);
+    LONG right = ControlRect(GetDlgItem(window, IDC_CLEAR_ADDRESS_HISTORY), window).right;
+    UINT flags = SWP_NOZORDER | SWP_NOACTIVATE;
+    SetWindowPos(accept, nullptr, right - 2 * width - gap.right, bounds.top, width, first.cy, flags);
+    SetWindowPos(cancel, nullptr, right - width, bounds.top, width, first.cy, flags);
+    AlignControlBaseline(cancel, accept);
+}
+
+/// Restores the saved checkboxes using the same categories as the History page.
+void ClearDataForm::Initialize(HWND window) const {
+    ApplyBrowserWindowIcons(window);
+    SetWindowTextW(window, T(TXT_CLEAR_DATA));
+    SetDlgItemTextW(window, IDOK, T(TXT_DELETE_DATA));
+    SetDlgItemTextW(window, IDCANCEL, T(ClearDataCancel));
+    DWORD bit = 1;
+    for (const HistoryControl& row : HistoryControls) {
+        std::wstring caption = T(row.text);
+        while (!caption.empty() && (caption.back() == L':' || caption.back() == L' ')) {
+            caption.pop_back();
+        }
+        SetDlgItemTextW(window, row.button, caption.c_str());
+        CheckDlgButton(window, row.button, checked & bit ? BST_CHECKED : BST_UNCHECKED);
+        bool enabled = profileAvailable || row.button == IDC_CLEAR_DOWNLOAD_HISTORY;
+        EnableWindow(GetDlgItem(window, row.button), enabled);
+        bit <<= 1;
+    }
+    Layout(window);
+    CenterBrowserDialog(window);
+}
+
+/// Keeps Delete unavailable until at least one enabled category is selected.
+void ClearDataForm::ReadSelection(HWND window) {
+    selected.clear();
+    checked = 0;
+    DWORD bit = 1;
+    for (const HistoryControl& row : HistoryControls) {
+        if (IsDlgButtonChecked(window, row.button) == BST_CHECKED) {
+            checked |= bit;
+            if (IsWindowEnabled(GetDlgItem(window, row.button))) {
+                selected.push_back(row.button);
+            }
+        }
+        bit <<= 1;
+    }
+    EnableWindow(GetDlgItem(window, IDOK), !selected.empty());
+}
+
+/// Handles confirmation, cancellation and changes to the cleanup selection.
+INT_PTR CALLBACK ClearDataForm::DialogProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
+    ClearDataForm* form = reinterpret_cast<ClearDataForm*>(GetWindowLongPtrW(window, DWLP_USER));
+    if (message == WM_INITDIALOG) {
+        form = reinterpret_cast<ClearDataForm*>(lParam);
+        SetWindowLongPtrW(window, DWLP_USER, reinterpret_cast<LONG_PTR>(form));
+        form->Initialize(window);
+        form->ReadSelection(window);
+        return TRUE;
+    }
+    if (!form) {
+        return FALSE;
+    }
+    if (message == WM_COMMAND) {
+        if (LOWORD(wParam) == IDCANCEL) {
+            EndDialog(window, IDCANCEL);
+            return TRUE;
+        }
+        if (LOWORD(wParam) == IDOK) {
+            if (!form->selected.empty()) {
+                EndDialog(window, IDOK);
+            }
+            return TRUE;
+        }
+        if (HIWORD(wParam) == BN_CLICKED) {
+            form->ReadSelection(window);
+            return TRUE;
+        }
+    }
+    if (message == WM_DPICHANGED) {
+        PostMessageW(window, ClearDataMetricsMessage, 0, 0);
+    } else if (message == WM_THEMECHANGED || message == WM_SETFONT || message == ClearDataMetricsMessage) {
+        Layout(window);
+    }
+    return FALSE;
+}
+
 /// Applies the active Preferences font to a child control.
 static BOOL CALLBACK SetPreferencesFont(HWND control, LPARAM font) {
     SendMessageW(control, WM_SETFONT, static_cast<WPARAM>(font), TRUE);
@@ -462,10 +597,15 @@ bool PreferencesForm::Initialize(HINSTANCE instance) {
     initialized = true;
     placement.SetDetectionOptions(WindowDetectionOptions::NoDetection);
     placement.SetUseWindowsDefaultLocation(false);
+    placement.SetUseWindowsDefaultSize(false);
     placement.SetDisableSaveSize(true);
     placement.SetDisableSaveWindowState(true);
-    if (!AttachWindowPlacement(placement, window, "PreferencesForm")) {
-        OutputDebugStringW(PRODUCT_NAME L": attaching Preferences window placement failed.\n");
+    const PersistWindowStateData& saved = placement.GetState();
+    bool defaultPosition = saved.x == CW_USEDEFAULT || saved.y == CW_USEDEFAULT;
+    if (defaultPosition && !PositionInformationWindowByWindowsDefault(window)
+            || !AttachWindowPlacement(placement, window, "PreferencesForm")) {
+        OutputDebugStringW(PRODUCT_NAME L": initializing Preferences window placement failed.\n");
+        return false;
     }
     return true;
 }
@@ -489,13 +629,13 @@ bool PreferencesForm::CreateTabs() {
 }
 
 /// Creates a page on first use and finishes its layout before it becomes visible.
-bool PreferencesForm::CreatePage(int index) {
+HWND PreferencesForm::CreatePage(int index) {
     HINSTANCE instance = reinterpret_cast<HINSTANCE>(GetWindowLongPtrW(window, GWLP_HINSTANCE));
     int resource = PreferencesPages[index].resource;
     HFONT dialogFont = reinterpret_cast<HFONT>(SendMessageW(window, WM_GETFONT, 0, 0));
     DLGTEMPLATE* definition = LoadSystemDialogTemplate(instance, resource, window, dialogFont);
     if (!definition) {
-        return false;
+        return nullptr;
     }
     HHOOK inputCreation = SetWindowsHookExW(WH_CBT, ComboEditCreationProc, nullptr, GetCurrentThreadId());
     HWND page = nullptr;
@@ -508,14 +648,14 @@ bool PreferencesForm::CreatePage(int index) {
     }
     HeapFree(GetProcessHeap(), 0, definition);
     if (!page) {
-        return false;
+        return nullptr;
     }
     pages[index] = page;
     SetWindowLongPtrW(page, GWLP_ID, resource);
     if (!InitializePage(index)) {
         DestroyWindow(page);
         pages[index] = nullptr;
-        return false;
+        return nullptr;
     }
     SetWindowPos(page, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     CapturePageLayout(page);
@@ -526,7 +666,7 @@ bool PreferencesForm::CreatePage(int index) {
     if (index == GeneralPage && initialized) {
         CheckBrowserRegistration();
     }
-    return true;
+    return page;
 }
 
 /// Stores the page controls in dialog units for later DPI layout.
@@ -613,7 +753,8 @@ bool PreferencesForm::InitializePage(int index) {
 bool PreferencesForm::InitializeGeneralPage() const {
     HWND page = pages[GeneralPage];
     if (!InstallBrowserHeaderSelection(page)
-        || !InstallSelectionEditHandler(GetDlgItem(page, IDC_WRAP_WIDTH))
+        || !InstallBrowserEditHandler(GetDlgItem(page, IDC_WRAP_WIDTH))
+        || !InstallBrowserEditHandler(GetDlgItem(page, IDC_HOME_PAGE))
         || !AddSettingsColorPreview(GetDlgItem(page, IDC_GOPHER_BACKGROUND_COLOR),
             GetDlgItem(page, IDC_GOPHER_BACKGROUND_SWATCH))) {
         return false;
@@ -628,6 +769,7 @@ bool PreferencesForm::InitializeGeneralPage() const {
             reinterpret_cast<LPARAM>(LanguageName(static_cast<AppLanguage>(index))));
     }
     SendMessageW(language, CB_SETCURSEL, settings.language, 0);
+    SetDlgItemTextW(page, IDC_HOME_PAGE, settings.homePage.c_str());
     SetBrowserHeaderLabels(page);
     PopulateBrowserHeader(GetDlgItem(page, IDC_USER_AGENT), BrowserUserAgents, settings.userAgent);
     PopulateBrowserHeader(GetDlgItem(page, IDC_ACCEPT_LANGUAGE), BrowserAcceptLanguages,
@@ -675,7 +817,6 @@ bool PreferencesForm::InitializeGeneralPage() const {
     SetWindowPos(GetDlgItem(page, IDC_WRAP_TEXT), width, 0, 0, 0, 0,
         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     CheckDlgButton(page, IDC_SYSTEM_PRINT, settings.useSystemPrintDialog ? BST_CHECKED : BST_UNCHECKED);
-    CheckDlgButton(page, IDC_PROGRESSIVE_GOPHER, settings.progressiveGopher ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(page, IDC_SHOW_NAVIGATION, settings.showNavigationButtons ? BST_CHECKED : BST_UNCHECKED);
     SetWindowPos(GetDlgItem(page, IDC_INTERFACE_LANGUAGE_LABEL), HWND_BOTTOM, 0, 0, 0, 0,
         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
@@ -686,7 +827,7 @@ bool PreferencesForm::InitializeGeneralPage() const {
 bool PreferencesForm::InitializeProxyPage() {
     HWND page = pages[ProxyPage];
     for (int id : ProxyEdits) {
-        if (!InstallSelectionEditHandler(GetDlgItem(page, id))) {
+        if (!InstallBrowserEditHandler(GetDlgItem(page, id))) {
             return false;
         }
     }
@@ -718,25 +859,45 @@ bool PreferencesForm::InitializeProxyPage() {
     return true;
 }
 
-/// Synchronizes the browser option controls with changes made through the main menu.
-void PreferencesForm::RefreshBrowserOptions() {
+/// Merges a menu change into the open editor without discarding unrelated edits.
+void PreferencesForm::RefreshBrowserOptions(const std::wstring& host, ExtensionState ExtensionRule::*option,
+        ExtensionState state) {
     if (!initialized) {
         return;
     }
-    const BrowserSettings& current = GetBrowserSettings();
-    HWND general = pages[GeneralPage];
-    if (original.javaScript != current.javaScript) {
-        original.javaScript = current.javaScript;
-        settings.javaScript = current.javaScript;
-        if (general) {
-            CheckDlgButton(general, IDC_ENABLE_JAVASCRIPT, current.javaScript ? BST_CHECKED : BST_UNCHECKED);
-        }
+    original.extensionRules = GetBrowserSettings().extensionRules;
+    int count = static_cast<int>(settings.extensionRules.size());
+    int index = 1;
+    while (index <= count && settings.extensionRules[index - 1].domain != host) {
+        ++index;
     }
-    if (original.cookies != current.cookies) {
-        original.cookies = current.cookies;
-        settings.cookies = current.cookies;
-        if (general) {
-            CheckDlgButton(general, IDC_ENABLE_COOKIES, current.cookies ? BST_CHECKED : BST_UNCHECKED);
+    settings.SetSiteOption(host, option, state);
+    if (pages[ExtensionPage]) {
+        HWND list = GetDlgItem(pages[ExtensionPage], IDC_EXTENSION_SITES);
+        int size = static_cast<int>(settings.extensionRules.size());
+        if (size < count) {
+            if (editingExtension == index) {
+                CancelExtensionDomainEdit();
+            } else if (editingExtension > index) {
+                --editingExtension;
+            }
+            ListView_DeleteItem(list, index);
+            if (selectedExtension >= index) {
+                --selectedExtension;
+                ListView_SetItemState(list, selectedExtension, LVIS_SELECTED, LVIS_SELECTED);
+            }
+        } else if (index <= size) {
+            if (size > count) {
+                LVITEMW item = {};
+                item.mask = LVIF_TEXT;
+                item.iItem = index;
+                item.pszText = settings.extensionRules.back().domain.data();
+                ListView_InsertItem(list, &item);
+            }
+            UpdateExtensionRow(index);
+        }
+        if (selectedExtension >= 0) {
+            SelectExtensionRule(selectedExtension);
         }
     }
     UpdateActions();
@@ -797,13 +958,13 @@ void PreferencesForm::RefreshGeneralLanguage() const {
     SetDlgItemTextW(general, IDC_TEXT_ONLY, T(TXT_TEXT_ONLY));
     SetDlgItemTextW(general, IDC_WRAP_TEXT, T(TXT_WRAP_TEXT));
     SetDlgItemTextW(general, IDC_SYSTEM_PRINT, T(TXT_SYSTEM_PRINT));
-    SetDlgItemTextW(general, IDC_PROGRESSIVE_GOPHER, T(TXT_PROGRESSIVE_GOPHER));
     SetDlgItemTextW(general, IDC_GOPHER_BACKGROUND_COLOR, T(TXT_GOPHER_BACKGROUND_COLOR));
     SetDlgItemTextW(general, IDC_SHOW_NAVIGATION, T(TXT_SHOW_NAVIGATION_BUTTONS));
     SetDlgItemTextW(general, IDC_STORAGE_GROUP, T(TXT_PREFERENCES_STORAGE));
     SetDlgItemTextW(general, IDC_STORAGE_REGISTRY, T(TXT_WINDOWS_REGISTRY));
     SetDlgItemTextW(general, IDC_STORAGE_XML, T(TXT_XML_IN_THE_ROAMING_USER_PROFILE));
     SetDlgItemTextW(general, IDC_INTERFACE_LANGUAGE_LABEL, T(TXT_INTERFACE_LANGUAGE));
+    SetDlgItemTextW(general, IDC_HOME_PAGE_LABEL, T(TXT_HOME_PAGE));
     SetDlgItemTextW(general, IDC_REGISTER_BROWSER, T(TXT_REGISTER_AS_DEFAULT_BROWSER));
 }
 
@@ -817,7 +978,7 @@ void PreferencesForm::RefreshProxyLanguage() const {
     SetDlgItemTextW(proxy, IDC_PROXY_AUTOMATIC, T(TXT_AUTOMATIC_CONFIGURATION));
     SetDlgItemTextW(proxy, IDC_PROXY_HOST_LABEL, T(TXT_SERVER));
     SetDlgItemTextW(proxy, IDC_PROXY_PORT_LABEL, T(TXT_PORT));
-    SetDlgItemTextW(proxy, IDC_PROXY_PROTOCOL_LABEL, T(TXT_PROXY_PROTOCOL));
+    SetDlgItemTextW(proxy, IDC_PROXY_PROTOCOL_LABEL, T(TXT_PROTOCOL));
     SetDlgItemTextW(proxy, IDC_PROXY_RULES_LABEL, T(TXT_RULES));
     SetDlgItemTextW(proxy, IDC_PROXY_URL_LABEL, T(TXT_PAC_URL));
     SetDlgItemTextW(proxy, IDC_PROXY_BYPASS_LABEL, T(TXT_BYPASS_LIST));
@@ -835,26 +996,22 @@ void PreferencesForm::RefreshHistoryLanguage() const {
     }
 }
 
-/// Places the progressive loading, page color and text wrapping controls.
+/// Places the page background color button and its swatch.
 static void LayoutGopherControls(HWND page, LONG gap) {
-    HWND progressive = GetDlgItem(page, IDC_PROGRESSIVE_GOPHER);
     HWND button = GetDlgItem(page, IDC_GOPHER_BACKGROUND_COLOR);
     HWND swatch = GetDlgItem(page, IDC_GOPHER_BACKGROUND_SWATCH);
-    RECT bounds = ControlRect(progressive, page);
     RECT position = ControlRect(button, page);
     LONG right = ControlRect(GetDlgItem(page, IDC_INTERFACE_LANGUAGE), page).right;
     SIZE size = DialogButtonSize(button, IDD_PREFERENCES_GENERAL);
     LONG left = right - size.cy - gap - size.cx;
     PlaceControl(button, left, position.top, size.cx, size.cy);
     PlaceControl(swatch, right - size.cy, position.top, size.cy, size.cy);
-    PlaceControl(progressive, bounds.left, bounds.top, left - gap - bounds.left, bounds.bottom - bounds.top);
-    AlignControlBaseline(progressive, button);
 }
 
 /// Sizes and positions the tabs, their pages and the action buttons.
 void PreferencesForm::Layout() {
     HFONT layoutFont = reinterpret_cast<HFONT>(SendMessageW(window, WM_GETFONT, 0, 0));
-    SIZE pageSize = InformationDialogUnits(layoutFont, 416, 320);
+    SIZE pageSize = InformationDialogUnits(layoutFont, 416, 336);
     SIZE inset = InformationDialogUnits(layoutFont, 8, 3);
     SIZE gap = InformationDialogUnits(layoutFont, 4, 2);
     SIZE button = {};
@@ -1017,6 +1174,11 @@ void PreferencesForm::LayoutGeneralPage() const {
     HWND language = GetDlgItem(general, IDC_INTERFACE_LANGUAGE);
     AlignSettingsControl(language, GetDlgItem(general, IDC_INTERFACE_LANGUAGE_LABEL));
     UpdateComboBoxDropDownSize(language);
+    HWND homePage = GetDlgItem(general, IDC_HOME_PAGE);
+    HWND homeLabel = GetDlgItem(general, IDC_HOME_PAGE_LABEL);
+    UpdateEditMetrics(homePage, nullptr);
+    AlignSettingsControl(homeLabel, homePage);
+    SetWindowPos(homeLabel, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     LayoutBrowserHeader(general, IDC_USER_AGENT, IDC_USER_AGENT_LABEL);
     LayoutBrowserHeader(general, IDC_ACCEPT_LANGUAGE, IDC_ACCEPT_LANGUAGE_LABEL);
     LayoutBrowserHeader(general, IDC_ACCEPT, IDC_ACCEPT_LABEL);
@@ -1091,7 +1253,8 @@ bool PreferencesForm::SelectPage(int selected) {
     if (selected < 0 || selected >= PageCount) {
         return false;
     }
-    if (!pages[selected] && !CreatePage(selected)) {
+    HWND page = pages[selected] ? pages[selected] : CreatePage(selected);
+    if (!page) {
         if (selectedPage >= 0) {
             TabCtrl_SetCurSel(tabs, selectedPage);
             TextId error = TXT_THE_PREFERENCES_EDITOR_COULD_NOT_BE_INITIALIZED;
@@ -1109,7 +1272,7 @@ bool PreferencesForm::SelectPage(int selected) {
     }
     if (selected != selectedPage) {
         constexpr UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE;
-        SetWindowPos(pages[selected], nullptr, 0, 0, 0, 0, flags | SWP_SHOWWINDOW);
+        SetWindowPos(page, nullptr, 0, 0, 0, 0, flags | SWP_SHOWWINDOW);
         if (selectedPage >= 0) {
             SetWindowPos(pages[selectedPage], nullptr, 0, 0, 0, 0, flags | SWP_HIDEWINDOW);
         }
@@ -1199,8 +1362,8 @@ void PreferencesForm::ReadGeneralPage(BrowserSettings& updated) const {
     updated.wrapText = IsDlgButtonChecked(general, IDC_WRAP_TEXT) == BST_CHECKED;
     updated.wrapWidth = GetDlgItemInt(general, IDC_WRAP_WIDTH, nullptr, FALSE);
     updated.useSystemPrintDialog = IsDlgButtonChecked(general, IDC_SYSTEM_PRINT) == BST_CHECKED;
-    updated.progressiveGopher = IsDlgButtonChecked(general, IDC_PROGRESSIVE_GOPHER) == BST_CHECKED;
     updated.showNavigationButtons = IsDlgButtonChecked(general, IDC_SHOW_NAVIGATION) == BST_CHECKED;
+    updated.homePage = GetControlText(GetDlgItem(general, IDC_HOME_PAGE));
     updated.userAgent = GetControlText(GetDlgItem(general, IDC_USER_AGENT));
     updated.acceptLanguage = GetControlText(GetDlgItem(general, IDC_ACCEPT_LANGUAGE));
     updated.accept = GetControlText(GetDlgItem(general, IDC_ACCEPT));
@@ -1263,6 +1426,15 @@ bool PreferencesForm::Save() {
         SendDlgItemMessageW(general, IDC_WRAP_WIDTH, EM_SETSEL, 0, -1);
         return false;
     }
+    updated.homePage = BuildHomePageTarget(updated.homePage);
+    if (updated.homePage.empty()) {
+        SelectPage(GeneralPage);
+        HWND homePage = GetDlgItem(pages[GeneralPage], IDC_HOME_PAGE);
+        MessageBoxW(window, T(TXT_INVALID_ADDRESS), PRODUCT_NAME, MB_OK | MB_ICONWARNING);
+        SetFocus(homePage);
+        SendMessageW(homePage, EM_SETSEL, 0, -1);
+        return false;
+    }
     if (ReadBrowserHeader(updated.userAgent) != updated.userAgent) {
         SelectPage(GeneralPage);
         ShowBrowserHeaderError(window, GetDlgItem(pages[GeneralPage], IDC_USER_AGENT), L"User-Agent");
@@ -1298,6 +1470,8 @@ bool PreferencesForm::Save() {
     }
     BrowserSettings previous = GetBrowserSettings();
     updated.searchEngine = previous.searchEngine;
+    updated.clearDataSelection = previous.clearDataSelection;
+    updated.logCopy = previous.logCopy;
     if (!SwitchSettingsStorage(xml)) {
         MessageBoxW(window, T(TXT_THE_PREFERENCES_COULD_NOT_BE_MOVED_TO_THE),
             PRODUCT_NAME, MB_OK | MB_ICONERROR);
@@ -1308,6 +1482,10 @@ bool PreferencesForm::Save() {
         GetBrowserSettings() = previous;
         MessageBoxW(window, T(TXT_PREFERENCES_COULD_NOT_BE_SAVED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
         return false;
+    }
+    if (pages[GeneralPage]
+            && updated.homePage != GetControlText(GetDlgItem(pages[GeneralPage], IDC_HOME_PAGE))) {
+        SetDlgItemTextW(pages[GeneralPage], IDC_HOME_PAGE, updated.homePage.c_str());
     }
     settings = updated;
     original = updated;
@@ -1406,15 +1584,16 @@ void PreferencesForm::CheckBrowserRegistration() {
     std::wstring iconLibrary;
     HRESULT result = GetApplicationIconLibraryPath(GetModuleHandleW(nullptr), iconLibrary);
     if (SUCCEEDED(result)) {
-        BrowserRegistrationCheck* check = new (std::nothrow) BrowserRegistrationCheck{
-            window,
-            ++registrationCheck,
-            std::move(iconLibrary)
-        };
-        if (check && QueueUserWorkItem(ReadBrowserRegistration, check, WT_EXECUTEDEFAULT)) {
-            return;
+        BrowserRegistrationCheck* check = new (std::nothrow) BrowserRegistrationCheck;
+        if (check) {
+            check->window = window;
+            check->revision = ++registrationCheck;
+            check->iconLibrary = std::move(iconLibrary);
+            if (QueueUserWorkItem(ReadBrowserRegistration, check, WT_EXECUTEDEFAULT)) {
+                return;
+            }
+            delete check;
         }
-        delete check;
     }
     OutputDebugStringW(PRODUCT_NAME L": could not schedule the browser registration check.\n");
     RefreshBrowserRegistration();
@@ -1723,8 +1902,8 @@ bool PreferencesForm::InitializeExtensionsPage() {
     editingExtension = 0;
     SetDlgItemTextW(page, IDC_CUSTOM_FILTER_URL, settings.customFilterUrl.c_str());
     HWND domain = GetDlgItem(page, IDC_EXTENSION_DOMAIN);
-    if (!InstallSelectionEditHandler(domain)
-            || !InstallSelectionEditHandler(GetDlgItem(page, IDC_CUSTOM_FILTER_URL))) {
+    if (!InstallBrowserEditHandler(domain)
+            || !InstallBrowserEditHandler(GetDlgItem(page, IDC_CUSTOM_FILTER_URL))) {
         return false;
     }
     SetWindowPos(GetDlgItem(page, IDC_EXTENSION_DOMAIN_LABEL), HWND_BOTTOM, 0, 0, 0, 0,
@@ -1780,53 +1959,35 @@ void PreferencesForm::LayoutExtensionsPage() const {
     HFONT pageFont = reinterpret_cast<HFONT>(SendMessageW(page, WM_GETFONT, 0, 0));
     for (int index = 0; index < ARRAYSIZE(ExtensionColumns) - 1; ++index) {
         SIZE width = InformationDialogUnits(pageFont, index == 0 ? 115 : 57, 0);
+        if (index && ExtensionControls[index - 1].general) {
+            ListView_SetColumnWidth(list, index, LVSCW_AUTOSIZE_USEHEADER);
+            width.cx = std::max<LONG>(width.cx, ListView_GetColumnWidth(list, index));
+        }
         ListView_SetColumnWidth(list, index, width.cx);
     }
     ListView_SetColumnWidth(list, ARRAYSIZE(ExtensionColumns) - 1, LVSCW_AUTOSIZE_USEHEADER);
 }
 
-/// Refreshes one domain rule row from its current values.
-void PreferencesForm::UpdateExtensionRow(int index) {
-    ExtensionRule rule;
-    if (index == 0) {
-        if (settings.blockContent) {
-            rule.ublock = ExtensionState::Enabled;
-        } else {
-            rule.ublock = ExtensionState::Disabled;
-        }
-        if (settings.customFiltersEnabled) {
-            rule.personal = ExtensionState::Enabled;
-        } else {
-            rule.personal = ExtensionState::Disabled;
-        }
-        if (settings.enhancerEnabled) {
-            rule.enhancer = ExtensionState::Enabled;
-        } else {
-            rule.enhancer = ExtensionState::Disabled;
-        }
-        if (settings.shortsEnabled) {
-            rule.shorts = ExtensionState::Enabled;
-        } else {
-            rule.shorts = ExtensionState::Disabled;
-        }
-        if (settings.searchLinkFixEnabled) {
-            rule.searchLinkFix = ExtensionState::Enabled;
-        } else {
-            rule.searchLinkFix = ExtensionState::Disabled;
-        }
-    } else {
-        rule = settings.extensionRules[index - 1];
+/// Returns the displayed state of a global option or a single host override.
+static ExtensionState ExtensionValue(const BrowserSettings& settings, const ExtensionOption& option,
+        int index) {
+    if (index > 0) {
+        return settings.extensionRules[index - 1].*option.overrideValue;
     }
-    const ExtensionState states[] = {
-        rule.ublock,
-        rule.personal,
-        rule.enhancer,
-        rule.shorts,
-        rule.searchLinkFix
-    };
+    if (settings.*option.value) {
+        return ExtensionState::Enabled;
+    }
+    return ExtensionState::Disabled;
+}
+
+/// Updates the displayed option values of a domain or the default row.
+void PreferencesForm::UpdateExtensionRow(int index) {
     HWND list = GetDlgItem(pages[ExtensionPage], IDC_EXTENSION_SITES);
-    for (int column = 0; column < ARRAYSIZE(states); ++column) {
-        ListView_SetItemText(list, index, column + 1, const_cast<PWSTR>(ExtensionStateText(states[column])));
+    int column = 1;
+    for (const ExtensionOption& option : ExtensionControls) {
+        ExtensionState state = ExtensionValue(settings, option, index);
+        ListView_SetItemText(list, index, column, const_cast<PWSTR>(ExtensionStateText(state)));
+        ++column;
     }
 }
 
@@ -1842,90 +2003,18 @@ void PreferencesForm::SelectExtensionRule(int index) {
     if (index < 0) {
         return;
     }
-    ExtensionRule rule;
-    if (index == 0) {
-        if (settings.blockContent) {
-            rule.ublock = ExtensionState::Enabled;
-        } else {
-            rule.ublock = ExtensionState::Disabled;
-        }
-        if (settings.customFiltersEnabled) {
-            rule.personal = ExtensionState::Enabled;
-        } else {
-            rule.personal = ExtensionState::Disabled;
-        }
-        if (settings.enhancerEnabled) {
-            rule.enhancer = ExtensionState::Enabled;
-        } else {
-            rule.enhancer = ExtensionState::Disabled;
-        }
-        if (settings.shortsEnabled) {
-            rule.shorts = ExtensionState::Enabled;
-        } else {
-            rule.shorts = ExtensionState::Disabled;
-        }
-        if (settings.searchLinkFixEnabled) {
-            rule.searchLinkFix = ExtensionState::Enabled;
-        } else {
-            rule.searchLinkFix = ExtensionState::Disabled;
-        }
-    } else {
-        rule = settings.extensionRules[index - 1];
-    }
-    const ExtensionState states[] = {
-        rule.ublock,
-        rule.personal,
-        rule.enhancer,
-        rule.shorts,
-        rule.searchLinkFix
-    };
-    for (int item = 0; item < ARRAYSIZE(states); ++item) {
-        int control = ExtensionControls[item];
-        SendDlgItemMessageW(page, control, BM_SETSTYLE, index == 0 ? BS_AUTOCHECKBOX : BS_AUTO3STATE, TRUE);
+    for (const ExtensionOption& option : ExtensionControls) {
+        ExtensionState state = ExtensionValue(settings, option, index);
+        UINT style = index == 0 ? BS_AUTOCHECKBOX : BS_AUTO3STATE;
+        SendDlgItemMessageW(page, option.control, BM_SETSTYLE, style, TRUE);
         UINT check = BST_INDETERMINATE;
-        if (states[item] != ExtensionState::Inherit) {
-            check = states[item] == ExtensionState::Enabled ? BST_CHECKED : BST_UNCHECKED;
+        if (state != ExtensionState::Inherit) {
+            check = state == ExtensionState::Enabled ? BST_CHECKED : BST_UNCHECKED;
         }
-        CheckDlgButton(page, control, check);
+        CheckDlgButton(page, option.control, check);
     }
-    SetDlgItemTextW(page, IDC_EXTENSION_SELECTED, index == 0 ? T(TXT_DEFAULTS) : rule.domain.c_str());
-}
-
-/// Applies a changed option to the selected domain rule or defaults.
-void PreferencesForm::ChangeExtensionOption(int control) {
-    if (selectedExtension < 0) {
-        return;
-    }
-    ExtensionState state = ReadExtensionCheck(pages[ExtensionPage], control);
-    if (selectedExtension == 0) {
-        bool enabled = state == ExtensionState::Enabled;
-        if (control == IDC_EXTENSION_UBLOCK) {
-            settings.blockContent = enabled;
-        } else if (control == IDC_EXTENSION_PERSONAL) {
-            settings.customFiltersEnabled = enabled;
-        } else if (control == IDC_EXTENSION_ENHANCER) {
-            settings.enhancerEnabled = enabled;
-        } else if (control == IDC_EXTENSION_SHORTS) {
-            settings.shortsEnabled = enabled;
-        } else if (control == IDC_EXTENSION_SEARCHLINKFIX) {
-            settings.searchLinkFixEnabled = enabled;
-        }
-    } else {
-        ExtensionRule& rule = settings.extensionRules[selectedExtension - 1];
-        if (control == IDC_EXTENSION_UBLOCK) {
-            rule.ublock = state;
-        } else if (control == IDC_EXTENSION_PERSONAL) {
-            rule.personal = state;
-        } else if (control == IDC_EXTENSION_ENHANCER) {
-            rule.enhancer = state;
-        } else if (control == IDC_EXTENSION_SHORTS) {
-            rule.shorts = state;
-        } else if (control == IDC_EXTENSION_SEARCHLINKFIX) {
-            rule.searchLinkFix = state;
-        }
-    }
-    UpdateExtensionRow(selectedExtension);
-    UpdatePersonalList();
+    const wchar_t* name = index == 0 ? T(TXT_DEFAULTS) : settings.extensionRules[index - 1].domain.c_str();
+    SetDlgItemTextW(page, IDC_EXTENSION_SELECTED, name);
 }
 
 /// Validates and stores an edited or newly entered domain rule.
@@ -2063,6 +2152,9 @@ void PreferencesForm::RefreshExtensionsLanguage() {
     SetDlgItemTextW(page, IDC_EXTENSION_ENHANCER, T(TXT_ENHANCER_FOR_YOUTUBE));
     SetDlgItemTextW(page, IDC_EXTENSION_SHORTS, T(TXT_YOUTUBE_SHORTS_BLOCK));
     SetDlgItemTextW(page, IDC_EXTENSION_SEARCHLINKFIX, T(TXT_GOOGLE_SEARCH_LINK_FIX));
+    SetDlgItemTextW(page, IDC_SITE_JAVASCRIPT, T(TXT_ENABLE_JAVASCRIPT));
+    SetDlgItemTextW(page, IDC_SITE_COOKIES, T(TXT_ENABLE_COOKIES));
+    SetDlgItemTextW(page, IDC_SITE_TEXT_ONLY, T(TXT_TEXT_ONLY));
     SetDlgItemTextW(page, IDC_EXTENSION_INHERIT_HINT, T(TXT_A_FILLED_BOX_INHERITS_THE_SETTING_FROM_THE));
     HWND list = GetDlgItem(page, IDC_EXTENSION_SITES);
     int count = ListView_GetItemCount(list);
@@ -2100,9 +2192,32 @@ bool PreferencesForm::HandleExtensionCommand(WPARAM command) {
         RemoveExtensionRule();
         return true;
     }
-    if (std::find(std::begin(ExtensionControls), std::end(ExtensionControls), control)
-            != std::end(ExtensionControls)) {
-        ChangeExtensionOption(control);
+    for (const ExtensionOption& option : ExtensionControls) {
+        if (option.general && control == option.general) {
+            settings.*option.value = IsDlgButtonChecked(pages[GeneralPage], control) == BST_CHECKED;
+            if (pages[ExtensionPage]) {
+                UpdateExtensionRow(0);
+                if (selectedExtension == 0) {
+                    SelectExtensionRule(0);
+                }
+            }
+            return true;
+        }
+        if (control != option.control || selectedExtension < 0) {
+            continue;
+        }
+        ExtensionState state = ReadExtensionCheck(pages[ExtensionPage], control);
+        if (selectedExtension == 0) {
+            bool enabled = state == ExtensionState::Enabled;
+            settings.*option.value = enabled;
+            if (option.general && pages[GeneralPage]) {
+                CheckDlgButton(pages[GeneralPage], option.general, enabled ? BST_CHECKED : BST_UNCHECKED);
+            }
+        } else {
+            settings.extensionRules[selectedExtension - 1].*option.overrideValue = state;
+        }
+        UpdateExtensionRow(selectedExtension);
+        UpdatePersonalList();
         return true;
     }
     return false;
@@ -2189,8 +2304,8 @@ bool PreferencesForm::InitializeGroupsPage() {
     groupNames = GetDlgItem(page, IDC_DOMAIN_GROUPS_LIST);
     groupDomains = GetDlgItem(page, IDC_GROUP_DOMAINS_LIST);
     selectedGroup = -1;
-    if (!InstallSelectionEditHandler(GetDlgItem(page, IDC_GROUP_NAME))
-            || !InstallSelectionEditHandler(GetDlgItem(page, IDC_GROUP_DOMAIN))) {
+    if (!InstallBrowserEditHandler(GetDlgItem(page, IDC_GROUP_NAME))
+            || !InstallBrowserEditHandler(GetDlgItem(page, IDC_GROUP_DOMAIN))) {
         return false;
     }
     RefreshGroupsLanguage();

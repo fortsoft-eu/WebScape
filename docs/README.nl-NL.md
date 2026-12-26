@@ -13,11 +13,11 @@
 [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
 WebScape is een browser voor Windows met tabbladen, inhoudsfilters en een tekstmodus. U kunt ook door mappen
-op externe servers bladeren en bestanden downloaden.
+op externe servers bladeren en bestanden downloaden. WebScape toont ook RSS- en Atom-feeds.
 
 ## ONDERSTEUNDE PROTOCOLLEN
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher via TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## SYSTEEMVEREISTEN
 - Windows 10 / Windows 11
@@ -29,8 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Open de oplossing in Visual Studio en bouw deze opnieuw. Ontbrekende afhankelijkheden worden automatisch
-gedownload.
+Installeer de hulpprogramma’s voor de ontwikkeling van bureaubladtoepassingen met C++. Open de oplossing in
+Visual Studio en bouw deze opnieuw. Ontbrekende afhankelijkheden worden automatisch gedownload.
 
 **Developer PowerShell**
 
@@ -41,11 +41,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## OPGESLAGEN GEGEVENS
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Voorkeuren
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Domeingroepen, site-instellingen en opgeslagen tabbladen
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Bladwijzers
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Browsegeschiedenis
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Downloadgeschiedenis
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Websitegegevens
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Versleutelde kopie van sessiecookies
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Netwerklogboek
 
 ## LICENTIE
 WebScape is beschikbaar onder de [MIT-licentie](../license.txt).

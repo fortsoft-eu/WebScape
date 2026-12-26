@@ -13,11 +13,11 @@
 [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
 A WebScape egy Windowsra készült, többlapos böngésző tartalomszűréssel és szöveges móddal. Távoli könyvtárak
-böngészésére és fájlok letöltésére is alkalmas.
+böngészésére és fájlok letöltésére is alkalmas. Az RSS- és Atom-hírcsatornákat is megjeleníti.
 
 ## TÁMOGATOTT PROTOKOLLOK
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher TLS-kapcsolaton (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
+TFTP, FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## KÖVETELMÉNYEK
 - Windows 10 / Windows 11
@@ -29,7 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Nyissa meg a megoldást a Visual Studióban, majd fordítsa újra. A hiányzó függőségek automatikusan letöltődnek.
+Telepítse a C++ asztali alkalmazások fejlesztéséhez szükséges eszközöket. Nyissa meg a megoldást a Visual
+Studióban, majd fordítsa újra. A hiányzó függőségek automatikusan letöltődnek.
 
 **Developer PowerShell**
 
@@ -40,11 +41,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## TÁROLT ADATOK
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Beállítások
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Tartománycsoportok, webhelybeállítások és mentett lapok
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Könyvjelzők
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Böngészési előzmények
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Letöltési előzmények
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Webhelyadatok
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — A munkamenetsütik titkosított másolata
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Hálózati napló
 
 ## LICENC
 A WebScape az [MIT-licenc](../license.txt) feltételeivel érhető el.

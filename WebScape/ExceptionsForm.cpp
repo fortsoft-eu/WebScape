@@ -29,7 +29,7 @@
 #include "NetworkLog.h"
 #include "BrowserProfile.h"
 #include "NetworkRules.h"
-#include "SelectionEdit.h"
+#include "BrowserDialogs.h"
 #include "SystemDialogTemplate.h"
 #include "WebScape.h"
 #include "TabControl.h"
@@ -130,7 +130,6 @@ void ExceptionsForm::SetSite(const std::wstring& domain) {
 
 /// Initializes the native tabs, lists and buttons.
 bool ExceptionsForm::Initialize() {
-    SetWindowTextW(window, T(TXT_NETWORK_EXCEPTIONS_WEBSCAPE));
     RefreshButtonCaptions();
     tabs = GetDlgItem(window, IDC_NETWORK_EXCEPTIONS_TABS);
     blocked = GetDlgItem(window, IDC_NETWORK_BLOCKED_REQUESTS);
@@ -218,9 +217,9 @@ void ExceptionsForm::UpdateActions() const {
 
 /// Updates the window caption for the site being edited.
 void ExceptionsForm::UpdateTitle() {
-    std::wstring caption = T(TXT_NETWORK_EXCEPTIONS_WEBSCAPE);
+    std::wstring caption = FormatWindowTitle(TXT_NETWORK_EXCEPTIONS);
     if (!site.empty()) {
-        caption = site + L" — " + caption;
+        caption += L" — " + site;
     }
     SetWindowTextW(window, caption.c_str());
 }
@@ -270,12 +269,9 @@ void ExceptionsForm::Refresh() {
     readRequests = 0;
     visibleRequests.clear();
     const BrowserProfile& profile = GetBrowserProfile();
-    std::map<std::wstring, std::set<std::wstring>>::const_iterator found =
-        profile.networkExceptions.find(site);
-    if (found != profile.networkExceptions.end()) {
-        for (const std::wstring& domain : found->second) {
-            InsertDomain(allowed, domain);
-        }
+    std::set<std::wstring> domains = AllowedNetworkExceptions(profile.networkExceptions, site);
+    for (const std::wstring& domain : domains) {
+        InsertDomain(allowed, domain);
     }
     RefreshBlocked();
     UpdateActions();
@@ -285,13 +281,11 @@ void ExceptionsForm::Refresh() {
 void ExceptionsForm::RefreshBlocked() {
     const std::vector<BlockedRequest>& requests = BlockedRequestsForSite(site);
     const BrowserProfile& profile = GetBrowserProfile();
-    std::map<std::wstring, std::set<std::wstring>>::const_iterator found =
-        profile.networkExceptions.find(site);
+    std::set<std::wstring> domains = AllowedNetworkExceptions(profile.networkExceptions, site);
     size_t previous = visibleRequests.size();
     while (readRequests < requests.size()) {
         const BlockedRequest& request = requests[readRequests];
-        if (found == profile.networkExceptions.end()
-                || !NetworkExceptionMatches(request.domain, found->second)) {
+        if (!NetworkExceptionMatches(request.domain, domains)) {
             visibleRequests.push_back(readRequests);
         }
         ++readRequests;
@@ -443,7 +437,7 @@ INT_PTR ExceptionsForm::HandleNotification(LPARAM data) {
             HWND edit = ListView_GetEditControl(allowed);
             SendMessageW(edit, EM_SETLIMITTEXT, MAX_EXCEPTION_LENGTH, 0);
             UpdateEditLeftMargin(edit);
-            if (!InstallSelectionEditHandler(edit)) {
+            if (!InstallBrowserEditHandler(edit)) {
                 SendMessageW(status, SB_SETTEXTW, 0,
                     reinterpret_cast<LPARAM>(T(TXT_THE_DOMAIN_COULD_NOT_BE_EDITED)));
                 SetWindowLongPtrW(window, DWLP_MSGRESULT, TRUE);

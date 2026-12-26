@@ -58,17 +58,8 @@ static std::string Link(std::string_view text) {
     if (label.empty()) {
         label = url;
     }
-    size_t colon = url.find_first_of(":/?#");
-    if (url.empty() || url.find_first_of("\\\r\n") != url.npos || url.find('\0') != url.npos) {
+    if (!IsSafeLink(url, true)) {
         return Escape(label);
-    }
-    if (colon != url.npos && url[colon] == ':') {
-        std::wstring address = DecodeText(url);
-        if (!IsNativeAddress(address)
-                && _wcsnicmp(address.c_str(), L"http://", 7)
-                && _wcsnicmp(address.c_str(), L"https://", 8)) {
-            return Escape(label);
-        }
     }
     return "<a href=\"" + Escape(url) + "\">" + Escape(label) + "</a>";
 }
@@ -102,15 +93,27 @@ static std::string RenderLine(std::string_view line, bool nex, bool& literal) {
 }
 
 /// Converts a Gemini, Spartan or Nex response into a document for the browser.
-HRESULT CapsuleClient::Render(const NativeAddress& target) {
+HRESULT CapsuleClient::Render(const NativeAddress& target, bool final) {
     std::string_view data(transfer.body);
-    bool nex = target.protocol == NativeProtocol::Nex;
-    if (data.starts_with("\xEF\xBB\xBF")) {
-        data.remove_prefix(3);
+    if (!final) {
+        size_t end = data.rfind('\n');
+        if (end == data.npos) {
+            if (data.size() > MaximumLineSize) {
+                return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+            }
+            return S_OK;
+        }
+        data = data.substr(0, end + 1);
     }
-    bool literal = false;
-    std::string page = transfer.PageHeader(target) +
-        "<style>h1,h2,h3{display:inline;font:inherit}</style><pre>";
+    size_t consumed = data.size();
+    bool nex = target.protocol == NativeProtocol::Nex;
+    if (page.empty()) {
+        if (data.starts_with("\xEF\xBB\xBF")) {
+            data.remove_prefix(3);
+        }
+        page = transfer.PageHeader(target) + "<style>h1,h2,h3{display:inline;font:inherit}</style><pre>";
+    }
+    size_t start = page.size();
     while (!data.empty()) {
         if (transfer.canceled) {
             return HRESULT_FROM_WIN32(ERROR_CANCELLED);
@@ -121,6 +124,9 @@ HRESULT CapsuleClient::Render(const NativeAddress& target) {
         if (line.ends_with('\r')) {
             line.remove_suffix(1);
         }
+        if (line.size() > MaximumLineSize || line.find('\0') != line.npos || line.find('\r') != line.npos) {
+            return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+        }
         bool before = literal;
         page += RenderLine(line, nex, literal);
         if (before == literal) {
@@ -130,18 +136,20 @@ HRESULT CapsuleClient::Render(const NativeAddress& target) {
             return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
         }
     }
-    page += "</pre>";
-    transfer.body = std::move(page);
+    if (!final) {
+        transfer.body.erase(0, consumed);
+        return transfer.PublishRows(target, std::string_view(page).substr(start));
+    }
     transfer.mime = L"text/html; charset=utf-8";
     transfer.ftpFile = true;
-    return S_OK;
+    return transfer.FinishRows(target, page, true);
 }
 
 /// Reads the Gemini or Spartan response status and interprets its metadata.
 HRESULT CapsuleClient::Header(const NativeAddress& target, FtpChannel& channel, HANDLE file, bool& markup) {
     bool gemini = target.protocol == NativeProtocol::Gemini;
     std::string line;
-    HRESULT result = channel.ReadLine(line, 1028);
+    HRESULT result = channel.ReadLine(line, 1028, file ? nullptr : &transfer.sourceHeaders);
     if (FAILED(result)) {
         return result;
     }
@@ -182,15 +190,15 @@ HRESULT CapsuleClient::Header(const NativeAddress& target, FtpChannel& channel, 
     }
     transfer.readerType = meta;
     markup = type.empty() || type == "text/gemini";
-    if (!markup && !file && type == "application/octet-stream") {
-        return S_FALSE;
-    }
     return S_OK;
 }
 
 /// Receives the response into a file, a document stream or the markup buffer.
 HRESULT CapsuleClient::ReadBody(const NativeAddress& target, FtpChannel& channel, HANDLE file, bool markup) {
     bool finger = target.protocol == NativeProtocol::Finger;
+    if (finger) {
+        transfer.readerType = "text/plain";
+    }
     std::vector<char> buffer(65536);
     while (!transfer.canceled) {
         int count = 0;
@@ -202,18 +210,24 @@ HRESULT CapsuleClient::ReadBody(const NativeAddress& target, FtpChannel& channel
             if (file || transfer.ftpStream) {
                 return S_OK;
             }
-            if (finger) {
+            if (finger && !transfer.streaming) {
                 transfer.decodeText = true;
                 transfer.ftpFile = true;
                 return S_OK;
             }
             if (markup) {
-                return Render(target);
+                return Render(target, true);
             }
             return transfer.DescribeFtpFile(target.selector);
         }
-        if (file || markup || finger) {
+        if (file || markup || finger && transfer.documentKey.empty()) {
+            if (!file) {
+                transfer.AppendSource(std::string_view(buffer.data(), count));
+            }
             result = transfer.WriteData(file, buffer.data(), count);
+            if (SUCCEEDED(result) && !file && !transfer.documentKey.empty()) {
+                result = Render(target, false);
+            }
         } else {
             result = transfer.WriteFtpData(target.selector, buffer.data(), count);
         }

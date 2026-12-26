@@ -26,6 +26,7 @@
 
 #include "AutoComplete.h"
 #include "ContextMenu.h"
+#include "SelectionEdit.h"
 #include "SystemDialogTemplate.h"
 #include APPLICATION_HEADER
 #include <algorithm>
@@ -49,7 +50,7 @@ static constexpr wchar_t FormScript[] = LR"JS(
         }
     }
     const host = root.chrome?.webview;
-    if (!host || !/^(https?|gopher):$/.test(root.location.protocol)) {
+    if (!host || !/^(https?|gophers?):$/.test(root.location.protocol)) {
         return;
     }
     const post = host.postMessage.bind(host);
@@ -574,7 +575,8 @@ static void ReportFormError(const wchar_t* operation, HRESULT result) {
 static std::wstring FormSite(const std::wstring& address) {
     if (!address.starts_with(L"https://")
             && !address.starts_with(L"http://")
-            && !address.starts_with(L"gopher://")) {
+            && !address.starts_with(L"gopher://")
+            && !address.starts_with(L"gophers://")) {
         return {};
     }
     size_t start = address.find(L"://") + 3;
@@ -796,6 +798,11 @@ bool AutoComplete::CreateEdit(const JsonObject& layout) {
     edit = CreateWindowExW(extended, WC_EDITW, nullptr, style, 0, 0, 0, 0,
         parent, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (!edit) {
+        return false;
+    }
+    if (!InstallSelectionEditHandler(edit)) {
+        DestroyWindow(edit);
+        edit = nullptr;
         return false;
     }
     if (password) {

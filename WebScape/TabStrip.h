@@ -40,6 +40,8 @@ public:
     LRESULT HandleMessage(UINT message, WPARAM wParam, LPARAM lParam, bool closeOnDoubleClick);
     UINT ShowContextMenu(POINT point, const std::wstring& title, const std::wstring& address) const;
     void Reset();
+    bool ClosingTabs(HWND owner);
+    bool CloseShortcutReleased();
     int BeginClose(int index, bool headerClick);
     void FinishClose(int first, bool closingSelected) const;
     std::wstring Caption(const std::wstring& text, int iconSize, bool active) const;
@@ -66,6 +68,7 @@ private:
     int tabWidth = 0;
     int tabHeight = 0;
     int heldTabSpan = 0;
+    bool closingTabs = false;
     bool releaseWidthAfterDrag = false;
     int draggedTab = -1;
     int originalTabIndex = -1;

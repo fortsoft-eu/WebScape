@@ -13,11 +13,11 @@
 [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
 WebScape је веб-прегледач за Windows са језичцима, филтерима садржаја и текстуалним режимом. Омогућава и
-преглед удаљених директоријума и преузимање датотека.
+преглед удаљених директоријума и преузимање датотека. Приказује и RSS и Atom канале.
 
 ## ПОДРЖАНИ ПРОТОКОЛИ
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher преко TLS-а (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
+TFTP, FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## ЗАХТЕВИ
 - Windows 10 / Windows 11
@@ -29,8 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Отворите решење у програму Visual Studio и поново га изградите. Зависности које недостају преузимају се
-аутоматски.
+Инсталирајте алатке за развој стоних апликација на језику C++. Отворите решење у програму Visual Studio и
+поново га изградите. Зависности које недостају преузимају се аутоматски.
 
 **Developer PowerShell**
 
@@ -41,11 +41,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## САЧУВАНИ ПОДАЦИ
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Подешавања
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Групе домена, подешавања сајтова и сачувани језичци
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Обележивачи
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Историја прегледања
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Историја преузимања
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Подаци сајтова
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Шифрована копија колачића сесије
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Мрежни дневник
 
 ## ЛИЦЕНЦА
 WebScape је доступан под [лиценцом MIT](../license.txt).

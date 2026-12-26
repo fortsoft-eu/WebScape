@@ -40,7 +40,7 @@ inline constexpr UINT WEB_IMAGE_SAVE_READY = WM_APP + 73;
 inline constexpr UINT ImageDragReadyMessage = WM_APP + 95;
 inline constexpr UINT ImageDragStartMessage = WM_APP + 96;
 
-using ImageSavedHandler = HRESULT (*)(const std::wstring& address, const std::wstring& path, size_t size);
+using ImageSavedHandler = HRESULT(*)(const std::wstring& address, const std::wstring& path, size_t size);
 
 enum class SaveFolder {
     Downloads,
@@ -54,7 +54,13 @@ HRESULT ChooseDownloadPath(HWND owner, const std::wstring& suggested, std::wstri
 
 HRESULT DragFile(HWND owner, const wchar_t* path, DWORD allowedEffects, std::wstring_view address = {});
 
-HBITMAP DecodeFavicon(IStream* stream, int size);
+HBITMAP DecodeFavicon(IStream* stream, int size, bool premultiply = false);
+
+std::wstring CssColor(COLORREF color);
+std::wstring ImagePageStyle(COLORREF background);
+void ApplyImagePageStyle(ICoreWebView2* view, COLORREF background);
+
+class DownloadManager;
 
 struct ImageDocument {
     Microsoft::WRL::ComPtr<ICoreWebView2WebResourceResponseView> response;
@@ -74,7 +80,8 @@ public:
         const std::wstring& frameId, const std::wstring& session, const std::wstring& mimeType,
         UINT completed);
     std::span<const BYTE> Content() const;
-    void Prompt(ImageSavedHandler saved = nullptr);
+    HRESULT CopyToClipboard() const;
+    void Prompt(ImageSavedHandler saved = nullptr, const DownloadManager* history = nullptr);
     bool CanDrag() const;
     HRESULT PrepareDragFile(std::wstring& path) const;
     void Close();
@@ -85,7 +92,7 @@ private:
     void ReadResource();
     void Finish(HRESULT result);
     HRESULT Decode(const std::wstring& body, bool base64);
-    HRESULT SaveFile(const std::wstring& path, DWORD creation = CREATE_ALWAYS) const;
+    HRESULT SaveFile(const std::wstring& path) const;
     HRESULT Call(const wchar_t* method, const wchar_t* arguments);
     std::wstring SuggestedName() const;
 
@@ -154,8 +161,8 @@ class Favicon final
 
 public:
     HRESULT Initialize(ICoreWebView2* browser, HWND owner);
-    HBITMAP GetBitmap(int size) const;
-    std::wstring SaveImage() const;
+    HBITMAP GetBitmap(int size, bool premultiply = false) const;
+    std::wstring SaveImage(const std::wstring& address = {}) const;
     void RestoreImage(const std::wstring& data);
     void Notify() const;
     void Close();
@@ -170,6 +177,7 @@ private:
     bool pending = false;
     bool refresh = false;
     std::wstring requestedUri;
+    std::wstring imageAddress;
     Microsoft::WRL::ComPtr<ICoreWebView2_15> browser;
     Microsoft::WRL::ComPtr<IStream> image;
     EventRegistrationToken token{};

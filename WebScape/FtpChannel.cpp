@@ -305,6 +305,11 @@ HRESULT FtpChannel::ReceiveData(char* buffer, int capacity, int& count) {
     return HRESULT_FROM_WIN32(ERROR_CANCELLED);
 }
 
+/// Retains incoming mail and news replies only after authentication has completed.
+void FtpChannel::CaptureSource(GopherClient& transfer) {
+    source = &transfer;
+}
+
 /// Buffers a complete TLS record so a short read leaves the next response intact.
 HRESULT FtpChannel::ReadPending() {
     if (cursor < pending.size()) {
@@ -319,6 +324,9 @@ HRESULT FtpChannel::ReadPending() {
         return result;
     }
     pending.resize(count);
+    if (source) {
+        source->AppendSource(pending);
+    }
     if (!count) {
         return HRESULT_FROM_WIN32(ERROR_HANDLE_EOF);
     }
@@ -344,7 +352,7 @@ HRESULT FtpChannel::ReadBytes(std::string& data, size_t length) {
 }
 
 /// Reads one bounded line and keeps any bytes following its terminator for the next read.
-HRESULT FtpChannel::ReadLine(std::string& line, size_t limit) {
+HRESULT FtpChannel::ReadLine(std::string& line, size_t limit, std::string* original) {
     line.clear();
     while (!canceled) {
         HRESULT result = ReadPending();
@@ -360,8 +368,14 @@ HRESULT FtpChannel::ReadLine(std::string& line, size_t limit) {
         cursor += bytes;
         if (end != pending.npos) {
             ++cursor;
+            if (original) {
+                *original = line + '\n';
+            }
             if (line.ends_with('\r')) {
                 line.pop_back();
+            }
+            if (line.find('\0') != line.npos || line.find('\r') != line.npos) {
+                return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
             }
             return S_OK;
         }

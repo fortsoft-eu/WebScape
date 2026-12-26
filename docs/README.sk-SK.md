@@ -13,11 +13,11 @@
 [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
 WebScape je webový prehliadač pre Windows s kartami, filtrovaním obsahu a textovým režimom. Umožňuje tiež
-prechádzať vzdialené priečinky a sťahovať súbory.
+prechádzať vzdialené priečinky a sťahovať súbory. Zobrazuje aj kanály RSS a Atom.
 
 ## PODPOROVANÉ PROTOKOLY
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher cez TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## POŽIADAVKY
 - Windows 10 / Windows 11
@@ -29,7 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Otvorte riešenie vo Visual Studiu a znovu ho zostavte. Chýbajúce závislosti sa stiahnu automaticky.
+Nainštalujte podporu vývoja počítačových aplikácií v C++. Otvorte riešenie vo Visual Studiu a znovu ho
+zostavte. Chýbajúce závislosti sa stiahnu automaticky.
 
 **Developer PowerShell**
 
@@ -40,11 +41,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## ULOŽENÉ ÚDAJE
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Predvoľby
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Skupiny domén, nastavenia webov a uložené karty
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Záložky
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — História prehliadania
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — História sťahovania
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Údaje webov
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Šifrovaná kópia súborov cookie relácie
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Sieťový denník
 
 ## LICENCIA
 WebScape je dostupný pod [licenciou MIT](../license.txt).

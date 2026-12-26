@@ -25,6 +25,8 @@
  */
 
 #include "PageScripts.h"
+#include "BookmarkManager.h"
+#include "StatusIndicators.h"
 #include "GopherClient.h"
 #include "WebScape.h"
 #include "resource.h"
@@ -36,57 +38,54 @@ using namespace winrt::Windows::Data::Json;
 static constexpr std::wstring_view PageStyleToken = L"__PAGE_STYLE__";
 
 const wchar_t GopherMenuScale[] = LR"JS(
-(function prepareMenu() {
-    function applyScale() {
-        const scale = window.devicePixelRatio;
-        document.documentElement.style.setProperty('--gopher-scale', scale);
-        const resolution = window.matchMedia('(resolution: ' + scale + 'dppx)');
-        resolution.addEventListener('change', applyScale, { once: true });
-    }
-    function initialize() {
-        if (['gopher:', 'native-ftp:', 'ftps:', 'sftp:', 'fsp:', 'dav:', 'davs:', 'webdav:', 'webdavs:',
-                'nntp:', 'pop3:', 'pop3s:', 'imap:', 'imaps:'].includes(location.protocol)
-                && document.getElementById('gopher-menu')) {
-            applyScale();
-        }
-    }
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initialize, { once: true });
-    } else {
-        initialize();
-    }
-})();
+if (document.getElementById('gopher-menu')) {
+    document.documentElement.style.setProperty('--gopher-scale', window.devicePixelRatio);
+}
 )JS";
 
-static constexpr wchar_t PageMetadataScript[] = LR"(
-(() => {
+static constexpr wchar_t PageMetadataScript[] = LR"JS(
+(function readPageMetadata() {
+    const feeds = new Map();
+    const types = [
+        "application/rss+xml",
+        "application/atom+xml",
+        "application/rdf+xml",
+        "application/feed+json"
+    ];
+    const selector = 'link[rel~="alternate" i][href], a[type][href]';
     let styles = false;
-    let feed = false;
-    for (const link of document.querySelectorAll('link[rel~="alternate" i][href]')) {
-        if (!link.getAttribute('href').trim()) {
+    let remaining = 1024 * 1024;
+    for (const link of document.querySelectorAll(selector)) {
+        const href = link.getAttribute("href").trim();
+        if (!href) {
             continue;
         }
-        if (link.matches('[rel~="stylesheet" i]') && link.title.trim()) {
+        const label = (link.getAttribute("title") || "").trim();
+        if (link.matches('link[rel~="stylesheet" i]') && label) {
             styles = true;
         }
-        const type = link.type.split(';', 1)[0].trim().toLowerCase();
-        if (type === 'application/rss+xml'
-                || type === 'application/atom+xml'
-                || type === 'application/rdf+xml'
-                || type === 'application/feed+json') {
-            feed = true;
+        const type = (link.getAttribute("type") || "").split(";", 1)[0].trim().toLowerCase();
+        if (!types.includes(type)
+                || feeds.size >= 1000
+                || href.length > 65536
+                || !URL.canParse(href, document.baseURI)) {
+            continue;
+        }
+        const url = new URL(href, document.baseURI);
+        if (url.username || url.password || url.href.length > 65536 || feeds.has(url.href)) {
+            continue;
+        }
+        const caption = label || (link.localName === "a" ? link.textContent.trim() : "");
+        const title = caption || (url.href === location.href ? document.title : "");
+        const size = url.href.length + title.length;
+        if (size <= remaining) {
+            feeds.set(url.href, { url: url.href, title });
+            remaining -= size;
         }
     }
-    let features = 0;
-    if (styles) {
-        features = 1;
-    }
-    if (feed) {
-        return features + 2;
-    }
-    return features;
+    return { styles, feeds: Array.from(feeds.values()) };
 })()
-)";
+)JS";
 
 /// Captures the navigation this metadata request belongs to.
 BrowserForm::PageFeaturesProbe::PageFeaturesProbe(BrowserForm* page, UINT64 navigation)
@@ -108,8 +107,38 @@ HRESULT STDMETHODCALLTYPE BrowserForm::PageFeaturesProbe::Invoke(HRESULT result,
     }
     if (FAILED(result)) {
         OutputDebugStringW(PRODUCT_NAME L": inspecting page styles and feeds failed.\n");
-    } else if (json && json[0] >= L'0' && json[0] <= L'3' && json[1] == L'\0') {
-        page->SetPageFeatures(json[0] - L'0');
+        return S_OK;
+    }
+    try {
+        JsonObject metadata;
+        if (!json || !JsonObject::TryParse(json, metadata)) {
+            return S_OK;
+        }
+        std::vector<PageFeed> discovered;
+        for (const IJsonValue& value : metadata.GetNamedArray(L"feeds")) {
+            JsonObject entry = value.GetObject();
+            std::wstring url(entry.GetNamedString(L"url"));
+            if (!NativeText::IsSafeLink(NativeText::Utf8(url), false)) {
+                continue;
+            }
+            std::wstring title(entry.GetNamedString(L"title"));
+            if (title.empty()) {
+                title = url;
+            }
+            discovered.push_back(PageFeed{ std::move(url), std::move(title) });
+            if (discovered.size() == NativeBookmarkMenuCapacity) {
+                break;
+            }
+        }
+        unsigned int features = metadata.GetNamedBoolean(L"styles") ? AlternateStyles : 0;
+        if (!discovered.empty()) {
+            features |= SyndicationFeed;
+        }
+        page->feeds = std::move(discovered);
+        page->SetPageFeatures(features);
+    } catch (const winrt::hresult_error& error) {
+        OutputDebugStringW(PRODUCT_NAME L": reading page styles and feeds failed.\n");
+        OutputDebugStringW(error.message().c_str());
     }
     return S_OK;
 }
@@ -126,8 +155,14 @@ HRESULT BrowserForm::TextPage::Start() {
 HRESULT BrowserForm::TextPage::ReadFrame(const JsonObject& response) {
     JsonObject main = response.GetNamedObject(L"frameTree").GetNamedObject(L"frame");
     std::wstring mime(main.GetNamedString(L"mimeType"));
-    if (mime != L"text/html"
-            && mime != L"application/xhtml+xml"
+    if (mime.starts_with(L"image/")) {
+        return S_FALSE;
+    }
+    if (!mime.starts_with(L"text/")
+            && mime != L"application/xml"
+            && mime != L"application/json"
+            && !mime.ends_with(L"+json")
+            && !mime.ends_with(L"+xml")
             && !mime.starts_with(L"audio/")
             && !mime.starts_with(L"video/")) {
         return S_FALSE;
@@ -147,7 +182,11 @@ HRESULT BrowserForm::TextPage::ReadDocument(const JsonObject& response) {
     if (FAILED(result)) {
         return result;
     }
-    script.replace(script.find(PageStyleToken), PageStyleToken.size(), GopherClient::PageStyle());
+    size_t style = script.find(PageStyleToken);
+    if (style == script.npos) {
+        return E_UNEXPECTED;
+    }
+    script.replace(style, PageStyleToken.size(), GopherClient::PageStyle());
     JsonObject arguments;
     arguments.SetNamedValue(L"contextId", response.GetNamedValue(L"executionContextId"));
     arguments.SetNamedValue(L"expression", JsonValue::CreateStringValue(script));
@@ -164,15 +203,25 @@ HRESULT BrowserForm::TextPage::Show(const JsonObject& response) {
     }
     JsonObject value = response.GetNamedObject(L"result").GetNamedObject(L"value");
     std::wstring target(value.GetNamedString(L"address"));
-    if (!page->policy->Allows(target)) {
+    PWSTR source = nullptr;
+    HRESULT current = page->webView->get_Source(&source);
+    bool matches = SUCCEEDED(current) && source && target == source;
+    CoTaskMemFree(source);
+    if (!matches
+            || !target.starts_with(L"https://") && !target.starts_with(L"http://")
+            || !page->policy->Allows(target)) {
         return E_ACCESSDENIED;
     }
-    page->pendingTextPage.frame = frame;
-    page->pendingTextPage.address = target;
-    page->pendingTextPage.body = value.GetNamedString(L"body");
+    TextPageResponse document;
+    document.frame = frame;
+    document.address = target;
+    document.body = value.GetNamedString(L"body");
+    if (document.body.size() > 4 * ((NativeText::MaximumPageSize + 2) / 3)) {
+        return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+    }
     page->textPhase = TextPhase::Replacing;
     page->navigationTarget = target;
-    HRESULT result = page->policy->PrepareTextPage(page->pendingTextPage);
+    HRESULT result = page->policy->PrepareTextPage(document);
     if (SUCCEEDED(result)) {
         result = page->webView->Reload();
     }
@@ -189,7 +238,7 @@ HRESULT STDMETHODCALLTYPE BrowserForm::TextPage::Invoke(HRESULT result, LPCWSTR 
     }
     if (SUCCEEDED(result)) {
         try {
-            JsonObject response = JsonObject::Parse(json);
+            JsonObject response = JsonObject::Parse(json ? json : L"");
             if (response.HasKey(L"frameTree")) {
                 result = ReadFrame(response);
             } else if (response.HasKey(L"executionContextId")) {
@@ -199,6 +248,9 @@ HRESULT STDMETHODCALLTYPE BrowserForm::TextPage::Invoke(HRESULT result, LPCWSTR 
             }
         } catch (const winrt::hresult_error& error) {
             result = error.code();
+        } catch (const std::exception& error) {
+            OutputDebugStringA(error.what());
+            result = E_OUTOFMEMORY;
         }
     }
     if (result == S_FALSE || FAILED(result)) {

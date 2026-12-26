@@ -29,6 +29,21 @@
 #include "GopherClient.h"
 #include <winhttp.h>
 
+class WebDavStream final
+        : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
+        ISequentialStream> {
+
+public:
+    WebDavStream(HINTERNET request, GopherClient& transfer);
+    HRESULT STDMETHODCALLTYPE Read(void* data, ULONG count, ULONG* read) override;
+    HRESULT STDMETHODCALLTYPE Write(const void* data, ULONG count, ULONG* written) override;
+
+private:
+    HINTERNET request;
+    GopherClient& transfer;
+    size_t received = 0;
+};
+
 class WebDavClient {
 
 public:
@@ -38,7 +53,10 @@ public:
 private:
     HRESULT Request(HINTERNET connection, const NativeAddress& target, bool list, HANDLE file);
     HRESULT Authenticate(HINTERNET request);
-    HRESULT ReadListing(const NativeAddress& target, const std::string& xml);
+    HRESULT ReadListing(HINTERNET request, const NativeAddress& target);
+    HRESULT AddResource(const NativeAddress& target, const std::string& base, const std::wstring& url,
+        bool folder, bool& collection);
+    void ReadHeaders(HINTERNET request);
     HRESULT ReadBody(HINTERNET request, const NativeAddress& target, bool list, HANDLE file);
 
     GopherClient& transfer;

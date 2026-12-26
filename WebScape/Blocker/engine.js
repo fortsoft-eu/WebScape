@@ -190,6 +190,10 @@ function compileSource(source) {
         while (line.endsWith(" \\") && lines[index + 1]?.startsWith("    ")) {
             line = line.slice(0, -2).trim() + lines[++index].trim();
         }
+        if (line === "flickr.com###stacking-overlay-container"
+                && name === "https://ublockorigin.github.io/uAssets/thirdparties/easylist-annoyances.txt") {
+            line += ":not(:has(.scrappy-download-droparound))";
+        }
         parser.parse(line);
         if (!parser.isFilter()) {
             continue;

@@ -54,53 +54,46 @@ struct WindowPlacementBinding {
     const char* identity;
 };
 
-constexpr DWORD AllowThirdPartyFlag = 0x01;
-constexpr DWORD DisableJavaScriptFlag = 0x02;
-constexpr DWORD DisableCookiesFlag = 0x04;
-constexpr DWORD DisableFetchMetadataFlag = 0x08;
-constexpr DWORD ShowWebViewHeadersFlag = 0x10;
-constexpr DWORD DisableContentBlockingFlag = 0x20;
-constexpr DWORD DisableEnhancerFlag = 0x40;
-constexpr DWORD DisableShortsFlag = 0x80;
-constexpr DWORD DisableSearchLinkFixFlag = 0x100;
-constexpr DWORD DisableCustomFiltersFlag = 0x200;
-constexpr DWORD UseGenericCosmeticFlag = 0x400;
-constexpr DWORD CloseTabsOnDoubleClickFlag = 0x800;
-constexpr DWORD HideNavigationButtonsFlag = 0x1000;
-constexpr DWORD BoldActiveTabFlag = 0x2000;
-constexpr DWORD SystemPrintDialogFlag = 0x4000;
-constexpr DWORD DisableGpcFlag = 0x8000;
-constexpr DWORD DisableDntFlag = 0x10000;
-constexpr DWORD DisableTabRestoreFlag = 0x20000;
-constexpr DWORD DisableFormAutofillFlag = 0x40000;
-constexpr DWORD DisableAutoCompleteFlag = 0x80000;
-constexpr DWORD ProgressiveGopherFlag = 0x100000;
-constexpr DWORD TextOnlyFlag = 0x200000;
-constexpr DWORD WrapTextFlag = 0x400000;
+struct BrowserOption {
+    DWORD mask;
+    bool BrowserSettings::* value;
+};
+
+static constexpr BrowserOption BrowserOptionFlags[] = {
+    { 0x00000001, &BrowserSettings::blockThirdParty },
+    { 0x00000002, &BrowserSettings::javaScript },
+    { 0x00000004, &BrowserSettings::cookies },
+    { 0x00000008, &BrowserSettings::closeTabsOnDoubleClick },
+    { 0x00000010, &BrowserSettings::boldActiveTab },
+    { 0x00000020, &BrowserSettings::showNavigationButtons },
+    { 0x00000040, &BrowserSettings::useSystemPrintDialog },
+    { 0x00000080, &BrowserSettings::sendFetchMetadata },
+    { 0x00000100, &BrowserSettings::hideWebViewHeaders },
+    { 0x00000200, &BrowserSettings::sendGpc },
+    { 0x00000400, &BrowserSettings::sendDnt },
+    { 0x00000800, &BrowserSettings::blockContent },
+    { 0x00001000, &BrowserSettings::ignoreGenericCosmetic },
+    { 0x00002000, &BrowserSettings::customFiltersEnabled },
+    { 0x00004000, &BrowserSettings::enhancerEnabled },
+    { 0x00008000, &BrowserSettings::shortsEnabled },
+    { 0x00010000, &BrowserSettings::searchLinkFixEnabled },
+    { 0x00020000, &BrowserSettings::formAutofill },
+    { 0x00040000, &BrowserSettings::autoComplete },
+    { 0x20000000, &BrowserSettings::restoreTabs },
+    { 0x40000000, &BrowserSettings::textOnly },
+    { 0x80000000, &BrowserSettings::wrapText }
+};
+
+constexpr DWORD ClearDataShift = 19;
+constexpr DWORD ClearDataMask = 0x7F;
+constexpr DWORD LogCopyShift = 26;
 
 static const wchar_t SettingsKey[] = L"Software\\" PRODUCT_PATH;
-static constexpr const wchar_t* PreviousOptionNames[] = {
-    L"BlockThirdParty",
-    L"CloseTabsOnDoubleClick",
-    L"ShowNavigationButtons",
-    L"JavaScript",
-    L"Cookies",
-    L"SendFetchMetadata",
-    L"HideWebViewHeaders",
-    L"BlockContent",
-    L"EnhancerEnabled",
-    L"ShortsEnabled",
-    L"SearchLinkFixEnabled",
-    L"CustomFiltersEnabled",
-    L"SendReferer",
-    L"SimpleEditFrame"
-};
 
 static SettingsStorage Storage;
 static std::vector<WindowPlacementBinding> Bindings;
 static BrowserSettings Settings;
 static bool Loaded = false;
-static bool MigrateOptions = false;
 
 /// Reports an error from the settings storage.
 static void DiagnoseSettings(DWORD error) {
@@ -776,137 +769,74 @@ static DWORD ReadNumber(const wchar_t* name, DWORD fallback) {
 
 /// Restores individual browser settings from their saved option bits.
 static void ApplyBrowserOptions(BrowserSettings& settings, DWORD flags) {
-    settings.blockThirdParty = (flags & AllowThirdPartyFlag) == 0;
-    settings.javaScript = (flags & DisableJavaScriptFlag) == 0;
-    settings.cookies = (flags & DisableCookiesFlag) == 0;
-    settings.sendFetchMetadata = (flags & DisableFetchMetadataFlag) == 0;
-    settings.hideWebViewHeaders = (flags & ShowWebViewHeadersFlag) == 0;
-    settings.blockContent = (flags & DisableContentBlockingFlag) == 0;
-    settings.enhancerEnabled = (flags & DisableEnhancerFlag) == 0;
-    settings.shortsEnabled = (flags & DisableShortsFlag) == 0;
-    settings.searchLinkFixEnabled = (flags & DisableSearchLinkFixFlag) == 0;
-    settings.customFiltersEnabled = (flags & DisableCustomFiltersFlag) == 0;
-    settings.ignoreGenericCosmetic = (flags & UseGenericCosmeticFlag) == 0;
-    settings.closeTabsOnDoubleClick = (flags & CloseTabsOnDoubleClickFlag) != 0;
-    settings.showNavigationButtons = (flags & HideNavigationButtonsFlag) == 0;
-    settings.boldActiveTab = (flags & BoldActiveTabFlag) != 0;
-    settings.useSystemPrintDialog = (flags & SystemPrintDialogFlag) != 0;
-    settings.progressiveGopher = (flags & ProgressiveGopherFlag) != 0;
-    settings.textOnly = (flags & TextOnlyFlag) != 0;
-    settings.wrapText = (flags & WrapTextFlag) != 0;
-    settings.sendGpc = (flags & DisableGpcFlag) == 0;
-    settings.sendDnt = (flags & DisableDntFlag) == 0;
-    settings.formAutofill = (flags & DisableFormAutofillFlag) == 0;
-    settings.autoComplete = (flags & DisableAutoCompleteFlag) == 0;
-    settings.restoreTabs = (flags & DisableTabRestoreFlag) == 0;
+    for (const BrowserOption& option : BrowserOptionFlags) {
+        settings.*option.value = (flags & option.mask) != 0;
+    }
+    settings.clearDataSelection = flags >> ClearDataShift & ClearDataMask;
+    settings.logCopy = flags >> LogCopyShift & LogCopyMask;
 }
 
 /// Packs the current browser settings into the option flags used for storage.
 static DWORD BrowserOptions(const BrowserSettings& settings) {
     DWORD flags = 0;
-    if (!settings.blockThirdParty) {
-        flags |= AllowThirdPartyFlag;
+    for (const BrowserOption& option : BrowserOptionFlags) {
+        if (settings.*option.value) {
+            flags |= option.mask;
+        }
     }
-    if (!settings.javaScript) {
-        flags |= DisableJavaScriptFlag;
-    }
-    if (!settings.cookies) {
-        flags |= DisableCookiesFlag;
-    }
-    if (!settings.sendFetchMetadata) {
-        flags |= DisableFetchMetadataFlag;
-    }
-    if (!settings.hideWebViewHeaders) {
-        flags |= ShowWebViewHeadersFlag;
-    }
-    if (!settings.blockContent) {
-        flags |= DisableContentBlockingFlag;
-    }
-    if (!settings.enhancerEnabled) {
-        flags |= DisableEnhancerFlag;
-    }
-    if (!settings.shortsEnabled) {
-        flags |= DisableShortsFlag;
-    }
-    if (!settings.searchLinkFixEnabled) {
-        flags |= DisableSearchLinkFixFlag;
-    }
-    if (!settings.customFiltersEnabled) {
-        flags |= DisableCustomFiltersFlag;
-    }
-    if (!settings.ignoreGenericCosmetic) {
-        flags |= UseGenericCosmeticFlag;
-    }
-    if (settings.closeTabsOnDoubleClick) {
-        flags |= CloseTabsOnDoubleClickFlag;
-    }
-    if (!settings.showNavigationButtons) {
-        flags |= HideNavigationButtonsFlag;
-    }
-    if (settings.boldActiveTab) {
-        flags |= BoldActiveTabFlag;
-    }
-    if (settings.useSystemPrintDialog) {
-        flags |= SystemPrintDialogFlag;
-    }
-    if (settings.textOnly) {
-        flags |= TextOnlyFlag;
-    }
-    if (settings.wrapText) {
-        flags |= WrapTextFlag;
-    }
-    if (settings.progressiveGopher) {
-        flags |= ProgressiveGopherFlag;
-    }
-    if (!settings.sendGpc) {
-        flags |= DisableGpcFlag;
-    }
-    if (!settings.sendDnt) {
-        flags |= DisableDntFlag;
-    }
-    if (!settings.formAutofill) {
-        flags |= DisableFormAutofillFlag;
-    }
-    if (!settings.autoComplete) {
-        flags |= DisableAutoCompleteFlag;
-    }
-    if (!settings.restoreTabs) {
-        flags |= DisableTabRestoreFlag;
-    }
+    flags |= (settings.clearDataSelection & ClearDataMask) << ClearDataShift;
+    flags |= (settings.logCopy & LogCopyMask) << LogCopyShift;
     return flags;
 }
 
-/// Reads the stored browser flags and applies them to the current settings.
-static void LoadBrowserOptions(BrowserProfile& profile) {
-    DWORD flags = 0;
-    DWORD size = sizeof(flags);
-    LSTATUS result = GetSettingsStorage().Read(L"Options", REG_DWORD, &flags, &size);
-    if (result == ERROR_SUCCESS && size == sizeof(flags)) {
-        ApplyBrowserOptions(Settings, flags);
-        profile.restoreTabs = Settings.restoreTabs;
-    } else if (result == ERROR_FILE_NOT_FOUND || result == ERROR_PATH_NOT_FOUND) {
-        Settings.blockThirdParty = ReadNumber(L"BlockThirdParty", 1) != 0;
-        Settings.closeTabsOnDoubleClick = ReadNumber(L"CloseTabsOnDoubleClick", 0) != 0;
-        Settings.showNavigationButtons = ReadNumber(L"ShowNavigationButtons", 1) != 0;
-        Settings.javaScript = ReadNumber(L"JavaScript", 1) != 0;
-        Settings.cookies = ReadNumber(L"Cookies", 1) != 0;
-        Settings.sendFetchMetadata = ReadNumber(L"SendFetchMetadata", 1) != 0;
-        Settings.hideWebViewHeaders = ReadNumber(L"HideWebViewHeaders", 1) != 0;
-        Settings.blockContent = ReadNumber(L"BlockContent", 1) != 0;
-        Settings.enhancerEnabled = ReadNumber(L"EnhancerEnabled", 1) != 0;
-        Settings.shortsEnabled = ReadNumber(L"ShortsEnabled", 1) != 0;
-        Settings.searchLinkFixEnabled = ReadNumber(L"SearchLinkFixEnabled", 1) != 0;
-        Settings.customFiltersEnabled = ReadNumber(L"CustomFiltersEnabled", 0) != 0;
-        Settings.restoreTabs = profile.restoreTabs;
-        MigrateOptions = true;
-        if (!Settings.restoreTabs) {
-            result = WriteNumber(L"Options", BrowserOptions(Settings));
-            if (result != ERROR_SUCCESS || !GetSettingsStorage().Commit()) {
-                OutputDebugStringW(PRODUCT_NAME L": migrating tab restoration preferences failed.\n");
+/// Saves the copy commands with the other browser options.
+bool SettingsStorage::SetLogCopy(DWORD options) {
+    BrowserSettings& settings = GetBrowserSettings();
+    DWORD previous = settings.logCopy;
+    settings.logCopy = options;
+    if (WriteNumber(L"Options", BrowserOptions(settings)) == ERROR_SUCCESS && Commit()) {
+        return true;
+    }
+    settings.logCopy = previous;
+    return false;
+}
+
+/// Resolves each option independently, starting at the most specific domain.
+bool BrowserSettings::SiteEnabled(const std::wstring& host, ExtensionState ExtensionRule::* option,
+        bool fallback) const {
+    if (extensionRules.empty()) {
+        return fallback;
+    }
+    for (std::wstring domain = host; !domain.empty(); domain = ParentDomain(domain)) {
+        for (const ExtensionRule& rule : extensionRules) {
+            if (rule.domain == domain && rule.*option != ExtensionState::Inherit) {
+                return rule.*option == ExtensionState::Enabled;
             }
         }
-    } else {
-        DiagnoseSettings(result == ERROR_SUCCESS ? ERROR_INVALID_DATA : result);
+    }
+    return fallback;
+}
+
+/// Updates one host override without disturbing the other settings in its row.
+void BrowserSettings::SetSiteOption(const std::wstring& host, ExtensionState ExtensionRule::* option,
+        ExtensionState state) {
+    for (std::vector<ExtensionRule>::iterator item = extensionRules.begin();
+            item != extensionRules.end();
+            ++item) {
+        if (item->domain == host) {
+            ExtensionRule& rule = *item;
+            rule.*option = state;
+            if (rule == ExtensionRule{ host }) {
+                extensionRules.erase(item);
+            }
+            return;
+        }
+    }
+    if (state != ExtensionState::Inherit) {
+        ExtensionRule rule;
+        rule.domain = host;
+        rule.*option = state;
+        extensionRules.push_back(rule);
     }
 }
 
@@ -929,8 +859,6 @@ BrowserSettings& GetBrowserSettings() {
         DWORD referer = ReadNumber(L"RefererMode", MAXDWORD);
         if (referer <= static_cast<DWORD>(RefererMode::TargetRoot)) {
             Settings.refererMode = static_cast<RefererMode>(referer);
-        } else if (!ReadNumber(L"SendReferer", 1)) {
-            Settings.refererMode = RefererMode::Never;
         }
         Settings.filterLists = DefaultFilterLists();
         Settings.customFilterUrl = ReadText(L"CustomFilterUrl");
@@ -941,12 +869,17 @@ BrowserSettings& GetBrowserSettings() {
         Settings.proxyUrl = ReadText(L"ProxyUrl");
         Settings.proxyBypass = ReadText(L"ProxyBypass");
         Settings.proxyRules = ReadText(L"ProxyRules");
+        std::wstring homePage = BuildHomePageTarget(ReadText(L"HomePage"));
+        if (!homePage.empty()) {
+            Settings.homePage = std::move(homePage);
+        }
         Settings.userAgent = ReadBrowserHeader(ReadText(L"UserAgent"));
         Settings.acceptLanguage = ReadBrowserHeader(ReadText(L"AcceptLanguage"));
         Settings.accept = ReadBrowserHeader(ReadText(L"Accept"));
         Settings.searchEngine = ReadText(L"SearchEngine");
         BrowserProfile& profile = GetBrowserProfile();
-        LoadBrowserOptions(profile);
+        ApplyBrowserOptions(Settings, ReadNumber(L"Options", BrowserOptions(Settings)));
+        profile.restoreTabs = Settings.restoreTabs;
         Settings.domainGroups = profile.domainGroups;
         Settings.extensionRules = profile.extensionRules;
     }
@@ -998,25 +931,20 @@ bool SaveBrowserSettings() {
     errors |= WriteText(L"ProxyUrl", settings.proxyUrl);
     errors |= WriteText(L"ProxyBypass", settings.proxyBypass);
     errors |= WriteText(L"ProxyRules", settings.proxyRules);
+    errors |= WriteText(L"HomePage", settings.homePage);
     errors |= WriteText(L"UserAgent", settings.userAgent);
     errors |= WriteText(L"AcceptLanguage", settings.acceptLanguage);
     errors |= WriteText(L"Accept", settings.accept);
     errors |= WriteText(L"SearchEngine", settings.searchEngine);
-    if (MigrateOptions && errors == ERROR_SUCCESS) {
-        for (const wchar_t* name : PreviousOptionNames) {
-            LSTATUS result = GetSettingsStorage().Remove(name);
-            if (result != ERROR_SUCCESS && result != ERROR_FILE_NOT_FOUND) {
-                errors |= result;
-            }
-        }
-        MigrateOptions = errors != ERROR_SUCCESS;
-    }
     BrowserProfile& profile = GetBrowserProfile();
     profile.restoreTabs = settings.restoreTabs;
     profile.domainGroups = settings.domainGroups;
     profile.extensionRules = settings.extensionRules;
     if (!profile.restoreTabs) {
-        profile.windows.clear();
+        for (BrowserSession& session : profile.windows) {
+            session.tabs.clear();
+            session.selected = 0;
+        }
     }
     return errors == ERROR_SUCCESS && GetSettingsStorage().Commit() && profile.Save();
 }

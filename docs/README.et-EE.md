@@ -13,11 +13,11 @@
 [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
 WebScape on kaartide, sisufiltrite ja tekstirežiimiga veebibrauser Windowsile. Sellega saab sirvida ka
-kaugserveri kaustu ja faile alla laadida.
+kaugserveri kaustu ja faile alla laadida. Brauser kuvab ka RSS- ja Atomi vooge.
 
 ## TOETATUD PROTOKOLLID
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher üle TLS-i (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## SÜSTEEMINÕUDED
 - Windows 10 / Windows 11
@@ -29,7 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Ava lahendus Visual Studios ja kompileeri see uuesti. Puuduvad sõltuvused laaditakse automaatselt alla.
+Paigaldage C++ töölauarakenduste arendustööriistad. Ava lahendus Visual Studios ja kompileeri see uuesti.
+Puuduvad sõltuvused laaditakse automaatselt alla.
 
 **Developer PowerShell**
 
@@ -40,11 +41,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## SALVESTATUD ANDMED
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Eelistused
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Domeenirühmad, saitide sätted ja salvestatud kaardid
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Järjehoidjad
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Sirvimisajalugu
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Allalaadimiste ajalugu
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Saitide andmed
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Seansiküpsiste krüptitud koopia
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Võrgulogi
 
 ## LITSENTS
 WebScape on saadaval [MIT-litsentsiga](../license.txt).

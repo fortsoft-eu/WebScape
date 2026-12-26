@@ -25,6 +25,11 @@
  */
 
 #include "ResponseFilter.h"
+#include "GopherClient.h"
+#include "MimeMessage.h"
+#include <shlwapi.h>
+#include <winrt/Windows.Security.Cryptography.h>
+#include <winrt/Windows.Storage.Streams.h>
 #include "Localization.h"
 #include "SettingsStorage.h"
 #include "NetworkLog.h"
@@ -32,15 +37,37 @@
 #include <winrt/Windows.Data.Json.h>
 
 using namespace winrt::Windows::Data::Json;
+using winrt::Windows::Security::Cryptography::CryptographicBuffer;
+using winrt::Windows::Storage::Streams::Buffer;
+using winrt::Windows::Storage::Streams::IBuffer;
 
+static constexpr wchar_t OfflineRules[] = LR"JSON({
+    "offline": true,
+    "emulateOfflineServiceWorker": true,
+    "blockP2P": true,
+    "matchedNetworkConditions": [{
+        "urlPattern": "",
+        "offline": true,
+        "latency": 0,
+        "downloadThroughput": -1,
+        "uploadThroughput": -1
+    }]
+})JSON";
+static constexpr wchar_t OnlineRules[] = LR"JSON({"offline":false,"matchedNetworkConditions":[]})JSON";
+static constexpr wchar_t OfflineState[] =
+    LR"JSON({"offline":true,"latency":0,"downloadThroughput":-1,"uploadThroughput":-1})JSON";
+static constexpr wchar_t OnlineState[] =
+    LR"JSON({"offline":false,"latency":0,"downloadThroughput":-1,"uploadThroughput":-1})JSON";
 static constexpr wchar_t RequestPattern[] = L"{\"urlPattern\":\"http*\",\"requestStage\":\"Request\"},";
 static constexpr wchar_t TextRequestPattern[] =
     L"{\"urlPattern\":\"http*\",\"requestStage\":\"Request\",\"resourceType\":\"Document\"},";
 static constexpr wchar_t TextHeaders[] = LR"JSON([
     {"name":"Content-Type","value":"text/html; charset=utf-8"},
     {"name":"Cache-Control","value":"no-store"},
+    {"name":"X-Content-Type-Options","value":"nosniff"},
     {"name":"Content-Security-Policy",
-     "value":"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action http: https:"}
+     "value":"default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; base-uri 'none'"},
+    {"name":"Content-Security-Policy","value":"frame-ancestors 'none'; form-action http: https:"}
 ])JSON";
 static constexpr wchar_t ResponsePattern[] = L"{\"urlPattern\":\"http*\",\"requestStage\":\"Response\"}";
 static constexpr wchar_t DocumentResponsePattern[] =
@@ -75,14 +102,125 @@ static std::wstring ResponseResourceType(const std::wstring& type, bool mainFram
     return L"other";
 }
 
+/// Selects top-level feeds and Markdown documents without intercepting explicit downloads.
+static bool CanPreviewDocument(const JsonArray& headers, const std::wstring& address,
+        std::string& markdownType) {
+    std::wstring type;
+    for (const IJsonValue& value : headers) {
+        JsonObject header = value.GetObject();
+        winrt::hstring name = header.GetNamedString(L"name");
+        winrt::hstring field = header.GetNamedString(L"value");
+        if (_wcsicmp(name.c_str(), L"Content-Length") == 0
+                && _wcstoui64(field.c_str(), nullptr, 10) > FeedPreview::MaximumFeedSize) {
+            return false;
+        }
+        if (_wcsicmp(name.c_str(), L"Content-Disposition") == 0) {
+            if (_wcsnicmp(field.c_str(), L"inline", 6) != 0) {
+                return false;
+            }
+        }
+        if (_wcsicmp(name.c_str(), L"Content-Type") == 0) {
+            type = field;
+            type.erase(0, type.find_first_not_of(L" \t"));
+            type = type.substr(0, type.find_first_of(L"; \t"));
+            if (MarkdownPreview::IsType(type)
+                    || _wcsicmp(type.c_str(), L"text/plain") == 0 && MarkdownPreview::IsFile(address)) {
+                markdownType = winrt::to_string(field);
+            }
+        }
+    }
+    if (!markdownType.empty()
+            || _wcsicmp(type.c_str(), L"application/xml") == 0
+            || _wcsicmp(type.c_str(), L"text/xml") == 0
+            || _wcsicmp(type.c_str(), L"application/rss+xml") == 0
+            || _wcsicmp(type.c_str(), L"application/atom+xml") == 0
+            || _wcsicmp(type.c_str(), L"application/rdf+xml") == 0) {
+        return true;
+    }
+    if (!type.empty()
+            && _wcsicmp(type.c_str(), L"text/plain") != 0
+            && _wcsicmp(type.c_str(), L"text/html") != 0
+            && _wcsicmp(type.c_str(), L"application/octet-stream") != 0) {
+        return false;
+    }
+    std::wstring path = address.substr(0, address.find_first_of(L"?#"));
+    while (path.ends_with(L'/')) {
+        path.pop_back();
+    }
+    return PathMatchSpecW(path.c_str(), L"*.rss;*.atom;*.xml;*.rdf;*/feed;*/rss;*/rss2;*/atom") != FALSE;
+}
+
+/// Carries the server's cookie and security headers over to the inert preview.
+static JsonArray PreviewHeaders(const JsonArray& original) {
+    JsonArray headers = JsonArray::Parse(TextHeaders);
+    for (const IJsonValue& value : original) {
+        winrt::hstring name = value.GetObject().GetNamedString(L"name");
+        if (_wcsicmp(name.c_str(), L"Content-Type") != 0
+                && _wcsicmp(name.c_str(), L"Content-Length") != 0
+                && _wcsicmp(name.c_str(), L"Content-Encoding") != 0
+                && _wcsicmp(name.c_str(), L"Transfer-Encoding") != 0
+                && _wcsicmp(name.c_str(), L"Content-Disposition") != 0
+                && _wcsicmp(name.c_str(), L"Cache-Control") != 0
+                && _wcsicmp(name.c_str(), L"Refresh") != 0) {
+            headers.Append(value);
+        }
+    }
+    return headers;
+}
+
+/// Displays Markdown in the same fixed-width font and colors as a native text document.
+static std::string MarkdownPage(std::string_view text, const std::wstring& address) {
+    MarkdownPreview markdown;
+    std::string title = NativeText::Escape(NativeText::Utf8(address));
+    std::string style = NativeText::Utf8(GopherClient::TextStyle);
+    style += NativeText::Utf8(GopherClient::PageStyle());
+    return "<!DOCTYPE html><html><head><meta http-equiv=\"Content-Type\" content=\"text/html; "
+        "charset=utf-8\"><title>" + title + "</title><style>pre{white-space:pre-wrap;overflow-wrap:anywhere}"
+        + style + "</style></head><body><pre>" + markdown.Render(text) + "</pre></body></html>";
+}
+
+/// Renders the bytes left by the response filters without fetching the document again.
+static bool PreviewDocument(const JsonObject& request, const JsonObject& output, const std::wstring& address,
+        const std::string& markdownType) {
+    bool filtered = output.HasKey(L"body");
+    winrt::hstring body = filtered ? output.GetNamedString(L"body") : request.GetNamedString(L"body");
+    if (body.size() > 4 * ((FeedPreview::MaximumFeedSize + 2) / 3)) {
+        return false;
+    }
+    std::string page;
+    COLORREF background = GetBrowserSettings().gopherBackgroundColor;
+    if (filtered || request.GetNamedBoolean(L"base64Encoded")) {
+        IBuffer bytes = CryptographicBuffer::DecodeFromBase64String(body);
+        std::string_view data(reinterpret_cast<const char*>(bytes.data()), bytes.Length());
+        if (markdownType.empty()) {
+            page = FeedPreview::Render(data, address, background);
+        } else {
+            page = MarkdownPage(MimeMessage::DecodeTextPart(data, markdownType), address);
+        }
+    } else if (markdownType.empty()) {
+        page = FeedPreview::Render(winrt::to_string(body), address, background);
+    } else {
+        page = MarkdownPage(winrt::to_string(body), address);
+    }
+    if (page.empty()) {
+        return false;
+    }
+    Buffer bytes(static_cast<uint32_t>(page.size()));
+    bytes.Length(bytes.Capacity());
+    memcpy(bytes.data(), page.data(), page.size());
+    winrt::hstring encoded = CryptographicBuffer::EncodeToBase64String(bytes);
+    output.SetNamedValue(L"body", JsonValue::CreateStringValue(encoded));
+    output.SetNamedValue(L"headers", PreviewHeaders(output.GetNamedArray(L"headers")));
+    return true;
+}
+
 /// Starts filtering the paused response in its DevTools session.
-HRESULT ResponseFilter::ResponseRequest::Start(ICoreWebView2_11* webView, ContentPolicy* contentPolicy,
-        const std::wstring& targetSession, const std::wstring& json, const std::wstring& document,
-        bool mainFrame) {
-    browser = webView;
-    policy = contentPolicy;
+HRESULT ResponseFilter::ResponseRequest::Start(ResponseFilter* filter, const std::wstring& targetSession,
+        const std::wstring& json, bool mainFrame) {
+    browser = filter->browser;
+    policy = filter->policy;
     session = targetSession;
-    page = document;
+    page = filter->page;
     try {
         event = JsonObject::Parse(json);
         identifier = event.GetNamedString(L"requestId");
@@ -99,6 +237,15 @@ HRESULT ResponseFilter::ResponseRequest::Start(ICoreWebView2_11* webView, Conten
         JsonArray emptyHeaders;
         request.SetNamedValue(L"headers", event.GetNamedArray(L"responseHeaders", emptyHeaders));
         std::wstring type(event.GetNamedString(L"resourceType", L"Other"));
+        textDocument = filter->activeTextMode && mainFrame && type == L"Document";
+        if (mainFrame
+                && !filter->viewSource
+                && type == L"Document"
+                && event.GetNamedNumber(L"responseStatusCode") == 200
+                && CanPreviewDocument(request.GetNamedArray(L"headers"), address, markdownType)) {
+            previewOwner = filter;
+            navigation = filter->navigation;
+        }
         request.SetNamedValue(L"type", JsonValue::CreateStringValue(ResponseResourceType(type, mainFrame)));
         HRESULT result = Execute();
         if (FAILED(result)) {
@@ -147,6 +294,29 @@ void ResponseFilter::ResponseRequest::Fail(HRESULT result) {
     step = ResponseRequestStep::Finished;
 }
 
+/// Keeps standalone SVG images inert when displayed directly in text mode.
+static void RestrictSvgScripts(const JsonObject& response) {
+    JsonArray headers = response.GetNamedArray(L"headers");
+    for (const IJsonValue& value : headers) {
+        JsonObject header = value.GetObject();
+        if (_wcsicmp(header.GetNamedString(L"name").c_str(), L"Content-Type") != 0) {
+            continue;
+        }
+        std::wstring type(header.GetNamedString(L"value"));
+        type = type.substr(0, type.find_first_of(L"; \t"));
+        if (_wcsicmp(type.c_str(), L"image/svg+xml") != 0) {
+            return;
+        }
+        JsonObject policy;
+        policy.SetNamedValue(L"name", JsonValue::CreateStringValue(L"Content-Security-Policy"));
+        policy.SetNamedValue(L"value", JsonValue::CreateStringValue(L"script-src 'none'; frame-src 'none'; "
+            L"object-src 'none'"));
+        headers.Append(policy);
+        response.SetNamedValue(L"headersChanged", JsonValue::CreateBooleanValue(true));
+        return;
+    }
+}
+
 /// Handles a response filtering or DevTools callback for this request.
 HRESULT STDMETHODCALLTYPE ResponseFilter::ResponseRequest::Invoke(HRESULT result, LPCWSTR json) {
     if (FAILED(result)) {
@@ -162,11 +332,35 @@ HRESULT STDMETHODCALLTYPE ResponseFilter::ResponseRequest::Invoke(HRESULT result
             request.SetNamedValue(L"body", output.GetNamedValue(L"body"));
             request.SetNamedValue(L"base64Encoded", output.GetNamedValue(L"base64Encoded"));
             step = ResponseRequestStep::FilteredBody;
-            result = Execute();
-        } else if (output.GetNamedBoolean(L"blocked", false)) {
+            if (!filteredHeaders) {
+                result = Execute();
+                if (FAILED(result)) {
+                    Fail(result);
+                }
+                return S_OK;
+            }
+            output = filteredHeaders;
+        }
+        if (textDocument && output.HasKey(L"headers")) {
+            RestrictSvgScripts(output);
+        }
+        if (output.GetNamedBoolean(L"blocked", false)) {
             RecordBlockedRequest(page, address, T(TXT_UBLOCK_ORIGIN_RESPONSE));
             Fail(E_ACCESSDENIED);
-        } else if (step == ResponseRequestStep::Headers && output.GetNamedBoolean(L"bodyNeeded", false)) {
+            return S_OK;
+        }
+        if (previewOwner
+                && step == ResponseRequestStep::FilteredBody
+                && navigation == previewOwner->navigation) {
+            if (PreviewDocument(request, output, address, markdownType)) {
+                previewOwner->previewContent = markdownType.empty() ? PageContent::Feed : PageContent::Page;
+            }
+        }
+        bool filterBody = output.GetNamedBoolean(L"bodyNeeded", false);
+        if (step == ResponseRequestStep::Headers && (filterBody || previewOwner)) {
+            if (!filterBody) {
+                filteredHeaders = output;
+            }
             step = ResponseRequestStep::Body;
             JsonObject arguments;
             arguments.SetNamedValue(L"requestId", JsonValue::CreateStringValue(identifier));
@@ -194,6 +388,9 @@ HRESULT STDMETHODCALLTYPE ResponseFilter::ResponseRequest::Invoke(HRESULT result
         }
     } catch (const winrt::hresult_error& error) {
         Fail(error.code());
+    } catch (const std::exception& error) {
+        OutputDebugStringA(error.what());
+        Fail(E_FAIL);
     }
     return S_OK;
 }
@@ -223,11 +420,54 @@ HRESULT ResponseFilter::Initialize(ICoreWebView2* webView, ContentPolicy* conten
     if (SUCCEEDED(result)) {
         result = RefreshMainFrame();
     }
+    if (SUCCEEDED(result) && IsWorkingOffline()) {
+        UpdateOfflineMode();
+    }
     return result;
 }
 
+/// Applies the current network rules to an attached frame or worker.
+HRESULT ResponseFilter::SetSessionOffline(const std::wstring& session, bool offline) {
+    const wchar_t* rules = offline ? OfflineRules : OnlineRules;
+    return browser->CallDevToolsProtocolMethodForSession(session.c_str(),
+        L"Network.emulateNetworkConditionsByRule", rules, nullptr);
+}
+
+/// Changes the network state without clearing the browser cache or reloading the document.
+void ResponseFilter::UpdateOfflineMode() {
+    bool offline = IsWorkingOffline();
+    offlineReady = false;
+    const wchar_t* rules = offline ? OfflineRules : OnlineRules;
+    const wchar_t* state = offline ? OfflineState : OnlineState;
+    HRESULT result = browser->CallDevToolsProtocolMethod(L"Network.emulateNetworkConditionsByRule",
+        rules, this);
+    if (FAILED(result)) {
+        Invoke(result, nullptr);
+    }
+    result = browser->CallDevToolsProtocolMethod(L"Network.overrideNetworkState", state, this);
+    if (FAILED(result)) {
+        Invoke(result, nullptr);
+    }
+    for (const std::wstring& session : sessions) {
+        result = SetSessionOffline(session, offline);
+        if (FAILED(result)) {
+            Invoke(result, nullptr);
+        }
+    }
+}
+
+/// Keeps network requests blocked until Chromium confirms the offline rule.
+bool ResponseFilter::NetworkReady() const {
+    return !IsWorkingOffline() || offlineReady;
+}
+
 /// Sets the page address associated with the response filter.
-void ResponseFilter::SetPage(const std::wstring& address, bool direct, bool redirected) {
+void ResponseFilter::SetPage(const std::wstring& address, bool direct, bool redirected, bool textMode,
+        bool source) {
+    ++navigation;
+    previewContent = PageContent::Unknown;
+    viewSource = source;
+    activeTextMode = textMode;
     if (direct) {
         navigationSource.clear();
     } else if (!redirected) {
@@ -255,10 +495,20 @@ std::wstring ResponseFilter::Patterns() const {
 }
 
 /// Enables or updates response interception for the active content rules.
-HRESULT ResponseFilter::Apply(ICoreWebView2CallDevToolsProtocolMethodCompletedHandler* callback) {
+HRESULT ResponseFilter::Apply(ICoreWebView2CallDevToolsProtocolMethodCompletedHandler* callback,
+        bool textMode) {
     bool all = policy->FiltersResponses();
-    bool replace = GetBrowserSettings().refererMode == RefererMode::TargetRoot;
-    bool text = GetBrowserSettings().textOnly;
+    const BrowserSettings& settings = GetBrowserSettings();
+    bool replace = settings.refererMode == RefererMode::TargetRoot;
+    bool text = textMode || settings.textOnly;
+    if (!text) {
+        for (const ExtensionRule& rule : settings.extensionRules) {
+            if (rule.textOnly == ExtensionState::Enabled) {
+                text = true;
+                break;
+            }
+        }
+    }
     if (enabled && all == filterAll && replace == targetReferer && text == textOnly) {
         callback->Invoke(S_OK, L"{}");
         return S_OK;
@@ -412,6 +662,11 @@ HRESULT ResponseFilter::PrepareTextPage(TextPageResponse& response) {
     return S_OK;
 }
 
+/// Identifies the input of a completed preview independently of its generated HTML.
+PageContent ResponseFilter::PreviewContent() const {
+    return previewContent;
+}
+
 /// Clears the pending text request and reports whether the response reached the page.
 bool ResponseFilter::FinishTextPage() {
     textRequest = TextPageResponse{};
@@ -425,10 +680,12 @@ HRESULT ResponseFilter::ContinueRequest(const JsonObject& event, LPCWSTR session
     JsonObject arguments;
     arguments.SetNamedValue(L"requestId", event.GetNamedValue(L"requestId"));
     if (!textRequest.body.empty()
-            && event.GetNamedString(L"resourceType", L"") == L"Document"
-            && event.GetNamedString(L"frameId", L"") == textRequest.frame) {
+        && event.GetNamedString(L"resourceType", L"") == L"Document"
+        && (event.GetNamedString(L"frameId", L"") == textRequest.frame
+            || !rootFrame.empty() && event.GetNamedString(L"frameId", L"") == rootFrame)) {
         JsonObject request = event.GetNamedObject(L"request");
-        if (request.GetNamedString(L"url") != textRequest.address) {
+        if (request.GetNamedString(L"url") != textRequest.address
+                || IsWorkingOffline() && request.GetNamedString(L"method", L"") != L"GET") {
             arguments.SetNamedValue(L"errorReason", JsonValue::CreateStringValue(L"Aborted"));
             return browser->CallDevToolsProtocolMethodForSession(session, L"Fetch.failRequest",
                 arguments.Stringify().c_str(), this);
@@ -478,6 +735,12 @@ HRESULT STDMETHODCALLTYPE ResponseFilter::Invoke(ICoreWebView2*,
                         || type == L"shared_worker") {
                     std::wstring attached(event.GetNamedString(L"sessionId"));
                     sessions.insert(attached);
+                    if (IsWorkingOffline()) {
+                        result = SetSessionOffline(attached, true);
+                        if (FAILED(result)) {
+                            Invoke(result, nullptr);
+                        }
+                    }
                     result = Attach(attached);
                 }
             } else if (event.HasKey(L"sessionId") && !event.HasKey(L"requestId")) {
@@ -496,8 +759,7 @@ HRESULT STDMETHODCALLTYPE ResponseFilter::Invoke(ICoreWebView2*,
                     textHeaders = TextResponseHeaders(event);
                 }
                 if (request) {
-                    result = request->Start(browser.Get(), policy.Get(), session ? session : L"", json,
-                        page, mainFrame);
+                    result = request->Start(this, session ? session : L"", json, mainFrame);
                 } else {
                     result = E_OUTOFMEMORY;
                 }
@@ -519,7 +781,9 @@ HRESULT STDMETHODCALLTYPE ResponseFilter::Invoke(HRESULT result, LPCWSTR json) {
     if (SUCCEEDED(result) && json) {
         try {
             JsonObject object = JsonObject::Parse(json);
-            if (object.HasKey(L"frameTree")) {
+            if (object.HasKey(L"ruleIds")) {
+                offlineReady = object.GetNamedArray(L"ruleIds").Size() != 0;
+            } else if (object.HasKey(L"frameTree")) {
                 JsonObject frame = object.GetNamedObject(L"frameTree").GetNamedObject(L"frame");
                 rootFrame = frame.GetNamedString(L"id");
             }

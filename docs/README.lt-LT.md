@@ -13,11 +13,11 @@
 [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
 „WebScape“ yra „Windows“ naršyklė su kortelėmis, turinio filtrais ir teksto režimu. Taip pat galima naršyti
-nuotolinius aplankus ir atsisiųsti failus.
+nuotolinius aplankus ir atsisiųsti failus. Taip pat rodomi RSS ir „Atom“ sklaidos kanalai.
 
 ## PALAIKOMI PROTOKOLAI
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher per TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## REIKALAVIMAI
 - Windows 10 / Windows 11
@@ -29,8 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Atverkite sprendimą „Visual Studio“ ir sukompiliuokite jį iš naujo. Trūkstamos priklausomybės atsisiunčiamos
-automatiškai.
+Įdiekite C++ darbalaukio programų kūrimo įrankius. Atverkite sprendimą „Visual Studio“ ir sukompiliuokite jį
+iš naujo. Trūkstamos priklausomybės atsisiunčiamos automatiškai.
 
 **Developer PowerShell**
 
@@ -41,11 +41,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## ĮRAŠYTI DUOMENYS
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Nuostatos
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Domenų grupės, svetainių nuostatos ir įrašytos kortelės
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Adresynas
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Naršymo istorija
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Atsiuntimų istorija
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Svetainių duomenys
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Užšifruota seanso slapukų kopija
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Tinklo žurnalas
 
 ## LICENCIJA
 „WebScape“ platinamas pagal [MIT licenciją](../license.txt).

@@ -69,7 +69,8 @@ private:
     HRESULT Login(const NativeAddress& target);
     HRESULT ChangeDirectory(std::string_view path);
     HRESULT OpenData(const NativeAddress& target);
-    HRESULT ReceiveData(HANDLE file, const std::string* preview = nullptr);
+    HRESULT ReceiveData(const NativeAddress& target, HANDLE file, const std::string* preview = nullptr,
+        bool machine = true);
     HRESULT FetchFile(const NativeAddress& target, const std::string& name, HANDLE file);
     HRESULT StartTransfer(const NativeAddress& target, const std::string& command);
     HRESULT ResponseError(HRESULT result) const;
@@ -119,6 +120,7 @@ private:
     LIBSSH2_CHANNEL* channel = nullptr;
     LIBSSH2_SFTP* sftp = nullptr;
     LIBSSH2_SFTP_HANDLE* handle = nullptr;
+    size_t scpEntries = 0;
 };
 
 class FtpLoginForm {

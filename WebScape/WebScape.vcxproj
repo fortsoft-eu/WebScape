@@ -55,7 +55,7 @@
     </ResourceCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
-      <AdditionalDependencies>Secur32.lib;Bcrypt.lib;Crypt32.lib;Ntdll.lib;Comdlg32.lib;D2d1.lib;D3d11.lib;Dwrite.lib;Comctl32.lib;Ole32.lib;Shell32.lib;Uuid.lib;Urlmon.lib;Shlwapi.lib;Windowscodecs.lib;Windowsapp.lib;Ws2_32.lib;Winhttp.lib;Usp10.lib;UxTheme.lib;Version.lib;Normaliz.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>Secur32.lib;Bcrypt.lib;Crypt32.lib;Ntdll.lib;Comdlg32.lib;D2d1.lib;D3d11.lib;Dwrite.lib;Comctl32.lib;Ole32.lib;Shell32.lib;Uuid.lib;Urlmon.lib;Shlwapi.lib;Windowscodecs.lib;Windowsapp.lib;Ws2_32.lib;Winhttp.lib;Usp10.lib;UxTheme.lib;Version.lib;Normaliz.lib;Winsqlite3.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
@@ -89,6 +89,7 @@
     <ClCompile Include="PackedResource.cpp" />
     <ClCompile Include="BrowserProfile.cpp" />
     <ClCompile Include="BrowserPresets.cpp" />
+    <ClCompile Include="PageStyles.cpp" />
     <ClCompile Include="BrowserFrame.cpp" />
     <ClCompile Include="BrowserRegistration.cpp" />
     <ClCompile Include="HashCodec.cpp" />
@@ -115,6 +116,7 @@
     <ClCompile Include="NetworkLog.cpp" />
     <ClCompile Include="ExceptionsForm.cpp" />
     <ClCompile Include="NetworkLogForm.cpp" />
+    <ClCompile Include="HistoryForm.cpp" />
     <ClCompile Include="FtpChannel.cpp" />
     <ClCompile Include="FtpClient.cpp" />
     <ClCompile Include="GopherClient.cpp" />
@@ -123,6 +125,7 @@
     <ClCompile Include="UdpClients.cpp" />
     <ClCompile Include="WebDavClient.cpp" />
     <ClCompile Include="MimeMessage.cpp" />
+    <ClCompile Include="FeedPreview.cpp" />
     <ClCompile Include="MailClient.cpp" />
     <ClCompile Include="NetworkRules.cpp" />
     <ClCompile Include="PersistWindowState.cpp" />
@@ -150,6 +153,7 @@
     <ClInclude Include="PackedResource.h" />
     <ClInclude Include="BrowserProfile.h" />
     <ClInclude Include="BrowserPresets.h" />
+    <ClInclude Include="PageStyles.h" />
     <ClInclude Include="BrowserFrame.h" />
     <ClInclude Include="BrowserRegistration.h" />
     <ClInclude Include="HashCodec.h" />
@@ -172,6 +176,7 @@
     <ClInclude Include="NetworkLog.h" />
     <ClInclude Include="ExceptionsForm.h" />
     <ClInclude Include="NetworkLogForm.h" />
+    <ClInclude Include="HistoryForm.h" />
     <ClInclude Include="FtpChannel.h" />
     <ClInclude Include="FtpClient.h" />
     <ClInclude Include="GopherClient.h" />
@@ -180,6 +185,7 @@
     <ClInclude Include="UdpClients.h" />
     <ClInclude Include="WebDavClient.h" />
     <ClInclude Include="MimeMessage.h" />
+    <ClInclude Include="FeedPreview.h" />
     <ClInclude Include="MailClient.h" />
     <ClInclude Include="NetworkRules.h" />
     <ClInclude Include="PersistWindowState.h" />

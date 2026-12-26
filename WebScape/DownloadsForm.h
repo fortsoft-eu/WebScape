@@ -54,6 +54,7 @@ inline constexpr UINT DOWNLOAD_CLOSE = 45008;
 
 class ConnectionStatus;
 class DownloadManager;
+struct DownloadRequest;
 
 struct DownloadRecord {
     std::wstring address;
@@ -71,7 +72,7 @@ class DownloadsForm {
 
 public:
     ~DownloadsForm();
-    HRESULT Add(ICoreWebView2DownloadOperation* operation, const std::wstring& path, DownloadManager* popup,
+    HRESULT Add(const DownloadRequest& request, const std::wstring& path, DownloadManager* popup,
         ConnectionStatus* connection);
     HRESULT AddCompleted(const DownloadRecord& record);
     HRESULT AddGopher(const DownloadRecord& record, const std::shared_ptr<GopherClient>& client,

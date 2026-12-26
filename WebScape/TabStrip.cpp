@@ -141,8 +141,34 @@ void TabStrip::Reset() {
     EndTabDrag();
 }
 
+/// Checks whether both keys of the tab close shortcut are still held.
+static bool IsTabCloseShortcutDown() {
+    return GetAsyncKeyState(VK_CONTROL) < 0 && GetAsyncKeyState('W') < 0;
+}
+
+/// Keeps tab dialogs pending while Ctrl+W is held in this frame.
+bool TabStrip::ClosingTabs(HWND owner) {
+    if (!IsTabCloseShortcutDown()) {
+        return false;
+    }
+    if (GetAncestor(GetFocus(), GA_ROOT) == owner) {
+        closingTabs = true;
+    }
+    return closingTabs;
+}
+
+/// Resumes the selected tab once either key of the shortcut is released.
+bool TabStrip::CloseShortcutReleased() {
+    if (!closingTabs || IsTabCloseShortcutDown()) {
+        return false;
+    }
+    closingTabs = false;
+    return true;
+}
+
 /// Captures the scroll position and reserves the header span for repeated mouse closures.
 int TabStrip::BeginClose(int index, bool headerClick) {
+    closingTabs = !headerClick && IsTabCloseShortcutDown();
     EndTabDrag();
     int first = FirstTabHeader(tabs);
     int count = TabCtrl_GetItemCount(tabs);

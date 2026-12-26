@@ -31,7 +31,6 @@
 #include "DownloadFormat.h"
 #include "DownloadsForm.h"
 #include "Localization.h"
-#include "SelectionEdit.h"
 #include "SystemDialogTemplate.h"
 #include "WebScape.h"
 #include "resource.h"
@@ -61,10 +60,10 @@ HRESULT FtpCredentials::ReadPassword(std::vector<char>& buffer) const {
 
 /// Connects the control and data channels to the transfer's cancellation state.
 FtpClient::FtpClient(GopherClient& transfer, SOCKET control)
-        : transfer(transfer),
-        control(control),
-        controlChannel(this->control, transfer.canceled),
-        dataChannel(data, transfer.canceled) {}
+    : transfer(transfer),
+    control(control),
+    controlChannel(this->control, transfer.canceled),
+    dataChannel(data, transfer.canceled) {}
 
 /// Closes the remaining data connection when the FTP client is released.
 FtpClient::~FtpClient() {
@@ -144,6 +143,9 @@ HRESULT FtpClient::ReadResponse() {
         buffered.erase(0, end + 1);
         if (response.ends_with('\r')) {
             response.pop_back();
+        }
+        if (response.find('\0') != response.npos || response.find('\r') != response.npos) {
+            return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
         }
         if (!terminator.empty()) {
             if (response.starts_with(terminator)) {
@@ -395,7 +397,8 @@ HRESULT FtpClient::StartTransfer(const NativeAddress& target, const std::string&
 }
 
 /// Reads the data connection and checks the final reply on the control connection.
-HRESULT FtpClient::ReceiveData(HANDLE file, const std::string* preview) {
+HRESULT FtpClient::ReceiveData(const NativeAddress& target, HANDLE file, const std::string* preview,
+        bool machine) {
     if (transfer.proxy.proxyMode == ProxyMode::Direct) {
         transfer.ReportProgress(TXT_DOWNLOADING_FROM_SERVER, transfer.serverAddress);
     } else {
@@ -418,8 +421,11 @@ HRESULT FtpClient::ReceiveData(HANDLE file, const std::string* preview) {
         }
         if (preview) {
             result = transfer.WriteFtpData(*preview, buffer.data(), count);
-        } else {
+        } else if (file) {
             result = transfer.WriteData(file, buffer.data(), count);
+        } else {
+            transfer.AppendSource(std::string_view(buffer.data(), count));
+            result = transfer.WriteDirectory(target, machine, buffer.data(), count);
         }
         if (result != S_OK) {
             return result;
@@ -438,9 +444,9 @@ HRESULT FtpClient::FetchFile(const NativeAddress& target, const std::string& nam
         return result;
     }
     if (file) {
-        return ReceiveData(file);
+        return ReceiveData(target, file);
     }
-    result = ReceiveData(nullptr, &name);
+    result = ReceiveData(target, nullptr, &name);
     if (result != S_OK || transfer.ftpStream) {
         return result;
     }
@@ -484,7 +490,7 @@ HRESULT FtpClient::Fetch(const NativeAddress& target, HANDLE file) {
         result = StartTransfer(target, "LIST");
     }
     if (SUCCEEDED(result)) {
-        result = ReceiveData(nullptr);
+        result = ReceiveData(target, nullptr, nullptr, machine);
     }
     if (SUCCEEDED(result)) {
         result = transfer.FormatDirectory(target, machine);
@@ -706,6 +712,9 @@ HRESULT SshClient::ReadFile(const std::string& path, HANDLE file) {
         if (bytes < 0) {
             return TransferError();
         }
+        if (static_cast<size_t>(bytes) > buffer.size()) {
+            return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+        }
         if (!bytes) {
             if (file || transfer.ftpStream) {
                 return S_OK;
@@ -730,16 +739,25 @@ HRESULT SshClient::ReadDirectory(const NativeAddress& target, const std::string&
         return TransferError();
     }
     std::vector<char> name(32768);
+    std::vector<char> description(256 * 1024);
+    size_t entries = 0;
     while (!transfer.canceled) {
         LIBSSH2_SFTP_ATTRIBUTES attributes = {};
-        int length = libssh2_sftp_readdir(handle, name.data(), name.size(), &attributes);
+        int length = libssh2_sftp_readdir_ex(handle, name.data(), name.size(), description.data(),
+            description.size(), &attributes);
         if (length < 0) {
             return TransferError();
         }
         if (!length) {
             return transfer.FormatDirectory(target, true);
         }
+        if (static_cast<size_t>(length) > name.size() || ++entries > NativeText::MaximumListingEntries) {
+            return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+        }
         std::string_view entry(name.data(), length);
+        std::string_view listing(description.data());
+        transfer.AppendSource(listing.empty() ? entry : listing);
+        transfer.AppendSource("\n");
         if (entry == "."
                 || entry == ".."
                 || entry.find_first_of("/\\\r\n") != std::string_view::npos
@@ -756,7 +774,8 @@ HRESULT SshClient::ReadDirectory(const NativeAddress& target, const std::string&
         }
         line += entry;
         line += '\n';
-        HRESULT result = transfer.WriteData(nullptr, line.data(), static_cast<DWORD>(line.size()));
+        DWORD size = static_cast<DWORD>(line.size());
+        HRESULT result = transfer.WriteDirectory(target, true, line.data(), size);
         if (FAILED(result)) {
             return result;
         }
@@ -778,7 +797,7 @@ HRESULT SshClient::AcknowledgeScp() const {
 /// Reads a bounded SCP control line and validates its type, mode, size and local filename.
 HRESULT SshClient::ReadScpEntry(ScpEntry& entry) const {
     std::string line;
-    while(true) {
+    while (true) {
         if (transfer.canceled) {
             return HRESULT_FROM_WIN32(ERROR_CANCELLED);
         }
@@ -837,6 +856,9 @@ HRESULT SshClient::ReceiveScpData(INT64 remaining, HANDLE file, const std::strin
         if (bytes < 0) {
             return TransferError();
         }
+        if (static_cast<size_t>(bytes) > count) {
+            return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+        }
         if (!bytes) {
             return HRESULT_FROM_WIN32(ERROR_HANDLE_EOF);
         }
@@ -878,7 +900,7 @@ HRESULT SshClient::SaveScpFile(std::wstring path, INT64 size) {
     }
     file.close();
     if (SUCCEEDED(result)) {
-        result = CompleteDownloadFile(path, true, false);
+        result = CompleteDownloadFile(path, false);
     }
     if (FAILED(result)) {
         DeleteFileW(partial.c_str());
@@ -932,6 +954,9 @@ HRESULT SshClient::SaveScpDirectory(const std::wstring& directory, unsigned int 
         }
         if (entry.type == 'E') {
             return AcknowledgeScp();
+        }
+        if (++scpEntries > NativeText::MaximumListingEntries) {
+            return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
         }
         std::wstring child = directory + L"\\" + entry.name;
         if (entry.type == 'D') {
@@ -1134,7 +1159,7 @@ bool FtpLoginForm::Initialize(HWND window) {
     EnableWindow(GetDlgItem(window, IDOK), !credentials->userName.empty());
     Layout(window);
     CenterBrowserDialog(window);
-    if (!InstallSelectionEditHandler(user) || !InstallSelectionEditHandler(password)) {
+    if (!InstallBrowserEditHandler(user) || !InstallBrowserEditHandler(password)) {
         MessageBoxW(window, T(TXT_DIALOG_INPUT_FAILED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
         EndDialog(window, IDCANCEL);
         return true;

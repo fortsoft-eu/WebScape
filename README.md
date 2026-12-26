@@ -13,12 +13,12 @@
 [Беларуская](docs/README.be-BY.md) · [Български](docs/README.bg-BG.md) · [Македонски](docs/README.mk-MK.md) ·
 [Српски](docs/README.sr-Cyrl-RS.md) · [Українська](docs/README.uk-UA.md) · [Русский](docs/README.ru-RU.md)
 
-WebScape is a tabbed browser for Windows with content filtering and a text-only mode. It can also browse
-remote directories and download files.
+WebScape is a tabbed browser for Windows with content filtering and a text-only mode. You can read RSS and
+Atom feeds, browse remote directories, and download files.
 
 ## SUPPORTED PROTOCOLS
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher over TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## REQUIREMENTS
 - Windows 10 / Windows 11
@@ -42,15 +42,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## STORED DATA
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
-
-WebScape stores preferences in the registry or in settings.xml. Bookmarks, domain groups, and saved tabs are
-kept in profile.xml. The local browser profile contains site data. SessionCookies.dat holds an encrypted copy
-of session cookies.
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Preferences
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Domain groups, site settings and saved tabs
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Bookmarks
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Browsing history
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Download history
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Site data
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Encrypted copy of session cookies
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Network Log
 
 ## LICENSE
 WebScape is available under the [MIT License](license.txt).

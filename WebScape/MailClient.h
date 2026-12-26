@@ -48,15 +48,24 @@ private:
         unsigned int validity = 0;
         unsigned int uid = 0;
         unsigned int count = 0;
+        unsigned int first = 0;
+        unsigned int last = 0;
+        bool found = false;
+        size_t listingSize = 0;
+        std::map<std::string, std::string> children;
+        std::map<unsigned int, std::string> rows;
     };
 
     HRESULT ImapLogin();
-    HRESULT ImapCommand(std::string_view command, std::vector<char>* password = nullptr);
+    HRESULT ImapCommand(std::string_view command, std::vector<char>* password = nullptr,
+        ImapFolder* listing = nullptr);
+    HRESULT ReadFolder(ImapFolder& folder, const ImapReply& entry);
+    HRESULT ReadSummary(ImapFolder& folder, ImapReply& entry);
     HRESULT ImapLiteral(ImapReply& reply, size_t limit);
     HRESULT Imap(HANDLE file);
     HRESULT ImapFolders(ImapFolder& folder, std::string& page);
     HRESULT Examine(ImapFolder& folder);
-    HRESULT ImapList(const ImapFolder& folder, std::string& page);
+    HRESULT ImapList(ImapFolder& folder, std::string& page);
     HRESULT ImapMessage(const ImapFolder& folder, HANDLE file);
     bool ImapPath(ImapFolder& folder) const;
     HRESULT Command(std::string_view command);
@@ -72,7 +81,7 @@ private:
     HRESULT ShowMessage(HANDLE file);
     HRESULT RenderMessage(HANDLE file, const std::string& raw);
     HRESULT FinishList(std::string& page, unsigned int first, unsigned int low);
-    void AddMessage(std::string& page, const std::string& path, const std::string& summary) const;
+    HRESULT AddMessage(std::string& page, const std::string& path, const std::string& summary) const;
 
     GopherClient& transfer;
     const NativeAddress& target;

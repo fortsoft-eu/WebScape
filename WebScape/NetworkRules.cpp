@@ -177,6 +177,15 @@ std::wstring RegistrableDomain(const std::wstring& host) {
     return host.substr(preceding + 1);
 }
 
+/// Returns the next parent with at least two labels. IP addresses have no parent.
+std::wstring ParentDomain(const std::wstring& host) {
+    size_t dot = host.find(L'.');
+    if (dot == std::wstring::npos || host.find(L'.', dot + 1) == std::wstring::npos || IsAddress(host)) {
+        return {};
+    }
+    return host.substr(dot + 1);
+}
+
 /// Normalizes an address or domain for use in filtering rules.
 std::wstring CanonicalDomain(const std::wstring& input) {
     std::wstring target = BuildNavigationTarget(input);
@@ -205,6 +214,52 @@ std::wstring CanonicalNetworkException(const std::wstring& input) {
         return L"*." + domain;
     }
     return domain;
+}
+
+/// Uses the nearest explicit decision for each target, including wildcard targets.
+std::set<std::wstring> AllowedNetworkExceptions(const NetworkExceptionRules& rules,
+        const std::wstring& host) {
+    if (rules.empty()) {
+        return {};
+    }
+    NetworkTargets resolved;
+    for (std::wstring domain = host; !domain.empty(); domain = ParentDomain(domain)) {
+        NetworkExceptionRules::const_iterator site = rules.find(domain);
+        if (site != rules.end()) {
+            resolved.insert(site->second.begin(), site->second.end());
+        }
+    }
+    std::set<std::wstring> allowed;
+    for (const NetworkTargets::value_type& target : resolved) {
+        if (target.second) {
+            allowed.insert(target.first);
+        }
+    }
+    return allowed;
+}
+
+/// Records local changes without copying inherited targets into the child domain.
+void ChangeNetworkExceptions(NetworkExceptionRules& rules, const std::wstring& source,
+        const std::set<std::wstring>& add, const std::set<std::wstring>& remove) {
+    std::set<std::wstring> inherited = AllowedNetworkExceptions(rules, ParentDomain(source));
+    NetworkTargets& local = rules[source];
+    for (const std::wstring& target : remove) {
+        if (inherited.contains(target)) {
+            local[target] = false;
+        } else {
+            local.erase(target);
+        }
+    }
+    for (const std::wstring& target : add) {
+        if (inherited.contains(target)) {
+            local.erase(target);
+        } else {
+            local[target] = true;
+        }
+    }
+    if (local.empty()) {
+        rules.erase(source);
+    }
 }
 
 /// Checks whether the exception applies to the host.
@@ -349,7 +404,7 @@ static bool HasNavigationScheme(const std::wstring& value) {
             return false;
         }
     }
-    size_t end = value.find_first_of(L"/?#", colon + 1);
+    size_t end = value.find_first_of(L"/\\?#", colon + 1);
     std::wstring port = value.substr(colon + 1, end - colon - 1);
     bool host = value.substr(0, colon).find(L'.') != std::wstring::npos
         || value.substr(0, colon) == L"localhost";
@@ -468,6 +523,12 @@ std::wstring CompleteAddressDomain(const std::wstring& input, bool control, bool
     return value;
 }
 
+/// Recognizes Gopher addresses with or without TLS.
+bool IsGopherAddress(std::wstring_view address) {
+    const NativeService* service = NativeText::FindService(address);
+    return service && NativeText::IsGopher(service->protocol);
+}
+
 /// Recognizes public FTP addresses and their internal WebView representation.
 bool IsFtpAddress(std::wstring_view address) {
     return address.starts_with(FtpPrefix)
@@ -477,13 +538,7 @@ bool IsFtpAddress(std::wstring_view address) {
 
 /// Checks an address against the supported native service prefixes.
 bool IsNativeAddress(std::wstring_view address) {
-    for (const NativeService& service : NativeServices) {
-        size_t length = wcslen(service.prefix);
-        if (address.size() >= length && !_wcsnicmp(address.data(), service.prefix, length)) {
-            return true;
-        }
-    }
-    return false;
+    return NativeText::FindService(address) != nullptr;
 }
 
 /// Identifies source requests whose underlying address uses a native protocol.
@@ -497,6 +552,39 @@ bool CanViewSource(const std::wstring& address) {
         || address.starts_with(L"http://")
         || address.starts_with(L"file:///")
         || IsNativeAddress(address);
+}
+
+/// WebView reports the inner URL of a source view and omits the original fragment.
+void RestoreSourceAddress(std::wstring& address, std::wstring_view target) {
+    if (!target.starts_with(ViewSourcePrefix)) {
+        return;
+    }
+    std::wstring_view page = target.substr(ARRAYSIZE(ViewSourcePrefix) - 1);
+    if (page.substr(0, page.find(L'#')) == address) {
+        address = target;
+    }
+}
+
+/// Prefers HTTP and HTTPS, then the first native service registered for a shared port.
+static const wchar_t* PrefixForPort(std::wstring_view text) {
+    while (text.starts_with(L'0')) {
+        text.remove_prefix(1);
+    }
+    if (text == L"80") {
+        return L"http://";
+    }
+    if (text == L"443") {
+        return L"https://";
+    }
+    unsigned short port = 0;
+    if (NativeText::ParsePort(text, port)) {
+        for (const NativeService& service : NativeServices) {
+            if (service.port == port) {
+                return service.prefix;
+            }
+        }
+    }
+    return nullptr;
 }
 
 /// Converts address-bar input to a navigable URI.
@@ -526,24 +614,33 @@ std::wstring BuildNavigationTarget(const std::wstring& input) {
     if (lower == L"about:blank") {
         return InitialPage;
     }
-    if (NativeText::UsesNativeScheme(lower)) {
-        return GopherClient::Normalize(value);
-    }
-    bool scheme = HasNavigationScheme(value);
-    if (scheme && !StartsWith(lower, L"https://") && !StartsWith(lower, L"http://")) {
-        return value;
-    }
+    bool scheme = HasNavigationScheme(lower);
     if (!scheme) {
         for (wchar_t character : value) {
             if (iswspace(character)) {
                 return {};
             }
         }
-        std::wstring host = lower.substr(0, lower.find_first_of(L"/?#"));
-        if (host.find(L'@') != std::wstring::npos) {
+        std::wstring_view host = std::wstring_view(lower).substr(0, lower.find_first_of(L"/\\?#"));
+        if (host.find(L'@') != host.npos) {
             return {};
         }
-        value.insert(0, L"https://");
+        size_t start = host.starts_with(L'[') ? host.find(L']') : 0;
+        size_t colon = host.find(L':', start);
+        const wchar_t* prefix = nullptr;
+        if (colon != host.npos && colon != 0) {
+            prefix = PrefixForPort(host.substr(colon + 1));
+            if (prefix) {
+                value.erase(colon, host.size() - colon);
+            }
+        }
+        value.insert(0, prefix ? prefix : L"https://");
+    }
+    if (NativeText::UsesNativeScheme(value)) {
+        return GopherClient::Normalize(value);
+    }
+    if (scheme && !StartsWith(lower, L"https://") && !StartsWith(lower, L"http://")) {
+        return value;
     }
     Microsoft::WRL::ComPtr<IUri> uri;
     HRESULT result = CreateUri(value.c_str(), Uri_CREATE_CANONICALIZE, 0, &uri);
@@ -568,9 +665,20 @@ std::wstring BuildNavigationTarget(const std::wstring& input) {
     return GetAbsoluteUri(uri.Get());
 }
 
-/// Builds a UTF-8 percent-encoded search address.
-std::wstring BuildSearchTarget(const std::wstring& input, const std::wstring& engine) {
-    std::wstring value = Trim(input);
+/// Resolves the Home command without passing external commands to the browser.
+std::wstring BuildHomePageTarget(const std::wstring& input) {
+    if (Trim(input).empty()) {
+        return InitialPage;
+    }
+    std::wstring target = BuildNavigationTarget(input);
+    if (IsBlankPage(target) || target.starts_with(L"file:///") || !GetNavigationHost(target).empty()) {
+        return target;
+    }
+    return {};
+}
+
+/// Encodes one query value as UTF-8 while preserving only unreserved URI characters.
+static std::wstring EncodeQueryValue(const std::wstring& value) {
     if (value.empty()) {
         return {};
     }
@@ -598,11 +706,27 @@ std::wstring BuildSearchTarget(const std::wstring& input, const std::wstring& en
             query += HexDigits[character & 0xF];
         }
     }
+    return query;
+}
+
+/// Builds a UTF-8 percent-encoded search address.
+std::wstring BuildSearchTarget(const std::wstring& input, const std::wstring& engine) {
+    std::wstring query = EncodeQueryValue(Trim(input));
+    if (query.empty()) {
+        return {};
+    }
     const wchar_t* url = SearchEngineUrl(engine);
     if (!url) {
         return {};
     }
     return url + query;
+}
+
+/// Builds a mail draft with a single-line subject and the page address as its plain-text body.
+std::wstring BuildMailTarget(std::wstring title, const std::wstring& address) {
+    std::replace(title.begin(), title.end(), L'\r', L' ');
+    std::replace(title.begin(), title.end(), L'\n', L' ');
+    return L"mailto:?subject=" + EncodeQueryValue(title) + L"&body=" + EncodeQueryValue(address);
 }
 
 /// Extracts the host used for network policy and navigation.
@@ -702,7 +826,7 @@ std::wstring BuildParentTarget(const std::wstring& address) {
     if (pathStart == std::wstring::npos || pathStart + 1 == target.size()) {
         return BuildParentHostTarget(target);
     }
-    if (target.starts_with(L"gopher://")) {
+    if (IsGopherAddress(target)) {
         size_t search = target.find(L"%09", pathStart);
         if (search != std::wstring::npos) {
             return target.substr(0, search);

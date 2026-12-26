@@ -13,11 +13,11 @@
 [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
 WebScape er en nettleser for Windows med faner, innholdsfiltre og tekstmodus. Du kan også bla i mapper på
-eksterne servere og laste ned filer.
+eksterne servere og laste ned filer. WebScape viser også RSS- og Atom-nyhetsstrømmer.
 
 ## STØTTEDE PROTOKOLLER
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher over TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## SYSTEMKRAV
 - Windows 10 / Windows 11
@@ -29,7 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Åpne løsningen i Visual Studio og bygg den på nytt. Manglende avhengigheter lastes ned automatisk.
+Installer verktøyene for utvikling av skrivebordsprogrammer i C++. Åpne løsningen i Visual Studio og bygg den
+på nytt. Manglende avhengigheter lastes ned automatisk.
 
 **Developer PowerShell**
 
@@ -40,11 +41,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## LAGREDE DATA
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Innstillinger
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Domenegrupper, nettstedsinnstillinger og lagrede faner
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Bokmerker
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Nettleserhistorikk
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Nedlastingshistorikk
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Nettstedsdata
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Kryptert kopi av øktinformasjonskapsler
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Nettverkslogg
 
 ## LISENS
 WebScape er tilgjengelig under [MIT-lisensen](../license.txt).

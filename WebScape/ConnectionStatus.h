@@ -49,7 +49,7 @@ public:
     ConnectionStatus();
     ~ConnectionStatus();
     HRESULT Initialize(ICoreWebView2* browser, HWND status, HWND owner);
-    void Begin(const std::wstring& uri, bool fromCache);
+    void Begin(const std::wstring& uri, bool fromCache, bool text);
     void SetProgress(TextId text, const std::wstring& detail = L"");
     void End(const wchar_t* message, bool persistent = false);
     void CompletePage();
@@ -58,6 +58,7 @@ public:
     winrt::Windows::Data::Json::JsonObject GetDocumentResponse(const std::wstring& uri) const;
     winrt::Windows::Data::Json::JsonObject GetVisibleSecurity() const;
     void SetMessage(const wchar_t* message, bool persistent = false);
+    void SetHoveredLink(const std::wstring& link);
     void Acknowledge(const wchar_t* message, bool clear = false);
     void HandleTimer(UINT_PTR timer);
     void CompleteLookup(UINT_PTR generation);
@@ -93,6 +94,7 @@ private:
     bool loading;
     bool connected;
     bool nativeConnection = false;
+    bool textMode = false;
     bool visible = true;
     bool noticePersistent = false;
     bool pageComplete = false;

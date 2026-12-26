@@ -38,6 +38,8 @@
 #include <string_view>
 #include <vector>
 
+class GopherClient;
+
 class FtpChannel {
 
 public:
@@ -47,8 +49,9 @@ public:
     FtpChannel& operator=(const FtpChannel&) = delete;
     HRESULT Secure(const std::wstring& host, FtpChannel* control = nullptr);
     HRESULT SecureGemini(const std::wstring& host, std::wstring& key);
+    void CaptureSource(GopherClient& transfer);
     HRESULT ReadBytes(std::string& data, size_t length);
-    HRESULT ReadLine(std::string& line, size_t limit = 65536);
+    HRESULT ReadLine(std::string& line, size_t limit = 65536, std::string* original = nullptr);
     HRESULT Send(std::string_view bytes);
     HRESULT Receive(char* buffer, int capacity, int& count);
     void Reset();
@@ -71,6 +74,7 @@ private:
     SecPkgContext_StreamSizes sizes = {};
     std::wstring server;
     std::wstring* geminiKey = nullptr;
+    GopherClient* source = nullptr;
     std::string pending;
     size_t cursor = 0;
     std::vector<char> encrypted;

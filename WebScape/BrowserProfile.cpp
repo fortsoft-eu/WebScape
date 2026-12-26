@@ -29,6 +29,7 @@
 #include "Localization.h"
 #include "NetworkLog.h"
 #include "NetworkRules.h"
+#include "PageStyles.h"
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <wrl.h>
@@ -190,6 +191,7 @@ bool BrowserProfile::Load() {
         valid = false;
         return false;
     }
+    visits.SetDirectory(file.substr(0, file.find_last_of(L'\\')));
     DWORD attributes = GetFileAttributesW(file.c_str());
     if (attributes == INVALID_FILE_ATTRIBUTES) {
         DWORD failure = GetLastError();
@@ -232,19 +234,19 @@ bool BrowserProfile::Load() {
             }
             groups.push_back(group);
         }
-        std::map<std::wstring, std::set<std::wstring>> exceptions;
+        NetworkExceptionRules exceptions;
         for (const IXmlNode& node : root.SelectNodes(L"./NetworkExceptions/Site")) {
             XmlElement element = node.as<XmlElement>();
             std::wstring source = CanonicalDomain(std::wstring(element.GetAttribute(L"domain")));
             if (RegistrableDomain(source).empty()) {
                 winrt::throw_hresult(E_INVALIDARG);
             }
-            for (const IXmlNode& member : node.SelectNodes(L"./Allow")) {
+            for (const IXmlNode& member : node.SelectNodes(L"./Allow | ./Exclude")) {
                 std::wstring target = CanonicalNetworkException(std::wstring(member.InnerText()));
                 if (target.empty()) {
                     winrt::throw_hresult(E_INVALIDARG);
                 }
-                exceptions[source].insert(target);
+                exceptions[source][target] = member.NodeName() == L"Allow";
             }
         }
         std::vector<ExtensionRule> rules;
@@ -260,17 +262,14 @@ bool BrowserProfile::Load() {
             rule.enhancer = ParseExtensionState(element, L"enhancer");
             rule.shorts = ParseExtensionState(element, L"shorts");
             rule.searchLinkFix = ParseExtensionState(element, L"searchLinkFix");
+            rule.javaScript = ParseExtensionState(element, L"javaScript");
+            rule.cookies = ParseExtensionState(element, L"cookies");
+            rule.textOnly = ParseExtensionState(element, L"textOnly");
             rules.push_back(rule);
         }
         std::vector<BrowserSession> loadedWindows;
-        bool restore = true;
         IXmlNode session = root.SelectSingleNode(L"./Session");
         if (session) {
-            std::wstring enabled(session.as<XmlElement>().GetAttribute(L"restoreTabs"));
-            if (!enabled.empty() && enabled != L"true" && enabled != L"false") {
-                winrt::throw_hresult(E_INVALIDARG);
-            }
-            restore = enabled != L"false";
             for (const IXmlNode& node : session.SelectNodes(L"./Window")) {
                 BrowserSession window;
                 std::wstring selected(node.as<XmlElement>().GetAttribute(L"selected"));
@@ -294,14 +293,6 @@ bool BrowserProfile::Load() {
                         winrt::throw_hresult(E_INVALIDARG);
                     }
                     state.muted = (wcstoul(options.c_str(), nullptr, 10) & MutedTabFlag) != 0;
-                    winrt::hstring zoom = element.GetAttribute(L"zoom");
-                    if (!zoom.empty()) {
-                        wchar_t* end = nullptr;
-                        double factor = wcstod(zoom.c_str(), &end);
-                        if (!*end && factor >= 0.25 && factor <= 5.0) {
-                            state.zoomFactor = factor;
-                        }
-                    }
                     if (state.address.empty()) {
                         state.address = L"about:blank";
                     }
@@ -314,17 +305,17 @@ bool BrowserProfile::Load() {
                     }
                     ++count;
                 }
-                if (index >= count) {
+                window.closedTabs = ReadClosedTabs(node.as<XmlElement>());
+                if (count && index >= count) {
                     winrt::throw_hresult(E_INVALIDARG);
                 }
-                if (!window.tabs.empty()) {
-                    loadedWindows.push_back(window);
+                if (!window.tabs.empty() || !window.closedTabs.empty()) {
+                    loadedWindows.push_back(std::move(window));
                 }
             }
         }
         IXmlNode enhancer = root.SelectSingleNode(L"./Enhancer");
         enhancerPreferences = enhancer ? std::wstring(enhancer.GetXml()) : std::wstring();
-        restoreTabs = restore;
         domainGroups.swap(groups);
         networkExceptions.swap(exceptions);
         if (root.SelectSingleNode(L"./Extensions")) {
@@ -334,6 +325,8 @@ bool BrowserProfile::Load() {
         addressHistory = ReadBrowserHistory(root, L"./History/Addresses/Address", true);
         searchHistory = ReadBrowserHistory(root, L"./History/Searches/Search", false);
         findHistory = ReadBrowserHistory(root, L"./History/FindQueries/Query", false);
+        PageStyles::Load(root);
+        PageZoom::Load(root);
         valid = true;
         error = S_OK;
         return true;
@@ -354,15 +347,8 @@ bool BrowserProfile::UpdateNetworkExceptions(const std::wstring& source, const s
             return Diagnose(L"Validate network exception target", E_INVALIDARG);
         }
     }
-    std::map<std::wstring, std::set<std::wstring>> previous = networkExceptions;
-    std::set<std::wstring>& allowed = networkExceptions[source];
-    for (const std::wstring& domain : remove) {
-        allowed.erase(domain);
-    }
-    allowed.insert(add.begin(), add.end());
-    if (allowed.empty()) {
-        networkExceptions.erase(source);
-    }
+    NetworkExceptionRules previous = networkExceptions;
+    ChangeNetworkExceptions(networkExceptions, source, add, remove);
     if (networkExceptions == previous || Save()) {
         return true;
     }
@@ -408,16 +394,19 @@ bool BrowserProfile::Save() {
         }
         CloseProfileElement(document, groups, 1);
         XmlElement exceptions = AppendProfileElement(document, root, L"NetworkExceptions", 1);
-        for (const std::pair<const std::wstring, std::set<std::wstring>>& site : networkExceptions) {
+        for (const NetworkExceptionRules::value_type& site : networkExceptions) {
             XmlElement element = AppendProfileElement(document, exceptions, L"Site", 2);
             element.SetAttribute(L"domain", site.first);
-            for (const std::wstring& domain : site.second) {
-                XmlElement target = AppendProfileElement(document, element, L"Allow", 3);
-                target.InnerText(domain);
+            for (const NetworkTargets::value_type& rule : site.second) {
+                const wchar_t* name = rule.second ? L"Allow" : L"Exclude";
+                XmlElement target = AppendProfileElement(document, element, name, 3);
+                target.InnerText(rule.first);
             }
             CloseProfileElement(document, element, 2);
         }
         CloseProfileElement(document, exceptions, 1);
+        PageStyles::Write(document, root);
+        PageZoom::Write(document, root);
         XmlElement extensions = AppendProfileElement(document, root, L"Extensions", 1);
         for (const ExtensionRule& rule : extensionRules) {
             XmlElement element = AppendProfileElement(document, extensions, L"Site", 2);
@@ -427,6 +416,9 @@ bool BrowserProfile::Save() {
             element.SetAttribute(L"enhancer", FormatExtensionState(rule.enhancer));
             element.SetAttribute(L"shorts", FormatExtensionState(rule.shorts));
             element.SetAttribute(L"searchLinkFix", FormatExtensionState(rule.searchLinkFix));
+            element.SetAttribute(L"javaScript", FormatExtensionState(rule.javaScript));
+            element.SetAttribute(L"cookies", FormatExtensionState(rule.cookies));
+            element.SetAttribute(L"textOnly", FormatExtensionState(rule.textOnly));
         }
         CloseProfileElement(document, extensions, 1);
         if (!enhancerPreferences.empty()) {
@@ -456,10 +448,10 @@ bool BrowserProfile::Save() {
         CloseProfileElement(document, findQueries, 2);
         CloseProfileElement(document, history, 1);
         XmlElement session = AppendProfileElement(document, root, L"Session", 1);
-        if (restoreTabs) {
-            for (const BrowserSession& window : windows) {
-                XmlElement element = AppendProfileElement(document, session, L"Window", 2);
-                element.SetAttribute(L"selected", std::to_wstring(window.selected));
+        for (const BrowserSession& window : windows) {
+            XmlElement element = AppendProfileElement(document, session, L"Window", 2);
+            element.SetAttribute(L"selected", std::to_wstring(window.selected));
+            if (restoreTabs) {
                 for (const BrowserTabState& state : window.tabs) {
                     XmlElement tab = AppendProfileElement(document, element, L"Tab", 3);
                     tab.SetAttribute(L"title", state.title);
@@ -467,9 +459,6 @@ bool BrowserProfile::Save() {
                     tab.SetAttribute(L"address", state.address);
                     if (state.muted) {
                         tab.SetAttribute(L"options", std::to_wstring(MutedTabFlag));
-                    }
-                    if (state.zoomFactor != 1.0) {
-                        tab.SetAttribute(L"zoom", std::to_wstring(state.zoomFactor));
                     }
                     XmlElement navigationHistory = AppendProfileElement(document, tab, L"History", 4);
                     std::vector<std::wstring> entries = state.history;
@@ -486,8 +475,9 @@ bool BrowserProfile::Save() {
                     CloseProfileElement(document, navigationHistory, 4);
                     CloseProfileElement(document, tab, 3);
                 }
-                CloseProfileElement(document, element, 2);
             }
+            WriteClosedTabs(document, element, window.closedTabs);
+            CloseProfileElement(document, element, 2);
         }
         CloseProfileElement(document, session, 1);
         CloseProfileElement(document, root, 0);

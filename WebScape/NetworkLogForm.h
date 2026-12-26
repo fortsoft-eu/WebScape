@@ -26,28 +26,43 @@
 
 #pragma once
 
-#include "FindForm.h"
+#include "NetworkLog.h"
 #include "PersistWindowState.h"
 #include <windows.h>
 #include <string>
+
+class SettingsStorage;
 
 class NetworkLogForm {
 
 public:
     ~NetworkLogForm();
-    void Show(HWND owner, HINSTANCE instance);
+    void Show(HWND owner, HINSTANCE instance, SettingsStorage& preferences);
     void Close() const;
     void RefreshLanguage();
-    bool Translate(MSG& message);
+    bool Translate(MSG& message) const;
     HWND GetWindow() const;
 
 private:
     static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
     LRESULT HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
+    static LRESULT CALLBACK EditProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
+        UINT_PTR subclass, DWORD_PTR reference);
+    HWND CreateEdit(bool wrap) const;
     bool CreateControls();
+    void ToggleWrap();
+    void ToggleCopy(DWORD flag) const;
+    void UpdateMenu() const;
+    void UpdateStatus() const;
+    void SetPaused(bool value);
+    void Reload(bool fromStart);
+    void TruncateLog();
+    void FileCommand(UINT command) const;
+    void ShowError(DWORD error) const;
     void Layout() const;
     void UpdateFont();
     void Refresh();
+    bool UpdateText(const std::wstring& text, bool append) const;
     void Execute(UINT command);
 
     HWND window = nullptr;
@@ -56,7 +71,14 @@ private:
     HWND helpTarget = nullptr;
     HFONT font = nullptr;
     HACCEL accelerators = nullptr;
+    SettingsStorage* storage = nullptr;
     PersistWindowState placement;
-    FindForm find;
-    std::wstring content;
+    NetworkLogPosition position;
+    NetworkLogPosition cleared;
+    bool paused = false;
+    bool beginning = false;
+    bool wrap = false;
+    UINT clicks = 0;
+    DWORD doubleTime = 0;
+    POINT doublePoint = {};
 };

@@ -32,6 +32,8 @@
 #include "RequestPolicy.h"
 #include "DownloadManager.h"
 #include "ContextMenu.h"
+#include "PageInfoForm.h"
+#include "PageStyles.h"
 #include "ImageTools.h"
 #include "BrowserDialogs.h"
 #include "AutoComplete.h"
@@ -39,10 +41,14 @@
 #include <commctrl.h>
 #include <wrl.h>
 #include <WebView2.h>
-#include <deque>
 #include <map>
 #include <string>
 #include <vector>
+
+struct PageFeed {
+    std::wstring url;
+    std::wstring title;
+};
 
 class BrowserForm final
         : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
@@ -81,30 +87,41 @@ public:
     std::wstring GetTitle() const;
     void RefreshLanguage();
     BrowserTabState GetSessionState() const;
-    void RestoreSessionState(const BrowserTabState& state);
+    void RestoreSessionState(const BrowserTabState& state, const ClosedTab* closed = nullptr);
+    void SaveClosedTab(ClosedTab& tab) const;
+    void SetConfirmedSearch(const std::wstring& query);
     void ClearHistory(UINT control);
     ICoreWebView2Environment* GetEnvironment() const;
     ICoreWebView2* GetWebView() const;
+    UINT64 GetNavigationId() const;
+    PageStyles* GetPageStyles() const;
+    ConnectionStatus* GetConnectionStatus() const;
+    bool HasPageTarget() const;
+    bool CanOpenDevTools() const;
+    bool RequestProfileClear(UINT control);
     bool HasPageIcon() const;
     bool CanUseDefaultPageIcon() const;
     HBITMAP GetFaviconBitmap(int size) const;
+    void UpdateHistoryIcon() const;
     void SetVisible(bool visible);
     void ResumeWebDialogs();
     void RefreshPageStatus() const;
     double ZoomFactor() const;
-    void SetZoomFactor(double factor);
+    void RefreshZoom();
     void RestoreInputCaret() const;
     void SetFullScreen(bool enabled);
     bool HasFullScreenElement() const;
     void ExitFullScreenElement();
     void ApplySettings();
+    void RequestTextModeReload(bool enabled);
     void UpdateEditMenu(HMENU menu);
     void UpdateAudioMenu(HMENU menu) const;
-    bool TranslateFind(MSG& message);
     void UpdateScreenshotMenu(HMENU menu) const;
     std::wstring GetAddress() const;
+    PageContent GetPageContent() const;
+    const std::vector<PageFeed>& GetFeeds() const;
     std::wstring GetNetworkPageHost() const;
-    void Navigate(const std::wstring& input);
+    void Navigate(const std::wstring& input, bool reload = false);
 
     HRESULT STDMETHODCALLTYPE Invoke(HRESULT result, LPCWSTR json) override;
     HRESULT STDMETHODCALLTYPE Invoke(HRESULT result, COREWEBVIEW2_SAVE_AS_UI_RESULT saved) override;
@@ -144,61 +161,19 @@ private:
         HRESULT operator()(HRESULT result, LPCWSTR response) const;
     };
 
-    struct GopherSourceCallback {
-        Microsoft::WRL::ComPtr<BrowserForm> page;
-        UINT64 navigation = 0;
-        HRESULT operator()(HRESULT result, LPCWSTR response) const;
-    };
-
     struct HistoryResetCallback {
         Microsoft::WRL::ComPtr<BrowserForm> page;
         HRESULT operator()(HRESULT result, LPCWSTR response) const;
     };
 
     struct WebDialogRequest {
+        UINT saveMessage = 0;
+        Microsoft::WRL::ComPtr<BrowserForm> popup;
         Microsoft::WRL::ComPtr<ICoreWebView2ScriptDialogOpeningEventArgs> script;
         Microsoft::WRL::ComPtr<ICoreWebView2PermissionRequestedEventArgs> permission;
         Microsoft::WRL::ComPtr<ICoreWebView2Deferral> deferral;
         std::wstring error;
         std::wstring navigationStatus;
-    };
-
-    struct PageHistoryEntry {
-        int identifier = -1;
-        std::wstring address;
-    };
-
-    struct CachedTextPage {
-        int identifier;
-        ULONGLONG created;
-        TextPageResponse response;
-    };
-
-    class PageHistory {
-
-    public:
-        void Restore(const std::vector<std::wstring>& addresses, int index, const std::wstring& address);
-        void NewNavigation();
-        void Redirect(const std::wstring& address);
-        void Update(const std::vector<PageHistoryEntry>& entries, int current);
-        void ClearTextPages();
-        void RememberTextPage(const PageHistoryEntry& entry, TextPageResponse& response);
-        bool GetTextPage(int identifier, const std::wstring& address, TextPageResponse& response) const;
-        bool CanGo(int direction) const;
-        bool Select(int direction, std::wstring& address, int& identifier);
-        void Snapshot(const std::wstring& address, std::vector<std::wstring>& entries, int& current) const;
-
-    private:
-        void Truncate(int count);
-        void Append(const PageHistoryEntry& entry, int after);
-
-        int current = -1;
-        int requested = -1;
-        bool initialReplaced = false;
-        std::wstring requestedAddress;
-        std::vector<std::wstring> addresses;
-        std::map<int, int> runtime;
-        std::deque<CachedTextPage> textPages;
     };
 
     class PageFeaturesProbe;
@@ -209,11 +184,12 @@ private:
         Loading,
         Capturing,
         Replacing,
-        Rendering,
-        Restoring
+        Rendering
     };
 
     static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
+    static LRESULT CALLBACK ComboProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
+        UINT_PTR subclass, DWORD_PTR reference);
     static LRESULT CALLBACK InputProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
         UINT_PTR subclass, DWORD_PTR reference);
     LRESULT HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
@@ -224,21 +200,23 @@ private:
     void RedrawNavigation() const;
     void Execute(UINT command);
     void ViewSource();
+    void ShowPageInfo(PageInfoForm& info) const;
     void SavePage();
-    void OpenSource(std::shared_ptr<const std::string> snapshot);
     void NavigateAddress();
     void QueueHistorySelection(HWND combo);
     void CommitHistorySelection(HWND combo, bool forceNavigation);
     void RememberLoadedTab();
     void RestorePreviousPage();
     void NavigateHistory(int direction);
+    void NavigateReady();
     void QueueNavigation(const std::wstring& target, int entry);
     void Search();
     void FocusInput(HWND input);
-    void AddPageCommands(HMENU menu) const;
-    static void AddContextCommands(HWND owner, HMENU menu);
+    static ContextPage ContextState(HWND owner);
     static bool AddSaveTarget(HWND owner, HMENU menu, const wchar_t* address);
     void UpdateNavigation();
+    void SetZoomFactor(double factor);
+    void UpdateNativeIconScale();
     void SetContentReady(bool ready);
     void UpdateContentVisibility();
     COLORREF PageBackground() const;
@@ -254,10 +232,7 @@ private:
     bool IsWebAddress() const;
     bool CanToggleAudio() const;
     void SetMuted(bool value);
-    void ApplyTextMode();
-    void BeginTextPage();
-    void RestoreTextPage(ICoreWebView2NavigationStartingEventArgs* arguments, int identifier);
-    void ClearTextPages();
+    void SwitchTextMode();
     void CaptureTextPage();
     bool ResetTextPage();
     void CompleteTextPage(HRESULT result);
@@ -265,13 +240,15 @@ private:
     void UpdateTitle();
     void UpdateFullScreenElement();
     void SetStatus(const wchar_t* text, bool persistent = false);
+    PageContent ReadPageContent() const;
     void ReadPageFeatures(UINT64 navigation);
     void SetPageFeatures(unsigned int features);
     void FailNavigation(bool report = true, const wchar_t* detail = nullptr);
     void ReportError(const wchar_t* operation, HRESULT result);
     void FinishInitialization(HRESULT result);
     void NotifyNavigationFinished();
-    void FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWEBVIEW2_WEB_ERROR_STATUS error);
+    void FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWEBVIEW2_WEB_ERROR_STATUS error,
+        bool recordVisit = true);
     void UpdateNavigationStatus();
     void UpdateGopherProgress() const;
     void RestoreNativeNavigation();
@@ -279,12 +256,16 @@ private:
     void FailInitialization(const wchar_t* operation, HRESULT result);
     void Check(HRESULT result, const wchar_t* operation);
     void CloseBrowser();
+    void StartProtection();
     HRESULT InitializeWebDialogs();
     HRESULT QueueWebDialog(const WebDialogRequest& request);
     HRESULT ShowScriptDialog(ICoreWebView2ScriptDialogOpeningEventArgs* arguments) const;
     HRESULT ShowPermissionDialog(ICoreWebView2PermissionRequestedEventArgs* arguments) const;
     static bool IsNavigationError(const WebDialogRequest& request);
     void ShowTabError(const WebDialogRequest& request);
+    bool CanShowWebDialog() const;
+    void RequestSaveDialog(UINT message);
+    void ShowSaveDialog(UINT message, bool deferred);
     void ShowNextWebDialog();
     void CloseWebDialogs();
     static const wchar_t* PermissionName(COREWEBVIEW2_PERMISSION_KIND kind);
@@ -298,8 +279,6 @@ private:
     HWND GetFocusedInput() const;
     void UndoInput(HWND input, bool redo);
     void ExecuteEdit(UINT command);
-    void FindPage(UINT command);
-    void ShowInputMenu(HWND input, LPARAM position);
     void RequestHistory(int direction);
     void OpenWindow(const std::wstring& target);
     UINT GetKeyCommand(UINT key, bool menuKeyDown = false) const;
@@ -321,16 +300,17 @@ private:
     int navigationHeight;
     int historyDropHeight = 0;
     int initialShowCommand = SW_HIDE;
+    INT64 visit = 0;
     UINT64 activeNavigation;
     UINT64 zoomNavigation = 0;
     UINT64 coveredNavigation = 0;
     unsigned int pageFeatures = 0;
     COLORREF webViewBackground = RGB(255, 255, 255);
-    double zoomFactor = 1.0;
     UINT_PTR handledPolicyRevision = 0;
     bool closing;
     bool loading;
     bool addressFocused = false;
+    bool updatingComboLayout = false;
     bool addressCanRedo = false;
     bool searchCanRedo = false;
     bool fullScreen = false;
@@ -345,6 +325,7 @@ private:
     bool nativePaintPending = false;
     TextPhase textPhase = TextPhase::None;
     bool textMode = false;
+    bool reloadTextMode = false;
     bool textDisplayed = false;
     bool muted = false;
     bool pageIconAvailable = false;
@@ -355,22 +336,28 @@ private:
     bool initializationStarted = false;
     bool firstNavigationFinished = false;
     bool pendingPopup = false;
+    bool restoredDocument = false;
+    bool reloadNative = false;
     bool historyPending = false;
     bool historyDirty = false;
     bool discardHistory = false;
+    std::vector<UINT> pendingProfileClears;
     PageHistory pageHistory;
-    TextPageResponse pendingTextPage;
     BrowserTabState lastLoadedTab;
     HistoryAutoComplete addressSuggestions;
     HistoryAutoComplete searchSuggestions;
     int historyDirection = 0;
     int historyEntry = -1;
     std::wstring initialTarget;
-    std::shared_ptr<const std::string> pendingGopherSource;
+    NativePageResponse pendingNativePage;
     std::wstring typedAddress;
     std::wstring selectedAddressHistory;
     std::wstring selectedSearchHistory;
+    std::wstring confirmedSearch;
+    PageContent pageContent = PageContent::Unknown;
+    std::vector<PageFeed> feeds;
     std::wstring navigationTarget;
+    std::wstring requestedAddress;
     std::wstring pageTitle;
     std::wstring profilePath;
     std::wstring parentTarget;
@@ -381,17 +368,19 @@ private:
     AutoComplete formSuggestions;
     Microsoft::WRL::ComPtr<Favicon> favicon;
     Microsoft::WRL::ComPtr<PageScreenshot> screenshot;
-    Microsoft::WRL::ComPtr<PageFind> pageFind;
     Microsoft::WRL::ComPtr<ConnectionStatus> connectionStatus;
     Microsoft::WRL::ComPtr<RequestPolicy> policy;
     Microsoft::WRL::ComPtr<DownloadManager> downloads;
     Microsoft::WRL::ComPtr<ContextMenu> contextMenu;
+    Microsoft::WRL::ComPtr<PageStyles> pageStyles;
+    PageZoom pageZoom;
     std::vector<WebDialogRequest> webDialogs;
     EventRegistrationToken scriptDialogToken = {};
     EventRegistrationToken permissionDialogToken = {};
     Microsoft::WRL::ComPtr<ICoreWebView2Environment> environment;
     Microsoft::WRL::ComPtr<ICoreWebView2Controller> controller;
     Microsoft::WRL::ComPtr<ICoreWebView2> webView;
+    Microsoft::WRL::ComPtr<BrowserForm> popupOpener;
     Microsoft::WRL::ComPtr<ICoreWebView2NewWindowRequestedEventArgs> popupRequest;
     Microsoft::WRL::ComPtr<ICoreWebView2Deferral> popupDeferral;
 };

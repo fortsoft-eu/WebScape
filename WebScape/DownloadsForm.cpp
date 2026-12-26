@@ -75,14 +75,14 @@ DownloadsForm::~DownloadsForm() {
 }
 
 /// Adds a WebView transfer to the list and begins monitoring it.
-HRESULT DownloadsForm::Add(ICoreWebView2DownloadOperation* operation, const std::wstring& path,
-        DownloadManager* popup, ConnectionStatus* connection) {
+HRESULT DownloadsForm::Add(const DownloadRequest& request, const std::wstring& path, DownloadManager* popup,
+        ConnectionStatus* connection) {
     Load();
     ComPtr<DownloadItem> item = Microsoft::WRL::Make<DownloadItem>(this);
     if (!item) {
         return E_OUTOFMEMORY;
     }
-    HRESULT result = item->Attach(operation, path, popup);
+    HRESULT result = item->Attach(request, path, popup);
     if (FAILED(result)) {
         return result;
     }
@@ -361,13 +361,10 @@ bool DownloadsForm::CreateControls() {
     if (!list) {
         return false;
     }
-    status = CreateWindowExW(0, STATUSCLASSNAMEW, L"",
-        WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | CCS_NODIVIDER,
-        0, 0, 0, 0, window, nullptr, instance, nullptr);
-    if (!status || !InstallFlatStatusBarHandler(status, false)) {
+    status = CreateListStatusBar(window);
+    if (!status) {
         return false;
     }
-    SendMessageW(status, SB_SETTEXTW, StatusMessagePart, reinterpret_cast<LPARAM>(L""));
     ListView_SetExtendedListViewStyle(list, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | LVS_EX_LABELTIP);
     SHFILEINFOW file = {};
     DWORD_PTR images = SHGetFileInfoW(L"download", FILE_ATTRIBUTE_NORMAL, &file, sizeof(file),
@@ -770,8 +767,8 @@ bool DownloadsForm::HasCompleted(const std::wstring& address) {
     }
     for (const ComPtr<DownloadItem>& item : items) {
         const DownloadRecord& record = item->Record();
-        if (record.address == address) {
-            return record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED;
+        if (record.address == address && record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED) {
+            return true;
         }
     }
     return false;

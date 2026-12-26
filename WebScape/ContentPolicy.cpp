@@ -79,6 +79,7 @@ static constexpr const wchar_t* POLICY_REQUIRED_FILES[] = {
     L"ubo\\js\\static-net-filtering.js"
 };
 
+static std::atomic_bool workingOffline = false;
 static std::shared_ptr<PolicyPreparation> Preparation;
 static ComPtr<ContentPolicy> SharedPolicy;
 
@@ -599,6 +600,14 @@ void ContentPolicy::Configure() {
         }
         configuration.SetNamedValue(L"versionUrl", JsonValue::CreateStringValue(versionUrl));
         configuration.SetNamedValue(L"cookies", JsonValue::CreateBooleanValue(settings.cookies));
+        JsonObject cookieSites;
+        for (const ExtensionRule& rule : settings.extensionRules) {
+            if (rule.cookies != ExtensionState::Inherit) {
+                bool allow = rule.cookies == ExtensionState::Enabled;
+                cookieSites.SetNamedValue(rule.domain, JsonValue::CreateBooleanValue(allow));
+            }
+        }
+        configuration.SetNamedValue(L"cookieSites", cookieSites);
         configuration.SetNamedValue(L"accept", JsonValue::CreateStringValue(settings.accept));
         const wchar_t* encoding = BrowserAcceptEncodings[static_cast<size_t>(settings.acceptEncoding)];
         configuration.SetNamedValue(L"acceptEncoding", JsonValue::CreateStringValue(encoding));
@@ -628,11 +637,11 @@ void ContentPolicy::Configure() {
         }
         configuration.SetNamedValue(L"groups", groups);
         JsonArray exceptions;
-        for (const std::pair<const std::wstring, std::set<std::wstring>>& site
-                : GetBrowserProfile().networkExceptions) {
+        const NetworkExceptionRules& rules = GetBrowserProfile().networkExceptions;
+        for (const NetworkExceptionRules::value_type& site : rules) {
             JsonObject entry;
             JsonArray domains;
-            for (const std::wstring& domain : site.second) {
+            for (const std::wstring& domain : AllowedNetworkExceptions(rules, site.first)) {
                 domains.Append(JsonValue::CreateStringValue(domain));
             }
             entry.SetNamedValue(L"source", JsonValue::CreateStringValue(site.first));
@@ -675,6 +684,13 @@ void ContentPolicy::Configure() {
             JsonValue::CreateBooleanValue(settings.searchLinkFixEnabled));
         JsonArray sites;
         for (const ExtensionRule& rule : settings.extensionRules) {
+            if (rule.ublock == ExtensionState::Inherit
+                    && rule.personal == ExtensionState::Inherit
+                    && rule.enhancer == ExtensionState::Inherit
+                    && rule.shorts == ExtensionState::Inherit
+                    && rule.searchLinkFix == ExtensionState::Inherit) {
+                continue;
+            }
             JsonObject site;
             site.SetNamedValue(L"domain", JsonValue::CreateStringValue(rule.domain));
             site.SetNamedValue(L"ublock", JsonValue::CreateNumberValue(static_cast<int>(rule.ublock)));
@@ -944,13 +960,14 @@ HRESULT STDMETHODCALLTYPE ContentPolicy::Invoke(ICoreWebView2*,
     if (SUCCEEDED(result)) {
         result = request->get_Uri(&address);
     }
+    bool offline = IsWorkingOffline();
     bool allowed = SUCCEEDED(result)
         && address
         && (wcsncmp(address, L"chrome-extension://", 19) == 0
-            || !versionUrl.empty() && versionUrl == address);
+            || !offline && !versionUrl.empty() && versionUrl == address);
     ComPtr<ICoreWebView2HttpRequestHeaders> headers;
     PWSTR marker = nullptr;
-    if (!allowed && SUCCEEDED(result)) {
+    if (!offline && !allowed && SUCCEEDED(result)) {
         result = request->get_Headers(&headers);
         if (SUCCEEDED(result)) {
             HRESULT found = headers->GetHeader(FilterListHeader, &marker);
@@ -1031,6 +1048,26 @@ ComPtr<ContentPolicy> AcquireContentPolicy(ICoreWebView2* browser, ICoreWebView2
         }
     }
     return SharedPolicy;
+}
+
+/// Reports whether the current browser session is working offline.
+bool IsWorkingOffline() {
+    return workingOffline.load();
+}
+
+/// Switches every browser profile to the requested network mode without navigating its tabs.
+void SetWorkingOffline(bool offline) {
+    workingOffline.store(offline);
+    if (SharedPolicy) {
+        SharedPolicy->UpdateOfflineMode();
+    }
+}
+
+/// Updates all existing tabs in this profile before the next navigation.
+void ContentPolicy::UpdateOfflineMode() const {
+    for (HWND client : clients) {
+        SendMessageW(client, WorkOfflineChangedMessage, 0, 0);
+    }
 }
 
 /// Registers a browser window for content policy updates.

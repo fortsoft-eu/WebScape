@@ -31,6 +31,9 @@
         && document.querySelector("template#reader-body");
     const mail = reader && ["nntp:", "pop3:", "pop3s:", "imap:", "imaps:"].includes(location.protocol);
     const inlineImages = new Map();
+    const maximumBytes = 32 * 1024 * 1024;
+    let remainingNodes = 500000;
+    let depth = 0;
     const blocks = new Set([
         "address",
         "article",
@@ -97,7 +100,17 @@
         const observer = new MutationObserver(changed);
         const resources = new PerformanceObserver(loaded);
         const limit = setTimeout(finish, 6000);
-        const attributes = ["href", "src", "srcset", "alt", "title", "aria-label", "hidden", "class", "style"];
+        const attributes = [
+            "href",
+            "src",
+            "srcset",
+            "alt",
+            "title",
+            "aria-label",
+            "hidden",
+            "class",
+            "style"
+        ];
         let quiet;
         observer.observe(document.documentElement, {
             subtree: true,
@@ -137,7 +150,10 @@
     }
 
     function address(value) {
-        if (mail && value) {
+        if (!value || value.length > 65536 || /[\x00-\x1F\x7F]/.test(value)) {
+            return "";
+        }
+        if (mail) {
             const id = value.replace(/^cid:/i, "");
             let attachment = inlineImages.get(id);
             if (!attachment && /^cid:/i.test(value)) {
@@ -161,13 +177,17 @@
                 return "";
             }
         }
-        if (!value || !URL.canParse(value, document.baseURI)) {
+        if (!URL.canParse(value, document.baseURI)) {
             return "";
         }
         const url = new URL(value, document.baseURI);
+        if (url.username || url.password || url.href.length > 65536) {
+            return "";
+        }
         if (url.protocol === "https:"
                 || url.protocol === "http:"
                 || url.protocol === "gopher:"
+                || url.protocol === "gophers:"
                 || url.protocol === "gemini:"
                 || url.protocol === "nex:"
                 || url.protocol === "finger:"
@@ -439,17 +459,24 @@
     }
 
     function appendChildren(element, parent, linked) {
+        if (++depth > 256) {
+            throw new RangeError("Document nesting limit exceeded");
+        }
         let children = element.shadowRoot?.childNodes || element.childNodes;
         if (element.localName === "slot" && element.assignedNodes) {
             children = element.assignedNodes({ flatten: true });
         }
         for (const child of children) {
+            if (--remainingNodes < 0) {
+                throw new RangeError("Document node limit exceeded");
+            }
             if (child.nodeType === Node.TEXT_NODE) {
                 parent.append(child.data);
             } else if (child.nodeType === Node.ELEMENT_NODE) {
                 appendElement(child, parent, linked);
             }
         }
+        --depth;
     }
 
     function hasListContent(element) {
@@ -581,6 +608,30 @@
     if (!media && (document.scripts.length || document.readyState !== "complete")) {
         await new Promise(settle);
     }
+    if (!reader) {
+        const selector = 'link[rel~="alternate" i][type][href], a[type][href]';
+        const seen = new Set();
+        for (const link of document.querySelectorAll(selector)) {
+            const type = link.getAttribute("type").split(";", 1)[0].trim().toLowerCase();
+            if (!/^application\/(?:(?:rss|atom|rdf)\+xml|feed\+json)$/.test(type)) {
+                continue;
+            }
+            const href = address(link.getAttribute("href").trim());
+            if (!href || seen.has(href)) {
+                continue;
+            }
+            const feed = output.createElement("link");
+            feed.rel = "alternate";
+            feed.type = type;
+            feed.href = href;
+            feed.title = link.getAttribute("title") || link.textContent.trim();
+            output.head.append(feed);
+            seen.add(href);
+            if (seen.size >= 1000) {
+                break;
+            }
+        }
+    }
     output.title = document.title;
     output.documentElement.lang = document.documentElement.lang;
     output.documentElement.dir = document.documentElement.dir || "auto";
@@ -596,7 +647,13 @@
         separateLinks(output.body);
     }
     const html = "<!doctype html>" + output.documentElement.outerHTML;
+    if (html.length > maximumBytes) {
+        throw new RangeError("Text document too large");
+    }
     const bytes = new TextEncoder().encode(html);
+    if (bytes.length > maximumBytes) {
+        throw new RangeError("Encoded text document too large");
+    }
     const chunks = [];
     const size = 24576;
     for (let offset = 0; offset < bytes.length; offset += size) {

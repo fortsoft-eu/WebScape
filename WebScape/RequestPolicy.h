@@ -50,12 +50,15 @@ public:
     bool NextGopherProgress(GopherProgress& update) const;
     void SetSite(const std::wstring& site);
     void SetPage(const std::wstring& address, bool direct = false, bool redirected = false,
-        std::shared_ptr<const std::string> snapshot = {});
+        NativePageResponse snapshot = {});
     HRESULT RefreshMainFrame();
     static HRESULT LoadDocumentScript(UINT identifier, std::wstring& source);
     HRESULT SetPageScript(const std::wstring& address);
+    HRESULT DisablePageScript() const;
+    bool TextMode() const;
     HRESULT PrepareTextPage(TextPageResponse& response);
     bool FinishTextPage();
+    PageContent PreviewContent() const;
     const std::wstring& GetSite() const;
     const std::wstring& GetPage() const;
     const std::wstring& GetPageHost() const;
@@ -66,6 +69,8 @@ public:
     UINT_PTR GetRevision() const;
     void Apply();
     void UpdateUserAgent();
+    void UpdateOfflineMode() const;
+    bool IsBackspaceMessage(const wchar_t* message, const wchar_t* source) const;
     void Close();
     HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender,
         ICoreWebView2WebResourceRequestedEventArgs* arguments) override;
@@ -87,21 +92,24 @@ private:
     void ConfigureBlockerScript(const std::wstring& script, bool isolated, UINT64 generation);
     void RemoveBlockerScripts();
     void ScriptRegistered(HRESULT result, LPCWSTR id, UINT64 generation);
+    void RegisterBackspace();
     void ConfigurePrivacyScript();
     void Call(const wchar_t* method, const std::wstring& arguments);
 
     HWND owner = nullptr;
     std::shared_ptr<GopherClient> gopher;
-    std::shared_ptr<const std::string> gopherSource;
+    NativePageResponse nativeResponse;
     int pending = 0;
     UINT_PTR revision = 0;
     bool ready = false;
     bool viewSource = false;
+    bool textMode = false;
     HRESULT failure = S_OK;
     std::wstring site;
     std::wstring pageAddress;
     std::wstring pageHost;
     std::wstring originalUserAgent;
+    std::wstring backspaceMessage;
     std::wstring privacyScript;
     std::wstring blockerMainScript;
     std::wstring blockerIsolatedScript;

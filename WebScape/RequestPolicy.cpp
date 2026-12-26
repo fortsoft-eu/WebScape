@@ -38,6 +38,71 @@
 #include <vector>
 #include <string_view>
 
+static constexpr wchar_t BackspaceScript[] = LR"JS(
+(function installBackspace(message) {
+    "use strict";
+    const root = window.top;
+    const host = window.chrome?.webview;
+    if (window === root && !host) {
+        return;
+    }
+    const post = host?.postMessage.bind(host);
+    function back() {
+        if (window === root) {
+            post(message);
+        } else {
+            root.postMessage(message, "*");
+        }
+    }
+    function fromFrame(event) {
+        if (event.data === message) {
+            event.stopImmediatePropagation();
+            if (document.hasFocus()) {
+                back();
+            }
+        }
+    }
+    function editing(event) {
+        if (document.designMode === "on") {
+            return true;
+        }
+        for (const element of event.composedPath()) {
+            if (!(element instanceof HTMLElement)) {
+                continue;
+            }
+            if (element.isContentEditable
+                    || element.editContext
+                    || element.matches(':read-write, select, [role="textbox"], [role="searchbox"]')) {
+                return true;
+            }
+        }
+        return false;
+    }
+    function keyDown(event) {
+        if (event.key !== "Backspace"
+                || !event.isTrusted
+                || event.defaultPrevented
+                || event.isComposing
+                || event.ctrlKey
+                || event.shiftKey
+                || event.altKey
+                || event.metaKey
+                || editing(event)) {
+            return;
+        }
+        event.preventDefault();
+        if (!event.repeat) {
+            back();
+        }
+    }
+    if (window === root) {
+        window.addEventListener("message", fromFrame, true);
+    }
+    window.addEventListener("keydown", keyDown);
+})("__BACKSPACE__");
+)JS";
+static constexpr std::wstring_view BackspaceToken = L"__BACKSPACE__";
+
 /// Keeps the request policy alive until the privacy script is registered.
 RequestPolicy::ScriptRegistration::ScriptRegistration(RequestPolicy* policy, UINT64 revision)
         : owner(policy),
@@ -340,9 +405,9 @@ void RequestPolicy::SetSite(const std::wstring& domain) {
 
 /// Updates the current page address used by the filtering policy.
 void RequestPolicy::SetPage(const std::wstring& address, bool direct, bool redirected,
-        std::shared_ptr<const std::string> snapshot) {
+        NativePageResponse snapshot) {
     StopGopher();
-    gopherSource = std::move(snapshot);
+    nativeResponse = std::move(snapshot);
     pageAddress = address;
     viewSource = pageAddress.starts_with(ViewSourcePrefix);
     if (viewSource) {
@@ -356,7 +421,7 @@ void RequestPolicy::SetPage(const std::wstring& address, bool direct, bool redir
         }
     }
     if (responses) {
-        responses->SetPage(pageAddress, direct, redirected);
+        responses->SetPage(pageAddress, direct, redirected, textMode, viewSource);
     }
 }
 
@@ -365,39 +430,70 @@ HRESULT RequestPolicy::RefreshMainFrame() {
     return responses->RefreshMainFrame();
 }
 
-/// Applies the JavaScript setting for the target address and disables scripts on native pages.
+/// Applies the script policy of the destination before a top-level navigation starts.
 HRESULT RequestPolicy::SetPageScript(const std::wstring& address) {
     Microsoft::WRL::ComPtr<ICoreWebView2Settings> settings;
     HRESULT result = browser->get_Settings(&settings);
     if (FAILED(result)) {
         return result;
     }
-    if (IsNativeAddress(address) || IsNativeSource(address)) {
-        return settings->put_IsScriptEnabled(FALSE);
+    const BrowserSettings& preferences = GetBrowserSettings();
+    std::wstring host = CanonicalDomain(address);
+    bool scripts = preferences.SiteEnabled(host, &ExtensionRule::javaScript, preferences.javaScript);
+    bool web = address.starts_with(L"https://") || address.starts_with(L"http://");
+    bool text = web && preferences.SiteEnabled(host, &ExtensionRule::textOnly, preferences.textOnly);
+    if (textMode != text) {
+        const wchar_t* parameters =
+            preferences.blockThirdParty || text ? L"{\"bypass\":true}" : L"{\"bypass\":false}";
+        result = browser->CallDevToolsProtocolMethod(L"Network.setBypassServiceWorker", parameters, nullptr);
+        if (FAILED(result)) {
+            return result;
+        }
+        textMode = text;
     }
-    return settings->put_IsScriptEnabled(GetBrowserSettings().javaScript);
+    bool native = NativeText::UsesNativeScheme(address) || IsNativeSource(address);
+    result = settings->put_AreDevToolsEnabled(!native);
+    if (FAILED(result)) {
+        return result;
+    }
+    return settings->put_IsScriptEnabled(!native && scripts);
+}
+
+/// Disables document scripts before WebView commits a static page.
+HRESULT RequestPolicy::DisablePageScript() const {
+    Microsoft::WRL::ComPtr<ICoreWebView2Settings> settings;
+    HRESULT result = browser->get_Settings(&settings);
+    if (FAILED(result)) {
+        return result;
+    }
+    return settings->put_IsScriptEnabled(FALSE);
 }
 
 /// Disables page scripts before handing the converted text response to the request filter.
 HRESULT RequestPolicy::PrepareTextPage(TextPageResponse& response) {
-    Microsoft::WRL::ComPtr<ICoreWebView2Settings> settings;
-    HRESULT result = browser->get_Settings(&settings);
-    if (SUCCEEDED(result)) {
-        result = settings->put_IsScriptEnabled(FALSE);
-    }
+    HRESULT result = DisablePageScript();
     if (SUCCEEDED(result)) {
         result = responses->PrepareTextPage(response);
     }
     return result;
 }
 
-/// Restores the page script policy and checks whether the text response was delivered.
+/// Reports whether the converted document reached the WebView.
 bool RequestPolicy::FinishTextPage() {
-    HRESULT result = SetPageScript(pageAddress);
-    if (FAILED(result)) {
-        LogNetworkDiagnostic(L"Could not restore the script setting after text display.");
-    }
     return responses->FinishTextPage();
+}
+
+/// Identifies a preview that needs no second conversion in text mode.
+PageContent RequestPolicy::PreviewContent() const {
+    if (responses) {
+        return responses->PreviewContent();
+    }
+    return PageContent::Unknown;
+}
+
+/// Returns the display mode selected at the start of this navigation.
+bool RequestPolicy::TextMode() const {
+    return textMode;
 }
 
 /// Returns the current site against which network requests are checked.
@@ -435,9 +531,8 @@ bool RequestPolicy::Allows(const std::wstring& address, const std::wstring& site
     std::wstring host = CanonicalDomain(address);
     const BrowserSettings& settings = GetBrowserSettings();
     const BrowserProfile& profile = GetBrowserProfile();
-    std::map<std::wstring, std::set<std::wstring>>::const_iterator exceptions =
-        profile.networkExceptions.find(pageHost);
-    if (exceptions != profile.networkExceptions.end() && NetworkExceptionMatches(host, exceptions->second)) {
+    std::set<std::wstring> exceptions = AllowedNetworkExceptions(profile.networkExceptions, pageHost);
+    if (NetworkExceptionMatches(host, exceptions)) {
         return true;
     }
     std::vector<std::wstring> allowed = AllowedDomainsForSite(site, settings.domainGroups);
@@ -487,9 +582,6 @@ void RequestPolicy::Apply() {
         result = formSettings->put_IsGeneralAutofillEnabled(FALSE);
     }
     if (SUCCEEDED(result)) {
-        result = behavior->put_IsScriptEnabled(!IsNativeAddress(pageAddress) && settings.javaScript);
-    }
-    if (SUCCEEDED(result)) {
         result = SetBrowserUserAgent(behavior.Get(), contentPolicy->UserAgent(), originalUserAgent);
     }
     if (FAILED(result)) {
@@ -497,6 +589,7 @@ void RequestPolicy::Apply() {
     }
     ++pending;
     if (revision == 1) {
+        RegisterBackspace();
         std::wstring source;
         result = LoadDocumentScript(IDR_SCROLLBAR_SCRIPT, source);
         if (SUCCEEDED(result)) {
@@ -510,7 +603,7 @@ void RequestPolicy::Apply() {
         }
     }
     const wchar_t* parameters =
-        settings.blockThirdParty || settings.textOnly ? L"{\"bypass\":true}" : L"{\"bypass\":false}";
+        settings.blockThirdParty || textMode ? L"{\"bypass\":true}" : L"{\"bypass\":false}";
     Call(L"Network.setBypassServiceWorker", parameters);
     Microsoft::WRL::ComPtr<BlockerCallback> callback = Microsoft::WRL::Make<BlockerCallback>(this,
         BlockerCallbackKind::Policy, revision);
@@ -536,6 +629,47 @@ void RequestPolicy::UpdateUserAgent() {
     }
     if (FAILED(result)) {
         OutputDebugStringW(PRODUCT_NAME L": could not refresh the browser user agent.\n");
+    }
+}
+
+/// Installs the page keyboard handler in all frames using a private identifier for this tab.
+void RequestPolicy::RegisterBackspace() {
+    GUID id = {};
+    HRESULT result = CoCreateGuid(&id);
+    wchar_t identifier[40] = {};
+    if (SUCCEEDED(result) && !StringFromGUID2(id, identifier, ARRAYSIZE(identifier))) {
+        result = HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER);
+    }
+    if (SUCCEEDED(result)) {
+        backspaceMessage = std::wstring(L"back:") + identifier;
+        std::wstring script = BackspaceScript;
+        script.replace(script.find(BackspaceToken), BackspaceToken.size(), backspaceMessage);
+        ++pending;
+        result = browser->AddScriptToExecuteOnDocumentCreated(script.c_str(), this);
+        if (FAILED(result)) {
+            Invoke(result, nullptr);
+        }
+    } else {
+        LogNetworkDiagnostic(L"Backspace registration failed: " + std::to_wstring(result));
+    }
+}
+
+/// Accepts the Backspace command only from the current document of this WebView.
+bool RequestPolicy::IsBackspaceMessage(const wchar_t* message, const wchar_t* source) const {
+    if (!browser || !source || backspaceMessage.empty() || backspaceMessage != message) {
+        return false;
+    }
+    PWSTR current = nullptr;
+    HRESULT result = browser->get_Source(&current);
+    bool same = SUCCEEDED(result) && current && !wcscmp(current, source);
+    CoTaskMemFree(current);
+    return same;
+}
+
+/// Updates only the network state of the existing document.
+void RequestPolicy::UpdateOfflineMode() const {
+    if (responses) {
+        responses->UpdateOfflineMode();
     }
 }
 
@@ -580,10 +714,10 @@ HRESULT STDMETHODCALLTYPE RequestPolicy::Invoke(ICoreWebView2*,
     if (allowed && IsNativeAddress(address)) {
         COREWEBVIEW2_WEB_RESOURCE_CONTEXT context = COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL;
         result = arguments->get_ResourceContext(&context);
-        if (SUCCEEDED(result) && !address.starts_with(GopherPrefix)) {
+        if (SUCCEEDED(result)) {
             PWSTR method = nullptr;
             result = request->get_Method(&method);
-            allowed = method && !wcscmp(method, L"GET");
+            allowed = SUCCEEDED(result) && method && !wcscmp(method, L"GET");
             CoTaskMemFree(method);
         }
         std::wstring page = pageAddress.substr(0, pageAddress.find(L'#'));
@@ -594,9 +728,22 @@ HRESULT STDMETHODCALLTYPE RequestPolicy::Invoke(ICoreWebView2*,
                 && context == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT
                 && page == resource.substr(0, resource.find(L'#'))) {
             StopGopher();
-            gopher = std::make_shared<GopherClient>(page, owner);
-            return GopherClient::Show(gopher, environment.Get(), arguments, owner, source,
-                std::move(gopherSource));
+            try {
+                gopher = std::make_shared<GopherClient>(page, owner);
+                result = GopherClient::Show(gopher, environment.Get(), arguments, owner, source,
+                    nativeResponse);
+            } catch (const winrt::hresult_error& error) {
+                result = error.code();
+            } catch (const std::exception& error) {
+                OutputDebugStringA(error.what());
+                result = E_OUTOFMEMORY;
+            }
+            if (SUCCEEDED(result)) {
+                return result;
+            }
+            StopGopher();
+            browser->Stop();
+            return result;
         }
         allowed = false;
     }
@@ -605,11 +752,15 @@ HRESULT STDMETHODCALLTYPE RequestPolicy::Invoke(ICoreWebView2*,
     }
     bool filterable = address.starts_with(L"http://") || address.starts_with(L"https://");
     const BrowserSettings& settings = GetBrowserSettings();
+    if (filterable && (!responses || !responses->NetworkReady())) {
+        allowed = false;
+    }
     bool setLanguage = filterable && !settings.acceptLanguage.empty();
-    if (allowed && (!settings.cookies || setLanguage)) {
+    bool cookies = settings.SiteEnabled(pageHost, &ExtensionRule::cookies, settings.cookies);
+    if (allowed && (!cookies || setLanguage)) {
         Microsoft::WRL::ComPtr<ICoreWebView2HttpRequestHeaders> headers;
         result = request->get_Headers(&headers);
-        if (SUCCEEDED(result) && !settings.cookies) {
+        if (SUCCEEDED(result) && !cookies) {
             result = headers->SetHeader(L"Cookie", L"");
         }
         if (SUCCEEDED(result) && setLanguage) {
@@ -647,7 +798,7 @@ void RequestPolicy::BlockerReady(HRESULT result, UINT64 generation) {
         ConfigureBlockerScript(contentPolicy->MainScript(), false, generation);
         ConfigureBlockerScript(contentPolicy->IsolatedScript(), true, generation);
         ++pending;
-        HRESULT configured = responses->Apply(this);
+        HRESULT configured = responses->Apply(this, textMode);
         if (FAILED(configured)) {
             Invoke(configured, nullptr);
         }

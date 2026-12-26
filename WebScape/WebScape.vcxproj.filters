@@ -248,6 +248,7 @@
         <ClCompile Include="NetworkLog.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="ExceptionsForm.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="NetworkLogForm.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="HistoryForm.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="FtpChannel.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="FtpClient.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="GopherClient.cpp"><Filter>Source Files</Filter></ClCompile>
@@ -256,9 +257,11 @@
         <ClCompile Include="UdpClients.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="WebDavClient.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="MimeMessage.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="FeedPreview.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="MailClient.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="NetworkRules.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="BrowserPresets.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="PageStyles.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="PersistWindowState.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="PreferencesForm.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="ProgramIcons.cpp"><Filter>Source Files</Filter></ClCompile>
@@ -280,6 +283,7 @@
         <ClInclude Include="BrowserDialogs.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="BookmarkManager.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="BrowserPresets.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="PageStyles.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="BrowserFrame.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="BrowserRegistration.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="HashCodec.h"><Filter>Header Files</Filter></ClInclude>
@@ -304,6 +308,7 @@
         <ClInclude Include="NetworkLog.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="ExceptionsForm.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="NetworkLogForm.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="HistoryForm.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="FtpChannel.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="FtpClient.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="GopherClient.h"><Filter>Header Files</Filter></ClInclude>
@@ -312,6 +317,7 @@
         <ClInclude Include="UdpClients.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="WebDavClient.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="MimeMessage.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="FeedPreview.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="MailClient.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="NetworkRules.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="PersistWindowState.h"><Filter>Header Files</Filter></ClInclude>

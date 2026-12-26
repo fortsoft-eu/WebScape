@@ -110,11 +110,13 @@ winrt::fire_and_forget DownloadsForm::DownloadItem::TransferGopher(winrt::handle
     HRESULT result = E_FAIL;
     bool directory = !file;
     try {
-        std::wstring destination;
         if (directory) {
-            destination = record.path;
+            result = co_await client->FetchAsync(nullptr, record.path);
+        } else {
+            result = co_await client->ContinueDownload(file.get());
         }
-        result = co_await client->FetchAsync(file.get(), std::move(destination));
+    } catch (const winrt::hresult_error& error) {
+        result = error.code();
     } catch (const std::exception& error) {
         OutputDebugStringA(error.what());
         result = E_OUTOFMEMORY;
@@ -177,9 +179,10 @@ void DownloadsForm::DownloadItem::StopGopher() {
 }
 
 /// Attaches a new WebView download and subscribes to progress updates.
-HRESULT DownloadsForm::DownloadItem::Attach(ICoreWebView2DownloadOperation* download,
-        const std::wstring& path, DownloadManager* popup) {
-    operation = download;
+HRESULT DownloadsForm::DownloadItem::Attach(const DownloadRequest& request, const std::wstring& path,
+        DownloadManager* popup) {
+    operation = request.operation;
+    stage = request.stage;
     record.path = path;
     PWSTR address = nullptr;
     HRESULT result = operation->get_Uri(&address);
@@ -188,6 +191,13 @@ HRESULT DownloadsForm::DownloadItem::Attach(ICoreWebView2DownloadOperation* down
         result = ReadOperation();
     }
     CoTaskMemFree(address);
+    if (SUCCEEDED(result) && record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED) {
+        if (popup) {
+            popup->FinishPopupDownload();
+        }
+        operation.Reset();
+        return S_OK;
+    }
     if (SUCCEEDED(result)) {
         result = operation->add_BytesReceivedChanged(this, &bytesToken);
     }
@@ -339,7 +349,18 @@ HRESULT DownloadsForm::DownloadItem::ReadOperation() {
     Diagnose(L"Read download size", operation->get_TotalBytesToReceive(&record.total));
     record.reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE;
     resumable = false;
-    if (record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED) {
+    if (record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED && stage) {
+        result = stage->Publish(record.path, record.address);
+        stage.reset();
+        if (FAILED(result)) {
+            Diagnose(L"Publish the downloaded file", result);
+            record.state = COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED;
+            record.reason = result == HRESULT_FROM_WIN32(ERROR_ACCESS_DISABLED_BY_POLICY)
+                ? COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_SECURITY_CHECK_FAILED
+                : COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_FAILED;
+            return result;
+        }
+    } else if (record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED) {
         PWSTR path = nullptr;
         HRESULT pathResult = operation->get_ResultFilePath(&path);
         if (SUCCEEDED(pathResult) && path && *path) {
@@ -347,7 +368,6 @@ HRESULT DownloadsForm::DownloadItem::ReadOperation() {
         }
         CoTaskMemFree(path);
         Diagnose(L"Read the completed download path", pathResult);
-        Diagnose(L"Apply the downloaded file signature", CompleteDownloadFile(record.path, false));
     } else if (record.state == COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED) {
         Diagnose(L"Read download interruption reason", operation->get_InterruptReason(&record.reason));
         BOOL canResume = FALSE;
@@ -402,6 +422,10 @@ void DownloadsForm::DownloadItem::Refresh() {
     HRESULT result = ReadOperation();
     if (FAILED(result)) {
         Diagnose(L"Read download progress", result);
+        if (owner && record.state == COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED && !resumable) {
+            owner->Changed(this, true);
+            Close();
+        }
         return;
     }
     if (owner) {
@@ -456,7 +480,11 @@ void DownloadsForm::DownloadItem::Close() {
         Diagnose(L"Disconnect download state events", operation->remove_StateChanged(stateToken));
         stateToken = {};
     }
+    if (operation && stage) {
+        operation->Cancel();
+    }
     operation.Reset();
+    stage.reset();
     ReleasePopup();
     resumable = false;
     speed = 0;
@@ -527,7 +555,10 @@ HRESULT DownloadsForm::DownloadItem::PostTransfer(const wchar_t* command) const 
             request.SetNamedValue(L"etag", JsonValue::CreateStringValue(record.etag));
             request.SetNamedValue(L"offset", JsonValue::CreateStringValue(std::to_wstring(record.received)));
             request.SetNamedValue(L"total", JsonValue::CreateStringValue(std::to_wstring(record.total)));
-            request.SetNamedValue(L"cookies", JsonValue::CreateBooleanValue(GetBrowserSettings().cookies));
+            const BrowserSettings& settings = GetBrowserSettings();
+            std::wstring host = CanonicalDomain(record.page.empty() ? record.address : record.page);
+            bool cookies = settings.SiteEnabled(host, &ExtensionRule::cookies, settings.cookies);
+            request.SetNamedValue(L"cookies", JsonValue::CreateBooleanValue(cookies));
         }
         return PostDownloadMessage(std::wstring(request.Stringify()), start);
     } catch (const winrt::hresult_error& error) {
@@ -615,7 +646,7 @@ HRESULT DownloadsForm::DownloadItem::FinishTransfer() {
         return result;
     }
     ClosePartial();
-    HRESULT published = CompleteDownloadFile(record.path, true);
+    HRESULT published = CompleteDownloadFile(record.path);
     if (FAILED(published)) {
         return published;
     }

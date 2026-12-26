@@ -36,7 +36,11 @@
 struct PrintJob;
 class PrintSettings;
 
+void ShowBrowserEditMenu(HWND input, LPARAM position, bool* canRedo = nullptr);
+bool InstallBrowserEditMenu(HWND input, bool* canRedo = nullptr);
+bool InstallBrowserEditHandler(HWND input, bool* canRedo = nullptr);
 void CenterBrowserDialog(HWND window);
+void SendPageLink(HWND owner, const std::wstring& title, const std::wstring& address);
 PrintJob* CapturePrintJob(HWND owner, HWND edit, const wchar_t* title, const RECT& margins);
 PrintJob* ChooseReportPrinter(HWND owner, HWND edit, const wchar_t* title, PrintSettings& settings,
     wchar_t* error, int errorCapacity);
@@ -70,31 +74,40 @@ private:
     std::wstring value;
 };
 
-class PageFind final
-        : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
-        ICoreWebView2ExecuteScriptCompletedHandler> {
+class PageFind final {
 
-private:
+    using CaptureFlags = Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>;
+
+    class Capture final
+            : public Microsoft::WRL::RuntimeClass<CaptureFlags, ICoreWebView2ExecuteScriptCompletedHandler> {
+
+    public:
+        PageFind* search = nullptr;
+        HRESULT STDMETHODCALLTYPE Invoke(HRESULT result, LPCWSTR json) override;
+    };
+
+    FindForm& form;
     HWND owner = nullptr;
     HWND target = nullptr;
-    bool pending = false;
-    bool showForm = false;
-    bool reverseSearch = false;
+    UINT64 navigation = 0;
+    UINT command = 0;
     bool updating = false;
     std::wstring text;
-    FindForm form;
     Microsoft::WRL::ComPtr<ICoreWebView2> webView;
+    Microsoft::WRL::ComPtr<Capture> pending;
 
 public:
+    explicit PageFind(FindForm& dialog);
     ~PageFind();
-    void Start(ICoreWebView2* view, HWND owner, bool show, bool reverse);
-    void Close();
+    void SetEdit(HWND edit);
+    void SetPage(HWND parent, ICoreWebView2* view, UINT64 identifier, UINT action);
+    bool Active() const;
     bool Translate(MSG& message);
     bool AttachForm();
-    void RefreshLanguage();
-    HRESULT STDMETHODCALLTYPE Invoke(HRESULT result, LPCWSTR json) override;
 
 private:
+    void Start(UINT action);
+    HRESULT Complete(HRESULT result, LPCWSTR json);
     static LRESULT CALLBACK TargetProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
         UINT_PTR subclass, DWORD_PTR reference);
     static LRESULT CALLBACK FormProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,

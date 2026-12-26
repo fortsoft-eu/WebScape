@@ -30,11 +30,21 @@
 #include <string>
 #include <vector>
 
+inline constexpr DWORD NetworkLogPreload = 64 * 1024;
+
+struct NetworkLogPosition {
+    FILETIME modified = {};
+    DWORD volume = 0;
+    UINT64 file = 0;
+    LONGLONG offset = 0;
+};
+
 void LogBlockedRequest(const std::wstring& page, const std::wstring& address, const wchar_t* layer);
 std::wstring FormatBlockedRequest(const std::wstring& page, const std::wstring& address,
     const wchar_t* layer);
 void AppendNetworkLog(const std::wstring& text);
-HRESULT ReadNetworkLog(std::wstring& text);
+HRESULT ReadNetworkLog(NetworkLogPosition& position, std::wstring& text, bool& append,
+    bool fromStart = false);
 std::wstring NetworkLogPath();
 void LogNetworkDiagnostic(const std::wstring& message);
 

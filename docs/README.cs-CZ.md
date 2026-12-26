@@ -12,12 +12,12 @@
 [Беларуская](README.be-BY.md) · [Български](README.bg-BG.md) · [Македонски](README.mk-MK.md) ·
 [Српски](README.sr-Cyrl-RS.md) · [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
-WebScape je webový prohlížeč pro Windows s panely, filtrováním obsahu a textovým režimem. Umožňuje také
-procházet vzdálené adresáře a stahovat soubory.
+WebScape je webový prohlížeč pro Windows s panely, filtrováním obsahu a textovým režimem. Umožňuje číst kanály
+RSS a Atom, procházet vzdálené adresáře a stahovat soubory.
 
 ## PODPOROVANÉ PROTOKOLY
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher přes TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## POŽADAVKY
 - Windows 10 / Windows 11
@@ -29,7 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Ve Visual Studiu otevřete řešení a zvolte Znovu sestavit řešení. Chybějící závislosti se stáhnou automaticky.
+Nainstalujte podporu vývoje desktopových aplikací v C++. Ve Visual Studiu otevřete řešení a zvolte Znovu
+sestavit řešení. Chybějící závislosti se stáhnou automaticky.
 
 **Developer PowerShell**
 
@@ -40,11 +41,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## ULOŽENÁ DATA
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Předvolby
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Skupiny domén, nastavení webů a uložené panely
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Záložky
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Historie prohlížení
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Historie stahování
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Data webů
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Šifrovaná kopie relačních cookies
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Síťový log
 
 ## LICENCE
 WebScape je dostupný pod [licencí MIT](../license.txt).

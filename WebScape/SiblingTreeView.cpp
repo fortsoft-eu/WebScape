@@ -127,6 +127,7 @@ void SiblingTreeView::UpdateNativeSelection() {
 
 /// Clears the selected states from the tree.
 void SiblingTreeView::ClearSelection() {
+    pendingClick = nullptr;
     if (MoveCaret(nullptr)) {
         selectedNodes.clear();
         anchor = nullptr;
@@ -159,6 +160,7 @@ void SiblingTreeView::RestoreSelectionCaret(HTREEITEM node) {
 
 /// Applies the selection action and its keyboard modifier state.
 void SiblingTreeView::SelectNode(HTREEITEM node, bool control, bool shift) {
+    pendingClick = nullptr;
     if (!node || !MoveCaret(node)) {
         return;
     }
@@ -210,9 +212,13 @@ bool SiblingTreeView::SelectionChanged(const NMTREEVIEWW& notification) {
     return true;
 }
 
-/// Discards the pending click action.
-void SiblingTreeView::CancelPendingClick() {
+/// Selects only the clicked row, preserving a selected group when a drag starts.
+void SiblingTreeView::FinishClick(bool dragging) {
+    HTREEITEM node = pendingClick;
     pendingClick = nullptr;
+    if (node && (!dragging || !IsSelected(node))) {
+        SelectNode(node, false, false);
+    }
 }
 
 /// Extends selected-item drawing through the rest of the tree row.
@@ -256,23 +262,20 @@ void SiblingTreeView::MouseDown(UINT message, WPARAM flags, LPARAM position) {
     HTREEITEM node = TreeView_HitTest(window, &hit);
     pendingClick = nullptr;
     bool left = message == WM_LBUTTONDOWN || message == WM_LBUTTONDBLCLK;
-    bool doubleClick = message == WM_LBUTTONDBLCLK || message == WM_RBUTTONDBLCLK;
-    bool contains = IsSelected(node);
     if (left) {
         if (!node) {
             ClearSelection();
         } else if (!(hit.flags & TVHT_ONITEMBUTTON)) {
-            if (doubleClick || contains && selectedNodes.size() > 1 && !(flags & (MK_CONTROL | MK_SHIFT))) {
-                if (!doubleClick) {
-                    pendingClick = node;
-                }
+            if (message == WM_LBUTTONDBLCLK) {
                 MoveCaret(node);
-            } else {
+            } else if (flags & (MK_CONTROL | MK_SHIFT)) {
                 SelectNode(node, flags & MK_CONTROL, flags & MK_SHIFT);
+            } else {
+                pendingClick = node;
             }
         }
     } else if (node) {
-        if (contains) {
+        if (IsSelected(node)) {
             MoveCaret(node);
         } else {
             SelectNode(node, false, false);
@@ -305,10 +308,8 @@ LRESULT CALLBACK SiblingTreeView::WindowProc(HWND handle, UINT message, WPARAM w
         tree->RestoreNativeCaret(caret);
         return result;
     }
-    if (message == WM_LBUTTONUP && tree->pendingClick) {
-        HTREEITEM clicked = tree->pendingClick;
-        tree->pendingClick = nullptr;
-        tree->SelectNode(clicked, false, false);
+    if (message == WM_LBUTTONUP) {
+        tree->FinishClick(false);
     }
     if (message == WM_KEYDOWN && GetKeyState(VK_CONTROL) < 0) {
         if (wParam == 'A' && TreeView_GetSelection(handle)) {

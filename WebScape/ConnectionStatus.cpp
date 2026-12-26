@@ -25,6 +25,7 @@
  */
 
 #include "ConnectionStatus.h"
+#include "ContentPolicy.h"
 #include APPLICATION_HEADER
 #include "ImageTools.h"
 #include "Localization.h"
@@ -304,7 +305,7 @@ void ConnectionStatus::StartLookup(const std::wstring& host) {
     if (result == WSA_IO_PENDING) {
         lookupPending = true;
         if (!RegisterWaitForSingleObject(&lookupWait, lookupEvent, LookupReady, this, INFINITE,
-                WT_EXECUTEONLYONCE)) {
+            WT_EXECUTEONLYONCE)) {
             Diagnose(L"Watch DNS completion", HRESULT_FROM_WIN32(GetLastError()));
             CancelLookup();
         }
@@ -318,7 +319,8 @@ void ConnectionStatus::StartLookup(const std::wstring& host) {
 }
 
 /// Starts tracking connection progress for the new navigation.
-void ConnectionStatus::Begin(const std::wstring& uri, bool fromCache) {
+void ConnectionStatus::Begin(const std::wstring& uri, bool fromCache, bool text) {
+    textMode = text;
     CancelLookup();
     navigationUri = WithoutFragment(uri);
     documentResponse = nullptr;
@@ -346,12 +348,12 @@ void ConnectionStatus::Begin(const std::wstring& uri, bool fromCache) {
         return;
     }
     std::wstring host = GetNavigationHost(uri);
-    if (host.empty()) {
+    if (host.empty() || IsWorkingOffline()) {
         SetProgress(TXT_NAVIGATION_LOADING);
-    } else {
-        SetProgress(TXT_LOOKING_UP_SERVER, host);
+        return;
     }
-    if (!host.empty() && StartupBrowserSettings().proxyMode == ProxyMode::Direct) {
+    SetProgress(TXT_LOOKING_UP_SERVER, host);
+    if (StartupBrowserSettings().proxyMode == ProxyMode::Direct) {
         StartLookup(host);
     }
 }
@@ -552,18 +554,23 @@ void ConnectionStatus::Close() {
     status = nullptr;
 }
 
+/// Shows a page or menu link in place of a temporary status notice.
+void ConnectionStatus::SetHoveredLink(const std::wstring& link) {
+    hoveredLink = link;
+    if (!hoveredLink.empty() && !noticePersistent) {
+        notice.clear();
+        noticeExpires = 0;
+    }
+    Display();
+}
+
 /// Handles a WebView change notification related to connection tracking.
 HRESULT STDMETHODCALLTYPE ConnectionStatus::Invoke(ICoreWebView2*, IUnknown*) {
     if (browser && visible) {
         PWSTR text = nullptr;
         HRESULT result = browser->get_StatusBarText(&text);
         if (SUCCEEDED(result)) {
-            hoveredLink = GopherClient::DisplayAddress(text ? text : L"");
-            if (!hoveredLink.empty() && !noticePersistent) {
-                notice.clear();
-                noticeExpires = 0;
-            }
-            Display();
+            SetHoveredLink(GopherClient::DisplayAddress(text ? text : L""));
         }
         CoTaskMemFree(text);
         Diagnose(L"Read hovered link", result);
@@ -632,7 +639,7 @@ HRESULT STDMETHODCALLTYPE ConnectionStatus::Invoke(ICoreWebView2*,
             } else if (loading
                     && event.HasKey(L"response")
                     && event.GetNamedString(L"type", L"") == L"Document"
-                    && (!documentResponse || !GetBrowserSettings().textOnly)) {
+                    && (!documentResponse || !textMode)) {
                 JsonObject response = event.GetNamedObject(L"response");
                 std::wstring uri(response.GetNamedString(L"url", L""));
                 if (WithoutFragment(uri) == navigationUri && (requestId.empty() || requestId == identifier)) {

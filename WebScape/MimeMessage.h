@@ -34,6 +34,7 @@ struct MessageAttachment {
     std::string name;
     std::string bytes;
     std::string contentId;
+    std::string mediaType;
 };
 
 class MimeMessage {
@@ -43,7 +44,7 @@ public:
     static std::string DecodeTextPart(std::string_view bytes, std::string_view type);
     static std::string DecodeWords(std::string_view text);
     static std::string Summary(std::string_view headers);
-    void Read(std::string_view message);
+    bool Read(std::string_view message);
     const std::string& Text() const;
     bool IsHtml() const;
     const std::vector<MessageAttachment>& Attachments() const;
@@ -57,5 +58,6 @@ private:
     std::string html;
     std::vector<MessageAttachment> attachments;
     bool hasPlain = false;
+    bool invalid = false;
     size_t parts = 0;
 };

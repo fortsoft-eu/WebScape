@@ -30,7 +30,8 @@
 #include <shlobj.h>
 #include <urlmon.h>
 #include <wrl.h>
-#include <limits>
+#include <winrt/base.h>
+#include <new>
 #include <map>
 #include "NetworkRules.h"
 
@@ -162,56 +163,109 @@ void LogNetworkDiagnostic(const std::wstring& message) {
     AppendNetworkLog(line);
 }
 
-/// Reads the current network log contents for display.
-HRESULT ReadNetworkLog(std::wstring& text) {
+/// Starts at a complete line when the preload limit cuts through a UTF-8 entry.
+static size_t FirstLogEntry(const std::string& bytes) {
+    size_t newline = bytes.find('\n');
+    if (newline != std::string::npos && newline + 1 < bytes.size()) {
+        return newline + 1;
+    }
+    size_t start = 1;
+    while (start < bytes.size() && (bytes[start] & 0xC0) == 0x80) {
+        ++start;
+    }
+    return start;
+}
+
+/// Reads the tail on first use and only the appended bytes on subsequent updates.
+HRESULT ReadNetworkLog(NetworkLogPosition& position, std::wstring& text, bool& append,
+        bool fromStart) try {
     std::wstring path = NetworkLogPath();
     if (path.empty()) {
         return E_FAIL;
     }
-    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
-        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file == INVALID_HANDLE_VALUE) {
+    winrt::file_handle file(CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE
+        | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_FLAG_RANDOM_ACCESS, nullptr));
+    if (!file) {
         DWORD error = GetLastError();
-        if (error == ERROR_FILE_NOT_FOUND) {
-            text.clear();
-            return S_OK;
+        if (error != ERROR_FILE_NOT_FOUND) {
+            return HRESULT_FROM_WIN32(error);
         }
-        return HRESULT_FROM_WIN32(error);
-    }
-    LARGE_INTEGER size = {};
-    HRESULT result = S_OK;
-    if (!GetFileSizeEx(file, &size)) {
-        result = HRESULT_FROM_WIN32(GetLastError());
-    } else if (size.QuadPart > std::numeric_limits<int>::max()) {
-        result = HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
-    }
-    std::string bytes;
-    if (SUCCEEDED(result)) {
-        bytes.resize(static_cast<size_t>(size.QuadPart));
-        DWORD read = 0;
-        if (!ReadFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &read, nullptr)) {
-            result = HRESULT_FROM_WIN32(GetLastError());
-        } else {
-            bytes.resize(read);
+        if (!position.offset) {
+            return S_FALSE;
         }
-    }
-    CloseHandle(file);
-    if (FAILED(result)) {
-        return result;
-    }
-    if (bytes.empty()) {
+        position = {};
+        append = false;
         text.clear();
         return S_OK;
     }
-    int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(),
-        static_cast<int>(bytes.size()), nullptr, 0);
-    if (length == 0) {
+    BY_HANDLE_FILE_INFORMATION info = {};
+    if (!GetFileInformationByHandle(file.get(), &info)) {
         return HRESULT_FROM_WIN32(GetLastError());
     }
+    NetworkLogPosition next;
+    next.volume = info.dwVolumeSerialNumber;
+    next.file = static_cast<UINT64>(info.nFileIndexHigh) << 32 | info.nFileIndexLow;
+    next.modified = info.ftLastWriteTime;
+    LARGE_INTEGER size = {};
+    size.HighPart = info.nFileSizeHigh;
+    size.LowPart = info.nFileSizeLow;
+    next.offset = size.QuadPart;
+    bool same = position.volume == next.volume && position.file == next.file;
+    if (same
+            && position.offset == next.offset
+            && CompareFileTime(&position.modified, &next.modified) == 0) {
+        return S_FALSE;
+    }
+    LONGLONG added = next.offset - position.offset;
+    append = same && position.offset && added > 0 && added <= NetworkLogPreload;
+    LARGE_INTEGER start = {};
+    if (append) {
+        start.QuadPart = position.offset;
+    } else if (!fromStart && next.offset > NetworkLogPreload) {
+        start.QuadPart = next.offset - NetworkLogPreload - 1;
+    }
+    if (!SetFilePointerEx(file.get(), start, nullptr, FILE_BEGIN)) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    bool limited = fromStart && next.offset > NetworkLogPreload;
+    DWORD count = limited ? NetworkLogPreload : static_cast<DWORD>(next.offset - start.QuadPart);
+    std::string bytes(count, '\0');
+    DWORD read = 0;
+    if (!ReadFile(file.get(), bytes.data(), count, &read, nullptr)) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    if (read != count) {
+        return HRESULT_FROM_WIN32(ERROR_HANDLE_EOF);
+    }
+    if (limited) {
+        size_t newline = bytes.rfind('\n');
+        if (newline != std::string::npos) {
+            bytes.resize(newline + 1);
+        } else {
+            size_t last = bytes.size() - 1;
+            while (last && (bytes[last] & 0xC0) == 0x80) {
+                --last;
+            }
+            if (static_cast<BYTE>(bytes[last]) >= 0xC0) {
+                bytes.resize(last);
+            }
+        }
+    }
+    size_t first = count > NetworkLogPreload ? FirstLogEntry(bytes) : 0;
+    int length = static_cast<int>(bytes.size() - first);
     text.resize(length);
-    MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), static_cast<int>(bytes.size()),
-        text.data(), length);
+    if (length) {
+        int decoded = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data() + first, length,
+            text.data(), length);
+        if (!decoded) {
+            return HRESULT_FROM_WIN32(GetLastError());
+        }
+        text.resize(decoded);
+    }
+    position = next;
     return S_OK;
+} catch (const std::bad_alloc&) {
+    return E_OUTOFMEMORY;
 }
 
 /// Writes a block to the network log and records it for the site exceptions view.

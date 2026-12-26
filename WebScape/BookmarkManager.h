@@ -68,10 +68,10 @@ inline constexpr int BookmarkIconIndices[] = {
 
 inline constexpr std::span<const int> BookmarkMenuIconIndices{ BookmarkIconIndices, BookmarkOpenFolder };
 
-BookmarkIcon GetBookmarkIcon(std::wstring_view address, bool hasBookmarks, bool expanded = false);
+BookmarkIcon BookmarkFolderIcon(bool hasBookmarks, bool expanded = false);
 
 inline constexpr size_t NativeBookmarkMenuCapacity = 1000;
-inline constexpr size_t BookmarkRootReservedItems = 4;
+inline constexpr size_t BookmarkRootReservedItems = 5;
 
 /// Returns the item capacity of a folder, allowing for commands in the root menu.
 size_t BookmarkFolderCapacity(unsigned int folder);
@@ -82,6 +82,8 @@ struct Bookmark {
     unsigned int id = 0;
     unsigned int parent = 0;
     bool expanded = true;
+    PageContent content = PageContent::Unknown;
+    BookmarkIcon Icon(bool hasBookmarks = false) const;
 };
 
 using BookmarkChildren = std::unordered_map<unsigned int, std::vector<const Bookmark*>>;
@@ -91,9 +93,11 @@ using BookmarkFolders = std::unordered_set<unsigned int>;
 class BookmarkManager {
 
 public:
-    bool Load();
+    bool Load(bool loadLegacy = true);
     bool ImportFirefox(const std::wstring& path, size_t& added, bool* folderFull = nullptr);
-    bool Add(const std::wstring& url, const std::wstring& title);
+    bool Add(const std::wstring& url, const std::wstring& title, PageContent content);
+    bool UpdateContent(const std::wstring& address, PageContent content);
+    bool AddTabs(std::span<const Bookmark> tabs, bool& folderFull);
     bool Remove(const std::wstring& url);
     bool Contains(const std::wstring& url) const;
     bool HasRoom(unsigned int parent) const;
@@ -101,7 +105,7 @@ public:
     bool Rename(unsigned int id, const std::wstring& title);
     bool SetAddress(unsigned int id, const std::wstring& address);
     void BeginEdit();
-    bool Apply(const BookmarkManager& edited);
+    bool Apply(const BookmarkManager& original, BookmarkManager edited);
     void UpdateExpansion(const BookmarkExpansion& expansion);
     bool SaveExpansion(const BookmarkManager& edited) const;
     bool RootExpanded() const;
@@ -109,9 +113,10 @@ public:
     bool Equals(const BookmarkManager& other) const;
     bool Move(unsigned int id, unsigned int parent);
     bool Move(std::span<const unsigned int> ids, unsigned int parent, bool* folderFull = nullptr);
-    bool RemoveItem(unsigned int id);
+    bool RemoveItems(std::span<const unsigned int> ids);
     bool Deduplicate(size_t& removed, size_t& moved);
     const Bookmark* Find(unsigned int id) const;
+    std::wstring HighlightedAddress(HMENU menu) const;
     const std::vector<Bookmark>& Items() const;
     BookmarkChildren IndexChildren(BookmarkFolders* populated = nullptr) const;
     std::uint64_t Revision() const;
@@ -119,7 +124,7 @@ public:
 
 private:
     bool LoadLegacy();
-    bool Save() const;
+    bool Save();
     bool Commit(const std::vector<Bookmark>& previous, bool sortItems = true);
     bool ValidParent(unsigned int parent) const;
     bool NameAvailable(const std::wstring& title, unsigned int parent, unsigned int except = 0) const;

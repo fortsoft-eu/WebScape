@@ -33,9 +33,11 @@
 #include "BookmarkManager.h"
 #include "BookmarksForm.h"
 #include "BrowserProfile.h"
+#include "BrowserForm.h"
 #include "TabStrip.h"
 #include "WebScape.h"
 #include "NetworkLogForm.h"
+#include "HistoryForm.h"
 #include "ExceptionsForm.h"
 #include <commctrl.h>
 #include <shellapi.h>
@@ -43,7 +45,6 @@
 #include <string>
 #include <vector>
 
-class BrowserForm;
 class ModernPrintDialog;
 struct ICoreWebView2Environment;
 
@@ -62,6 +63,8 @@ inline constexpr UINT BROWSER_NAVIGATION_FINISHED = WM_APP + 50;
 inline constexpr UINT BrowserPopupResolvedMessage = WM_APP + 51;
 inline constexpr UINT BookmarkMenuWheelMessage = WM_APP + 86;
 inline constexpr UINT BrowserAddressChangedMessage = WM_APP + 87;
+inline constexpr UINT PageFindChangedMessage = WM_APP + 115;
+inline constexpr UINT BookmarksReadyMessage = WM_APP + 116;
 
 class BrowserFrame final
         : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
@@ -74,10 +77,15 @@ public:
     static bool CreateNew(HINSTANCE instance, const std::wstring& target, int showCommand);
     static bool CreateInitial(HINSTANCE instance, const std::wstring& target, int showCommand);
     static bool Translate(MSG& message);
+    static bool ClosingTabs(HWND owner);
     static void UpdateIdleStatus();
     static void BrowsingDataChanged();
+    static void UpdateBookmarkContent(HWND owner, const std::wstring& address, PageContent content);
+    static HRESULT ClearProfileData(UINT control);
     static bool AddPopup(HWND root, BrowserForm* browser, ICoreWebView2Environment* environment,
         bool activate, bool waitForContent);
+    static void OpenContextTarget(HWND root, ContextAction action, const std::wstring& address,
+        const std::wstring& title);
     static bool OpenTab(HWND root, const std::wstring& target, bool activate,
         const std::wstring& searchText = L"", BrowserForm* supplied = nullptr);
     bool Create(HINSTANCE instance, const std::wstring& target, int showCommand,
@@ -88,11 +96,6 @@ private:
     struct ClearDataCallback {
         UINT control;
         HRESULT operator()(HRESULT result) const;
-    };
-
-    struct ClosedTab {
-        BrowserTabState state;
-        int index;
     };
 
     enum class TabCloseReason {
@@ -106,6 +109,7 @@ private:
         DWORD_PTR reference);
     LRESULT HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
     void RefreshMenuPopup(HMENU popup);
+    void UpdateMenuLink(HMENU menu, WPARAM selection);
     bool AddTab(const std::wstring& target, BrowserForm* supplied = nullptr,
         ICoreWebView2Environment* sharedEnvironment = nullptr, bool activate = true,
         bool deferInitialization = false, int position = -1);
@@ -113,15 +117,17 @@ private:
     bool ResolvePendingPopup(HWND page, bool show);
     bool StartTab(int index);
     void StartRestoredTabs();
+    void RememberClosedTab(const BrowserForm& page, int index);
     void CloseTab(int index, TabCloseReason reason = TabCloseReason::Command);
     bool ShowTabContextMenu(POINT point);
     bool ConfirmDownloadClose(HWND closing) const;
     void MoveTab(int from, int index);
-    void ReopenTab();
-    void FinishStartup(HWND page, HRESULT result);
+    bool ReopenTab(size_t offset = 0);
+    std::vector<HistoryEntry> ClosedTabEntries() const;
+    void HandleStartupFailure(HWND page);
     bool SaveOpenTabs(bool closing);
+    void ShowClearData();
     void ClearData(UINT control);
-    static HRESULT ClearProfileData(UINT control);
     LRESULT QueueOpenRequests(const COPYDATASTRUCT* request);
     void OpenPendingRequests();
     void OpenDroppedFiles(HDROP drop);
@@ -131,7 +137,7 @@ private:
     void UpdateTabCaptions(HWND page = nullptr);
     void UpdateWindowTitle();
     void UpdateIcons();
-    void UpdateIcon(HWND page);
+    void UpdateIcon(int index);
     int TabImage(const BrowserForm& page, int slot) const;
     void Layout();
     bool ResizeFullScreen() const;
@@ -140,6 +146,7 @@ private:
     void ExitFullScreen();
     void ToggleFullScreen();
     void Execute(UINT command);
+    std::wstring CurrentWebHost() const;
     void ToggleProtection(UINT command) const;
     static void SettingsChanged();
     void UpdateMenu();
@@ -149,13 +156,20 @@ private:
     void RefreshLanguage();
     void UpdateBookmarkStatus();
     void BookmarksChanged();
+    static DWORD WINAPI ReadBookmarks(void* context);
+    void FinishBookmarkLoad();
+    bool LoadBookmarks();
+    const wchar_t* PrepareBookmarkMenu();
     void UpdateBookmarks();
+    void UpdateFeedMenu(HMENU parent, UINT slot);
     void UpdateBookmarkPopup(HMENU menu);
     bool AppendBookmarkItems(HMENU menu, unsigned int folder);
     bool InsertBookmarkPopup(HMENU menu, UINT position, MENUITEMINFOW& entry, bool hasChildren);
     void SelectMenuItem(HMENU menu, UINT position);
     void ManageBookmarks();
     void AddBookmark();
+    void AddBookmark(const std::wstring& address, const std::wstring& title, PageContent content);
+    void AddAllBookmarks();
     void RemoveBookmark();
     void OpenPreferences() const;
 
@@ -174,7 +188,7 @@ private:
     void ShowInformationWindow(bool showHelp);
     void ConnectInformationForm(HWND dialog);
     void RefreshInformation();
-    void UpdateFindTarget(HWND dialog);
+    void UpdateFindTarget(HWND dialog, UINT command = 0);
     HWND InformationTextTarget();
     bool TranslateInformationMessage(MSG& message);
     bool HandleInformationMessage(UINT message, WPARAM wParam, LPARAM lParam);
@@ -197,10 +211,12 @@ private:
     HBITMAP addImage = nullptr;
     HBITMAP manageImage = nullptr;
     HMENU favorites;
+    HMENU viewFeedMenu = nullptr;
     HMENU mainMenu;
     HINSTANCE instance;
     HACCEL accelerators = nullptr;
     HANDLE printThread = nullptr;
+    HANDLE bookmarkThread = nullptr;
     HFONT font;
     HFONT statusFont;
     HIMAGELIST images;
@@ -211,8 +227,8 @@ private:
     bool manualFullScreen = false;
     bool startupComplete = false;
     bool inactiveStatusTimer = false;
+    bool menuLinkVisible = false;
     bool restorePending = false;
-    int initialShowCommand = SW_HIDE;
     UINT commandMenuDpi = 0;
     UINT bookmarkDpi = 0;
     bool pageBookmarked = false;
@@ -236,12 +252,16 @@ private:
     AboutForm about;
     HelpForm help;
     FindForm find;
+    PageFind pageFind{ find };
     BookmarkManager bookmarks;
+    BookmarkManager preparedBookmarks;
+    std::vector<PageFeed> menuFeeds;
     BookmarkChildren bookmarkMenuChildren;
     BookmarkFolders populatedFolders;
     std::unordered_map<HMENU, unsigned int> pendingBookmarkPopups;
     BookmarksForm bookmarksForm;
     NetworkLogForm networkLog;
+    HistoryForm historyForm;
     ExceptionsForm exceptions;
     PersistWindowState placement;
 };

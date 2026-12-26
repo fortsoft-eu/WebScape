@@ -29,6 +29,7 @@
 #include "NativeAddress.h"
 #include <algorithm>
 #include <charconv>
+#include <stdexcept>
 
 using namespace NativeText;
 
@@ -36,6 +37,9 @@ static constexpr char Hex[] = "0123456789ABCDEF";
 
 /// Encodes Windows text as UTF-8 for use on the wire.
 std::string NativeText::Utf8(std::wstring_view text) {
+    if (text.empty() || text.size() > INT_MAX) {
+        return {};
+    }
     int length = static_cast<int>(text.size());
     int size = WideCharToMultiByte(CP_UTF8, 0, text.data(), length, nullptr, 0, nullptr, nullptr);
     std::string result(size, '\0');
@@ -53,7 +57,7 @@ bool NativeText::HasUtf16Bom(std::string_view bytes) {
 
 /// Decodes UTF-8 text with a Windows-1252 fallback for legacy servers.
 std::wstring NativeText::DecodeText(std::string_view text) {
-    if (text.empty()) {
+    if (text.empty() || text.size() > INT_MAX) {
         return {};
     }
     int length = static_cast<int>(text.size());
@@ -107,7 +111,7 @@ bool NativeText::DecodeSelector(std::string_view text, std::string& value, bool 
         } else if (form && byte == '+') {
             byte = ' ';
         }
-        if (!byte || byte == '\r' || byte == '\n') {
+        if (byte < ' ' && byte != '\t' || byte == 0x7F) {
             return false;
         }
         value += byte;
@@ -134,9 +138,39 @@ bool NativeText::ParsePort(std::wstring_view text, unsigned short& port) {
     return true;
 }
 
+/// Checks server-supplied link targets before they become HTML attributes.
+bool NativeText::IsSafeLink(std::string_view link, bool relative) {
+    if (link.empty() || link.size() > MaximumAddressLength || link.front() == ' ') {
+        return false;
+    }
+    for (unsigned char ch : link) {
+        if (ch < ' ' || ch == 0x7F || ch == '\\') {
+            return false;
+        }
+    }
+    size_t end = link.find_first_of(":/?#");
+    if (end == link.npos || link[end] != ':') {
+        return relative && !link.starts_with("//");
+    }
+    std::wstring address = DecodeText(link);
+    NativeAddress target;
+    if (FindService(address)) {
+        return ParseAddress(address, target);
+    }
+    if (_wcsnicmp(address.c_str(), L"http://", 7) && _wcsnicmp(address.c_str(), L"https://", 8)) {
+        return false;
+    }
+    std::wstring_view server(address);
+    server.remove_prefix(end + 3);
+    return ParseServer(server.substr(0, server.find_first_of(L"/?#")), target);
+}
+
 /// Extracts the host and optional port from a native protocol authority.
 bool NativeText::ParseServer(std::wstring_view authority, NativeAddress& target) {
-    if (authority.empty() || authority.find_first_of(L"@/\\?#% \t\r\n") != std::wstring_view::npos) {
+    if (authority.empty()
+            || authority.size() > 261
+            || authority.find(L'\0') != authority.npos
+            || authority.find_first_of(L"@/\\?#% \t\r\n") != authority.npos) {
         return false;
     }
     bool ipv6 = authority.front() == L'[';
@@ -182,7 +216,8 @@ static bool ParseFtpPath(std::string_view path, NativeAddress& target) {
             path.remove_suffix(7);
         }
     }
-    if (!DecodeSelector(path, target.selector) || target.selector.find('\\') != std::string::npos) {
+    if (!DecodeSelector(path, target.selector)
+            || target.selector.find_first_of("\\\t") != target.selector.npos) {
         return false;
     }
     if (target.selector.empty() || target.selector.ends_with('/')) {
@@ -252,6 +287,9 @@ static bool ParseTftpPath(const std::string& value, NativeAddress& target) {
 std::string NativeText::Escape(std::string_view input) {
     std::string result;
     for (char ch : input) {
+        if (result.size() > 2 * MaximumPageSize - 8) {
+            throw std::length_error("Escaped text exceeds the native document limit.");
+        }
         if (ch == '&') {
             result += "&amp;";
         } else if (ch == '<') {
@@ -260,6 +298,10 @@ std::string NativeText::Escape(std::string_view input) {
             result += "&gt;";
         } else if (ch == '"') {
             result += "&quot;";
+        } else if (ch == '\'') {
+            result += "&#39;";
+        } else if (!ch) {
+            result += "&#xFFFD;";
         } else {
             result += ch;
         }
@@ -270,6 +312,33 @@ std::string NativeText::Escape(std::string_view input) {
 /// Returns the registered address prefix for a native service.
 const wchar_t* NativeText::AddressPrefix(const NativeAddress& target) {
     return NativeServices[static_cast<size_t>(target.protocol)].prefix;
+}
+
+/// Finds the native service for a public address without parsing the resource path.
+const NativeService* NativeText::FindService(std::wstring_view address) {
+    for (const NativeService& service : NativeServices) {
+        size_t length = wcslen(service.prefix);
+        if (address.size() >= length && !_wcsnicmp(address.data(), service.prefix, length)) {
+            return &service;
+        }
+    }
+    return nullptr;
+}
+
+/// Identifies services that use Gopher selectors and menu entries.
+bool NativeText::IsGopher(NativeProtocol protocol) {
+    return protocol == NativeProtocol::Gopher || protocol == NativeProtocol::Gophers;
+}
+
+/// Identifies file services that use the FTP icons for pages and bookmarks.
+bool NativeText::IsFileService(NativeProtocol protocol) {
+    return protocol == NativeProtocol::Ftp
+        || protocol == NativeProtocol::Ftps
+        || protocol == NativeProtocol::Sftp
+        || protocol == NativeProtocol::Scp
+        || protocol == NativeProtocol::Tftp
+        || protocol == NativeProtocol::Fsp
+        || IsWebDav(protocol);
 }
 
 /// Recognizes the supported WebDAV scheme variants.
@@ -421,14 +490,16 @@ static bool ParseFingerAddress(std::wstring_view address, NativeAddress& target)
 
 /// Matches a supported protocol and parses its server and resource into a native request.
 bool NativeText::ParseAddress(const std::wstring& value, NativeAddress& target) {
-    std::wstring_view rest(value);
-    const NativeService* match = nullptr;
-    for (const NativeService& service : NativeServices) {
-        if (!_wcsnicmp(value.c_str(), service.prefix, wcslen(service.prefix))) {
-            match = &service;
-            break;
+    if (value.size() > MaximumAddressLength || value.find(L'\0') != value.npos) {
+        return false;
+    }
+    for (wchar_t ch : value) {
+        if (ch < L' ' && ch != L'\t' || ch == 0x7F) {
+            return false;
         }
     }
+    std::wstring_view rest(value);
+    const NativeService* match = FindService(rest);
     if (!match) {
         return false;
     }
@@ -460,7 +531,7 @@ bool NativeText::ParseAddress(const std::wstring& value, NativeAddress& target) 
         }
         return ParseTftpPath(path, target);
     }
-    if (target.protocol != NativeProtocol::Gopher) {
+    if (!IsGopher(target.protocol)) {
         if (slash == std::wstring_view::npos) {
             return true;
         }

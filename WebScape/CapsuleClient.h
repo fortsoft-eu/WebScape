@@ -37,8 +37,10 @@ public:
 
 private:
     HRESULT Header(const NativeAddress& target, FtpChannel& channel, HANDLE file, bool& markup);
-    HRESULT Render(const NativeAddress& target);
+    HRESULT Render(const NativeAddress& target, bool final);
     HRESULT ReadBody(const NativeAddress& target, FtpChannel& channel, HANDLE file, bool markup);
 
     GopherClient& transfer;
+    bool literal = false;
+    std::string page;
 };

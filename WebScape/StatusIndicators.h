@@ -40,6 +40,7 @@ public:
     ~BrowserCacheMonitor();
     void Watch(HWND window);
     void Unwatch(HWND window);
+    void Refresh();
     INT64 Size() const;
     static INT64 Measure(const std::wstring& webViewData);
 
@@ -49,6 +50,7 @@ private:
     std::mutex mutex;
     std::vector<HWND> observers;
     PTP_TIMER timer = nullptr;
+    std::atomic<UINT64> revision = 0;
     std::atomic<INT64> size = 0;
 };
 
@@ -73,6 +75,7 @@ enum StatusPart : int {
     StatusPartCount
 };
 
+HWND CreateListStatusBar(HWND window);
 bool InstallFlatStatusBarHandler(HWND status, bool watchCache = true);
 void LayoutStatusIndicators(HWND status, bool browserParts = true);
 void SetStatusLink(HWND status, const std::wstring& link);

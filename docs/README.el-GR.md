@@ -13,11 +13,12 @@
 [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
 Το WebScape είναι ένα πρόγραμμα περιήγησης για Windows με καρτέλες, φίλτρα περιεχομένου και λειτουργία
-κειμένου. Επιτρέπει επίσης την περιήγηση σε απομακρυσμένους καταλόγους και τη λήψη αρχείων.
+κειμένου. Επιτρέπει επίσης την περιήγηση σε απομακρυσμένους καταλόγους και τη λήψη αρχείων. Εμφανίζει επίσης
+ροές RSS και Atom.
 
 ## ΥΠΟΣΤΗΡΙΖΟΜΕΝΑ ΠΡΩΤΟΚΟΛΛΑ
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher μέσω TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## ΑΠΑΙΤΗΣΕΙΣ
 - Windows 10 / Windows 11
@@ -29,7 +30,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Ανοίξτε τη λύση στο Visual Studio και μεταγλωττίστε την ξανά. Οι εξαρτήσεις που λείπουν λαμβάνονται αυτόματα.
+Εγκαταστήστε τα εργαλεία ανάπτυξης εφαρμογών επιφάνειας εργασίας με C++. Ανοίξτε τη λύση στο Visual Studio και
+μεταγλωττίστε την ξανά. Οι εξαρτήσεις που λείπουν λαμβάνονται αυτόματα.
 
 **Developer PowerShell**
 
@@ -40,11 +42,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## ΑΠΟΘΗΚΕΥΜΕΝΑ ΔΕΔΟΜΕΝΑ
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Προτιμήσεις
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Ομάδες τομέων, ρυθμίσεις ιστοτόπων και αποθηκευμένες καρτέλες
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Σελιδοδείκτες
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Ιστορικό περιήγησης
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Ιστορικό λήψεων
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Δεδομένα ιστοτόπων
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Κρυπτογραφημένο αντίγραφο των cookie συνεδρίας
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Αρχείο καταγραφής δικτύου
 
 ## ΆΔΕΙΑ ΧΡΗΣΗΣ
 Το WebScape διατίθεται με την [άδεια MIT](../license.txt).

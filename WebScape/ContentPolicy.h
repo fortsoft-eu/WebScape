@@ -35,6 +35,10 @@
 
 inline constexpr UINT ContentFiltersChangedMessage = WM_APP + 40;
 inline constexpr UINT BrowserVersionChangedMessage = WM_APP + 99;
+inline constexpr UINT WorkOfflineChangedMessage = WM_APP + 106;
+
+bool IsWorkingOffline();
+void SetWorkingOffline(bool offline);
 
 class ContentPolicy final
         : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
@@ -55,6 +59,7 @@ public:
         ICoreWebView2WebResourceRequestedEventArgs* arguments) override;
     void Close();
     void RequestFilterUpdate();
+    void UpdateOfflineMode() const;
     std::wstring OptionsUrl() const;
     bool OwnsResource(const std::wstring& address) const;
     std::wstring UserAgent() const;

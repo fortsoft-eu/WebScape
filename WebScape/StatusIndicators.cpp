@@ -115,27 +115,30 @@ void BrowserCacheMonitor::Unwatch(HWND window) {
     std::erase(observers, window);
 }
 
+/// Discards measurements started before clearing and restarts the period with an immediate update.
+void BrowserCacheMonitor::Refresh() {
+    std::scoped_lock<std::mutex> lock(mutex);
+    if (timer) {
+        ++revision;
+        FILETIME now = {};
+        SetThreadpoolTimer(timer, &now, CacheRefreshInterval, 0);
+    }
+}
+
 /// Returns the most recently measured cache size.
 INT64 BrowserCacheMonitor::Size() const {
     return size.load();
 }
 
-/// Measures the WebView cache used by the specified profile directory.
+/// Measures only the files in the default WebView profile's disk cache.
 INT64 BrowserCacheMonitor::Measure(const std::wstring& webViewData) {
-    INT64 total = DirectorySize(webViewData + L"\\Default\\Cache")
-        + DirectorySize(webViewData + L"\\Dictionaries")
-        + DirectorySize(webViewData + L"\\WidevineCdm");
-    WIN32_FILE_ATTRIBUTE_DATA preferences = {};
-    if (GetFileAttributesExW((webViewData + L"\\Local State").c_str(), GetFileExInfoStandard, &preferences)
-            && !(preferences.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))) {
-        total += FileLength(preferences.nFileSizeHigh, preferences.nFileSizeLow);
-    }
-    return total;
+    return DirectorySize(webViewData + L"\\Default\\Cache");
 }
 
 /// Updates the cached measurement and notifies the registered windows.
 void CALLBACK BrowserCacheMonitor::Update(PTP_CALLBACK_INSTANCE, void* context, PTP_TIMER) {
     BrowserCacheMonitor& monitor = *static_cast<BrowserCacheMonitor*>(context);
+    UINT64 measuredRevision = monitor.revision.load();
     PWSTR local = nullptr;
     HRESULT result = SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local);
     if (FAILED(result)) {
@@ -146,11 +149,12 @@ void CALLBACK BrowserCacheMonitor::Update(PTP_CALLBACK_INSTANCE, void* context, 
     try {
         std::wstring root = std::wstring(folder.get()) + L"\\" PRODUCT_PATH L"\\EBWebView";
         INT64 total = Measure(root);
-        if (monitor.size.exchange(total) != total) {
-            std::scoped_lock<std::mutex> lock(monitor.mutex);
-            for (HWND window : monitor.observers) {
-                PostMessageW(window, BrowserCacheSizeChangedMessage, 0, 0);
-            }
+        std::scoped_lock<std::mutex> lock(monitor.mutex);
+        if (measuredRevision != monitor.revision.load() || monitor.size.exchange(total) == total) {
+            return;
+        }
+        for (HWND window : monitor.observers) {
+            PostMessageW(window, BrowserCacheSizeChangedMessage, 0, 0);
         }
     } catch (const std::exception& failure) {
         OutputDebugStringW(PRODUCT_NAME L": measuring the browser cache failed. ");
@@ -324,6 +328,18 @@ static LRESULT CALLBACK FlatStatusBarProc(HWND window, UINT message, WPARAM wPar
         SetNativeStatusLink(window, *link);
     }
     return result;
+}
+
+/// Creates the status bar and size grip for windows that display lists.
+HWND CreateListStatusBar(HWND window) {
+    HWND status = CreateWindowExW(0, STATUSCLASSNAMEW, L"",
+        WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | CCS_NODIVIDER,
+        0, 0, 0, 0, window, nullptr, GetModuleHandleW(nullptr), nullptr);
+    if (!status || !InstallFlatStatusBarHandler(status, false)) {
+        return nullptr;
+    }
+    SendMessageW(status, SB_SETTEXTW, 0, reinterpret_cast<LPARAM>(L""));
+    return status;
 }
 
 /// Installs the subclass used to draw and update the status indicators.

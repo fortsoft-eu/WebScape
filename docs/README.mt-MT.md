@@ -13,11 +13,11 @@
 [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
 WebScape huwa brawżer għall-Windows b’tabs, filtri tal-kontenut u mod tat-test. Jippermettilek ukoll tfittex
-f’direttorji remoti u tniżżel fajls.
+f’direttorji remoti u tniżżel fajls. Juri wkoll feeds RSS u Atom.
 
 ## PROTOKOLLI APPOĠĠJATI
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher fuq TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## REKWIŻITI
 - Windows 10 / Windows 11
@@ -29,7 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Iftaħ is-soluzzjoni f’Visual Studio u erġa’ kkompilaha. Id-dipendenzi nieqsa jitniżżlu awtomatikament.
+Installa l-għodod għall-iżvilupp ta’ applikazzjonijiet tad-desktop b’C++. Iftaħ is-soluzzjoni f’Visual Studio
+u erġa’ kkompilaha. Id-dipendenzi nieqsa jitniżżlu awtomatikament.
 
 **Developer PowerShell**
 
@@ -40,11 +41,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## DATA SSEJVJATA
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Preferenzi
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Gruppi ta’ dominji, settings tas-siti u tabs issejvjati
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Bookmarks
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Kronoloġija tal-ibbrawżjar
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Kronoloġija tat-tniżżil
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Data tas-siti
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Kopja kriptata tal-cookies tas-sessjoni
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Reġistru tan-netwerk
 
 ## LIĊENZJA
 WebScape huwa disponibbli taħt il-[liċenzja MIT](../license.txt).

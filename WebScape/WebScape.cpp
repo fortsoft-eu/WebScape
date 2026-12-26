@@ -42,6 +42,7 @@
 #include <shlobj.h>
 #include "resource.h"
 #include "SystemDialogTemplate.h"
+#include "BrowserDialogs.h"
 #include <algorithm>
 #include <richedit.h>
 #include <uxtheme.h>
@@ -96,6 +97,18 @@ wchar_t* CopyControlText(HWND control) {
         }
     }
     return text;
+}
+
+/// Classifies a standalone document using the media type reported by the browser or native client.
+PageContent PageContentFromMime(std::wstring_view mime) {
+    mime = mime.substr(0, mime.find_first_of(L"; \t"));
+    if (mime.size() > 6 && _wcsnicmp(mime.data(), L"image/", 6) == 0) {
+        return PageContent::Image;
+    }
+    if (mime.size() == 15 && _wcsnicmp(mime.data(), L"application/pdf", 15) == 0) {
+        return PageContent::Pdf;
+    }
+    return PageContent::Page;
 }
 
 /// Places Unicode text on the Windows clipboard.
@@ -472,10 +485,13 @@ static std::wstring WrapMessageBoxText(HWND owner, const wchar_t* text) {
     return wrapped;
 }
 
-/// Checks whether a visible tab in the active browser window can display a dialog.
+/// Checks whether the selected tab can show its next dialog.
 bool CanShowTabDialog(HWND page) {
     HWND owner = GetAncestor(page, GA_ROOT);
-    return IsWindowVisible(page) && !IsIconic(owner) && IsWindowEnabled(owner) && GetActiveWindow() == owner;
+    return IsWindowVisible(page)
+        && !IsIconic(owner)
+        && IsWindowEnabled(owner)
+        && !BrowserFrame::ClosingTabs(owner);
 }
 
 /// Wraps component messages to the available width before opening the system message box.
@@ -638,6 +654,10 @@ bool PositionInformationWindowByWindowsDefault(HWND window) {
 /// Handles text-control behavior shared by the information forms.
 LRESULT CALLBACK InformationTextSubclassProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
     UINT_PTR subclassId, DWORD_PTR) {
+    if (message == WM_CONTEXTMENU) {
+        ShowBrowserEditMenu(window, lParam);
+        return 0;
+    }
     if (message == WM_GETDLGCODE) {
         LRESULT result = DefSubclassProc(window, message, wParam, lParam);
         if (wParam == VK_RETURN || wParam == VK_ESCAPE || wParam == VK_TAB) {
@@ -1113,19 +1133,12 @@ static bool ForwardToExisting(HWND target, const std::vector<std::wstring>& targ
 /// Runs WebScape's native message loop and manages startup and shutdown.
 static int RunBrowser(HINSTANCE instance, int showCommand, const std::vector<std::wstring>& targets,
     HANDLE* startup) {
-    HRESULT result = StartContentPolicyPreparation();
     HRESULT initialization = RoInitialize(RO_INIT_SINGLETHREADED);
     if (FAILED(initialization)) {
         ComponentMessageBoxW(nullptr, L"Nelze inicializovat COM.", PRODUCT_NAME, MB_OK | MB_ICONERROR);
         return 1;
     }
     SetApplicationLanguage(GetBrowserSettings().language);
-    if (FAILED(result)) {
-        ComponentMessageBoxW(nullptr, T(TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED),
-            PRODUCT_NAME, MB_OK | MB_ICONERROR);
-        RoUninitialize();
-        return 1;
-    }
     const DWORD controlClasses = ICC_BAR_CLASSES
         | ICC_STANDARD_CLASSES
         | ICC_TAB_CLASSES

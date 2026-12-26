@@ -13,11 +13,11 @@
 [Српски](README.sr-Cyrl-RS.md) · [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
 WebScape ist ein Webbrowser für Windows mit Tabs, Inhaltsfiltern und einem Textmodus. Sie können auch
-entfernte Verzeichnisse durchsuchen und Dateien herunterladen.
+entfernte Verzeichnisse durchsuchen und Dateien herunterladen. Auch RSS- und Atom-Feeds lassen sich anzeigen.
 
 ## UNTERSTÜTZTE PROTOKOLLE
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher über TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## VORAUSSETZUNGEN
 - Windows 10 / Windows 11
@@ -29,8 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Öffnen Sie die Projektmappe in Visual Studio und erstellen Sie sie neu. Fehlende Abhängigkeiten werden
-automatisch heruntergeladen.
+Installieren Sie die Workload „Desktopentwicklung mit C++“. Öffnen Sie die Projektmappe in Visual Studio und
+erstellen Sie sie neu. Fehlende Abhängigkeiten werden automatisch heruntergeladen.
 
 **Developer PowerShell**
 
@@ -41,11 +41,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## GESPEICHERTE DATEN
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Einstellungen
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Domänengruppen, Website-Einstellungen und gespeicherte Tabs
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Lesezeichen
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Browserverlauf
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Downloadverlauf
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Website-Daten
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Verschlüsselte Kopie der Sitzungscookies
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Netzwerkprotokoll
 
 ## LIZENZ
 WebScape ist unter der [MIT-Lizenz](../license.txt) verfügbar.

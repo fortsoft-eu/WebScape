@@ -13,11 +13,11 @@
 [Українська](README.uk-UA.md) · [Русский](README.ru-RU.md)
 
 WebScape este un browser pentru Windows cu file, filtre de conținut și mod text. Permite și navigarea în
-directoare de pe servere la distanță și descărcarea fișierelor.
+directoare de pe servere la distanță și descărcarea fișierelor. Afișează și fluxuri RSS și Atom.
 
 ## PROTOCOALE ACCEPTATE
-HTTP, HTTPS, Gopher, Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP, FSP, WebDAV, NNTP, POP3, POP3S,
-IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher prin TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 ## CERINȚE
 - Windows 10 / Windows 11
@@ -29,7 +29,8 @@ IMAP, IMAPS.
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Deschide soluția în Visual Studio și recompileaz-o. Dependențele lipsă se descarcă automat.
+Instalați instrumentele pentru dezvoltarea aplicațiilor desktop în C++. Deschide soluția în Visual Studio și
+recompileaz-o. Dependențele lipsă se descarcă automat.
 
 **Developer PowerShell**
 
@@ -40,11 +41,14 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 **Release** → `Release\WebScape.exe`
 
 ## DATE SALVATE
-- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml`
-- `%APPDATA%\FortSoft\WebScape\profile.xml`
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView`
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat`
-- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log`
+- `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Preferințe
+- `%APPDATA%\FortSoft\WebScape\profile.xml` — Grupuri de domenii, setări pentru site-uri și file salvate
+- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Marcaje
+- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Istoricul de navigare
+- `%APPDATA%\FortSoft\WebScape\downloads.xml` — Istoricul descărcărilor
+- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Datele site-urilor
+- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Copie criptată a modulelor cookie de sesiune
+- `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Jurnal de rețea
 
 ## LICENȚĂ
 WebScape este disponibil sub [licența MIT](../license.txt).
