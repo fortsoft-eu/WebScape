@@ -44,8 +44,8 @@
 #include <memory>
 
 struct BrowserRegistrationCheck {
-    HWND window;
-    UINT_PTR revision;
+    HWND window = nullptr;
+    UINT_PTR revision = 0;
     std::wstring iconLibrary;
 };
 
