@@ -104,14 +104,7 @@ private:
         StartupFailure
     };
 
-    struct BookmarkPopup {
-        HMENU parent;
-        UINT position;
-        unsigned int folder;
-        bool pending;
-    };
-
-    static constexpr size_t FeedItemImage = ARRAYSIZE(BookmarkIconIndices);
+    static constexpr size_t FeedItemImage = BookmarkMenuIconIndices.size();
 
     static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
     static LRESULT CALLBACK TabsProc(HWND tabs, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR subclass,
@@ -172,7 +165,7 @@ private:
     const wchar_t* PrepareBookmarkMenu();
     void UpdateBookmarks();
     void UpdateFeedMenu(HMENU parent, UINT slot);
-    void UpdateBookmarkPopup(HMENU menu, bool expanded);
+    void UpdateBookmarkPopup(HMENU menu);
     bool AppendBookmarkItems(HMENU menu, unsigned int folder);
     bool InsertBookmarkPopup(HMENU menu, UINT position, MENUITEMINFOW& entry, bool hasChildren);
     void SelectMenuItem(HMENU menu, UINT position);
@@ -263,7 +256,7 @@ private:
     std::vector<PageFeed> menuFeeds;
     BookmarkChildren bookmarkMenuChildren;
     BookmarkFolders populatedFolders;
-    std::unordered_map<HMENU, BookmarkPopup> bookmarkPopups;
+    std::unordered_map<HMENU, unsigned int> pendingBookmarkPopups;
     BookmarksForm bookmarksForm;
     NetworkLogForm networkLog;
     HistoryForm historyForm;

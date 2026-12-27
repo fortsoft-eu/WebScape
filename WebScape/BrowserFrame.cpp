@@ -1132,7 +1132,12 @@ void BrowserFrame::UpdateIcons() {
     const int iconIndices[] = { PendingTabIconIndex, APPLICATION_ICON_INDEX };
     for (int index = 0; index < ARRAYSIZE(iconIndices); ++index) {
         HICON icon = LoadApplicationIcon(instance, iconIndices[index], size, size);
-        int added = icon ? ImageList_ReplaceIcon(replacement, index, icon) : -1;
+        int added;
+        if (icon) {
+            added = ImageList_ReplaceIcon(replacement, index, icon);
+        } else {
+            added = -1;
+        }
         if (added == -1) {
             ImageList_Destroy(replacement);
             OutputDebugStringW(PRODUCT_NAME L": loading a fallback tab icon failed.\n");
@@ -1155,27 +1160,6 @@ int BrowserFrame::TabImage(const BrowserForm& page, int slot) const {
         return 0;
     }
     int size = MulDiv(16, GetSystemDialogDpi(tabs), USER_DEFAULT_SCREEN_DPI);
-    std::wstring address = page.GetAddress();
-    const NativeService* service = NativeText::FindService(address);
-    bool feed = IsFeedContent(page.GetPageContent());
-    if (feed || service) {
-        if (!page.CanUseDefaultPageIcon()) {
-            return 0;
-        }
-        int iconIndex = FeedPageIconIndex;
-        if (!feed) {
-            if (NativeText::IsFileService(service->protocol)) {
-                iconIndex = FtpPageIconIndex;
-            } else {
-                iconIndex = GopherPageIconIndex;
-            }
-        }
-        HICON icon = LoadApplicationIcon(instance, iconIndex, size, size);
-        if (icon && ImageList_ReplaceIcon(images, slot, icon) != -1) {
-            return slot;
-        }
-        return 0;
-    }
     HBITMAP bitmap = page.GetFaviconBitmap(size);
     if (bitmap) {
         BOOL replaced = ImageList_Replace(images, slot, bitmap, nullptr);
@@ -1184,8 +1168,20 @@ int BrowserFrame::TabImage(const BrowserForm& page, int slot) const {
             return slot;
         }
     }
-    if (page.CanUseDefaultPageIcon()) {
-        return 1;
+    if (!page.CanUseDefaultPageIcon()) {
+        return 0;
+    }
+    int iconIndex = FeedPageIconIndex;
+    if (!IsFeedContent(page.GetPageContent())) {
+        const NativeService* service = NativeText::FindService(page.GetAddress());
+        if (!service) {
+            return 1;
+        }
+        iconIndex = NativeText::IsFileService(service->protocol) ? FtpPageIconIndex : GopherPageIconIndex;
+    }
+    HICON icon = LoadApplicationIcon(instance, iconIndex, size, size);
+    if (icon && ImageList_ReplaceIcon(images, slot, icon) != -1) {
+        return slot;
     }
     return 0;
 }
@@ -1598,7 +1594,7 @@ void BrowserFrame::RefreshMenuPopup(HMENU popup) {
         UINT devTools = selected >= 0 && pages[selected]->CanOpenDevTools() ? MF_ENABLED : MF_GRAYED;
         EnableMenuItem(popup, ID_TOOLS_DEVTOOLS, MF_BYCOMMAND | devTools);
     } else {
-        UpdateBookmarkPopup(popup, true);
+        UpdateBookmarkPopup(popup);
     }
 }
 
@@ -1708,9 +1704,6 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
         case WM_INITMENUPOPUP:
             RefreshMenuPopup(reinterpret_cast<HMENU>(wParam));
             return 0;
-        case WM_UNINITMENUPOPUP:
-            UpdateBookmarkPopup(reinterpret_cast<HMENU>(wParam), false);
-            break;
         case WM_MENUCOMMAND:
             SelectMenuItem(reinterpret_cast<HMENU>(lParam), static_cast<UINT>(wParam));
             return 0;
@@ -2220,7 +2213,7 @@ bool BrowserFrame::InitializeMenu() {
     favorites = bookmarkMenu;
     viewFeedMenu = feedMenu;
     bookmarkMenuReady = false;
-    bookmarkPopups.clear();
+    pendingBookmarkPopups.clear();
     bookmarkMenuChildren.clear();
     populatedFolders.clear();
     return true;
@@ -2419,8 +2412,7 @@ bool BrowserFrame::InsertBookmarkPopup(HMENU menu, UINT position, MENUITEMINFOW&
         return false;
     }
     if (hasChildren) {
-        BookmarkPopup popup{ menu, position, static_cast<unsigned int>(entry.dwItemData), true };
-        bookmarkPopups.emplace(submenu, popup);
+        pendingBookmarkPopups.emplace(submenu, static_cast<unsigned int>(entry.dwItemData));
     }
     return true;
 }
@@ -2453,24 +2445,18 @@ bool BrowserFrame::AppendBookmarkItems(HMENU menu, unsigned int folder) {
     return true;
 }
 
-/// Populates each submenu on first use and reflects its open state in the parent menu.
-void BrowserFrame::UpdateBookmarkPopup(HMENU menu, bool expanded) {
+/// Refreshes the contents of the bookmark submenu being opened.
+void BrowserFrame::UpdateBookmarkPopup(HMENU menu) {
     if (!bookmarkMenuReady || bookmarkMenuRevision != bookmarks.Revision()) {
         return;
     }
-    std::unordered_map<HMENU, BookmarkPopup>::iterator found = bookmarkPopups.find(menu);
-    if (found == bookmarkPopups.end()) {
+    std::unordered_map<HMENU, unsigned int>::iterator found = pendingBookmarkPopups.find(menu);
+    if (found == pendingBookmarkPopups.end()) {
         return;
     }
-    BookmarkPopup& popup = found->second;
-    if (expanded && popup.pending) {
-        popup.pending = !DeleteMenu(menu, 0, MF_BYPOSITION) || !AppendBookmarkItems(menu, popup.folder);
-    }
-    MENUITEMINFOW entry = {};
-    entry.cbSize = sizeof(entry);
-    entry.fMask = MIIM_BITMAP;
-    entry.hbmpItem = bookmarkImages[BookmarkFolderIcon(populatedFolders, popup.folder, expanded)];
-    if (popup.pending || !SetMenuItemInfoW(popup.parent, popup.position, TRUE, &entry)) {
+    unsigned int folder = found->second;
+    pendingBookmarkPopups.erase(found);
+    if (!DeleteMenu(menu, 0, MF_BYPOSITION) || !AppendBookmarkItems(menu, folder)) {
         bookmarkMenuReady = false;
         EndMenu();
         MessageBoxW(window, T(TXT_THE_BOOKMARKS_MENU_COULD_NOT_BE_CREATED), PRODUCT_NAME,
@@ -2590,12 +2576,7 @@ bool BrowserFrame::PrepareBookmarkImages(UINT dpi) {
     int height = GetUiSystemMetric(SM_CYSMICON, dpi);
     HBITMAP replacements[ARRAYSIZE(bookmarkImages)] = {};
     for (size_t index = 0; index < ARRAYSIZE(bookmarkImages); ++index) {
-        int iconIndex;
-        if (index == FeedItemImage) {
-            iconIndex = FeedPageIconIndex;
-        } else {
-            iconIndex = BookmarkIconIndices[index];
-        }
+        int iconIndex = index == FeedItemImage ? FeedPageIconIndex : BookmarkMenuIconIndices[index];
         HICON icon = LoadApplicationIcon(instance, iconIndex, width, height);
         replacements[index] = LoadMenuImage(icon, width, height);
         if (!replacements[index]) {
@@ -2621,7 +2602,7 @@ const wchar_t* BrowserFrame::PrepareBookmarkMenu() {
         return nullptr;
     }
     bookmarkMenuReady = false;
-    bookmarkPopups.clear();
+    pendingBookmarkPopups.clear();
     bookmarkMenuChildren = bookmarks.IndexChildren(&populatedFolders);
     int commands = static_cast<int>(BookmarkRootReservedItems);
     for (int count = GetMenuItemCount(favorites); count > commands; --count) {

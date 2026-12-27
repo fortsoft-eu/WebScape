@@ -46,13 +46,13 @@ enum BookmarkIcon {
     BookmarkDocument,
     BookmarkFtp,
     BookmarkPdf,
+    BookmarkPodcastFolder,
+    BookmarkFeedFolder,
+    BookmarkGopherFolder,
     BookmarkOpenFolder,
     BookmarkOpenEmptyFolder,
-    BookmarkPodcastFolder,
     BookmarkOpenPodcastFolder,
-    BookmarkFeedFolder,
     BookmarkOpenFeedFolder,
-    BookmarkGopherFolder,
     BookmarkOpenGopherFolder
 };
 
@@ -67,15 +67,17 @@ inline constexpr int BookmarkIconIndices[] = {
     DocumentIconIndex,
     FtpBookmarkIconIndex,
     PdfIconIndex,
+    PodcastFolderIconIndex,
+    FeedFolderIconIndex,
+    GopherFolderIconIndex,
     OpenFolderIconIndex,
     OpenEmptyFolderIconIndex,
-    PodcastFolderIconIndex,
     OpenPodcastFolderIconIndex,
-    FeedFolderIconIndex,
     OpenFeedFolderIconIndex,
-    GopherFolderIconIndex,
     OpenGopherFolderIconIndex
 };
+
+inline constexpr std::span<const int> BookmarkMenuIconIndices{ BookmarkIconIndices, BookmarkOpenFolder };
 
 using BookmarkFolders = std::unordered_map<unsigned int, BookmarkIcon>;
 
