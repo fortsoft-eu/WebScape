@@ -104,6 +104,15 @@ static std::wstring ResponseResourceType(const std::wstring& type, bool mainFram
     return L"other";
 }
 
+bool ResponseFilter::IsFeedAddress(const std::wstring& address, bool includeXml) {
+    std::wstring path = address.substr(0, address.find_first_of(L"?#"));
+    while (path.ends_with(L'/')) {
+        path.pop_back();
+    }
+    return PathMatchSpecW(path.c_str(), L"*.rss;*.atom;*/feed;*/rss;*/rss2;*/atom")
+        || includeXml && PathMatchSpecW(path.c_str(), L"*.xml;*.rdf");
+}
+
 /// Selects top-level feeds and Markdown documents without intercepting explicit downloads.
 static bool CanPreviewDocument(const JsonArray& headers, const std::wstring& address,
         std::string& markdownType) {
@@ -145,11 +154,7 @@ static bool CanPreviewDocument(const JsonArray& headers, const std::wstring& add
             && _wcsicmp(type.c_str(), L"application/octet-stream") != 0) {
         return false;
     }
-    std::wstring path = address.substr(0, address.find_first_of(L"?#"));
-    while (path.ends_with(L'/')) {
-        path.pop_back();
-    }
-    return PathMatchSpecW(path.c_str(), L"*.rss;*.atom;*.xml;*.rdf;*/feed;*/rss;*/rss2;*/atom") != FALSE;
+    return ResponseFilter::IsFeedAddress(address, true);
 }
 
 /// Carries the server's cookie and security headers over to the inert preview.
@@ -182,30 +187,31 @@ static std::string MarkdownPage(std::string_view text, const std::wstring& addre
 }
 
 /// Renders the bytes left by the response filters without fetching the document again.
-static bool PreviewDocument(const JsonObject& request, const JsonObject& output, const std::wstring& address,
-        const std::string& markdownType) {
+static PageContent PreviewDocument(const JsonObject& request, const JsonObject& output,
+        const std::wstring& address, const std::string& markdownType) {
     bool filtered = output.HasKey(L"body");
     winrt::hstring body = filtered ? output.GetNamedString(L"body") : request.GetNamedString(L"body");
     if (body.size() > 4 * ((FeedPreview::MaximumFeedSize + 2) / 3)) {
-        return false;
+        return PageContent::Unknown;
     }
+    PageContent content = PageContent::Page;
     std::string page;
     COLORREF background = GetBrowserSettings().gopherBackgroundColor;
     if (filtered || request.GetNamedBoolean(L"base64Encoded")) {
         IBuffer bytes = CryptographicBuffer::DecodeFromBase64String(body);
         std::string_view data(reinterpret_cast<const char*>(bytes.data()), bytes.Length());
         if (markdownType.empty()) {
-            page = FeedPreview::Render(data, address, background);
+            page = FeedPreview::Render(data, address, background, content);
         } else {
             page = MarkdownPage(MimeMessage::DecodeTextPart(data, markdownType), address);
         }
     } else if (markdownType.empty()) {
-        page = FeedPreview::Render(winrt::to_string(body), address, background);
+        page = FeedPreview::Render(winrt::to_string(body), address, background, content);
     } else {
         page = MarkdownPage(winrt::to_string(body), address);
     }
     if (page.empty()) {
-        return false;
+        return PageContent::Unknown;
     }
     Buffer bytes(static_cast<uint32_t>(page.size()));
     bytes.Length(bytes.Capacity());
@@ -213,7 +219,7 @@ static bool PreviewDocument(const JsonObject& request, const JsonObject& output,
     winrt::hstring encoded = CryptographicBuffer::EncodeToBase64String(bytes);
     output.SetNamedValue(L"body", JsonValue::CreateStringValue(encoded));
     output.SetNamedValue(L"headers", PreviewHeaders(output.GetNamedArray(L"headers")));
-    return true;
+    return content;
 }
 
 /// Starts filtering the paused response in its DevTools session.
@@ -375,9 +381,7 @@ HRESULT STDMETHODCALLTYPE ResponseFilter::ResponseRequest::Invoke(HRESULT result
         if (previewOwner
                 && step == ResponseRequestStep::FilteredBody
                 && navigation == previewOwner->navigation) {
-            if (PreviewDocument(request, output, address, markdownType)) {
-                previewOwner->previewContent = markdownType.empty() ? PageContent::Feed : PageContent::Page;
-            }
+            previewOwner->previewContent = PreviewDocument(request, output, address, markdownType);
         }
         bool filterBody = output.GetNamedBoolean(L"bodyNeeded", false);
         if (step == ResponseRequestStep::Headers && (filterBody || previewOwner)) {

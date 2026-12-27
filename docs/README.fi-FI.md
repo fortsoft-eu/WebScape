@@ -44,7 +44,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Asetukset
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Verkkotunnusryhmät, sivustokohtaiset asetukset ja tallennetut
   välilehdet
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Kirjanmerkit
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Kirjanmerkit
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Selaushistoria
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Lataushistoria
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Sivustotiedot

@@ -43,7 +43,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## ЗАЧУВАНИ ПОДАТОЦИ
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Поставки
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Групи домени, поставки за сајтовите и зачувани јазичиња
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Обележувачи
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Обележувачи
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Историја на прелистување
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Историја на преземања
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Податоци за сајтовите

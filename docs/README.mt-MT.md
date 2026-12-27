@@ -43,7 +43,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## DATA SSEJVJATA
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Preferenzi
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Gruppi ta’ dominji, settings tas-siti u tabs issejvjati
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Bookmarks
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Bookmarks
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Kronoloġija tal-ibbrawżjar
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Kronoloġija tat-tniżżil
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Data tas-siti

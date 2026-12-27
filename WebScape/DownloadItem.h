@@ -59,13 +59,13 @@ public:
     HRESULT Pause();
     HRESULT Resume();
     HRESULT Cancel();
-    void Refresh();
+    void Refresh(bool checkFile);
     HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2DownloadOperation* sender, IUnknown* arguments) override;
 
 private:
     winrt::fire_and_forget TransferGopher(winrt::handle file);
     void StopGopher();
-    HRESULT ReadOperation();
+    HRESULT ReadOperation(bool checkFile);
     void SampleSpeed();
     HRESULT PostTransfer(const wchar_t* command) const;
     HRESULT OpenPartial(DWORD disposition);

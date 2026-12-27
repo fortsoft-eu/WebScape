@@ -430,6 +430,14 @@ HRESULT RequestPolicy::RefreshMainFrame() {
     return responses->RefreshMainFrame();
 }
 
+static bool BypassServiceWorker(const std::wstring& address, bool textMode) {
+    return GetBrowserSettings().blockThirdParty
+        || textMode
+        || !IsWorkingOffline()
+            && (address.starts_with(L"https://") || address.starts_with(L"http://"))
+            && ResponseFilter::IsFeedAddress(address, false);
+}
+
 /// Applies the script policy of the destination before a top-level navigation starts.
 HRESULT RequestPolicy::SetPageScript(const std::wstring& address) {
     Microsoft::WRL::ComPtr<ICoreWebView2Settings> settings;
@@ -442,15 +450,16 @@ HRESULT RequestPolicy::SetPageScript(const std::wstring& address) {
     bool scripts = preferences.SiteEnabled(host, &ExtensionRule::javaScript, preferences.javaScript);
     bool web = address.starts_with(L"https://") || address.starts_with(L"http://");
     bool text = web && preferences.SiteEnabled(host, &ExtensionRule::textOnly, preferences.textOnly);
-    if (textMode != text) {
-        const wchar_t* parameters =
-            preferences.blockThirdParty || text ? L"{\"bypass\":true}" : L"{\"bypass\":false}";
+    bool bypass = BypassServiceWorker(address, text);
+    if (bypassServiceWorker != bypass) {
+        const wchar_t* parameters = bypass ? L"{\"bypass\":true}" : L"{\"bypass\":false}";
         result = browser->CallDevToolsProtocolMethod(L"Network.setBypassServiceWorker", parameters, nullptr);
         if (FAILED(result)) {
             return result;
         }
-        textMode = text;
+        bypassServiceWorker = bypass;
     }
+    textMode = text;
     bool native = NativeText::UsesNativeScheme(address) || IsNativeSource(address);
     result = settings->put_AreDevToolsEnabled(!native);
     if (FAILED(result)) {
@@ -575,7 +584,6 @@ void RequestPolicy::Apply() {
     ++revision;
     ready = false;
     failure = S_OK;
-    const BrowserSettings& settings = GetBrowserSettings();
     Microsoft::WRL::ComPtr<ICoreWebView2Settings> behavior;
     HRESULT result = browser->get_Settings(&behavior);
     Microsoft::WRL::ComPtr<ICoreWebView2Settings4> formSettings;
@@ -606,8 +614,8 @@ void RequestPolicy::Apply() {
             failure = result;
         }
     }
-    const wchar_t* parameters =
-        settings.blockThirdParty || textMode ? L"{\"bypass\":true}" : L"{\"bypass\":false}";
+    bypassServiceWorker = BypassServiceWorker(pageAddress, textMode);
+    const wchar_t* parameters = bypassServiceWorker ? L"{\"bypass\":true}" : L"{\"bypass\":false}";
     Call(L"Network.setBypassServiceWorker", parameters);
     Microsoft::WRL::ComPtr<BlockerCallback> callback = Microsoft::WRL::Make<BlockerCallback>(this,
         BlockerCallbackKind::Policy, revision);

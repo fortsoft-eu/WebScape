@@ -31,7 +31,6 @@
 #include <span>
 #include <string>
 #include <unordered_map>
-#include <unordered_set>
 #include <vector>
 #include <windows.h>
 #include <string_view>
@@ -48,7 +47,13 @@ enum BookmarkIcon {
     BookmarkFtp,
     BookmarkPdf,
     BookmarkOpenFolder,
-    BookmarkOpenEmptyFolder
+    BookmarkOpenEmptyFolder,
+    BookmarkPodcastFolder,
+    BookmarkOpenPodcastFolder,
+    BookmarkFeedFolder,
+    BookmarkOpenFeedFolder,
+    BookmarkGopherFolder,
+    BookmarkOpenGopherFolder
 };
 
 inline constexpr int BookmarkIconIndices[] = {
@@ -63,12 +68,18 @@ inline constexpr int BookmarkIconIndices[] = {
     FtpBookmarkIconIndex,
     PdfIconIndex,
     OpenFolderIconIndex,
-    OpenEmptyFolderIconIndex
+    OpenEmptyFolderIconIndex,
+    PodcastFolderIconIndex,
+    OpenPodcastFolderIconIndex,
+    FeedFolderIconIndex,
+    OpenFeedFolderIconIndex,
+    GopherFolderIconIndex,
+    OpenGopherFolderIconIndex
 };
 
-inline constexpr std::span<const int> BookmarkMenuIconIndices{ BookmarkIconIndices, BookmarkOpenFolder };
+using BookmarkFolders = std::unordered_map<unsigned int, BookmarkIcon>;
 
-BookmarkIcon BookmarkFolderIcon(bool hasBookmarks, bool expanded = false);
+BookmarkIcon BookmarkFolderIcon(const BookmarkFolders& populated, unsigned int id, bool expanded = false);
 
 inline constexpr size_t NativeBookmarkMenuCapacity = 1000;
 inline constexpr size_t BookmarkRootReservedItems = 5;
@@ -83,12 +94,11 @@ struct Bookmark {
     unsigned int parent = 0;
     bool expanded = true;
     PageContent content = PageContent::Unknown;
-    BookmarkIcon Icon(bool hasBookmarks = false) const;
+    BookmarkIcon Icon(const BookmarkFolders& populated) const;
 };
 
 using BookmarkChildren = std::unordered_map<unsigned int, std::vector<const Bookmark*>>;
 using BookmarkExpansion = std::unordered_map<unsigned int, bool>;
-using BookmarkFolders = std::unordered_set<unsigned int>;
 
 class BookmarkManager {
 

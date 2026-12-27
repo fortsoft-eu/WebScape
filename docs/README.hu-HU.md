@@ -43,7 +43,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## TÁROLT ADATOK
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Beállítások
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Tartománycsoportok, webhelybeállítások és mentett lapok
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Könyvjelzők
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Könyvjelzők
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Böngészési előzmények
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Letöltési előzmények
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Webhelyadatok

@@ -85,9 +85,12 @@ std::wstring ResolveSaveFolder(SaveFolder folder) {
 /// Stores the chosen parent folder for downloads or screenshots.
 void RememberSaveFolder(SaveFolder folder, const std::wstring& path) {
     std::wstring directory = std::filesystem::path(path).parent_path().native();
-    bool saved = folder == SaveFolder::Screenshots
-        ? SaveScreenshotFolder(directory)
-        : SaveDownloadFolder(directory);
+    bool saved;
+    if (folder == SaveFolder::Screenshots) {
+        saved = SaveScreenshotFolder(directory);
+    } else {
+        saved = SaveDownloadFolder(directory);
+    }
     DiagnoseSaveFolder(saved ? S_OK : E_FAIL);
 }
 
@@ -300,6 +303,28 @@ HRESULT DownloadStage::Inspect(std::wstring& extension) const {
     return E_PENDING;
 }
 
+/// Checks that WebView has finished renaming and released the complete staged file.
+bool DownloadStage::HasFinalFile(INT64 size) const {
+    std::wstring partial = path + L".crdownload";
+    if (GetFileAttributesW(partial.c_str()) != INVALID_FILE_ATTRIBUTES
+            || GetLastError() != ERROR_FILE_NOT_FOUND) {
+        return false;
+    }
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING,
+        FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+    BY_HANDLE_FILE_INFORMATION info = {};
+    bool ready = GetFileInformationByHandle(file, &info)
+        && !(info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))
+        && info.nNumberOfLinks == 1
+        && info.nFileSizeHigh == static_cast<DWORD>(size >> 32)
+        && info.nFileSizeLow == static_cast<DWORD>(size);
+    CloseHandle(file);
+    return ready;
+}
+
 /// Publishes the file under the confirmed name and applies the Windows attachment policy.
 HRESULT DownloadStage::Publish(const std::wstring& destination, const std::wstring& address) {
     std::wstring checked = directory + L"\\" + PathFindFileNameW(destination.c_str());
@@ -465,7 +490,8 @@ HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*,
         return arguments->put_Cancel(TRUE);
     }
     bool allowed = SUCCEEDED(result) && address && policy && policy->Allows(address);
-    bool restored = allowed && !restoredAddress.empty()
+    bool restored = allowed
+        && !restoredAddress.empty()
         && (restoredAddress == address || policy->GetPage() == address);
     if (restored) {
         restoredAddress.clear();
@@ -716,9 +742,12 @@ HRESULT DownloadManager::PromptDownload(bool keepPopup, ConnectionStatus* connec
         record.address = active.source.address;
         std::wstring extension = active.extension;
         std::wstring suggested = GopherClient::FileName(record.address, extension);
-        HRESULT result = GopherClient::IsScpDirectory(record.address)
-            ? ChooseDownloadDirectory(owner, suggested, record)
-            : ChooseDownloadPath(owner, suggested, record.path, extension);
+        HRESULT result;
+        if (GopherClient::IsScpDirectory(record.address)) {
+            result = ChooseDownloadDirectory(owner, suggested, record);
+        } else {
+            result = ChooseDownloadPath(owner, suggested, record.path, extension);
+        }
         if (FAILED(result)) {
             return result;
         }
@@ -827,7 +856,11 @@ bool DownloadManager::Prompt(bool keepPopup, ConnectionStatus* connection) {
     pending.erase(next);
     HRESULT result = readiness;
     if (SUCCEEDED(result)) {
-        result = active.page ? ChoosePagePath(active.page.Get()) : PromptDownload(keepPopup, connection);
+        if (active.page) {
+            result = ChoosePagePath(active.page.Get());
+        } else {
+            result = PromptDownload(keepPopup, connection);
+        }
     }
     if (FAILED(result)) {
         CancelRequest(active);

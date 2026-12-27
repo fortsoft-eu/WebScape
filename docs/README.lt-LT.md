@@ -43,7 +43,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## ĮRAŠYTI DUOMENYS
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Nuostatos
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Domenų grupės, svetainių nuostatos ir įrašytos kortelės
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Adresynas
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Adresynas
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Naršymo istorija
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Atsiuntimų istorija
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Svetainių duomenys

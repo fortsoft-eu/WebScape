@@ -55,6 +55,7 @@ public:
     HRESULT Start(DownloadManager* manager, ICoreWebView2DownloadStartingEventArgs* arguments,
         ICoreWebView2DownloadOperation* download);
     HRESULT Inspect(std::wstring& extension) const;
+    bool HasFinalFile(INT64 size) const;
     HRESULT Publish(const std::wstring& destination, const std::wstring& address);
     void Detach();
     void Cancel();

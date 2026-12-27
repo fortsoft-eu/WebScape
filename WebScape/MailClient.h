@@ -30,6 +30,9 @@
 #include "FtpChannel.h"
 #include <map>
 
+struct NewsArticle;
+struct NewsListing;
+
 class MailClient {
 
 public:
@@ -78,6 +81,7 @@ private:
     HRESULT Groups();
     HRESULT News(HANDLE file);
     HRESULT Articles(const std::string& group);
+    HRESULT PublishArticle(NewsListing& listing, NewsArticle& article, const std::string& path);
     HRESULT ShowMessage(HANDLE file);
     HRESULT RenderMessage(HANDLE file, const std::string& raw);
     HRESULT FinishList(std::string& page, unsigned int first, unsigned int low);

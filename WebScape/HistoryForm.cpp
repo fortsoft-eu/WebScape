@@ -856,8 +856,10 @@ void HistoryForm::Show(HWND owner, HINSTANCE instance, BrowsingHistory& source) 
         return;
     }
     history->Attach(window);
-    Refresh();
+    dirty = false;
     placement.Show();
+    UpdateWindow(created);
+    Refresh();
 }
 
 /// Closes this viewer without affecting the browser window.

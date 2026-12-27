@@ -54,7 +54,18 @@ public:
 
 private:
     enum class Step {
-        Enable, Tree, Targets, Attach, World, Inspect, Certificate, Done
+        MainFrame,
+        DetailsWorld,
+        Details,
+        Certificate,
+        Ready,
+        Enable,
+        Tree,
+        Targets,
+        Attach,
+        World,
+        Inspect,
+        Done
     };
 
     struct Frame {
@@ -88,6 +99,10 @@ private:
     void Close();
     void Call(Step step, const wchar_t* method, const wchar_t* parameters, const std::wstring& session = {});
     void Advance(const winrt::Windows::Data::Json::JsonObject& response);
+    void ReadCertificate();
+    void FinishDetails();
+    void StartMedia();
+    void CreateWorld(Step next, const std::wstring& id, const std::wstring& targetSession = {});
     void ReadTree(const winrt::Windows::Data::Json::JsonObject& tree);
     void EvaluateFrame(const winrt::Windows::Data::Json::JsonObject& response);
     void ReadFrame(const winrt::Windows::Data::Json::JsonObject& document);
@@ -105,9 +120,8 @@ private:
     HWND tabs = nullptr;
     HWND list = nullptr;
     HBITMAP preview = nullptr;
-    Step step = Step::Done;
+    Step step = Step::Ready;
     size_t frameIndex = 0;
-    bool collecting = true;
     bool connected = true;
     std::wstring title;
     std::wstring address;

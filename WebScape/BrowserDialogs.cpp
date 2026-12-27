@@ -74,7 +74,7 @@ static const wchar_t CapturePageText[] = LR"JS(
             for (const part of parts) {
                 const preserveLine = preserve || style.whiteSpace === 'pre-line' && part[0] === '\n';
                 if (/^[\t\n\f\r ]/.test(part[0]) && !preserveLine) {
-                    if (text.length && !/[ \n]$/.test(text)) {
+                    if (text.length && !text.endsWith(' ') && !text.endsWith('\n')) {
                         append(node, ' ', part.index, part.index + part[0].length, true);
                     }
                 } else {
@@ -479,7 +479,7 @@ bool PageFind::Active() const {
     return webView != nullptr;
 }
 
-/// Refreshes the search text on document changes without activating or closing the dialog.
+/// Tracks the active document without reading its contents or activating the dialog.
 void PageFind::SetPage(HWND parent, ICoreWebView2* view, UINT64 identifier, UINT action) {
     bool changed = view != webView.Get() || identifier != navigation;
     if (changed || !view) {
@@ -504,12 +504,9 @@ void PageFind::ReportFailure(HRESULT result) const {
         MB_OK | MB_ICONERROR);
 }
 
-/// Starts a text search in the current WebView page.
+/// Captures page text only for a search with a query.
 void PageFind::Start(UINT action) {
     command = action;
-    if (pending) {
-        return;
-    }
     if (!target) {
         target = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | ES_MULTILINE | ES_READONLY,
             0, 0, 0, 0, owner, nullptr, GetModuleHandleW(nullptr), nullptr);
@@ -523,6 +520,25 @@ void PageFind::Start(UINT action) {
             return;
         }
         SendMessageW(target, EM_SETLIMITTEXT, 0x7FFFFFFE, 0);
+        form.SetTarget(target);
+    }
+    if (!action) {
+        return;
+    }
+    HWND dialog = form.GetWindow();
+    bool ready;
+    if (dialog && GetActiveWindow() == dialog) {
+        ready = GetWindowTextLengthW(GetDlgItem(dialog, IDC_FIND_TEXT)) > 0;
+    } else {
+        ready = hasQuery;
+    }
+    if (action == ID_EDIT_FIND || !ready) {
+        command = 0;
+        ShowInformationFind(form, owner);
+        return;
+    }
+    if (pending) {
+        return;
     }
     pending = Microsoft::WRL::Make<Capture>();
     if (!pending) {
@@ -548,7 +564,7 @@ HRESULT STDMETHODCALLTYPE PageFind::Capture::Invoke(HRESULT result, LPCWSTR json
 /// Applies the WebView script result to the pending Find request.
 HRESULT PageFind::Complete(HRESULT result, LPCWSTR json) {
     pending.Reset();
-    if (!webView || !owner || !IsWindow(owner)) {
+    if (!command || !webView || !owner || !IsWindow(owner)) {
         return S_OK;
     }
     if (FAILED(result)) {
@@ -571,6 +587,7 @@ HRESULT PageFind::Complete(HRESULT result, LPCWSTR json) {
                 return S_OK;
             }
             form.SetTarget(nullptr);
+            form.SetTarget(target);
         }
         int selectedStart = static_cast<int>(snapshot.GetNamedNumber(L"start"));
         int selectedEnd = static_cast<int>(snapshot.GetNamedNumber(L"end"));
@@ -581,12 +598,7 @@ HRESULT PageFind::Complete(HRESULT result, LPCWSTR json) {
             SendMessageW(target, EM_SETSEL, first, last);
         }
         updating = false;
-        form.SetTarget(target);
-        if (command == ID_EDIT_FIND) {
-            ShowInformationFind(form, owner);
-        } else if (command) {
-            form.FindNext(owner, command == ID_EDIT_FIND_PREVIOUS);
-        }
+        form.FindNext(owner, command == ID_EDIT_FIND_PREVIOUS);
     } catch (const winrt::hresult_error& error) {
         ReportFailure(error.code());
     }
@@ -606,11 +618,14 @@ void PageFind::SelectMatch() {
     }
 }
 
-/// Handles search messages sent to the owning browser page.
+/// Keeps the deferred search target available to Find even before the first text capture.
 LRESULT CALLBACK PageFind::TargetProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
-    UINT_PTR subclass, DWORD_PTR reference) {
+        UINT_PTR subclass, DWORD_PTR reference) {
     PageFind* find = reinterpret_cast<PageFind*>(reference);
     LRESULT result = DefSubclassProc(window, message, wParam, lParam);
+    if (message == WM_GETTEXTLENGTH && !result && find->webView) {
+        return 1;
+    }
     if (message == EM_SETSEL && !find->updating && find->webView) {
         find->SelectMatch();
     } else if (message == WM_SETFOCUS) {
@@ -624,7 +639,7 @@ LRESULT CALLBACK PageFind::TargetProc(HWND window, UINT message, WPARAM wParam, 
 
 /// Handles native messages for the page's Find dialog.
 LRESULT CALLBACK PageFind::FormProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
-    UINT_PTR subclass, DWORD_PTR reference) {
+        UINT_PTR subclass, DWORD_PTR reference) {
     PageFind* find = reinterpret_cast<PageFind*>(reference);
     if (find->webView && message == WM_COMMAND && LOWORD(wParam) == IDOK) {
         find->Start(GetKeyState(VK_SHIFT) < 0 ? ID_EDIT_FIND_PREVIOUS : ID_EDIT_FIND_NEXT);
@@ -643,7 +658,7 @@ LRESULT CALLBACK PageFind::FormProc(HWND window, UINT message, WPARAM wParam, LP
 bool PageFind::AttachForm() {
     HWND window = form.GetWindow();
     return !window
-        || AttachFindForm(window)
+        || AttachFindForm(window, hasQuery)
             && SetWindowSubclass(window, FormProc, 0, reinterpret_cast<DWORD_PTR>(this));
 }
 

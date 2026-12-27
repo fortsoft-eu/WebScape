@@ -43,7 +43,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## SAGLABĀTIE DATI
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Iestatījumi
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Domēnu grupas, vietņu iestatījumi un saglabātās cilnes
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Grāmatzīmes
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Grāmatzīmes
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Pārlūkošanas vēsture
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Lejupielāžu vēsture
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Vietņu dati

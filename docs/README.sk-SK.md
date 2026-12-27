@@ -43,7 +43,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## ULOŽENÉ ÚDAJE
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Predvoľby
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Skupiny domén, nastavenia webov a uložené karty
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Záložky
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Záložky
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — História prehliadania
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — História sťahovania
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Údaje webov

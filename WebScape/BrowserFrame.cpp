@@ -1157,7 +1157,7 @@ int BrowserFrame::TabImage(const BrowserForm& page, int slot) const {
     int size = MulDiv(16, GetSystemDialogDpi(tabs), USER_DEFAULT_SCREEN_DPI);
     std::wstring address = page.GetAddress();
     const NativeService* service = NativeText::FindService(address);
-    bool feed = page.GetPageContent() == PageContent::Feed;
+    bool feed = IsFeedContent(page.GetPageContent());
     if (feed || service) {
         if (!page.CanUseDefaultPageIcon()) {
             return 0;
@@ -1184,7 +1184,10 @@ int BrowserFrame::TabImage(const BrowserForm& page, int slot) const {
             return slot;
         }
     }
-    return page.CanUseDefaultPageIcon() ? 1 : 0;
+    if (page.CanUseDefaultPageIcon()) {
+        return 1;
+    }
+    return 0;
 }
 
 /// Updates one tab icon when its page or favicon changes.
@@ -1595,15 +1598,8 @@ void BrowserFrame::RefreshMenuPopup(HMENU popup) {
         UINT devTools = selected >= 0 && pages[selected]->CanOpenDevTools() ? MF_ENABLED : MF_GRAYED;
         EnableMenuItem(popup, ID_TOOLS_DEVTOOLS, MF_BYCOMMAND | devTools);
     } else {
-        UpdateBookmarkPopup(popup);
+        UpdateBookmarkPopup(popup, true);
     }
-}
-
-/// Reveals the search target behind the Find window without activating it.
-void BrowserFrame::RevealFindTarget(HWND target, HWND search) {
-    ShowWindow(target, SW_SHOWNOACTIVATE);
-    SetWindowPos(target, search, 0, 0, 0, 0,
-        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
 }
 
 /// Dispatches native window messages to the browser frame.
@@ -1615,9 +1611,6 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
         case findVisibilityChangedMessage:
             UpdateInformationWindowsTopmost(window);
             return pageFind.AttachForm();
-        case findMatchMessage:
-            RevealFindTarget(reinterpret_cast<HWND>(wParam), reinterpret_cast<HWND>(lParam));
-            return 0;
         case WM_CREATE:
             accelerators = LoadAcceleratorsW(instance, MAKEINTRESOURCEW(IDR_ACCELERATORS));
             if (!accelerators) {
@@ -1715,6 +1708,9 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
         case WM_INITMENUPOPUP:
             RefreshMenuPopup(reinterpret_cast<HMENU>(wParam));
             return 0;
+        case WM_UNINITMENUPOPUP:
+            UpdateBookmarkPopup(reinterpret_cast<HMENU>(wParam), false);
+            break;
         case WM_MENUCOMMAND:
             SelectMenuItem(reinterpret_cast<HMENU>(lParam), static_cast<UINT>(wParam));
             return 0;
@@ -2224,7 +2220,7 @@ bool BrowserFrame::InitializeMenu() {
     favorites = bookmarkMenu;
     viewFeedMenu = feedMenu;
     bookmarkMenuReady = false;
-    pendingBookmarkPopups.clear();
+    bookmarkPopups.clear();
     bookmarkMenuChildren.clear();
     populatedFolders.clear();
     return true;
@@ -2288,6 +2284,7 @@ void BrowserFrame::RefreshLanguage() {
     UpdateTabCaptions();
     UpdateWindowTitle();
     RefreshInformation();
+    find.RefreshLanguage();
     networkLog.RefreshLanguage();
     historyForm.RefreshLanguage();
     exceptions.RefreshLanguage();
@@ -2309,7 +2306,14 @@ void BrowserFrame::SelectMenuItem(HMENU menu, UINT position) {
         }
         const PageFeed& feed = menuFeeds[position];
         if (menu != viewFeedMenu) {
-            AddBookmark(feed.url, feed.title, PageContent::Feed);
+            PageContent content = PageContent::Feed;
+            if (selected >= 0 && pages[selected]->GetPageContent() == PageContent::Podcast) {
+                std::wstring address = pages[selected]->GetAddress();
+                if (feed.url == address.substr(0, address.find(L'#'))) {
+                    content = PageContent::Podcast;
+                }
+            }
+            AddBookmark(feed.url, feed.title, content);
         } else if (!OpenTab(window, feed.url, true)) {
             MessageBoxW(window, T(TXT_THE_FILE_OR_ADDRESS_COULD_NOT_BE_OPENED), PRODUCT_NAME,
                 MB_OK | MB_ICONERROR);
@@ -2370,13 +2374,6 @@ void BrowserFrame::UpdateFeedMenu(HMENU parent, UINT slot) {
     if (!PrepareBookmarkImages(GetSystemDialogDpi(window))) {
         OutputDebugStringW(T(TXT_BOOKMARK_ICONS_COULD_NOT_BE_LOADED));
     }
-    MENUITEMINFOW header = {};
-    header.cbSize = sizeof(header);
-    header.fMask = MIIM_BITMAP;
-    header.hbmpItem = bookmarkImages[BookmarkFeed];
-    if (!SetMenuItemInfoW(parent, slot, TRUE, &header)) {
-        OutputDebugStringW(PRODUCT_NAME L": setting the feed menu icon failed.\n");
-    }
     bool adding = parent == favorites;
     if (selected < 0 || adding && !bookmarkMenuReady) {
         return;
@@ -2422,7 +2419,8 @@ bool BrowserFrame::InsertBookmarkPopup(HMENU menu, UINT position, MENUITEMINFOW&
         return false;
     }
     if (hasChildren) {
-        pendingBookmarkPopups.emplace(submenu, static_cast<unsigned int>(entry.dwItemData));
+        BookmarkPopup popup{ menu, position, static_cast<unsigned int>(entry.dwItemData), true };
+        bookmarkPopups.emplace(submenu, popup);
     }
     return true;
 }
@@ -2441,36 +2439,38 @@ bool BrowserFrame::AppendBookmarkItems(HMENU menu, unsigned int folder) {
         entry.wID = ID_BOOKMARK_MANAGE;
         entry.dwTypeData = caption.data();
         entry.dwItemData = item.id;
+        entry.hbmpItem = bookmarkImages[item.Icon(populatedFolders)];
         if (item.url.empty()) {
             bool hasChildren = bookmarkMenuChildren.contains(item.id);
-            bool hasBookmarks = populatedFolders.contains(item.id);
-            entry.hbmpItem = bookmarkImages[item.Icon(hasBookmarks)];
             if (!InsertBookmarkPopup(menu, position, entry, hasChildren)) {
                 return false;
             }
-        } else {
-            entry.hbmpItem = bookmarkImages[item.Icon()];
-            if (!InsertMenuItemW(menu, position, TRUE, &entry)) {
-                return false;
-            }
+        } else if (!InsertMenuItemW(menu, position, TRUE, &entry)) {
+            return false;
         }
         ++position;
     }
     return true;
 }
 
-/// Refreshes the contents of the bookmark submenu being opened.
-void BrowserFrame::UpdateBookmarkPopup(HMENU menu) {
+/// Populates each submenu on first use and reflects its open state in the parent menu.
+void BrowserFrame::UpdateBookmarkPopup(HMENU menu, bool expanded) {
     if (!bookmarkMenuReady || bookmarkMenuRevision != bookmarks.Revision()) {
         return;
     }
-    std::unordered_map<HMENU, unsigned int>::iterator found = pendingBookmarkPopups.find(menu);
-    if (found == pendingBookmarkPopups.end()) {
+    std::unordered_map<HMENU, BookmarkPopup>::iterator found = bookmarkPopups.find(menu);
+    if (found == bookmarkPopups.end()) {
         return;
     }
-    unsigned int folder = found->second;
-    pendingBookmarkPopups.erase(found);
-    if (!DeleteMenu(menu, 0, MF_BYPOSITION) || !AppendBookmarkItems(menu, folder)) {
+    BookmarkPopup& popup = found->second;
+    if (expanded && popup.pending) {
+        popup.pending = !DeleteMenu(menu, 0, MF_BYPOSITION) || !AppendBookmarkItems(menu, popup.folder);
+    }
+    MENUITEMINFOW entry = {};
+    entry.cbSize = sizeof(entry);
+    entry.fMask = MIIM_BITMAP;
+    entry.hbmpItem = bookmarkImages[BookmarkFolderIcon(populatedFolders, popup.folder, expanded)];
+    if (popup.pending || !SetMenuItemInfoW(popup.parent, popup.position, TRUE, &entry)) {
         bookmarkMenuReady = false;
         EndMenu();
         MessageBoxW(window, T(TXT_THE_BOOKMARKS_MENU_COULD_NOT_BE_CREATED), PRODUCT_NAME,
@@ -2590,7 +2590,12 @@ bool BrowserFrame::PrepareBookmarkImages(UINT dpi) {
     int height = GetUiSystemMetric(SM_CYSMICON, dpi);
     HBITMAP replacements[ARRAYSIZE(bookmarkImages)] = {};
     for (size_t index = 0; index < ARRAYSIZE(bookmarkImages); ++index) {
-        int iconIndex = index == FeedItemImage ? FeedPageIconIndex : BookmarkMenuIconIndices[index];
+        int iconIndex;
+        if (index == FeedItemImage) {
+            iconIndex = FeedPageIconIndex;
+        } else {
+            iconIndex = BookmarkIconIndices[index];
+        }
         HICON icon = LoadApplicationIcon(instance, iconIndex, width, height);
         replacements[index] = LoadMenuImage(icon, width, height);
         if (!replacements[index]) {
@@ -2616,7 +2621,7 @@ const wchar_t* BrowserFrame::PrepareBookmarkMenu() {
         return nullptr;
     }
     bookmarkMenuReady = false;
-    pendingBookmarkPopups.clear();
+    bookmarkPopups.clear();
     bookmarkMenuChildren = bookmarks.IndexChildren(&populatedFolders);
     int commands = static_cast<int>(BookmarkRootReservedItems);
     for (int count = GetMenuItemCount(favorites); count > commands; --count) {
@@ -2659,9 +2664,12 @@ void BrowserFrame::OpenContextTarget(HWND root, ContextAction action, const std:
         frame->AddBookmark(address, title, PageContent::Unknown);
         return;
     }
-    bool opened = action == ContextAction::Window
-        ? CreateNew(frame->instance, address, SW_SHOWNORMAL)
-        : OpenTab(root, address, true);
+    bool opened;
+    if (action == ContextAction::Window) {
+        opened = CreateNew(frame->instance, address, SW_SHOWNORMAL);
+    } else {
+        opened = OpenTab(root, address, true);
+    }
     if (!opened) {
         MessageBoxW(root, T(TXT_THE_FILE_OR_ADDRESS_COULD_NOT_BE_OPENED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
     }
@@ -2790,7 +2798,7 @@ static void AppendFindHistory(HWND combo) {
 
 /// Saves new Find queries and restores the list when needed.
 static LRESULT CALLBACK FindHistoryComboProc(HWND combo, UINT message, WPARAM wParam, LPARAM lParam,
-    UINT_PTR subclass, DWORD_PTR) {
+        UINT_PTR subclass, DWORD_PTR reference) {
     if (message == WM_NCDESTROY) {
         RemoveWindowSubclass(combo, FindHistoryComboProc, subclass);
     }
@@ -2798,6 +2806,7 @@ static LRESULT CALLBACK FindHistoryComboProc(HWND combo, UINT message, WPARAM wP
     if (message == CB_ADDSTRING && result == 0) {
         const wchar_t* text = reinterpret_cast<const wchar_t*>(lParam);
         if (text && *text) {
+            *reinterpret_cast<bool*>(reference) = true;
             RememberBrowserHistory(GetBrowserProfile().findHistory, text);
         }
     } else if (message == WM_SETTEXT) {
@@ -2807,7 +2816,7 @@ static LRESULT CALLBACK FindHistoryComboProc(HWND combo, UINT message, WPARAM wP
 }
 
 /// Connects browser placement and search history to the shared Find form.
-bool AttachFindForm(HWND dialog) {
+bool AttachFindForm(HWND dialog, bool& hasQuery) {
     HWND input = GetWindow(GetDlgItem(dialog, IDC_FIND_TEXT), GW_CHILD);
     if (!InstallBrowserEditMenu(input)) {
         return false;
@@ -2816,7 +2825,7 @@ bool AttachFindForm(HWND dialog) {
         return false;
     }
     HWND combo = GetDlgItem(dialog, IDC_FIND_TEXT);
-    if (SetWindowSubclass(combo, FindHistoryComboProc, 0, 0)) {
+    if (SetWindowSubclass(combo, FindHistoryComboProc, 0, reinterpret_cast<DWORD_PTR>(&hasQuery))) {
         AppendFindHistory(combo);
     } else {
         OutputDebugStringW(PRODUCT_NAME L": attaching Find history failed.\n");
@@ -2826,19 +2835,32 @@ bool AttachFindForm(HWND dialog) {
 
 /// Creates or activates the independent Help or About form using the application's current preferences.
 void BrowserFrame::ShowInformationWindow(bool showHelp) {
-    AppLanguage language = static_cast<AppLanguage>(GetApplicationLanguage());
-    if (showHelp) {
-        help.Show(window);
-    } else {
-        about.Show(window, instance, informationSettings, aboutPlacement, language, false);
+    BrowserFrame* owner = this;
+    for (BrowserFrame* frame : Frames) {
+        if (frame->about.GetWindow() || frame->help.GetWindow()) {
+            owner = frame;
+            break;
+        }
     }
-    HWND dialog = showHelp ? help.GetWindow() : about.GetWindow();
+    if (showHelp) {
+        owner->help.Show(owner->window);
+    } else {
+        AppLanguage language = static_cast<AppLanguage>(GetApplicationLanguage());
+        owner->about.Show(owner->window, owner->instance, owner->informationSettings,
+            owner->aboutPlacement, language, false);
+    }
+    HWND dialog;
+    if (showHelp) {
+        dialog = owner->help.GetWindow();
+    } else {
+        dialog = owner->about.GetWindow();
+    }
     if (!dialog) {
-        MessageBoxW(window, T(TXT_DIALOG_OPEN_FAILED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
+        MessageBoxW(owner->window, T(TXT_DIALOG_OPEN_FAILED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
         return;
     }
-    ConnectInformationForm(dialog);
-    UpdateFindTarget(dialog);
+    owner->ConnectInformationForm(dialog);
+    owner->UpdateFindTarget(dialog);
 }
 
 /// Attaches the shared keyboard and message handling to an information window.
@@ -2857,13 +2879,8 @@ void BrowserFrame::ConnectInformationForm(HWND dialog) {
 void BrowserFrame::RefreshInformation() {
     AppLanguage language = static_cast<AppLanguage>(GetApplicationLanguage());
     help.RefreshLanguage();
-    HWND dialog = about.GetWindow();
-    if (dialog && !SetWindowSubclass(GetDlgItem(dialog, ID_INFO_PRODUCT), AboutProductProc, 0, 0)) {
-        OutputDebugStringW(PRODUCT_NAME L": updating the About platform information failed.\n");
-    }
     about.Refresh(language);
     UpdateFindTarget(informationSearchWindow);
-    find.RefreshLanguage();
 }
 
 /// Keeps the same Find dialog and switches its target to the last active document.
@@ -2911,7 +2928,6 @@ bool BrowserFrame::TranslateInformationMessage(MSG& message) {
         return true;
     }
     if (root != nullptr && (root == about.GetWindow() || root == help.GetWindow())) {
-        UpdateFindTarget(root);
         if (message.message == WM_KEYDOWN && GetKeyState(VK_MENU) >= 0) {
             bool control = GetKeyState(VK_CONTROL) < 0;
             UINT command = 0;
@@ -2923,6 +2939,7 @@ bool BrowserFrame::TranslateInformationMessage(MSG& message) {
                 command = ID_FILE_PRINT;
             }
             if (command) {
+                UpdateFindTarget(root);
                 HandleInformationCommand(command);
                 return true;
             }
@@ -2936,8 +2953,30 @@ bool BrowserFrame::TranslateInformationMessage(MSG& message) {
         && IsDialogMessageW(root, &message);
 }
 
-/// Handles print completion notifications for the information windows.
-bool BrowserFrame::HandleInformationMessage(UINT message, WPARAM, LPARAM lParam) {
+/// Reveals the matching form beneath search without changing keyboard focus or topmost settings.
+static void RevealFindTarget(HWND target, HWND search) {
+    if (IsIconic(target)) {
+        ShowWindow(target, SW_SHOWNOACTIVATE);
+    }
+    SetWindowPos(search, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    HWND after = search;
+    if (GetWindowLongPtrW(search, GWL_EXSTYLE) & WS_EX_TOPMOST
+            && !(GetWindowLongPtrW(target, GWL_EXSTYLE) & WS_EX_TOPMOST)) {
+        after = HWND_TOP;
+    }
+    SetWindowPos(target, after, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+}
+
+/// Handles Find matches and print completion notifications for the information windows.
+bool BrowserFrame::HandleInformationMessage(UINT message, WPARAM wParam, LPARAM lParam) {
+    if (message == findMatchMessage) {
+        HWND target = reinterpret_cast<HWND>(wParam);
+        if (find.GetWindow() != nullptr
+                && (target == help.GetWindow() || target == about.GetWindow())) {
+            RevealFindTarget(target, find.GetWindow());
+        }
+        return true;
+    }
     if (message == PRINT_COMPLETE_MESSAGE) {
         CompletePrint(reinterpret_cast<PrintJob*>(lParam));
         return true;
@@ -2960,7 +2999,7 @@ void BrowserFrame::HandleInformationCommand(UINT command) {
             SendMessageW(edit, EM_SETSEL, 0, -1);
             break;
         case ID_EDIT_FIND:
-            ShowInformationFind(find, window);
+            find.Show(window);
             break;
         case ID_EDIT_FIND_NEXT:
             find.FindNext(window, false);
@@ -3157,9 +3196,13 @@ LRESULT CALLBACK BrowserFrame::InformationFormProc(HWND dialog, UINT message, WP
         }
     }
     if (message == WM_NCDESTROY) {
+        bool report = dialog == information->help.GetWindow() || dialog == information->about.GetWindow();
         RemoveWindowSubclass(dialog, InformationFormProc, subclass);
         LRESULT result = DefSubclassProc(dialog, message, wParam, lParam);
         if (information->informationSearchWindow == dialog) {
+            if (report && !information->help.GetWindow() && !information->about.GetWindow()) {
+                information->find.Close();
+            }
             HWND active = GetActiveWindow();
             if (!active
                 || active != information->help.GetWindow()
@@ -3174,22 +3217,9 @@ LRESULT CALLBACK BrowserFrame::InformationFormProc(HWND dialog, UINT message, WP
     return DefSubclassProc(dialog, message, wParam, lParam);
 }
 
-/// Handles display updates for the About form's product text.
-LRESULT CALLBACK BrowserFrame::AboutProductProc(HWND control, UINT message, WPARAM wParam, LPARAM lParam,
-        UINT_PTR subclass, DWORD_PTR) {
-    if (message == WM_SETTEXT && lParam) {
-        std::wstring information = FormatApplicationInformation(reinterpret_cast<LPCWSTR>(lParam));
-        return DefSubclassProc(control, message, wParam, reinterpret_cast<LPARAM>(information.c_str()));
-    }
-    if (message == WM_NCDESTROY) {
-        RemoveWindowSubclass(control, AboutProductProc, subclass);
-    }
-    return DefSubclassProc(control, message, wParam, lParam);
-}
-
 /// Saves captured Help placement through the application's established settings backend.
 static void SaveHelpWindowState(PersistWindowState* sender, const PersistWindowStateEventArgs&,
-    void* context) {
+        void* context) {
     AppSettings* settings = static_cast<AppSettings*>(context);
     if (settings != nullptr) {
         settings->helpWindowState = sender->GetState();
@@ -3203,6 +3233,7 @@ void ApplyHelpFormStyle(HWND window) {
     for (int id : ids) {
         SetWindowTheme(GetDlgItem(window, id), nullptr, nullptr);
     }
+    SetWindowTheme(window, nullptr, nullptr);
     ApplyInformationFormIcons(window, GetModuleHandleW(nullptr));
 }
 
@@ -3213,7 +3244,7 @@ DLGTEMPLATE* LoadHelpFormTemplate(HINSTANCE instance, HWND owner) {
 
 /// Handles application-specific Help messages without changing the shared form's lifetime.
 INT_PTR HandleHelpFormMessage(HWND, HWND owner, PersistWindowState& placement, UINT message, WPARAM wParam,
-    LPARAM) {
+        LPARAM) {
     if (message == WM_HELP) {
         SendMessageW(owner, WM_COMMAND, ID_HELP_CONTENTS, 0);
         return TRUE;
@@ -3228,60 +3259,54 @@ INT_PTR HandleHelpFormMessage(HWND, HWND owner, PersistWindowState& placement, U
     return FALSE;
 }
 
-/// Synchronizes application commands after Help is shown or closed.
+/// Synchronizes the Find target when Help is shown or closed.
 void HelpFormVisibilityChanged(HWND window, HWND owner) {
-    if (window != nullptr) {
-        UpdateInformationWindowsTopmost(owner);
+    BrowserFrame* form = reinterpret_cast<BrowserFrame*>(GetWindowLongPtrW(owner, GWLP_USERDATA));
+    if (form != nullptr) {
+        form->UpdateFindTarget(window ? window : form->informationSearchWindow);
     }
 }
 
 /// Updates the Help captions and text from the owning application's current preferences.
 void RefreshHelpForm(HWND window, HWND owner) {
-    BrowserFrame* form = reinterpret_cast<BrowserFrame*>(GetWindowLongPtrW(owner, GWLP_USERDATA));
-    if (form != nullptr) {
-        form->RefreshHelpWindow(window);
+    if (!GetWindowLongPtrW(owner, GWLP_USERDATA)) {
+        return;
     }
+    AppLanguage language = static_cast<AppLanguage>(GetApplicationLanguage());
+    std::wstring title = std::wstring(PRODUCT_NAME) + L" — " + GetLocalizedText(language, TXT_HELP);
+    SetWindowTextW(window, title.c_str());
+    std::wstring text = InformationHelpText(language, true);
+    SetDlgItemTextW(window, ID_INFO_TEXT, text.c_str());
+    SetDlgItemTextW(window, ID_INFO_CLOSE, Mnemonic(language, TXT_CLOSE).c_str());
 }
 
 /// Attaches the application's Help text behavior and persisted placement.
 bool InitializeHelpForm(HWND window, HWND owner, PersistWindowState& placement) {
     BrowserFrame* form = reinterpret_cast<BrowserFrame*>(GetWindowLongPtrW(owner, GWLP_USERDATA));
-    return form != nullptr && form->InitializeHelpWindow(window, placement);
-}
-
-/// Applies current application captions and text to its Help form.
-void BrowserFrame::RefreshHelpWindow(HWND dialog) {
-    AppLanguage language = static_cast<AppLanguage>(GetApplicationLanguage());
-    std::wstring title = std::wstring(PRODUCT_NAME) + L" — " + GetLocalizedText(language, TXT_HELP);
-    SetWindowTextW(dialog, title.c_str());
-    std::wstring text = InformationHelpText(language, true);
-    SetDlgItemTextW(dialog, ID_INFO_TEXT, text.c_str());
-    SetDlgItemTextW(dialog, ID_INFO_CLOSE, Mnemonic(language, TXT_CLOSE).c_str());
-}
-
-/// Attaches application settings and native text behavior to its Help form.
-bool BrowserFrame::InitializeHelpWindow(HWND dialog, PersistWindowState& state) {
-    HWND text = GetDlgItem(dialog, ID_INFO_TEXT);
+    if (form == nullptr) {
+        return false;
+    }
+    HWND text = GetDlgItem(window, ID_INFO_TEXT);
     SendMessageW(text, EM_SETWORDBREAKPROC, 0, reinterpret_cast<LPARAM>(InformationWordBreakProc));
     if (!SetWindowSubclass(text, InformationTextSubclassProc, INFORMATION_TEXT_SUBCLASS_ID, 0)) {
         return false;
     }
-    RefreshHelpWindow(dialog);
+    RefreshHelpForm(window, owner);
     SendMessageW(text, EM_SETSEL, 0, 0);
-    state.SetSavingOptions(PersistWindowStateSavingOptions::None);
-    state.SetDetectionOptions(WindowDetectionOptions::NoDetection);
-    state.SetUseWindowsDefaultLocation(false);
-    state.SetUseWindowsDefaultSize(false);
-    state.Load(informationSettings.helpWindowState);
-    state.SetDisableSaveSize(false);
-    state.SetDisableSaveWindowState(false);
-    state.SetSavedHandler(SaveHelpWindowState, &informationSettings);
-    const PersistWindowStateData& saved = state.GetState();
+    placement.SetSavingOptions(PersistWindowStateSavingOptions::None);
+    placement.SetDetectionOptions(WindowDetectionOptions::NoDetection);
+    placement.SetUseWindowsDefaultLocation(false);
+    placement.SetUseWindowsDefaultSize(false);
+    placement.Load(form->informationSettings.helpWindowState);
+    placement.SetDisableSaveSize(false);
+    placement.SetDisableSaveWindowState(false);
+    placement.SetSavedHandler(SaveHelpWindowState, &form->informationSettings);
+    const PersistWindowStateData& saved = placement.GetState();
     bool defaultPosition = saved.x == CW_USEDEFAULT || saved.y == CW_USEDEFAULT;
-    if (defaultPosition && !PositionInformationWindowByWindowsDefault(dialog)
-            || !state.Attach(dialog, "HelpForm")) {
+    if (defaultPosition && !PositionInformationWindowByWindowsDefault(window)
+            || !placement.Attach(window, "HelpForm")) {
         return false;
     }
-    UpdateInformationWindowsTopmost(window);
+    UpdateInformationWindowsTopmost(owner);
     return true;
 }

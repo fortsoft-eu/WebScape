@@ -43,7 +43,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## SALVESTATUD ANDMED
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Eelistused
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Domeenirühmad, saitide sätted ja salvestatud kaardid
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Järjehoidjad
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Järjehoidjad
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Sirvimisajalugu
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Allalaadimiste ajalugu
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Saitide andmed

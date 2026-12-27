@@ -56,6 +56,9 @@ BrowserProfile& GetBrowserProfile() {
 
 /// Updates the most recent entries and saves the browser profile.
 bool RememberBrowserHistory(std::vector<std::wstring>& history, const std::wstring& text) {
+    if (!history.empty() && history.front() == text) {
+        return false;
+    }
     std::vector<std::wstring>::iterator found = std::find(history.begin(), history.end(), text);
     bool added = found == history.end();
     if (!added) {

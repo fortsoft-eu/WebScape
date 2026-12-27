@@ -719,7 +719,8 @@ static bool CanRepeatCommand(UINT command) {
 LRESULT CALLBACK BrowserForm::ComboProc(HWND handle, UINT message, WPARAM wParam, LPARAM lParam,
         UINT_PTR subclass, DWORD_PTR reference) {
     BrowserForm* browser = reinterpret_cast<BrowserForm*>(reference);
-    if (message == WM_SIZE || message == WM_SETFONT) {
+    bool mouseFocus = message == WM_COMMAND && HIWORD(wParam) == EN_SETFOCUS && GetKeyState(VK_LBUTTON) < 0;
+    if (message == WM_SIZE || message == WM_SETFONT || mouseFocus) {
         bool updating = browser->updatingComboLayout;
         browser->updatingComboLayout = true;
         LRESULT result = DefSubclassProc(handle, message, wParam, lParam);
@@ -2321,7 +2322,7 @@ void BrowserForm::SetMuted(bool value) {
 
 /// Captures an already displayed HTML page directly instead of loading the original a second time.
 void BrowserForm::SwitchTextMode() {
-    if (pageContent == PageContent::Feed || policy->PreviewContent() == PageContent::Feed) {
+    if (IsFeedContent(pageContent) || IsFeedContent(policy->PreviewContent())) {
         return;
     }
     if (textMode || !contentReady || loading || navigationFailed || !IsWebAddress()) {

@@ -121,22 +121,32 @@ static bool IsFeedAddress(std::wstring_view path, std::wstring_view query) {
 }
 
 /// Chooses the appropriate folder icon for the tree or menu.
-BookmarkIcon BookmarkFolderIcon(bool hasBookmarks, bool expanded) {
-    if (expanded) {
-        if (hasBookmarks) {
-            return BookmarkOpenFolder;
+BookmarkIcon BookmarkFolderIcon(const BookmarkFolders& populated, unsigned int id, bool expanded) {
+    BookmarkFolders::const_iterator found = populated.find(id);
+    if (found == populated.end()) {
+        if (expanded) {
+            return BookmarkOpenEmptyFolder;
         }
-        return BookmarkOpenEmptyFolder;
+        return BookmarkEmptyFolder;
     }
-    if (hasBookmarks) {
-        return BookmarkFullFolder;
+    if (!expanded) {
+        return found->second;
     }
-    return BookmarkEmptyFolder;
+    switch (found->second) {
+        case BookmarkPodcastFolder:
+            return BookmarkOpenPodcastFolder;
+        case BookmarkFeedFolder:
+            return BookmarkOpenFeedFolder;
+        case BookmarkGopherFolder:
+            return BookmarkOpenGopherFolder;
+        default:
+            return BookmarkOpenFolder;
+    }
 }
 
 /// Uses the document actually displayed, consulting the filename only for unvisited destinations.
 static BookmarkIcon BookmarkPageIcon(std::wstring_view address, PageContent content) {
-    if (content == PageContent::Feed) {
+    if (IsFeedContent(content)) {
         return BookmarkFeed;
     }
     if (content == PageContent::Image) {
@@ -212,15 +222,18 @@ static BookmarkIcon BookmarkPageIcon(std::wstring_view address, PageContent cont
 }
 
 /// Supplies the same icon to the bookmarks menu and the manager tree.
-BookmarkIcon Bookmark::Icon(bool hasBookmarks) const {
+BookmarkIcon Bookmark::Icon(const BookmarkFolders& populated) const {
     if (url.empty()) {
-        return BookmarkFolderIcon(hasBookmarks);
+        return BookmarkFolderIcon(populated, id);
     }
     return BookmarkPageIcon(url, content);
 }
 
-/// Stores only results that change the icon inferred from the address.
+/// Preserves podcast status and content that overrides the icon inferred from the address.
 static PageContent BookmarkOverride(const std::wstring& address, PageContent content) {
+    if (content == PageContent::Podcast) {
+        return content;
+    }
     if (content == PageContent::Unknown
             || BookmarkPageIcon(address, content) == BookmarkPageIcon(address, PageContent::Unknown)) {
         return PageContent::Unknown;
@@ -285,10 +298,10 @@ std::wstring BookmarkManager::Path() const {
     PWSTR roaming = nullptr;
     HRESULT result = SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &roaming);
     if (FAILED(result)) {
-        BookmarkFailure(L"Locate favorites XML", result);
+        BookmarkFailure(L"Locate bookmarks XML", result);
         return {};
     }
-    std::wstring path = std::wstring(roaming) + L"\\" PRODUCT_PATH L"\\favorites.xml";
+    std::wstring path = std::wstring(roaming) + L"\\" PRODUCT_PATH L"\\bookmarks.xml";
     CoTaskMemFree(roaming);
     return path;
 }
@@ -327,6 +340,8 @@ static void ReadBookmarkChildren(const IXmlNode& element, unsigned int parent, s
             winrt::hstring type = entry.GetAttribute(L"content");
             if (type == L"feed") {
                 item.content = PageContent::Feed;
+            } else if (type == L"podcast") {
+                item.content = PageContent::Podcast;
             } else if (type == L"image") {
                 item.content = PageContent::Image;
             } else if (type == L"pdf") {
@@ -382,7 +397,7 @@ bool BookmarkManager::Load(bool loadLegacy) {
         return loadLegacy && LoadLegacy();
     }
     if (FAILED(result)) {
-        return BookmarkFailure(L"Read favorites XML", result);
+        return BookmarkFailure(L"Read bookmarks XML", result);
     }
     if (result == S_OK && file == loadedFile && SameBookmarkFile(information, loadedInformation)) {
         return true;
@@ -404,7 +419,7 @@ bool BookmarkManager::Load(bool loadLegacy) {
         ++revision;
         return true;
     } catch (const winrt::hresult_error& failure) {
-        return BookmarkFailure(L"Parse favorites XML", failure.code());
+        return BookmarkFailure(L"Parse bookmarks XML", failure.code());
     }
 }
 
@@ -671,6 +686,8 @@ static void WriteBookmarkChildren(const XmlDocument& document, const IXmlNode& p
                 element.SetAttribute(L"url", item->url);
                 if (item->content == PageContent::Feed) {
                     element.SetAttribute(L"content", L"feed");
+                } else if (item->content == PageContent::Podcast) {
+                    element.SetAttribute(L"content", L"podcast");
                 } else if (item->content == PageContent::Image) {
                     element.SetAttribute(L"content", L"image");
                 } else if (item->content == PageContent::Pdf) {
@@ -702,7 +719,7 @@ bool BookmarkManager::Save() {
         loadedFile = result == S_OK ? path : std::wstring();
         return true;
     } catch (const winrt::hresult_error& failure) {
-        return BookmarkFailure(L"Save favorites XML", failure.code());
+        return BookmarkFailure(L"Save bookmarks XML", failure.code());
     }
 }
 
@@ -1405,23 +1422,47 @@ const std::vector<Bookmark>& BookmarkManager::Items() const {
     return items;
 }
 
-/// Marks each folder whose subtree contains at least one bookmark.
-static bool IndexPopulatedFolders(const BookmarkChildren& children, unsigned int id,
+/// Selects the folder color associated with a single bookmark.
+static BookmarkIcon BookmarkFolderType(const Bookmark& item) {
+    if (IsGopherAddress(item.url)) {
+        return BookmarkGopherFolder;
+    }
+    if (item.content == PageContent::Podcast) {
+        return BookmarkPodcastFolder;
+    }
+    if (BookmarkPageIcon(item.url, item.content) == BookmarkFeed) {
+        return BookmarkFeedFolder;
+    }
+    return BookmarkFullFolder;
+}
+
+/// Keeps a specialized color only when every bookmark in the subtree shares that type.
+static BookmarkIcon IndexPopulatedFolders(const BookmarkChildren& children, unsigned int id,
         BookmarkFolders& populated) {
     BookmarkChildren::const_iterator found = children.find(id);
     if (found == children.end()) {
-        return false;
+        return BookmarkEmptyFolder;
     }
-    bool hasBookmarks = false;
+    BookmarkIcon icon = BookmarkEmptyFolder;
     for (const Bookmark* item : found->second) {
-        if (!item->url.empty() || IndexPopulatedFolders(children, item->id, populated)) {
-            hasBookmarks = true;
+        BookmarkIcon child;
+        if (item->url.empty()) {
+            child = IndexPopulatedFolders(children, item->id, populated);
+        } else if (icon == BookmarkFullFolder) {
+            continue;
+        } else {
+            child = BookmarkFolderType(*item);
+        }
+        if (icon == BookmarkEmptyFolder) {
+            icon = child;
+        } else if (child != BookmarkEmptyFolder && child != icon) {
+            icon = BookmarkFullFolder;
         }
     }
-    if (hasBookmarks) {
-        populated.insert(id);
+    if (icon != BookmarkEmptyFolder) {
+        populated.emplace(id, icon);
     }
-    return hasBookmarks;
+    return icon;
 }
 
 /// Builds a parent-to-children index of the current bookmark entries.

@@ -25,6 +25,7 @@
  */
 
 #include "FeedPreview.h"
+#include "WebScape.h"
 #include "NativeAddress.h"
 #include "ImageTools.h"
 #include <shlwapi.h>
@@ -46,7 +47,7 @@ static constexpr wchar_t RdfNamespace[] = L"http://www.w3.org/1999/02/22-rdf-syn
 static constexpr wchar_t RssNamespace[] = L"http://purl.org/rss/1.0/";
 static constexpr wchar_t ContentNamespace[] = L"http://purl.org/rss/1.0/modules/content/";
 static constexpr wchar_t DublinCore[] = L"http://purl.org/dc/elements/1.1/";
-static constexpr size_t MaximumFeedEntries = 4096;
+static constexpr size_t FeedPageSize = 50;
 
 static constexpr char FeedStyle[] = R"CSS(
 * { box-sizing: border-box; }
@@ -63,6 +64,12 @@ header { padding: 7px 10px; margin-bottom: 10px; }
 h1, h2 { margin: 0; font-size: 1em; }
 h1 { font-size: 1.2em; }
 header p { margin: 4px 0 0 2ch; }
+section { display: none; }
+section:target, body:not(:has(> section:target)) > section:first-of-type { display: block; }
+nav { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1ch; padding: 5px 0; }
+nav a, nav strong { padding: 3px 0.5ch; }
+nav strong { text-decoration: underline; }
+nav span { margin-right: 1ch; }
 main {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 76ch), 1fr));
@@ -90,6 +97,7 @@ struct FeedItem {
     std::wstring date;
     std::vector<std::wstring> enclosures;
     bool markdownLink = false;
+    bool mediaEnclosure = false;
 };
 
 /// Checks the article path without mistaking a hostname, query or fragment for a filename.
@@ -398,13 +406,22 @@ static std::wstring AtomAuthor(const XmlElement& author, const std::wstring& voc
     return {};
 }
 
+/// Records a podcast episode only for audio and video enclosures.
+static void AddFeedEnclosure(FeedItem& item, const XmlElement& element, std::wstring url) {
+    winrt::hstring type = element.GetAttribute(L"type");
+    if (_wcsnicmp(type.c_str(), L"audio/", 6) == 0 || _wcsnicmp(type.c_str(), L"video/", 6) == 0) {
+        item.mediaEnclosure = true;
+    }
+    item.enclosures.push_back(std::move(url));
+}
+
 /// Selects the article rather than the feed's self link and keeps enclosures separate.
 static void ReadAtomLink(const XmlElement& element, const std::wstring& base, FeedItem& item) {
     winrt::hstring relation = element.GetAttribute(L"rel");
     std::wstring target(element.GetAttribute(L"href"));
     std::wstring link = FeedAddress(FeedBase(element, base), target);
     if (relation == L"enclosure" && !link.empty()) {
-        item.enclosures.push_back(std::move(link));
+        AddFeedEnclosure(item, element, std::move(link));
     } else if (item.link.empty() && (relation.empty() || relation == L"alternate")) {
         item.link = std::move(link);
         item.markdownLink = MarkdownPreview::IsType(element.GetAttribute(L"type"));
@@ -418,7 +435,7 @@ static FeedItem ReadFeedItem(const XmlElement& element, const std::wstring& voca
     bool plainText = false;
     bool markdownContent = false;
     std::wstring permalink;
-    for (const IXmlNode& child : element.ChildNodes()) {
+    for (IXmlNode child = element.FirstChild(); child; child = child.NextSibling()) {
         if (child.NodeType() != NodeType::ElementNode) {
             continue;
         }
@@ -449,7 +466,11 @@ static FeedItem ReadFeedItem(const XmlElement& element, const std::wstring& voca
                 item.link = FeedAddress(FeedBase(field, base), FeedText(child));
             }
         } else if (name == L"author") {
-            item.author = atom ? AtomAuthor(field, vocabulary) : FeedText(child);
+            if (atom) {
+                item.author = AtomAuthor(field, vocabulary);
+            } else {
+                item.author = FeedText(child);
+            }
         } else if (atom) {
             if (name == L"published" || name == L"issued" || name == L"updated" && item.date.empty()) {
                 item.date = FeedText(child);
@@ -481,7 +502,7 @@ static FeedItem ReadFeedItem(const XmlElement& element, const std::wstring& voca
             if (!url.empty()) {
                 std::wstring target = FeedAddress(FeedBase(field, base), url);
                 if (!target.empty()) {
-                    item.enclosures.push_back(std::move(target));
+                    AddFeedEnclosure(item, field, std::move(target));
                 }
             }
         }
@@ -619,7 +640,47 @@ static std::string FeedHeader(const FeedItem& channel, const std::wstring& addre
     if (!channel.description.empty()) {
         page += "<p>" + channel.description + "</p>";
     }
-    return page + "</header><main>";
+    return page + "</header>";
+}
+
+static std::string FeedPageLink(size_t number, const std::string& caption) {
+    return "<a href=\"#page-" + std::to_string(number) + "\">" + caption + "</a>";
+}
+
+/// Links to adjacent pages and both ends of a feed without another network request.
+static std::string FeedNavigation(size_t first, size_t last, size_t count) {
+    size_t number = first / FeedPageSize + 1;
+    size_t pages = (count - 1) / FeedPageSize + 1;
+    std::string links = "<nav><span>" + std::to_string(first + 1) + "–" + std::to_string(last) + " / "
+        + std::to_string(count) + "</span>";
+    if (number > 1) {
+        links += FeedPageLink(number - 1, "←");
+    }
+    size_t start = number > 3 ? number - 2 : 1;
+    size_t end = std::min(pages, number + 2);
+    if (start > 1) {
+        links += FeedPageLink(1, "1");
+        if (start > 2) {
+            links += "…";
+        }
+    }
+    for (size_t i = start; i <= end; ++i) {
+        if (i == number) {
+            links += "<strong aria-current=page>" + std::to_string(i) + "</strong>";
+        } else {
+            links += FeedPageLink(i, std::to_string(i));
+        }
+    }
+    if (end < pages) {
+        if (end + 1 < pages) {
+            links += "…";
+        }
+        links += FeedPageLink(pages, std::to_string(pages));
+    }
+    if (number < pages) {
+        links += FeedPageLink(number + 1, "→");
+    }
+    return links + "</nav>";
 }
 
 /// Locates the channel shared by RSS 2.0 and RDF-based RSS 1.0 documents.
@@ -635,7 +696,8 @@ static XmlElement RssChannel(const XmlElement& root, const std::wstring& vocabul
 }
 
 /// Verifies the root element and namespace before converting the feed in publisher order.
-static std::string RenderChannel(const XmlElement& root, const std::wstring& address, COLORREF background) {
+static std::string RenderChannel(const XmlElement& root, const std::wstring& address, COLORREF background,
+        PageContent& content) {
     std::wstring name = ElementName(root);
     std::wstring vocabulary = NodeNamespace(root);
     bool atom = name == L"feed" && (vocabulary == AtomNamespace || vocabulary == EarlyAtomNamespace);
@@ -656,29 +718,46 @@ static std::string RenderChannel(const XmlElement& root, const std::wstring& add
     std::string page = FeedHeader(header, address, background, atom);
     XmlElement entries = rdf ? root : channel;
     const wchar_t* itemName = atom ? L"entry" : L"item";
-    size_t count = 0;
-    for (const IXmlNode& node : entries.ChildNodes()) {
-        if (node.NodeType() != NodeType::ElementNode
-                || ElementName(node) != itemName
-                || NodeNamespace(node) != vocabulary) {
-            continue;
-        }
-        if (++count > MaximumFeedEntries) {
-            return {};
-        }
-        XmlElement entry = node.as<XmlElement>();
-        std::wstring itemBase = FeedBase(entry, rdf ? base : channelBase);
-        FeedItem item = ReadFeedItem(entry, vocabulary, itemBase, atom);
-        AppendFeedItem(page, item, count);
-        if (page.size() > MaximumPageSize) {
-            return {};
+    std::vector<XmlElement> items;
+    for (IXmlNode node = entries.FirstChild(); node; node = node.NextSibling()) {
+        if (node.NodeType() == NodeType::ElementNode
+                && ElementName(node) == itemName
+                && NodeNamespace(node) == vocabulary) {
+            items.push_back(node.as<XmlElement>());
         }
     }
-    return page + "</main></body></html>";
+    bool podcast = false;
+    bool paged = items.size() > FeedPageSize;
+    for (size_t first = 0; first < items.size(); first += FeedPageSize) {
+        size_t last = std::min(items.size(), first + FeedPageSize);
+        std::string navigation;
+        if (paged) {
+            navigation = FeedNavigation(first, last, items.size());
+            page += "<section id=page-" + std::to_string(first / FeedPageSize + 1) + ">" + navigation;
+        }
+        page += "<main>";
+        for (size_t i = first; i < last; ++i) {
+            const XmlElement& entry = items[i];
+            std::wstring itemBase = FeedBase(entry, rdf ? base : channelBase);
+            FeedItem item = ReadFeedItem(entry, vocabulary, itemBase, atom);
+            podcast = podcast || item.mediaEnclosure;
+            AppendFeedItem(page, item, i + 1);
+            if (page.size() > MaximumPageSize) {
+                return {};
+            }
+        }
+        page += "</main>";
+        if (paged) {
+            page += navigation + "</section>";
+        }
+    }
+    content = podcast ? PageContent::Podcast : PageContent::Feed;
+    return page + "</body></html>";
 }
 
 /// Parses bounded XML without DTDs or external resources. Other documents keep their original response.
-std::string FeedPreview::Render(std::string_view bytes, const std::wstring& address, COLORREF background) {
+std::string FeedPreview::Render(std::string_view bytes, const std::wstring& address, COLORREF background,
+        PageContent& content) {
     if (bytes.size() > MaximumFeedSize || !MayBeFeed(bytes)) {
         return {};
     }
@@ -692,7 +771,7 @@ std::string FeedPreview::Render(std::string_view bytes, const std::wstring& addr
         memcpy(buffer.data(), bytes.data(), bytes.size());
         XmlDocument document;
         document.LoadXmlFromBuffer(buffer, settings);
-        return RenderChannel(document.DocumentElement(), address, background);
+        return RenderChannel(document.DocumentElement(), address, background, content);
     } catch (const winrt::hresult_error& error) {
         OutputDebugStringW(PRODUCT_NAME L": could not parse the feed preview.\n");
         OutputDebugStringW(error.message().c_str());

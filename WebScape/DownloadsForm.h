@@ -105,7 +105,9 @@ private:
     void UpdateMenu(HMENU menu);
     void InsertRow(int index);
     void UpdateRow(int index);
+    static void CALLBACK TransferTimerProc(HWND window, UINT message, UINT_PTR id, DWORD time);
     void UpdateTransferTimer();
+    void StopTransferTimer();
     void RefreshTransfers();
     void SetCell(int row, int column, const std::wstring& text);
     void Execute(UINT command);
@@ -137,7 +139,7 @@ private:
     bool loaded = false;
     bool valid = true;
     bool shuttingDown = false;
-    bool transferTimer = false;
+    UINT_PTR transferTimer = 0;
     std::wstring historyPath;
     PersistWindowState placement;
     std::vector<Microsoft::WRL::ComPtr<DownloadItem>> items;

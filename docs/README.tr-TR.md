@@ -43,7 +43,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## KAYITLI VERİLER
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Tercihler
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Etki alanı grupları, site ayarları ve kayıtlı sekmeler
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Yer imleri
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Yer imleri
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Tarama geçmişi
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — İndirme geçmişi
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Site verileri

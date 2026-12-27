@@ -104,7 +104,14 @@ private:
         StartupFailure
     };
 
-    static constexpr size_t FeedItemImage = BookmarkMenuIconIndices.size();
+    struct BookmarkPopup {
+        HMENU parent;
+        UINT position;
+        unsigned int folder;
+        bool pending;
+    };
+
+    static constexpr size_t FeedItemImage = ARRAYSIZE(BookmarkIconIndices);
 
     static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
     static LRESULT CALLBACK TabsProc(HWND tabs, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR subclass,
@@ -165,7 +172,7 @@ private:
     const wchar_t* PrepareBookmarkMenu();
     void UpdateBookmarks();
     void UpdateFeedMenu(HMENU parent, UINT slot);
-    void UpdateBookmarkPopup(HMENU menu);
+    void UpdateBookmarkPopup(HMENU menu, bool expanded);
     bool AppendBookmarkItems(HMENU menu, unsigned int folder);
     bool InsertBookmarkPopup(HMENU menu, UINT position, MENUITEMINFOW& entry, bool hasChildren);
     void SelectMenuItem(HMENU menu, UINT position);
@@ -176,15 +183,12 @@ private:
     void RemoveBookmark();
     void OpenPreferences() const;
 
-    friend void RefreshHelpForm(HWND window, HWND owner);
+    friend void HelpFormVisibilityChanged(HWND window, HWND owner);
     friend bool InitializeHelpForm(HWND window, HWND owner, PersistWindowState& state);
 
     friend void RefreshInformationWindows(HWND owner);
     friend void UpdateInformationWindowsTopmost(HWND owner);
 
-    static void RevealFindTarget(HWND target, HWND search);
-    static LRESULT CALLBACK AboutProductProc(HWND control, UINT message, WPARAM wParam, LPARAM lParam,
-        UINT_PTR subclass, DWORD_PTR reference);
     static LRESULT CALLBACK InformationFormProc(HWND dialog, UINT message, WPARAM wParam, LPARAM lParam,
         UINT_PTR subclass, DWORD_PTR reference);
     static DWORD WINAPI PrintInformationDocument(void* parameter);
@@ -202,8 +206,6 @@ private:
     void CompleteModernPrint(ModernPrintDialog* completed);
     void CloseInformationPrinting();
     void CloseInformationForms();
-    void RefreshHelpWindow(HWND dialog);
-    bool InitializeHelpWindow(HWND dialog, PersistWindowState& state);
 
     HWND window;
     HWND tabs;
@@ -261,7 +263,7 @@ private:
     std::vector<PageFeed> menuFeeds;
     BookmarkChildren bookmarkMenuChildren;
     BookmarkFolders populatedFolders;
-    std::unordered_map<HMENU, unsigned int> pendingBookmarkPopups;
+    std::unordered_map<HMENU, BookmarkPopup> bookmarkPopups;
     BookmarksForm bookmarksForm;
     NetworkLogForm networkLog;
     HistoryForm historyForm;

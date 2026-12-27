@@ -105,6 +105,7 @@ private:
     bool ready = false;
     bool viewSource = false;
     bool textMode = false;
+    bool bypassServiceWorker = false;
     HRESULT failure = S_OK;
     std::wstring site;
     std::wstring pageAddress;

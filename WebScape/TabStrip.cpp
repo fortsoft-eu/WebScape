@@ -197,9 +197,11 @@ void TabStrip::FinishClose(int first, bool closingSelected) const {
 
 /// Fits the tab title to the available header width.
 std::wstring TabStrip::Caption(const std::wstring& text, int iconSize, bool active) const {
+    std::wstring caption = text;
+    std::replace(caption.begin(), caption.end(), L'&', L'\uFF06');
     HDC dc = GetDC(tabs);
     if (!dc) {
-        return text;
+        return caption;
     }
     HFONT font = reinterpret_cast<HFONT>(SendMessageW(tabs, WM_GETFONT, 0, 0));
     HGDIOBJ previous = SelectObject(dc, active && boldFont ? boldFont : font);
@@ -207,18 +209,18 @@ std::wstring TabStrip::Caption(const std::wstring& text, int iconSize, bool acti
     int padding = 3 * GetUiSystemMetric(SM_CXEDGE, dpi);
     int available = tabWidth - MulDiv(iconSize, dpi, USER_DEFAULT_SCREEN_DPI) - 3 * padding;
     SIZE size = {};
-    GetTextExtentPoint32W(dc, text.c_str(), static_cast<int>(text.size()), &size);
-    std::wstring caption = text;
+    GetTextExtentPoint32W(dc, caption.c_str(), static_cast<int>(caption.size()), &size);
     if (size.cx > available) {
         SIZE ellipsis = {};
         GetTextExtentPoint32W(dc, L"…", 1, &ellipsis);
         int characters = 0;
-        GetTextExtentExPointW(dc, text.c_str(), static_cast<int>(text.size()),
+        GetTextExtentExPointW(dc, caption.c_str(), static_cast<int>(caption.size()),
             std::max(0L, available - ellipsis.cx), &characters, nullptr, &size);
-        if (characters > 0 && IS_HIGH_SURROGATE(text[characters - 1])) {
+        if (characters > 0 && IS_HIGH_SURROGATE(caption[characters - 1])) {
             --characters;
         }
-        caption = text.substr(0, characters) + L"…";
+        caption.resize(characters);
+        caption += L'…';
     }
     SelectObject(dc, previous);
     ReleaseDC(tabs, dc);

@@ -49,8 +49,6 @@ using Microsoft::WRL::ComPtr;
 using namespace winrt::Windows::Data::Xml::Dom;
 using winrt::Windows::Data::Json::JsonObject;
 
-static constexpr UINT_PTR DOWNLOAD_TRANSFER_TIMER = 1;
-
 static constexpr TextId DOWNLOAD_COLUMN_CAPTIONS[] = {
     TXT_FILE,
     TXT_STATUS,
@@ -91,8 +89,8 @@ HRESULT DownloadsForm::Add(const DownloadRequest& request, const std::wstring& p
     if (list) {
         InsertRow(0);
         UpdateMenu(GetMenu(window));
-        UpdateTransferTimer();
     }
+    UpdateTransferTimer();
     Save();
     return S_OK;
 }
@@ -114,8 +112,8 @@ HRESULT DownloadsForm::AddGopher(const DownloadRecord& record,
     if (list) {
         InsertRow(0);
         UpdateMenu(GetMenu(window));
-        UpdateTransferTimer();
     }
+    UpdateTransferTimer();
     Save();
     return S_OK;
 }
@@ -151,8 +149,8 @@ HRESULT DownloadsForm::AddResumable(const DownloadRecord& record, ConnectionStat
     if (list) {
         InsertRow(0);
         UpdateMenu(GetMenu(window));
-        UpdateTransferTimer();
     }
+    UpdateTransferTimer();
     return result;
 }
 
@@ -239,11 +237,8 @@ void DownloadsForm::Show(HWND browser, HINSTANCE instance) {
 bool DownloadsForm::HasActiveDownloads() {
     bool active = false;
     for (const ComPtr<DownloadItem>& item : items) {
-        item->Refresh();
-        const DownloadRecord& record = item->Record();
-        active = active
-            || record.state == COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS
-                && (record.total < 0 || record.received < record.total);
+        item->Refresh(true);
+        active = active || item->Record().state == COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS;
     }
     return active;
 }
@@ -266,6 +261,7 @@ void DownloadsForm::Shutdown() {
         return;
     }
     shuttingDown = true;
+    StopTransferTimer();
     Close();
     for (const ComPtr<DownloadItem>& item : items) {
         item->Close();
@@ -338,8 +334,10 @@ HMENU DownloadsForm::CreateCommands(bool context) {
         return nullptr;
     }
     AppendMenuW(help, MF_STRING, ID_HELP_CONTENTS, T(TXT_MENU_HELP_CONTENTS));
+    AppendMenuW(help, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(help, MF_STRING, ID_HELP_ABOUT, T(TXT_MENU_HELP_ABOUT));
     AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(commands), T(TXT_DOWNLOADS));
-    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(help), T(TXT_HELP_NAPOVEDA));
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(help), T(TXT_MENU_HELP));
     ResolveMenuMnemonics(menu);
     return menu;
 }
@@ -355,7 +353,7 @@ bool DownloadsForm::CreateControls() {
         return false;
     }
     HINSTANCE instance = reinterpret_cast<HINSTANCE>(GetWindowLongPtrW(window, GWLP_HINSTANCE));
-    list = CreateWindowExW(WS_EX_CLIENTEDGE, WC_LISTVIEWW, L"",
+    list = CreateWindowExW(0, WC_LISTVIEWW, L"",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | LVS_REPORT | LVS_SHOWSELALWAYS | LVS_SHAREIMAGELISTS,
         0, 0, 0, 0, window, reinterpret_cast<HMENU>(DOWNLOADS_LIST), instance, nullptr);
     if (!list) {
@@ -389,7 +387,6 @@ bool DownloadsForm::CreateControls() {
         InsertRow(static_cast<int>(index));
     }
     UpdateMenu(menu);
-    UpdateTransferTimer();
     return true;
 }
 
@@ -538,6 +535,13 @@ void DownloadsForm::UpdateRow(int index) {
     SetCell(index, 5, rate);
 }
 
+/// Checks active transfers on the browser thread even when the Downloads window is closed.
+void CALLBACK DownloadsForm::TransferTimerProc(HWND, UINT, UINT_PTR id, DWORD) {
+    if (id == Downloads.transferTimer) {
+        Downloads.RefreshTransfers();
+    }
+}
+
 /// Updates progress only while the download list contains an active transfer.
 void DownloadsForm::UpdateTransferTimer() {
     bool active = false;
@@ -547,17 +551,21 @@ void DownloadsForm::UpdateTransferTimer() {
             break;
         }
     }
-    if (active == transferTimer) {
-        return;
-    }
-    if (active) {
-        transferTimer = SetTimer(window, DOWNLOAD_TRANSFER_TIMER, DOWNLOAD_SAMPLE_INTERVAL, nullptr) != 0;
+    if (active && !transferTimer) {
+        transferTimer = SetTimer(nullptr, 0, DOWNLOAD_SAMPLE_INTERVAL, TransferTimerProc);
         if (!transferTimer) {
             Diagnose(L"Start download progress timer", HRESULT_FROM_WIN32(GetLastError()));
         }
-    } else {
-        KillTimer(window, DOWNLOAD_TRANSFER_TIMER);
-        transferTimer = false;
+    } else if (!active) {
+        StopTransferTimer();
+    }
+}
+
+/// Removes the browser thread's download timer.
+void DownloadsForm::StopTransferTimer() {
+    if (transferTimer) {
+        KillTimer(nullptr, transferTimer);
+        transferTimer = 0;
     }
 }
 
@@ -565,7 +573,7 @@ void DownloadsForm::UpdateTransferTimer() {
 void DownloadsForm::RefreshTransfers() {
     for (const ComPtr<DownloadItem>& item : items) {
         if (item->Record().state == COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS) {
-            item->Refresh();
+            item->Refresh(true);
         }
     }
 }
@@ -589,10 +597,10 @@ void DownloadsForm::Changed(DownloadItem* item, bool save) {
                 UpdateRow(row);
                 if (save) {
                     UpdateMenu(GetMenu(window));
-                    UpdateTransferTimer();
                 }
             }
             if (save) {
+                UpdateTransferTimer();
                 Save();
             }
             return;
@@ -638,10 +646,15 @@ void DownloadsForm::Execute(UINT command) {
         Close();
         return;
     }
-    if (command == ID_HELP_CONTENTS) {
-        HWND browser = IsWindow(helpTarget) ? helpTarget : FindWindowW(BrowserFrameClassName, nullptr);
+    if (command == ID_HELP_CONTENTS || command == ID_HELP_ABOUT) {
+        HWND browser;
+        if (IsWindow(helpTarget)) {
+            browser = helpTarget;
+        } else {
+            browser = FindWindowW(BrowserFrameClassName, nullptr);
+        }
         if (browser) {
-            SendMessageW(browser, WM_COMMAND, ID_HELP_CONTENTS, 0);
+            SendMessageW(browser, WM_COMMAND, command, 0);
         }
         return;
     }
@@ -907,12 +920,6 @@ LRESULT DownloadsForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam)
                 }
             }
             return 0;
-        case WM_TIMER:
-            if (wParam == DOWNLOAD_TRANSFER_TIMER && transferTimer) {
-                RefreshTransfers();
-                return 0;
-            }
-            break;
         case WM_SIZE:
             Layout();
             return 0;
@@ -939,10 +946,6 @@ LRESULT DownloadsForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam)
             Close();
             return 0;
         case WM_DESTROY:
-            if (transferTimer) {
-                KillTimer(window, DOWNLOAD_TRANSFER_TIMER);
-                transferTimer = false;
-            }
             DeleteObject(font);
             DeleteObject(statusFont);
             font = nullptr;

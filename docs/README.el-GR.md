@@ -44,7 +44,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## ΑΠΟΘΗΚΕΥΜΕΝΑ ΔΕΔΟΜΕΝΑ
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Προτιμήσεις
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Ομάδες τομέων, ρυθμίσεις ιστοτόπων και αποθηκευμένες καρτέλες
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Σελιδοδείκτες
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Σελιδοδείκτες
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Ιστορικό περιήγησης
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Ιστορικό λήψεων
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Δεδομένα ιστοτόπων

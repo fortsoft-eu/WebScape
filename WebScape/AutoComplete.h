@@ -56,8 +56,13 @@ private:
     void ShowMaskCaret(int offset, int length) const;
     bool IsCurrent(const wchar_t* source) const;
     void RefreshSuggestions();
+    bool PlaceEdit(const winrt::Windows::Data::Json::JsonObject& request);
     bool Show(const winrt::Windows::Data::Json::JsonObject& request);
-    void UpdateField(const wchar_t* action);
+    void UpdateSelection(const winrt::Windows::Data::Json::JsonObject& request);
+    bool InClickArea(POINT point) const;
+    bool HandleClick(WPARAM keys, LPARAM position);
+    bool UpdateField(const wchar_t* action);
+    void SendKey(UINT key, bool shift) const;
     void Finish(UINT key);
 
     HWND parent = nullptr;
@@ -67,9 +72,15 @@ private:
     ICoreWebView2* browser = nullptr;
     ContextMenu* contextMenu = nullptr;
     LONG topInset = 0;
+    POINT clickPoint = {};
+    ULONGLONG clickTime = 0;
+    int clicks = 0;
+    bool pageClick = false;
     bool enabled = false;
     bool editing = false;
     bool password = false;
+    bool enterPending = false;
+    bool shiftEnter = false;
     std::wstring channel;
     std::wstring address;
     std::wstring name;

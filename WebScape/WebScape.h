@@ -61,11 +61,18 @@ inline constexpr int FullFolderIconIndex = 21;
 inline constexpr int OpenFolderIconIndex = 22;
 inline constexpr int EmptyFolderIconIndex = 23;
 inline constexpr int OpenEmptyFolderIconIndex = 24;
+inline constexpr int PodcastFolderIconIndex = 25;
+inline constexpr int OpenPodcastFolderIconIndex = 26;
+inline constexpr int FeedFolderIconIndex = 29;
+inline constexpr int OpenFeedFolderIconIndex = 30;
+inline constexpr int GopherFolderIconIndex = 31;
+inline constexpr int OpenGopherFolderIconIndex = 32;
 
 enum class PageContent {
     Unknown,
     Page,
     Feed,
+    Podcast,
     Image,
     Pdf
 };
@@ -74,6 +81,10 @@ struct AppSettings {
     PersistWindowStateData aboutWindowState;
     PersistWindowStateData helpWindowState;
 };
+
+constexpr bool IsFeedContent(PageContent content) {
+    return content == PageContent::Feed || content == PageContent::Podcast;
+}
 
 PageContent PageContentFromMime(std::wstring_view mime);
 bool CanShowTabDialog(HWND page);
@@ -107,8 +118,6 @@ bool ReadControlMetrics(HWND control, TEXTMETRICW* metrics);
 bool ComboBoxTextRect(HWND combo, RECT* rectangle);
 LONG ControlTextBaseline(HWND control);
 
-std::wstring FormatApplicationInformation(const std::wstring& text);
-
 inline constexpr UINT findVisibilityChangedMessage = WM_APP + 6;
 inline constexpr UINT findMatchMessage = WM_APP + 7;
 
@@ -125,7 +134,7 @@ void UpdateEditLeftMargin(HWND edit);
 void UpdateEditMetrics(HWND edit, HWND enclosingCombo = nullptr);
 
 /// Connects window placement and search history to the shared Find form.
-bool AttachFindForm(HWND dialog);
+bool AttachFindForm(HWND dialog, bool& hasQuery);
 bool AttachWindowPlacement(PersistWindowState& placement, HWND window, const char* identity);
 
 HRESULT InitializeApplicationIcons(HINSTANCE instance);

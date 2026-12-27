@@ -309,7 +309,12 @@ static UiTextLine GetUiTextLine(HDC dc, const std::wstring& text) {
         std::abs(outline->otmDescent),
         static_cast<LONG>(outline->otmLineGap)
     };
-    MAT2 transform = { FIXED{ 0, 1 }, FIXED{ 0, 0 }, FIXED{ 0, 0 }, FIXED{ 0, 1 } };
+    MAT2 transform = {
+        FIXED{ 0, 1 },
+        FIXED{ 0, 0 },
+        FIXED{ 0, 0 },
+        FIXED{ 0, 1 }
+    };
     for (wchar_t character : text) {
         if (IsUnicodeWhitespace(character)) {
             continue;
@@ -399,9 +404,12 @@ static int DrawWordWrappedText(HDC dc, const std::wstring& text, const RECT& bou
         std::wstring word = text.substr(wordStart, position - wordStart);
         std::wstring candidate = word;
         if (!line.empty()) {
-            std::wstring whitespace = wrapped
-                ? text.substr(whitespaceStart, wordStart - whitespaceStart)
-                : L" ";
+            std::wstring whitespace;
+            if (wrapped) {
+                whitespace = text.substr(whitespaceStart, wordStart - whitespaceStart);
+            } else {
+                whitespace = L" ";
+            }
             candidate = line + whitespace + word;
         }
         SIZE extent = {};
@@ -535,7 +543,7 @@ std::wstring Mnemonic(AppLanguage language, TextId id) {
 
 /// Places Unicode text on the Windows clipboard.
 bool CopyTextToClipboard(HWND owner, const std::wstring& text) {
-    return CopyTextToClipboard(owner, FormatApplicationInformation(text).c_str());
+    return CopyTextToClipboard(owner, text.c_str());
 }
 
 /// Reports whether the browser requests that Windows inhibit its screen saver.
@@ -714,20 +722,6 @@ static void LoadInformationWindowPosition(const wchar_t* name, PersistWindowStat
 void LoadInformationWindowPositions(AppSettings& settings) {
     LoadInformationWindowPosition(L"HelpForm", settings.helpWindowState);
     LoadInformationWindowPosition(L"AboutForm", settings.aboutWindowState);
-}
-
-/// Expands application information tokens into their display values.
-std::wstring FormatApplicationInformation(const std::wstring& text) {
-    std::wstring result = text;
-#ifdef _WIN64
-    if (result.starts_with(std::wstring(PRODUCT_NAME) + L"\r\n")) {
-        size_t platform = result.find(L"Win32 (x86)");
-        if (platform != std::wstring::npos) {
-            result.replace(platform, 11, L"Win64 (x64)");
-        }
-    }
-#endif
-    return result;
 }
 
 /// Loads the application icon library and initializes its shared cache.

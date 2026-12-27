@@ -43,7 +43,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## SPREMLJENI PODACI
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Postavke
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Grupe domena, postavke web-mjesta i spremljene kartice
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Zabilješke
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Zabilješke
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Povijest pregledavanja
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Povijest preuzimanja
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Podaci web-mjesta

@@ -1769,9 +1769,11 @@ HRESULT GopherClient::FetchGopher(SOCKET connection, HANDLE file, const NativeAd
             length = DecodeLines(buffer.data(), count, lineStart, buffered, finished);
         }
         if (length) {
-            result = preview
-                ? WriteFtpData(target.selector, buffer.data(), length)
-                : WriteData(file, buffer.data(), length);
+            if (preview) {
+                result = WriteFtpData(target.selector, buffer.data(), length);
+            } else {
+                result = WriteData(file, buffer.data(), length);
+            }
         }
         if (result != S_OK) {
             return result;
@@ -2404,11 +2406,7 @@ std::string GopherClient::PreviewDocument() {
         std::string text = MimeMessage::DecodeTextPart(body, "text/plain");
         return PageHeader(target) + "<body><pre>" + markdown.Render(text) + "</pre>";
     }
-    std::string page = FeedPreview::Render(body, address, backgroundColor);
-    if (!page.empty()) {
-        documentContent = PageContent::Feed;
-    }
-    return page;
+    return FeedPreview::Render(body, address, backgroundColor, documentContent);
 }
 
 /// Queues the text conversion of a native document or an HTML message.

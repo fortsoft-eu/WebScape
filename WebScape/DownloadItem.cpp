@@ -153,9 +153,11 @@ winrt::fire_and_forget DownloadsForm::DownloadItem::TransferGopher(winrt::handle
         Diagnose(L"Download native resource", result);
         StopGopher();
         record.state = COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED;
-        record.reason = network
-            ? NativeDownloadError(result)
-            : COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_FAILED;
+        if (network) {
+            record.reason = NativeDownloadError(result);
+        } else {
+            record.reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_FAILED;
+        }
         owner->Changed(this, true);
     }
 }
@@ -188,7 +190,7 @@ HRESULT DownloadsForm::DownloadItem::Attach(const DownloadRequest& request, cons
     HRESULT result = operation->get_Uri(&address);
     if (SUCCEEDED(result)) {
         record.address = address;
-        result = ReadOperation();
+        result = ReadOperation(false);
     }
     CoTaskMemFree(address);
     if (SUCCEEDED(result) && record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED) {
@@ -340,13 +342,25 @@ HRESULT DownloadsForm::DownloadItem::Cancel() {
 }
 
 /// Reads the current progress and state from WebView.
-HRESULT DownloadsForm::DownloadItem::ReadOperation() {
+HRESULT DownloadsForm::DownloadItem::ReadOperation(bool checkFile) {
     HRESULT result = operation->get_State(&record.state);
     if (FAILED(result)) {
         return result;
     }
-    Diagnose(L"Read downloaded bytes", operation->get_BytesReceived(&record.received));
-    Diagnose(L"Read download size", operation->get_TotalBytesToReceive(&record.total));
+    HRESULT received = operation->get_BytesReceived(&record.received);
+    HRESULT total = operation->get_TotalBytesToReceive(&record.total);
+    Diagnose(L"Read downloaded bytes", received);
+    Diagnose(L"Read download size", total);
+    if (checkFile
+            && stage
+            && record.state == COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS
+            && SUCCEEDED(received)
+            && SUCCEEDED(total)
+            && record.total > 0
+            && record.received == record.total
+            && stage->HasFinalFile(record.total)) {
+        record.state = COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED;
+    }
     record.reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE;
     resumable = false;
     if (record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED && stage) {
@@ -355,9 +369,11 @@ HRESULT DownloadsForm::DownloadItem::ReadOperation() {
         if (FAILED(result)) {
             Diagnose(L"Publish the downloaded file", result);
             record.state = COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED;
-            record.reason = result == HRESULT_FROM_WIN32(ERROR_ACCESS_DISABLED_BY_POLICY)
-                ? COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_SECURITY_CHECK_FAILED
-                : COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_FAILED;
+            if (result == HRESULT_FROM_WIN32(ERROR_ACCESS_DISABLED_BY_POLICY)) {
+                record.reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_SECURITY_CHECK_FAILED;
+            } else {
+                record.reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_FAILED;
+            }
             return result;
         }
     } else if (record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED) {
@@ -399,12 +415,12 @@ void DownloadsForm::DownloadItem::SampleSpeed() {
 
 /// Refreshes the download when WebView reports a state or progress change.
 HRESULT STDMETHODCALLTYPE DownloadsForm::DownloadItem::Invoke(ICoreWebView2DownloadOperation*, IUnknown*) {
-    Refresh();
+    Refresh(false);
     return S_OK;
 }
 
 /// Updates transfer progress and handles a change to the WebView operation's state.
-void DownloadsForm::DownloadItem::Refresh() {
+void DownloadsForm::DownloadItem::Refresh(bool checkFile) {
     if (!operation) {
         if (gopher) {
             record.received = gopher->Received();
@@ -419,7 +435,7 @@ void DownloadsForm::DownloadItem::Refresh() {
     COREWEBVIEW2_DOWNLOAD_STATE previousState = record.state;
     COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON previousReason = record.reason;
     bool previousResumable = resumable;
-    HRESULT result = ReadOperation();
+    HRESULT result = ReadOperation(checkFile);
     if (FAILED(result)) {
         Diagnose(L"Read download progress", result);
         if (owner && record.state == COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED && !resumable) {
@@ -679,10 +695,10 @@ void DownloadsForm::DownloadItem::ReceiveTransfer(const std::wstring& status, co
             SampleSpeed();
             owner->Changed(this, false);
             result = PostTransfer(L"read");
+        } else if (result == HRESULT_FROM_WIN32(ERROR_DISK_FULL)) {
+            reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_NO_SPACE;
         } else {
-            reason = result == HRESULT_FROM_WIN32(ERROR_DISK_FULL)
-                ? COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_NO_SPACE
-                : COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_FAILED;
+            reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_FAILED;
         }
     } else if (status == L"end" && record.received == record.total) {
         result = FinishTransfer();

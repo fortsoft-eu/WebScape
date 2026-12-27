@@ -48,6 +48,7 @@ class ResponseFilter final
         ICoreWebView2CallDevToolsProtocolMethodCompletedHandler> {
 
 public:
+    static bool IsFeedAddress(const std::wstring& address, bool includeXml);
     HRESULT Initialize(ICoreWebView2* browser, ContentPolicy* policy);
     void SetPage(const std::wstring& address, bool direct, bool redirected, bool textMode, bool source);
     HRESULT RefreshMainFrame();

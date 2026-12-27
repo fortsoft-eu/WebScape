@@ -43,6 +43,97 @@ static constexpr wchar_t FormScript[] = LR"JS(
     const passwordStyle = new CSSStyleSheet();
     passwordStyle.replaceSync("input[type=password]:focus::-ms-reveal { display: none !important }");
     document.adoptedStyleSheets.push(passwordStyle);
+    let restoreSelection = null;
+    let releaseFrame = 0;
+    function endClick() {
+        if (restoreSelection) {
+            cancelAnimationFrame(releaseFrame);
+            restoreSelection();
+            restoreSelection = null;
+        }
+    }
+    function beginClick(event) {
+        if (!event.isTrusted) {
+            return;
+        }
+        endClick();
+        const field = event.composedPath()[0];
+        if (event.button !== 0
+                || event.ctrlKey
+                || event.shiftKey
+                || event.altKey
+                || event.metaKey
+                || !(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
+                || field.type === "password"
+                || field.selectionStart === null
+                || field.disabled
+                || field.readOnly
+                || !field.value.length) {
+            return;
+        }
+        if (field.selectionStart === 0 && field.selectionEnd === field.value.length) {
+            document.getSelection()?.removeAllRanges();
+            field.selectionEnd = 0;
+        }
+        const original = new Map();
+        function guard(key, descriptor) {
+            const previous = Object.getOwnPropertyDescriptor(field, key);
+            if (Reflect.defineProperty(field, key, { configurable: true, ...descriptor })) {
+                original.set(key, previous);
+            }
+        }
+        const prototype = field instanceof HTMLInputElement
+            ? HTMLInputElement.prototype
+            : HTMLTextAreaElement.prototype;
+        const range = field.setSelectionRange;
+        guard("select", { value() {}, writable: true });
+        guard("setSelectionRange", {
+            writable: true,
+            value(start, end) {
+                if (start !== 0 || end < this.value.length) {
+                    return range.apply(this, arguments);
+                }
+            }
+        });
+        for (const key of ["selectionStart", "selectionEnd"]) {
+            const { get, set } = Object.getOwnPropertyDescriptor(prototype, key);
+            guard(key, {
+                get,
+                set(position) {
+                    const start = key === "selectionStart" ? position : this.selectionStart;
+                    const end = key === "selectionEnd" ? position : this.selectionEnd;
+                    if (start !== 0 || end < this.value.length) {
+                        set.call(this, position);
+                    }
+                }
+            });
+        }
+        restoreSelection = function restore() {
+            for (const [key, descriptor] of original) {
+                if (descriptor) {
+                    Object.defineProperty(field, key, descriptor);
+                } else {
+                    delete field[key];
+                }
+            }
+        };
+    }
+    window.addEventListener("pointerdown", beginClick, true);
+    window.addEventListener("mousedown", function repeat(event) {
+        if (event.detail > 1) {
+            endClick();
+        }
+    }, true);
+    window.addEventListener("pointerup", function released() {
+        if (restoreSelection) {
+            releaseFrame = requestAnimationFrame(function afterClick() {
+                releaseFrame = requestAnimationFrame(endClick);
+            });
+        }
+    }, true);
+    window.addEventListener("pointercancel", endClick, true);
+    window.addEventListener("keydown", endClick, true);
+    window.addEventListener("blur", endClick);
     const root = window.top;
     for (let view = window; view !== root; view = view.parent) {
         if (!view.frameElement) {
@@ -187,11 +278,7 @@ static constexpr wchar_t FormScript[] = LR"JS(
                 || !fieldName(active)
                 || maskActive !== masked.has(active)
                 || maskActive && !document.hasFocus()
-                || active !== document.activeElement
-                || box.left !== rectangle.left
-                || box.top !== rectangle.top
-                || box.width !== rectangle.width
-                || box.height !== rectangle.height) {
+                || active !== document.activeElement) {
             release();
             return;
         }
@@ -199,7 +286,22 @@ static constexpr wchar_t FormScript[] = LR"JS(
             send({ action: "menu", ticket, ...pendingMenu });
             pendingMenu = null;
         }
-        if (pendingLayout && read(active)) {
+        const clip = borderClip(active, box);
+        const state = stringify(clip);
+        if (box.left !== rectangle.left
+                || box.top !== rectangle.top
+                || box.width !== rectangle.width
+                || box.height !== rectangle.height) {
+            if (maskActive || !box.width || !box.height) {
+                release();
+                return;
+            }
+            const position = fieldLayout(active, box);
+            rectangle = box;
+            clipState = state;
+            pendingLayout = read(active) ? null : position.layout;
+            send({ action: "position", ticket, ...position, clip });
+        } else if (pendingLayout && read(active)) {
             const { layout } = fieldLayout(active, box);
             if (layout.left !== pendingLayout.left
                     || layout.right !== pendingLayout.right
@@ -208,8 +310,6 @@ static constexpr wchar_t FormScript[] = LR"JS(
             }
             pendingLayout = null;
         }
-        const clip = borderClip(active, box);
-        const state = stringify(clip);
         if (state !== clipState) {
             clipState = state;
             send({ action: "clip", ticket, clip });
@@ -377,6 +477,15 @@ static constexpr wchar_t FormScript[] = LR"JS(
             return;
         }
         const field = event.target;
+        const clickCount = event.type === "click" && !event.ctrlKey && !event.shiftKey ? event.detail : 0;
+        if (clickCount === 3
+                && field instanceof HTMLTextAreaElement
+                && field.rows === 1
+                && field === document.activeElement
+                && !field.value.includes("\n")) {
+            field.select();
+            return;
+        }
         if (menu && field !== document.activeElement && fieldName(field)) {
             field.focus({ preventScroll: true });
         }
@@ -385,6 +494,9 @@ static constexpr wchar_t FormScript[] = LR"JS(
             return;
         }
         const password = name === "password";
+        if (!password && event.type === "click" && field.matches('[role="combobox"][aria-expanded]')) {
+            return;
+        }
         if (active === field && password === maskActive) {
             if (password) {
                 updateMask();
@@ -403,15 +515,35 @@ static constexpr wchar_t FormScript[] = LR"JS(
                 edited.delete(field);
             }
         }
-        release();
         const box = bounds(field);
         if (!box || !box.width || !box.height) {
+            release();
             return;
         }
+        const mask = selection(field);
+        let click;
+        if (clickCount && !password) {
+            const repeat = active === field && !maskActive && clickCount > 1;
+            const rect = field.getBoundingClientRect();
+            if (repeat) {
+                rect.x += rectangle.left - box.left;
+                rect.y += rectangle.top - box.top;
+            }
+            const scale = root.devicePixelRatio * root.visualViewport.scale;
+            click = {
+                count: clickCount,
+                x: Math.round((event.clientX - rect.left) * scale),
+                y: Math.round((event.clientY - rect.top) * scale)
+            };
+            if (repeat) {
+                send({ action: "select", ticket, mask, click });
+                return;
+            }
+        }
+        release();
         const { x, y, width, height, layout } = fieldLayout(field, box);
         maskActive = password;
         pendingLayout = !password && !text ? layout : null;
-        const mask = selection(field);
         maskState = stringify(mask);
         const limit = field.maxLength;
         if (menu && !password && limit && layout.size > 0 && layout.size <= height) {
@@ -431,7 +563,7 @@ static constexpr wchar_t FormScript[] = LR"JS(
         address = root.location.href;
         ticket = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
         changed = false;
-        send({ action: "open", ticket, name, text, mask, x, y, width, height, layout, clip, limit });
+        send({ action: "open", ticket, name, text, mask, x, y, width, height, layout, clip, limit, click });
     }
     function remember(event) {
         if (!enabled || !event.isTrusted) {
@@ -506,13 +638,17 @@ static constexpr wchar_t FormScript[] = LR"JS(
         if (field.selectionStart !== null) {
             field.setSelectionRange(data.start, data.end);
         }
-        if (data.action === "finish") {
+        if (data.action === "finish" || data.action === "enter") {
             detach();
             if (changed && fieldName(field) === data.name) {
                 field.dispatchEvent(new Event("change", { bubbles: true }));
                 if (enabled && !field.form && fieldName(field) === data.name && read(field) === data.value) {
                     send({ action: "save", fields: [{ name: data.name, value: data.value }] });
                 }
+            }
+            if (data.action === "enter") {
+                const ready = field === document.activeElement && fieldName(field) === data.name;
+                send({ action: ready ? "enter" : "close", ticket: data.formTicket });
             }
         }
     }
@@ -635,6 +771,7 @@ void AutoComplete::Enable(bool value) {
 /// Hides the native field and optionally returns keyboard focus to the page.
 void AutoComplete::Hide(bool returnFocus) {
     bool focused = returnFocus && editing && GetFocus() == edit;
+    enterPending = false;
     if (editing) {
         editing = false;
         if (password) {
@@ -729,6 +866,12 @@ bool AutoComplete::HandleMessage(const wchar_t* message, const wchar_t* source) 
                     UpdateField(L"skip");
                     Hide();
                 }
+            } else if (action == L"enter") {
+                if (enterPending && request.GetNamedString(L"ticket") == ticket && GetFocus() == edit) {
+                    SendKey(VK_RETURN, shiftEnter);
+                    ticket.clear();
+                    Hide(true);
+                }
             } else if (action == L"menu") {
                 if (editing
                         && !password
@@ -748,9 +891,20 @@ bool AutoComplete::HandleMessage(const wchar_t* message, const wchar_t* source) 
                         ReportFormError(L"Open form context menu", HRESULT_FROM_WIN32(GetLastError()));
                     }
                 }
+            } else if (action == L"select") {
+                if (editing && !password && request.GetNamedString(L"ticket") == ticket) {
+                    UpdateSelection(request);
+                }
             } else if (action == L"mask") {
                 if (editing && password && request.GetNamedString(L"ticket") == ticket) {
                     UpdateMask(request.GetNamedObject(L"mask"));
+                }
+            } else if (action == L"position") {
+                if (editing
+                        && !password
+                        && request.GetNamedString(L"ticket") == ticket
+                        && !PlaceEdit(request)) {
+                    Hide(true);
                 }
             } else if (action == L"align") {
                 if (editing && !password && request.GetNamedString(L"ticket") == ticket) {
@@ -1088,7 +1242,7 @@ void AutoComplete::RefreshSuggestions() {
 }
 
 /// Places the native editor over a visible input on the current page.
-bool AutoComplete::Show(const JsonObject& request) {
+bool AutoComplete::PlaceEdit(const JsonObject& request) {
     BOOL visible = FALSE;
     RECT bounds = {};
     if (GetForegroundWindow() != GetAncestor(parent, GA_ROOT)
@@ -1114,11 +1268,13 @@ bool AutoComplete::Show(const JsonObject& request) {
             || y + height > bounds.bottom - bounds.top + 1) {
         return false;
     }
-    if (!CreateEdit(layout)) {
-        return false;
+    if (!editing) {
+        if (!CreateEdit(layout)) {
+            return false;
+        }
+        topInset = 0;
     }
     SetEditFont(layout);
-    topInset = 0;
     int left = bounds.left + static_cast<int>(x);
     int top = bounds.top + static_cast<int>(y);
     BOOL placed = SetWindowPos(edit, HWND_TOP, left, top, static_cast<int>(width), static_cast<int>(height),
@@ -1127,7 +1283,13 @@ bool AutoComplete::Show(const JsonObject& request) {
         return false;
     }
     AlignText(layout);
-    JsonObject mask = request.GetNamedObject(L"mask");
+    return true;
+}
+
+bool AutoComplete::Show(const JsonObject& request) {
+    if (!PlaceEdit(request)) {
+        return false;
+    }
     if (!password) {
         winrt::hstring text = request.GetNamedString(L"text");
         int limit = static_cast<int>(request.GetNamedNumber(L"limit"));
@@ -1139,6 +1301,7 @@ bool AutoComplete::Show(const JsonObject& request) {
             return false;
         }
         RefreshSuggestions();
+        UpdateSelection(request);
     }
     BOOL shown = SetWindowPos(edit, HWND_TOP, 0, 0, 0, 0,
         SWP_SHOWWINDOW | SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
@@ -1150,7 +1313,7 @@ bool AutoComplete::Show(const JsonObject& request) {
     }
     editing = true;
     if (password) {
-        UpdateMask(mask);
+        UpdateMask(request.GetNamedObject(L"mask"));
         return true;
     }
     KeepPageFocus(true);
@@ -1158,17 +1321,65 @@ bool AutoComplete::Show(const JsonObject& request) {
     if (GetFocus() != edit) {
         return false;
     }
-    WPARAM start = static_cast<WPARAM>(mask.GetNamedNumber(L"start"));
-    LPARAM end = static_cast<LPARAM>(mask.GetNamedNumber(L"end"));
-    SendMessageW(edit, EM_SETSEL, start, end);
     SendMessageW(edit, EM_EMPTYUNDOBUFFER, 0, 0);
     return true;
 }
 
+void AutoComplete::UpdateSelection(const JsonObject& request) {
+    JsonObject mask = request.GetNamedObject(L"mask");
+    WPARAM start = static_cast<WPARAM>(mask.GetNamedNumber(L"start"));
+    LPARAM end = static_cast<LPARAM>(mask.GetNamedNumber(L"end"));
+    JsonObject click = request.GetNamedObject(L"click", nullptr);
+    if (click) {
+        RECT bounds = {};
+        GetWindowRect(edit, &bounds);
+        clickPoint.x = bounds.left + static_cast<LONG>(click.GetNamedNumber(L"x"));
+        clickPoint.y = bounds.top + static_cast<LONG>(click.GetNamedNumber(L"y"));
+        clickTime = GetTickCount64();
+        clicks = static_cast<int>(click.GetNamedNumber(L"count"));
+        pageClick = clicks == 1;
+        if (clicks == 3) {
+            clicks = 0;
+            start = 0;
+            end = -1;
+        }
+    }
+    SendMessageW(edit, EM_SETSEL, start, end);
+}
+
+bool AutoComplete::InClickArea(POINT point) const {
+    return abs(point.x - clickPoint.x) <= GetSystemMetrics(SM_CXDOUBLECLK) / 2
+        && abs(point.y - clickPoint.y) <= GetSystemMetrics(SM_CYDOUBLECLK) / 2;
+}
+
+bool AutoComplete::HandleClick(WPARAM keys, LPARAM position) {
+    if (keys & (MK_SHIFT | MK_CONTROL)) {
+        clicks = 0;
+        return false;
+    }
+    POINT point = { GET_X_LPARAM(position), GET_Y_LPARAM(position) };
+    ClientToScreen(edit, &point);
+    ULONGLONG time = GetTickCount64();
+    bool repeat = clicks && time - clickTime <= GetDoubleClickTime() && InClickArea(point);
+    if (repeat && clicks == 2) {
+        clicks = 0;
+        return true;
+    }
+    if (repeat && pageClick) {
+        DefSubclassProc(edit, WM_LBUTTONDOWN, MK_LBUTTON, position);
+        DefSubclassProc(edit, WM_LBUTTONUP, 0, position);
+    }
+    pageClick = false;
+    clicks = repeat ? 2 : 1;
+    clickPoint = point;
+    clickTime = time;
+    return false;
+}
+
 /// Sends the active field's edit state back to the page using its request identifier.
-void AutoComplete::UpdateField(const wchar_t* action) {
+bool AutoComplete::UpdateField(const wchar_t* action) {
     if (ticket.empty() || !browser || !IsCurrent(address.c_str())) {
-        return;
+        return false;
     }
     try {
         JsonObject detail;
@@ -1193,8 +1404,28 @@ void AutoComplete::UpdateField(const wchar_t* action) {
         script += detail.Stringify();
         script += L"}))";
         winrt::check_hresult(browser->ExecuteScript(script.c_str(), nullptr));
+        return true;
     } catch (const winrt::hresult_error& error) {
         ReportFormError(L"Update form field", error.code());
+        return false;
+    }
+}
+
+void AutoComplete::SendKey(UINT key, bool shift) const {
+    const wchar_t* keyName = key == VK_TAB ? L"Tab" : L"Enter";
+    int modifiers = shift ? 8 : 0;
+    const wchar_t format[] = L"{\"type\":\"%s\",\"key\":\"%s\",\"code\":\"%s\",\"windowsVirtualKeyCode\":"
+        L"%u,\"modifiers\":%d%s}";
+    wchar_t params[192] = {};
+    const wchar_t* text = key == VK_RETURN ? L",\"text\":\"\\r\"" : L"";
+    swprintf_s(params, format, L"keyDown", keyName, keyName, key, modifiers, text);
+    HRESULT result = browser->CallDevToolsProtocolMethod(L"Input.dispatchKeyEvent", params, nullptr);
+    if (SUCCEEDED(result)) {
+        swprintf_s(params, format, L"keyUp", keyName, keyName, key, modifiers, L"");
+        result = browser->CallDevToolsProtocolMethod(L"Input.dispatchKeyEvent", params, nullptr);
+    }
+    if (FAILED(result)) {
+        ReportFormError(L"Forward form key", result);
     }
 }
 
@@ -1207,6 +1438,13 @@ void AutoComplete::Finish(UINT key) {
         Hide();
         return;
     }
+    if (key == VK_RETURN) {
+        if (!enterPending) {
+            shiftEnter = GetKeyState(VK_SHIFT) < 0;
+            enterPending = UpdateField(L"enter");
+        }
+        return;
+    }
     UpdateField(L"finish");
     ticket.clear();
     Hide();
@@ -1214,22 +1452,10 @@ void AutoComplete::Finish(UINT key) {
         return;
     }
     HRESULT result = controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
-    if (SUCCEEDED(result) && (key == VK_TAB || key == VK_RETURN)) {
-        const wchar_t* keyName = key == VK_TAB ? L"Tab" : L"Enter";
-        int modifiers = GetKeyState(VK_SHIFT) < 0 ? 8 : 0;
-        const wchar_t format[] = L"{\"type\":\"%s\",\"key\":\"%s\",\"code\":\"%s\",\"windowsVirtualKeyCode\":"
-            L"%u,\"modifiers\":%d%s}";
-        wchar_t params[192] = {};
-        const wchar_t* text = key == VK_RETURN ? L",\"text\":\"\\r\"" : L"";
-        swprintf_s(params, format, L"keyDown", keyName, keyName, key, modifiers, text);
-        result = browser->CallDevToolsProtocolMethod(L"Input.dispatchKeyEvent", params, nullptr);
-        if (SUCCEEDED(result)) {
-            swprintf_s(params, format, L"keyUp", keyName, keyName, key, modifiers, L"");
-            result = browser->CallDevToolsProtocolMethod(L"Input.dispatchKeyEvent", params, nullptr);
-        }
-    }
     if (FAILED(result)) {
         ReportFormError(L"Return focus to form", result);
+    } else if (key == VK_TAB) {
+        SendKey(key, GetKeyState(VK_SHIFT) < 0);
     }
 }
 
@@ -1237,6 +1463,28 @@ void AutoComplete::Finish(UINT key) {
 LRESULT CALLBACK AutoComplete::EditProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
         UINT_PTR subclass, DWORD_PTR data) {
     AutoComplete* form = reinterpret_cast<AutoComplete*>(data);
+    if (message == WM_LBUTTONDOWN || message == WM_LBUTTONDBLCLK) {
+        if (form->HandleClick(wParam, lParam)) {
+            DefSubclassProc(window, WM_CANCELMODE, 0, 0);
+            SendMessageW(window, EM_SETSEL, 0, -1);
+            return 0;
+        }
+    } else if (message == WM_LBUTTONUP && form->clicks) {
+        POINT point = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+        ClientToScreen(window, &point);
+        if (!form->InClickArea(point)) {
+            form->clicks = 0;
+        }
+    } else if (message == WM_KEYDOWN
+            || message == WM_CANCELMODE
+            || message == WM_KILLFOCUS
+            || message == WM_RBUTTONDOWN
+            || message == WM_MBUTTONDOWN
+            || message == WM_XBUTTONDOWN
+            || message == WM_SETTEXT
+            || message == EM_REPLACESEL) {
+        form->clicks = 0;
+    }
     if (message == WM_NCHITTEST && form->password) {
         return HTTRANSPARENT;
     }
@@ -1275,16 +1523,19 @@ LRESULT CALLBACK AutoComplete::EditProc(HWND window, UINT message, WPARAM wParam
         return 0;
     }
     if (message == WM_KEYDOWN && form->editing) {
-        if (form->suggestions.HandleKey(window, wParam, lParam)
-                || wParam == VK_RETURN && GetKeyState(VK_RETURN) >= 0) {
+        if (form->suggestions.HandleKey(window, wParam, lParam) || wParam == VK_RETURN) {
             return 0;
         }
-        if (wParam == VK_RETURN || wParam == VK_ESCAPE || wParam == VK_TAB && GetKeyState(VK_CONTROL) >= 0) {
+        if (wParam == VK_ESCAPE || wParam == VK_TAB && GetKeyState(VK_CONTROL) >= 0) {
             form->Finish(static_cast<UINT>(wParam));
             return 0;
         }
     }
-    if (message == WM_CHAR && (wParam == VK_RETURN || wParam == VK_ESCAPE || wParam == VK_TAB)) {
+    if (message == WM_CHAR && wParam == VK_RETURN) {
+        form->Finish(VK_RETURN);
+        return 0;
+    }
+    if (message == WM_CHAR && (wParam == VK_ESCAPE || wParam == VK_TAB)) {
         return 0;
     }
     if (message == WM_KILLFOCUS) {

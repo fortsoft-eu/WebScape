@@ -30,6 +30,8 @@
 #include <string>
 #include <string_view>
 
+enum class PageContent;
+
 class MarkdownPreview {
 
 public:
@@ -49,5 +51,6 @@ namespace FeedPreview {
     inline constexpr size_t MaximumFeedSize = 8 * 1024 * 1024;
 
     bool MayBeFeed(std::string_view bytes);
-    std::string Render(std::string_view bytes, const std::wstring& address, COLORREF background);
+    std::string Render(std::string_view bytes, const std::wstring& address, COLORREF background,
+        PageContent& content);
 }

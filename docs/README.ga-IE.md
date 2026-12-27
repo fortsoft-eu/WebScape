@@ -43,7 +43,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## SONRAÍ SÁBHÁILTE
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Sainroghanna
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Grúpaí fearann, socruithe suíomhanna agus cluaisíní sábháilte
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Leabharmharcanna
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Leabharmharcanna
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Stair bhrabhsála
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Stair na n-íoslódálacha
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Sonraí suíomhanna

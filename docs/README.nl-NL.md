@@ -43,7 +43,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## OPGESLAGEN GEGEVENS
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Voorkeuren
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Domeingroepen, site-instellingen en opgeslagen tabbladen
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Bladwijzers
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Bladwijzers
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Browsegeschiedenis
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Downloadgeschiedenis
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Websitegegevens

@@ -43,7 +43,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## VISTUÐ GÖGN
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Stillingar
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Lénahópar, stillingar vefsvæða og vistaðir flipar
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Bókamerki
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Bókamerki
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Vafraferill
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Niðurhalsferill
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Gögn vefsvæða

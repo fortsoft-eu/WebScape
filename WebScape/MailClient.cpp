@@ -36,9 +36,32 @@
 
 using namespace NativeText;
 
+struct NewsArticle {
+    std::string id;
+    std::string references;
+    std::string link;
+    std::string subject;
+    std::string author;
+    std::string date;
+    size_t indent = 0;
+    size_t subjectWidth = 0;
+    size_t authorWidth = 0;
+    size_t yearOffset = 0;
+    NewsArticle* parent = nullptr;
+    std::vector<NewsArticle*> replies;
+};
+
+struct NewsListing {
+    size_t subjectWidth = 0;
+    size_t authorWidth = 0;
+    size_t yearOffset = 0;
+    std::vector<const NewsArticle*> rows;
+};
+
 static constexpr size_t MaximumMessage = 32 * 1024 * 1024;
 static constexpr size_t MaximumList = 16 * 1024 * 1024;
 static constexpr size_t MaximumHeaders = 256 * 1024;
+static constexpr size_t NewsSubjectLimit = 110;
 static constexpr unsigned int PageSize = 50;
 static constexpr HRESULT InvalidReply = HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
 static constexpr HRESULT LoginRequired = HRESULT_FROM_WIN32(ERROR_LOGON_FAILURE);
@@ -286,14 +309,16 @@ HRESULT MailClient::Login() {
     return S_OK;
 }
 
+static std::string MessageLink(const std::string& address, int icon) {
+    return "<a class=i" + std::to_string(icon) + " href=\"" + Escape(address) + "\">";
+}
+
 /// Appends an escaped message link and its summary to the listing.
 HRESULT MailClient::AddMessage(std::string& page, const std::string& path, const std::string& summary) const {
     size_t start = page.size();
-    page += "<a";
-    if (IsMailbox(target.protocol)) {
-        page += " class=i" + std::to_string(DocumentIconIndex);
-    }
-    page += " href=\"" + Escape(base + path) + "\">" + Escape(summary) + "</a>\n";
+    bool group = target.protocol == NativeProtocol::Nntp && target.selector.empty();
+    page += MessageLink(base + path, group ? FullFolderIconIndex : DocumentIconIndex);
+    page += Escape(summary) + "</a>\n";
     if (page.size() > MaximumList) {
         return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
     }
@@ -528,7 +553,11 @@ HRESULT MailClient::ImapCommand(std::string_view command, std::vector<char>* pas
         if (!listing) {
             replies.push_back(std::move(reply));
         } else {
-            result = listing->first ? ReadSummary(*listing, reply) : ReadFolder(*listing, reply);
+            if (listing->first) {
+                result = ReadSummary(*listing, reply);
+            } else {
+                result = ReadFolder(*listing, reply);
+            }
             if (FAILED(result)) {
                 return result;
             }
@@ -981,7 +1010,7 @@ static bool GroupName(std::string_view value) {
         && value.size() <= 255
         && value.front() != '.'
         && value.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.+_-")
-        == value.npos;
+            == value.npos;
 }
 
 /// Lists available newsgroups as links to their articles.
@@ -1020,6 +1049,202 @@ HRESULT MailClient::Groups() {
     return HRESULT_FROM_WIN32(ERROR_CANCELLED);
 }
 
+/// Links each reply to its closest available ancestor, even when articles arrive out of order.
+static void LinkArticles(std::map<unsigned int, NewsArticle>& articles) {
+    std::map<std::string_view, NewsArticle*> ids;
+    for (std::pair<const unsigned int, NewsArticle>& entry : articles) {
+        NewsArticle& article = entry.second;
+        if (!article.id.empty()) {
+            ids.emplace(article.id, &article);
+        }
+    }
+    for (std::pair<const unsigned int, NewsArticle>& entry : articles) {
+        NewsArticle& article = entry.second;
+        std::string_view references(article.references);
+        while (!references.empty()) {
+            size_t end = references.rfind('>');
+            if (end == references.npos) {
+                break;
+            }
+            size_t start = references.rfind('<', end);
+            if (start == references.npos) {
+                break;
+            }
+            std::string_view id = references.substr(start, end - start + 1);
+            references = references.substr(0, start);
+            std::map<std::string_view, NewsArticle*>::const_iterator found = ids.find(id);
+            if (found == ids.end()) {
+                continue;
+            }
+            NewsArticle* ancestor = found->second;
+            while (ancestor && ancestor != &article) {
+                ancestor = ancestor->parent;
+            }
+            if (!ancestor) {
+                article.parent = found->second;
+                article.parent->replies.push_back(&article);
+                break;
+            }
+        }
+    }
+}
+
+static std::string NewsAuthor(std::string_view from) {
+    while (from.starts_with(' ') || from.starts_with('\t')) {
+        from.remove_prefix(1);
+    }
+    std::string_view address = from;
+    std::string name;
+    if (from.starts_with('"') && ImapString(address, {}, name)) {
+        size_t start = address.find_first_not_of(" \t");
+        if (start == address.npos || address[start] == '<') {
+            name += address;
+            from = name;
+        }
+    }
+    return MimeMessage::DecodeWords(from);
+}
+
+static void ShortenNewsSubject(std::string& subject) {
+    if (subject.size() <= NewsSubjectLimit) {
+        return;
+    }
+    std::wstring title = DecodeText(subject);
+    size_t length = 0;
+    size_t ellipsisPosition = 0;
+    for (size_t count = 0; count < NewsSubjectLimit && length < title.size(); ++count) {
+        ellipsisPosition = length;
+        if (IS_HIGH_SURROGATE(title[length])
+                && length + 1 < title.size()
+                && IS_LOW_SURROGATE(title[length + 1])) {
+            ++length;
+        }
+        ++length;
+    }
+    if (length < title.size()) {
+        title.resize(ellipsisPosition);
+        while (!title.empty() && (title.back() == L'.' || IsUnicodeWhitespace(title.back()))) {
+            title.pop_back();
+        }
+        title += L'\u2026';
+        subject = Utf8(title);
+    }
+}
+
+static size_t NewsWidth(std::string_view text) {
+    size_t width = 0;
+    for (wchar_t ch : DecodeText(text)) {
+        WORD type = 0;
+        if (ch >= 0x80) {
+            GetStringTypeW(CT_CTYPE3, &ch, 1, &type);
+        }
+        if (type & C3_ALPHA || !(type & C3_NONSPACING)) {
+            width += type & (C3_FULLWIDTH | C3_IDEOGRAPH) ? 2 : 1;
+        }
+    }
+    return width;
+}
+
+static void PadNewsDay(std::string& date) {
+    std::string_view fields = date;
+    std::string_view day = NextField(fields, ' ');
+    if (day.ends_with(',')) {
+        day = NextField(fields, ' ');
+    }
+    if (day.size() == 1 && day.front() >= '1' && day.front() <= '9') {
+        date.insert(day.data() - date.data(), 1, ' ');
+    }
+}
+
+static size_t NewsYearOffset(std::string_view date) {
+    std::string_view fields = date;
+    while (!fields.empty()) {
+        size_t start = date.size() - fields.size();
+        std::string_view field = NextField(fields, ' ');
+        unsigned int year = 0;
+        if (field.size() == 4 && ParseNumber(field, year)) {
+            return NewsWidth(date.substr(0, start));
+        }
+    }
+    return std::string::npos;
+}
+
+static void AddNewsRow(NewsListing& listing, const NewsArticle& article) {
+    listing.subjectWidth = std::max(listing.subjectWidth, article.indent + article.subjectWidth);
+    listing.authorWidth = std::max(listing.authorWidth, article.authorWidth);
+    if (article.yearOffset != std::string::npos) {
+        listing.yearOffset = std::max(listing.yearOffset, article.yearOffset);
+    }
+    listing.rows.push_back(&article);
+}
+
+static HRESULT AppendNewsRows(std::string& page, const NewsListing& listing, size_t first) {
+    for (size_t index = first; index < listing.rows.size(); ++index) {
+        const NewsArticle& article = *listing.rows[index];
+        page.append(article.indent, ' ');
+        page += article.link;
+        page += article.subject;
+        page.append(listing.subjectWidth - article.indent - article.subjectWidth, ' ');
+        page += "  ·  ";
+        page += article.author;
+        page.append(listing.authorWidth - article.authorWidth, ' ');
+        page += "  ·  ";
+        if (article.yearOffset != std::string::npos) {
+            page.append(listing.yearOffset - article.yearOffset, ' ');
+        }
+        page += article.date;
+        page += "</a>\n";
+        if (page.size() > MaximumList) {
+            return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+        }
+    }
+    return S_OK;
+}
+
+HRESULT MailClient::PublishArticle(NewsListing& listing, NewsArticle& article, const std::string& path) {
+    if (article.subject.empty()) {
+        article.subject = "—";
+    }
+    for (std::string* field : { &article.subject, &article.author, &article.date }) {
+        for (char& ch : *field) {
+            if (ch == '\t' || ch == '\r' || ch == '\n') {
+                ch = ' ';
+            }
+        }
+    }
+    article.link = MessageLink(base + path, DocumentIconIndex);
+    ShortenNewsSubject(article.subject);
+    article.subjectWidth = NewsWidth(article.subject);
+    article.authorWidth = NewsWidth(article.author);
+    PadNewsDay(article.date);
+    article.yearOffset = NewsYearOffset(article.date);
+    article.subject = Escape(article.subject);
+    article.author = Escape(article.author);
+    article.date = Escape(article.date);
+    if (transfer.documentKey.empty()) {
+        return S_OK;
+    }
+    bool wider = article.subjectWidth > listing.subjectWidth
+        || article.authorWidth > listing.authorWidth
+        || article.yearOffset != std::string::npos && article.yearOffset > listing.yearOffset;
+    bool replace = wider && !listing.rows.empty();
+    AddNewsRow(listing, article);
+    std::string rows;
+    HRESULT result = AppendNewsRows(rows, listing, replace ? 0 : listing.rows.size() - 1);
+    if (FAILED(result)) {
+        return result;
+    }
+    return transfer.PublishRows(target, rows, replace);
+}
+
+static void AddThread(NewsListing& listing, NewsArticle& article, size_t indent) {
+    article.indent = indent;
+    AddNewsRow(listing, article);
+    for (NewsArticle* reply : article.replies) {
+        AddThread(listing, *reply, indent + 2);
+    }
+}
+
 /// Reads a range of article summaries for the selected newsgroup.
 HRESULT MailClient::Articles(const std::string& group) {
     std::istringstream range(response);
@@ -1030,7 +1255,7 @@ HRESULT MailClient::Articles(const std::string& group) {
     if (!(range >> status >> count >> first >> last) || !SelectPage(target.query, first, last)) {
         return InvalidReply;
     }
-    std::string page = transfer.PageHeader(target) + "<pre>";
+    std::string page = transfer.PageHeader(target) + transfer.menuStyle + "<pre id=gopher-menu>";
     if (!count || !last || first > last) {
         return FinishList(page, 0, 0);
     }
@@ -1043,7 +1268,8 @@ HRESULT MailClient::Articles(const std::string& group) {
     if (FAILED(result)) {
         return result;
     }
-    std::map<unsigned int, std::string> articles;
+    std::map<unsigned int, NewsArticle> articles;
+    NewsListing preview;
     if (code == 224) {
         size_t remaining = MaximumList;
         std::string line;
@@ -1067,12 +1293,14 @@ HRESULT MailClient::Articles(const std::string& group) {
             if (articles.contains(index)) {
                 return InvalidReply;
             }
-            std::string subject = MimeMessage::DecodeWords(NextField(row, '\t'));
-            std::string author = MimeMessage::DecodeWords(NextField(row, '\t'));
-            std::string date(NextField(row, '\t'));
-            std::string summary = subject + "  ·  " + author + "  ·  " + date;
+            NewsArticle& article = articles[index];
+            article.subject = MimeMessage::DecodeWords(NextField(row, '\t'));
+            article.author = NewsAuthor(NextField(row, '\t'));
+            article.date = NextField(row, '\t');
+            article.id = NextField(row, '\t');
+            article.references = NextField(row, '\t');
             std::string path = group + "/" + std::to_string(index);
-            result = AddMessage(articles[index], path, summary);
+            result = PublishArticle(preview, article, path);
             if (FAILED(result)) {
                 return result;
             }
@@ -1089,8 +1317,17 @@ HRESULT MailClient::Articles(const std::string& group) {
                 if (FAILED(result)) {
                     return result;
                 }
+                NewsArticle& article = articles[index];
+                article.subject = MimeMessage::DecodeWords(MimeMessage::Field(headers, "Subject"));
+                article.author = NewsAuthor(MimeMessage::Field(headers, "From"));
+                article.date = MimeMessage::Field(headers, "Date");
+                article.id = MimeMessage::Field(headers, "Message-ID");
+                article.references = MimeMessage::Field(headers, "References");
+                if (article.references.empty()) {
+                    article.references = MimeMessage::Field(headers, "In-Reply-To");
+                }
                 std::string path = group + "/" + std::to_string(index);
-                result = AddMessage(articles[index], path, MimeMessage::Summary(headers));
+                result = PublishArticle(preview, article, path);
                 if (FAILED(result)) {
                     return result;
                 }
@@ -1099,11 +1336,18 @@ HRESULT MailClient::Articles(const std::string& group) {
     } else if (code != 423 && code != 420) {
         return InvalidReply;
     }
-    for (unsigned int index = last; index >= low; --index) {
-        std::map<unsigned int, std::string>::const_iterator item = articles.find(index);
-        if (item != articles.end()) {
-            page += item->second;
+    LinkArticles(articles);
+    NewsListing listing;
+    for (std::map<unsigned int, NewsArticle>::reverse_iterator item = articles.rbegin();
+            item != articles.rend();
+            ++item) {
+        if (!item->second.parent) {
+            AddThread(listing, item->second, 0);
         }
+    }
+    result = AppendNewsRows(page, listing, 0);
+    if (FAILED(result)) {
+        return result;
     }
     return FinishList(page, low, std::max(first, 1U));
 }
@@ -1155,6 +1399,23 @@ HRESULT MailClient::ShowMessage(HANDLE file) {
     return RenderMessage(file, raw);
 }
 
+static void AppendNewsHeader(std::string& page, std::string_view raw) {
+    page += "<style>#news-header{border-collapse:collapse;max-width:100%}#news-header th,#news-header td{"
+        "padding:0;vertical-align:baseline}#news-header th{text-align:start;white-space:nowrap;padding-"
+        "inline-end:2ch}#news-header td{overflow-wrap:anywhere}</style><table id=news-header>";
+    for (std::string_view name : { "From", "Organization", "Date", "Newsgroups", "Followup-To", "Subject" }) {
+        std::string value = MimeMessage::Field(raw, name);
+        if (value.empty()) {
+            continue;
+        }
+        value = name == "From" ? NewsAuthor(value) : MimeMessage::DecodeWords(value);
+        page += "<tr><th scope=row>";
+        page += name;
+        page += ":</th><td>" + Escape(value) + "</td></tr>";
+    }
+    page += "</table>";
+}
+
 /// Uses the same MIME renderer and attachment handling for all mail protocols and news.
 HRESULT MailClient::RenderMessage(HANDLE file, const std::string& raw) {
     if (file && target.query.empty()) {
@@ -1201,8 +1462,12 @@ HRESULT MailClient::RenderMessage(HANDLE file, const std::string& raw) {
     if (icons) {
         page += transfer.menuStyle + "<style>#gopher-menu a:not([hidden]){display:block}</style>";
     }
-    page += "<pre><strong>";
-    page += Escape(MimeMessage::Summary(raw)) + "</strong></pre><hr>";
+    if (target.protocol == NativeProtocol::Nntp) {
+        AppendNewsHeader(page, raw);
+    } else {
+        page += "<pre><strong>" + Escape(MimeMessage::Summary(raw)) + "</strong></pre>";
+    }
+    page += "<hr>";
     transfer.convertHtml = message.IsHtml();
     if (transfer.convertHtml) {
         page += "<template id=reader-body>" + Escape(message.Text()) + "</template>";
@@ -1254,8 +1519,10 @@ HRESULT MailClient::Fetch(HANDLE file) {
     transfer.ReportProgress(TXT_DOWNLOADING_PAGE);
     if (imap) {
         result = Imap(file);
+    } else if (pop) {
+        result = Pop(file);
     } else {
-        result = pop ? Pop(file) : News(file);
+        result = News(file);
     }
     if (SUCCEEDED(result) && !transfer.canceled) {
         channel.Send(imap ? "Z LOGOUT\r\n" : "QUIT\r\n");

@@ -43,7 +43,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## ZAPISANE DANE
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Preferencje
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Grupy domen, ustawienia witryn i zapisane karty
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Zakładki
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Zakładki
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Historia przeglądania
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Historia pobierania
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Dane witryn

@@ -53,6 +53,14 @@ static std::vector<ComPtr<PageInfoForm>> informationWindows;
 
 static constexpr wchar_t InspectDocument[] = LR"JS(
 (() => {
+    const navigation = performance.getEntriesByType('navigation')[0];
+    return {encoding: document.characterSet, mode: document.compatMode, mime: document.contentType,
+        size: navigation?.decodedBodySize || 0};
+})()
+)JS";
+
+static constexpr wchar_t InspectMedia[] = LR"JS(
+(() => {
     const media = [];
     const add = (url, mime, width = 0, height = 0) => {
         if (!url) {
@@ -108,9 +116,7 @@ static constexpr wchar_t InspectDocument[] = LR"JS(
         }
     };
     inspect(document);
-    const navigation = performance.getEntriesByType('navigation')[0];
-    return {encoding: document.characterSet, mode: document.compatMode, mime: document.contentType,
-        size: navigation?.decodedBodySize || 0, media};
+    return {media};
 })()
 )JS";
 
@@ -348,7 +354,9 @@ bool PageInfoForm::Initialize() {
     UpdateMediaDetails();
     SelectPage();
     CenterBrowserDialog(window);
-    Call(Step::Enable, L"Page.enable", L"{}");
+    if (transport.empty()) {
+        Call(Step::MainFrame, L"Page.getFrameTree", L"{}");
+    }
     return true;
 }
 
@@ -522,7 +530,12 @@ void PageInfoForm::UpdateSecurity() {
             }
         }
     }
-    JsonObject tls = response ? response.GetNamedObject(L"securityDetails", nullptr) : nullptr;
+    JsonObject tls;
+    if (response) {
+        tls = response.GetNamedObject(L"securityDetails", nullptr);
+    } else {
+        tls = nullptr;
+    }
     if (tls) {
         text += L"\r\n\r\n";
         std::wstring version = TextField(tls, L"protocol");
@@ -539,8 +552,6 @@ void PageInfoForm::UpdateSecurity() {
         AppendDetail(text, T(TXT_CERTIFICATE_ISSUER), TextField(tls, L"issuer"));
     }
     SetDlgItemTextW(window, IDC_PAGE_SECURITY, text.c_str());
-    bool certificate = TabCtrl_GetCurSel(tabs) == 1 && !certificates.empty();
-    ShowWindow(GetDlgItem(window, IDC_PAGE_CERTIFICATE), certificate ? SW_SHOWNA : SW_HIDE);
 }
 
 /// Opens Windows' certificate viewer using the certificate chain sent by Chromium.
@@ -617,7 +628,6 @@ HRESULT STDMETHODCALLTYPE PageInfoForm::Invoke(HRESULT result, LPCWSTR json) {
             static_cast<unsigned int>(error.code()));
         OutputDebugStringW(message);
         if (connected) {
-            collecting = false;
             step = Step::Done;
             UpdateMediaDetails();
         }
@@ -628,6 +638,28 @@ HRESULT STDMETHODCALLTYPE PageInfoForm::Invoke(HRESULT result, LPCWSTR json) {
 /// Dispatches each inspector result to its corresponding step.
 void PageInfoForm::Advance(const JsonObject& reply) {
     switch (step) {
+        case Step::MainFrame:
+            if (reply) {
+                JsonObject main = reply.GetNamedObject(L"frameTree").GetNamedObject(L"frame");
+                CreateWorld(Step::DetailsWorld, TextField(main, L"id"));
+            } else {
+                ReadCertificate();
+            }
+            break;
+        case Step::DetailsWorld:
+            if (reply) {
+                EvaluateFrame(reply);
+            } else {
+                ReadCertificate();
+            }
+            break;
+        case Step::Details:
+            if (reply && !reply.HasKey(L"exceptionDetails")) {
+                document = reply.GetNamedObject(L"result").GetNamedObject(L"value");
+                UpdateDetails();
+            }
+            ReadCertificate();
+            break;
         case Step::Enable:
             Call(Step::Tree, L"Page.getResourceTree", L"{}", session);
             break;
@@ -689,9 +721,9 @@ void PageInfoForm::Advance(const JsonObject& reply) {
                     }
                 }
             }
-            UpdateSecurity();
-            step = Step::Done;
+            FinishDetails();
             break;
+        case Step::Ready:
         case Step::Done:
             break;
     }
@@ -726,27 +758,44 @@ void PageInfoForm::ReadTree(const JsonObject& tree) {
     }
 }
 
+/// Creates a private script world in the requested frame.
+void PageInfoForm::CreateWorld(Step next, const std::wstring& id, const std::wstring& targetSession) {
+    JsonObject parameters;
+    parameters.SetNamedValue(L"frameId", JsonValue::CreateStringValue(id));
+    parameters.SetNamedValue(L"worldName", JsonValue::CreateStringValue(PRODUCT_NAME L"PageInfo"));
+    Call(next, L"Page.createIsolatedWorld", parameters.Stringify().c_str(), targetSession);
+}
+
 /// Inspects the DOM in a private script world belonging to the current frame.
 void PageInfoForm::EvaluateFrame(const JsonObject& reply) {
     JsonObject parameters;
     parameters.SetNamedValue(L"contextId", reply.GetNamedValue(L"executionContextId"));
-    parameters.SetNamedValue(L"expression", JsonValue::CreateStringValue(InspectDocument));
+    bool details = step == Step::DetailsWorld;
+    const wchar_t* script = details ? InspectDocument : InspectMedia;
+    parameters.SetNamedValue(L"expression", JsonValue::CreateStringValue(script));
     parameters.SetNamedValue(L"returnByValue", JsonValue::CreateBooleanValue(true));
-    Call(Step::Inspect, L"Runtime.evaluate", parameters.Stringify().c_str(), frames[frameIndex - 1].session);
+    if (details) {
+        Call(Step::Details, L"Runtime.evaluate", parameters.Stringify().c_str());
+    } else {
+        Call(Step::Inspect, L"Runtime.evaluate", parameters.Stringify().c_str(),
+            frames[frameIndex - 1].session);
+    }
 }
 
 /// Merges inline media and image dimensions with the loaded resources.
 void PageInfoForm::ReadFrame(const JsonObject& data) {
-    if (frameIndex == 1) {
-        document = data;
-        UpdateDetails();
-    }
     for (const IJsonValue& entry : data.GetNamedArray(L"media")) {
         JsonObject item = entry.GetObject();
         UINT width = static_cast<UINT>(item.GetNamedNumber(L"width", 0));
         UINT height = static_cast<UINT>(item.GetNamedNumber(L"height", 0));
-        AddMedium(Medium{ TextField(item, L"url"), TextField(item, L"mime"), frameIndex - 1, -1,
-            width, height });
+        AddMedium(Medium{
+            TextField(item, L"url"),
+            TextField(item, L"mime"),
+            frameIndex - 1,
+            -1,
+            width,
+            height
+        });
     }
 }
 
@@ -792,19 +841,25 @@ void PageInfoForm::AttachNext() {
     InspectNext();
 }
 
-/// Reads live document details in every frame and obtains the associated certificate chain.
+/// Reads live media details in each frame of the document.
 void PageInfoForm::InspectNext() {
     if (frameIndex < frames.size()) {
         const Frame& frame = frames[frameIndex++];
-        JsonObject parameters;
-        parameters.SetNamedValue(L"frameId", JsonValue::CreateStringValue(frame.id));
-        parameters.SetNamedValue(L"worldName", JsonValue::CreateStringValue(PRODUCT_NAME L"PageInfo"));
-        Call(Step::World, L"Page.createIsolatedWorld", parameters.Stringify().c_str(), frame.session);
+        CreateWorld(Step::World, frame.id, frame.session);
         return;
     }
-    collecting = false;
+    step = Step::Done;
     UpdateMediaDetails();
-    JsonObject tls = response ? response.GetNamedObject(L"securityDetails", nullptr) : nullptr;
+}
+
+/// Obtains the certificate chain independently of the media list.
+void PageInfoForm::ReadCertificate() {
+    JsonObject tls;
+    if (response) {
+        tls = response.GetNamedObject(L"securityDetails", nullptr);
+    } else {
+        tls = nullptr;
+    }
     if (tls && security) {
         JsonObject details = security.GetNamedObject(L"certificateSecurityState", nullptr);
         if (details
@@ -821,8 +876,23 @@ void PageInfoForm::InspectNext() {
         parameters.SetNamedValue(L"origin", JsonValue::CreateStringValue(origin));
         Call(Step::Certificate, L"Network.getCertificate", parameters.Stringify().c_str());
     } else {
-        step = Step::Done;
-        UpdateSecurity();
+        FinishDetails();
+    }
+}
+
+/// Enables the certificate viewer and honors a tab change during the initial requests.
+void PageInfoForm::FinishDetails() {
+    step = Step::Ready;
+    if (!certificates.empty() && TabCtrl_GetCurSel(tabs) == 1) {
+        ShowWindow(GetDlgItem(window, IDC_PAGE_CERTIFICATE), SW_SHOWNA);
+    }
+    StartMedia();
+}
+
+/// Starts the resource scan once, after the initial requests and only on the Media tab.
+void PageInfoForm::StartMedia() {
+    if (connected && step == Step::Ready && TabCtrl_GetCurSel(tabs) == 2) {
+        Call(Step::Enable, L"Page.enable", L"{}");
     }
 }
 
@@ -839,7 +909,6 @@ void PageInfoForm::Detach(const std::wstring& id) const {
 /// Stops live inspection when the original document is replaced or its tab is closed.
 void PageInfoForm::ReleaseDocument() {
     connected = false;
-    collecting = false;
     if (saving) {
         saving->Close();
         saving.Reset();
@@ -937,7 +1006,7 @@ void PageInfoForm::UpdateMediaDetails() {
         if (item.url.size() > text.size()) {
             text += L"…";
         }
-    } else if (collecting) {
+    } else if (connected && step != Step::Done) {
         text = T(TXT_NAVIGATION_LOADING);
     }
     SetDlgItemTextW(window, IDC_PAGE_MEDIA_DETAILS, text.c_str());
@@ -947,6 +1016,7 @@ void PageInfoForm::UpdateMediaDetails() {
 INT_PTR PageInfoForm::Notify(const NMHDR& header) {
     if (header.hwndFrom == tabs && header.code == TCN_SELCHANGE) {
         SelectPage();
+        StartMedia();
         return TRUE;
     }
     if (header.hwndFrom != list) {

@@ -92,6 +92,7 @@ class PageFind final {
     UINT64 navigation = 0;
     UINT command = 0;
     bool updating = false;
+    bool hasQuery = false;
     std::wstring text;
     Microsoft::WRL::ComPtr<ICoreWebView2> webView;
     Microsoft::WRL::ComPtr<Capture> pending;

@@ -43,7 +43,7 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## LAGREDE DATA
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Innstillinger
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Domenegrupper, nettstedsinnstillinger og lagrede faner
-- `%APPDATA%\FortSoft\WebScape\favorites.xml` — Bokmerker
+- `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Bokmerker
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Nettleserhistorikk
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Nedlastingshistorikk
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Nettstedsdata

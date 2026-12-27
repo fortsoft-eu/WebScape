@@ -65,14 +65,14 @@ static bool HasBookmarkName(std::wstring_view name) {
 
 /// Inserts a bookmark into the native tree and assigns its display icon.
 static HTREEITEM InsertBookmarkItem(HWND tree, HTREEITEM parent, HTREEITEM after, const Bookmark& item,
-        bool hasBookmarks) {
+        const BookmarkFolders& populated) {
     TVINSERTSTRUCTW entry = {};
     entry.hParent = parent;
     entry.hInsertAfter = after;
     entry.item.mask = TVIF_TEXT | TVIF_PARAM | TVIF_IMAGE | TVIF_SELECTEDIMAGE;
     entry.item.pszText = const_cast<PWSTR>(item.title.c_str());
     entry.item.lParam = item.id;
-    entry.item.iImage = item.Icon(hasBookmarks);
+    entry.item.iImage = item.Icon(populated);
     entry.item.iSelectedImage = entry.item.iImage;
     return TreeView_InsertItem(tree, &entry);
 }
@@ -89,10 +89,9 @@ static void SetBookmarkTreeIcon(HWND tree, HTREEITEM node, BookmarkIcon image) {
 
 /// Chooses the appropriate icon for the folder's contents and expansion state.
 void BookmarksForm::UpdateFolderIcon(HWND tree, HTREEITEM folder) const {
-    bool hasBookmarks = populatedFolders.contains(ItemId(folder));
     bool expanded = TreeView_GetChild(tree, folder) != nullptr
         && TreeView_GetItemState(tree, folder, TVIS_EXPANDED) & TVIS_EXPANDED;
-    BookmarkIcon image = BookmarkFolderIcon(hasBookmarks, expanded);
+    BookmarkIcon image = BookmarkFolderIcon(populatedFolders, ItemId(folder), expanded);
     SetBookmarkTreeIcon(tree, folder, image);
 }
 
@@ -217,12 +216,14 @@ void BookmarksForm::UpdateContent(const std::wstring& address, PageContent conte
     if (!edited.UpdateContent(address, content)) {
         return;
     }
+    edited.IndexChildren(&populatedFolders);
     HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
     for (const Bookmark& item : edited.Items()) {
         if (item.url == address) {
             HTREEITEM node = FindTreeItem(tree, item.id);
             if (node) {
-                SetBookmarkTreeIcon(tree, node, item.Icon());
+                SetBookmarkTreeIcon(tree, node, item.Icon(populatedFolders));
+                UpdateFolderBranch(tree, TreeView_GetParent(tree, node));
             }
         }
     }
@@ -312,9 +313,11 @@ bool BookmarksForm::StageAddress() {
         return false;
     }
     HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    bookmarks->IndexChildren(&populatedFolders);
     HTREEITEM node = FindTreeItem(tree, id);
     if (node) {
-        SetBookmarkTreeIcon(tree, node, bookmarks->Find(id)->Icon());
+        SetBookmarkTreeIcon(tree, node, bookmarks->Find(id)->Icon(populatedFolders));
+        UpdateFolderBranch(tree, TreeView_GetParent(tree, node));
     }
     UpdateActions();
     return true;
@@ -626,7 +629,7 @@ void BookmarksForm::BeginPopulation(unsigned int selected) {
     root.hInsertAfter = TVI_LAST;
     root.item.mask = TVIF_TEXT | TVIF_PARAM | TVIF_IMAGE | TVIF_SELECTEDIMAGE;
     root.item.pszText = const_cast<PWSTR>(T(TXT_BOOKMARKS));
-    root.item.iImage = BookmarkFolderIcon(populatedFolders.contains(0));
+    root.item.iImage = BookmarkFolderIcon(populatedFolders, 0);
     root.item.iSelectedImage = root.item.iImage;
     HTREEITEM rootItem = TreeView_InsertItem(tree, &root);
     if (rootItem) {
@@ -676,8 +679,7 @@ bool BookmarksForm::InsertMissingChildren(HWND tree, HTREEITEM parent, unsigned 
             if (!moved && item->id != populationSelection) {
                 return false;
             }
-            bool hasBookmarks = populatedFolders.contains(item->id);
-            after = InsertBookmarkItem(tree, parent, after, *item, hasBookmarks);
+            after = InsertBookmarkItem(tree, parent, after, *item, populatedFolders);
             if (!after) {
                 return false;
             }
@@ -757,8 +759,7 @@ bool BookmarksForm::InsertNextItem(HWND tree) {
             return true;
         }
     }
-    bool hasBookmarks = populatedFolders.contains(item.id);
-    HTREEITEM inserted = InsertBookmarkItem(tree, level.parent, TVI_FIRST, item, hasBookmarks);
+    HTREEITEM inserted = InsertBookmarkItem(tree, level.parent, TVI_FIRST, item, populatedFolders);
     if (inserted) {
         if (item.id == populationSelection) {
             populatedSelection = inserted;
