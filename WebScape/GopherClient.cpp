@@ -1014,7 +1014,8 @@ std::wstring GopherClient::PageStyle() {
 std::string GopherClient::PageHeader(const NativeAddress& target) const {
     std::string title = Utf8(Authority(target));
     if (!target.selector.empty()) {
-        title += " " + Utf8(DecodeText(target.selector));
+        title += target.protocol == NativeProtocol::Nntp ? '/' : ' ';
+        title += Utf8(DecodeText(target.selector));
     }
     std::string markup = "<!doctype html><meta charset=utf-8><title>" + Escape(title) + "</title>";
     if (mime.starts_with(L"image/")) {
