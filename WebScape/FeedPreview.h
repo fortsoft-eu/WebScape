@@ -50,7 +50,7 @@ namespace FeedPreview {
 
     inline constexpr size_t MaximumFeedSize = 8 * 1024 * 1024;
 
+    bool IsFeedAddress(std::wstring_view path, std::wstring_view query, bool includeXml = false);
     bool MayBeFeed(std::string_view bytes);
-    std::string Render(std::string_view bytes, const std::wstring& address, COLORREF background,
-        PageContent& content);
+    std::string Render(std::string_view bytes, const std::wstring& address, PageContent& content);
 }

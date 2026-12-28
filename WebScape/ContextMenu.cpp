@@ -63,11 +63,8 @@ enum ContextCommand : UINT {
 
 static constexpr const wchar_t* MEDIA_COMMANDS[] = { L"play", L"pause", L"mute", L"unmute", L"fullscreen" };
 static constexpr const wchar_t* MEDIA_RATES[] = { L"0.5", L"1", L"1.25", L"1.5", L"2" };
-
-enum class ImageAction : UINT {
-    Open, Save, Copy, Address, Send
-};
-
+static constexpr UINT FirstImageCommand = 45032;
+static constexpr UINT IMAGE_MENU_NAME_LIMIT = 40;
 static constexpr TextId ImageCommands[] = {
     TXT_OPEN_IMAGE_IN_NEW_TAB,
     TXT_SAVE_IMAGE_AS,
@@ -76,8 +73,9 @@ static constexpr TextId ImageCommands[] = {
     TXT_MENU_FILE_SEND_LINK
 };
 
-static constexpr UINT FirstImageCommand = 45032;
-static constexpr UINT IMAGE_MENU_NAME_LIMIT = 40;
+enum class ImageAction : UINT {
+    Open, Save, Copy, Address, Send
+};
 
 static constexpr wchar_t MEDIA_SCRIPT[] = LR"JS(
 ((x, y, command, source) => {
@@ -120,7 +118,8 @@ static constexpr wchar_t MEDIA_SCRIPT[] = LR"JS(
             } else if (command === 'mute' || command === 'unmute') {
                 element.muted = command === 'mute';
             } else if (command === 'fullscreen') {
-                return element.requestFullscreen();
+                const target = element.nextElementSibling?.id === 'webscape-controls' ? doc.body : element;
+                return target.requestFullscreen();
             } else {
                 element.playbackRate = Number(command);
             }

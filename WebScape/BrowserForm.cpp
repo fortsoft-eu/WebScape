@@ -567,6 +567,19 @@ void BrowserForm::UpdateMetrics() {
     SendMessageW(toolbar, TB_AUTOSIZE, 0, 0);
     Layout();
     UpdateNativeIconScale();
+    DWORD light = 1;
+    DWORD size = sizeof(light);
+    LSTATUS result = RegGetValueW(HKEY_CURRENT_USER,
+        L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"AppsUseLightTheme",
+        RRF_RT_REG_DWORD, nullptr, &light, &size);
+    if (result == ERROR_SUCCESS) {
+        blankBackground = RGB(18, 18, 18);
+    } else {
+        blankBackground = GetSysColor(COLOR_BTNFACE);
+    }
+    if (IsBlankPage(navigationTarget)) {
+        UpdatePageBackground();
+    }
 }
 
 /// Adjusts the browser page controls for full-screen viewing.
@@ -1266,9 +1279,7 @@ void BrowserForm::Execute(UINT command) {
             }
             break;
         case ID_VIEW_MUTE:
-            if (CanToggleAudio()) {
-                SetMuted(!muted);
-            }
+            SetMuted(!muted);
             break;
         case ID_VIEW_SOURCE:
             if (HasLoadedPage() && CanViewSource(navigationTarget)) {
@@ -2034,7 +2045,7 @@ void BrowserForm::RefreshPageStatus() const {
             features |= AlternateStyles;
         }
         SetStatusPageFeatures(status, features);
-        SetStatusMuted(status, muted && CanToggleAudio());
+        SetStatusMuted(status, muted);
         SetStatusZoom(status, ZoomFactor());
     }
 }
@@ -2098,9 +2109,14 @@ void BrowserForm::OpenWindow(const std::wstring& target) {
 
 /// Selects the background color for the current address and display mode.
 COLORREF BrowserForm::PageBackground() const {
-    const BrowserSettings& settings = GetBrowserSettings();
-    if (nativeBlankBackground || IsNativeAddress(navigationTarget) || textMode && IsWebAddress()) {
-        return settings.gopherBackgroundColor;
+    if (IsBlankPage(navigationTarget)) {
+        return blankBackground;
+    }
+    if (nativeBlankBackground
+            || IsNativeAddress(navigationTarget)
+            || IsNativeSource(navigationTarget)
+            || textMode && IsWebAddress()) {
+        return GetSysColor(COLOR_BTNFACE);
     }
     return RGB(255, 255, 255);
 }
@@ -2224,14 +2240,14 @@ void BrowserForm::ApplyPageStyle() {
         return;
     }
     std::wstring script;
-    if (textDisplayed && IsWebAddress()) {
+    if (textDisplayed && IsWebAddress() || IsNativeSource(navigationTarget)) {
         script = L"if (document.body) {";
     } else if (IsNativeAddress(navigationTarget)) {
         script = L"if (['gopher:', 'gophers:', 'native-ftp:', 'ftps:', 'sftp:', 'scp:', 'gemini:', 'nex:', "
-            L"'spartan:', 'fsp:', 'dav:', 'davs:', 'webdav:', 'webdavs:', 'nntp:', 'pop3:', 'pop3s:', "
-            L"'imap:', 'imaps:', 'finger:'].includes(location.protocol) && document.body && !document."
-            L"contentType.startsWith('image/') && !document.querySelector('meta[id^=\"gopher-part-\"]"
-            L"[content^=\"image/\"]')) {";
+            L"'spartan:', 'fsp:', 'tftp:', 'dav:', 'davs:', 'webdav:', 'webdavs:', 'nntp:', 'pop3:', "
+            L"'pop3s:', 'imap:', 'imaps:', 'finger:'].includes(location.protocol) && document.body && "
+            L"!document.contentType.startsWith('image/') && !document.querySelector('meta[id^=\"gopher-part-"
+            L"\"][content^=\"image/\"]')) {";
     } else {
         return;
     }
@@ -2240,7 +2256,7 @@ void BrowserForm::ApplyPageStyle() {
         L"style.textContent = '" + GopherClient::PageStyle() + L"';if (document.contentType === 'text/plain' "
         L"&& ['gopher:', 'gophers:', 'gemini:', 'spartan:', 'nex:', 'finger:'].includes(location.protocol)) "
         L"{style.textContent += '" + GopherClient::TextStyle + L"';}}";
-    Check(webView->ExecuteScript(script.c_str(), nullptr), T(TXT_GOPHER_BACKGROUND_COLOR));
+    Check(webView->ExecuteScript(script.c_str(), nullptr), T(TXT_PAGE_RENDERING));
 }
 
 /// Initializes filtering only when this tab first needs a document or a popup.
@@ -2268,6 +2284,9 @@ void BrowserForm::ApplySettings() {
     formSuggestions.Enable(settings.formAutofill);
     addressSuggestions.Enable(settings.autoComplete);
     searchSuggestions.Enable(settings.autoComplete);
+    if (webView && mediaState == MediaState::Ready) {
+        ApplyMediaPageStyle();
+    }
     Layout();
     if (policy && policy->GetRevision()) {
         policy->Apply();
@@ -2284,25 +2303,14 @@ bool BrowserForm::IsWebAddress() const {
     return navigationTarget.starts_with(L"https://") || navigationTarget.starts_with(L"http://");
 }
 
-/// Determines whether the user can change audio playback for the current document.
-bool BrowserForm::CanToggleAudio() const {
-    return webView
-        && !closing
-        && !navigationFailed
-        && !textDisplayed
-        && textPhase == TextPhase::None
-        && IsWebAddress()
-        && !textMode;
-}
-
 /// Updates the caption and availability of the tab's mute command.
 void BrowserForm::UpdateAudioMenu(HMENU menu) const {
-    bool enabled = CanToggleAudio();
-    LocalizeAudioMenu(menu, enabled && muted);
+    bool enabled = webView && !closing;
+    LocalizeAudioMenu(menu, muted);
     EnableMenuItem(menu, ID_VIEW_MUTE, MF_BYCOMMAND | (enabled ? MF_ENABLED : MF_GRAYED));
 }
 
-/// Stores the tab's audio preference and forces silence when the current mode requires it.
+/// Applies the user's mute setting to the tab and its status indicator.
 void BrowserForm::SetMuted(bool value) {
     if (!webView || closing) {
         return;
@@ -2310,7 +2318,7 @@ void BrowserForm::SetMuted(bool value) {
     ComPtr<ICoreWebView2_8> audio;
     HRESULT result = webView.As(&audio);
     if (SUCCEEDED(result)) {
-        result = audio->put_IsMuted(value || !CanToggleAudio());
+        result = audio->put_IsMuted(value);
     }
     if (SUCCEEDED(result)) {
         muted = value;
@@ -2344,7 +2352,6 @@ void BrowserForm::SwitchTextMode() {
     textMode = policy->TextMode();
     if (textMode) {
         formSuggestions.Hide(true);
-        SetMuted(muted);
         CaptureTextPage();
     }
 }
@@ -2578,6 +2585,24 @@ void BrowserForm::Print() {
     Check(result, T(TXT_PRINT_THE_WEB_PAGE));
 }
 
+/// Handles page navigation from the bookmarks manager without moving focus to the browser.
+bool BrowserForm::TranslateNavigationKey(const MSG& message) {
+    UINT command = GetKeyCommand(static_cast<UINT>(message.wParam), HIWORD(message.lParam) & KF_ALTDOWN);
+    switch (command) {
+        case ID_NAV_BACK:
+        case ID_NAV_FORWARD:
+        case ID_NAV_UP:
+        case ID_NAV_HOME:
+        case ID_NAV_RELOAD:
+        case ID_NAV_HARDRELOAD:
+            if (!(HIWORD(message.lParam) & KF_REPEAT) || CanRepeatCommand(command)) {
+                Execute(command);
+            }
+            return true;
+    }
+    return false;
+}
+
 /// Maps a keyboard event to its browser command.
 UINT BrowserForm::GetKeyCommand(UINT key, bool menuKeyDown) const {
     bool control = GetKeyState(VK_CONTROL) < 0;
@@ -2613,7 +2638,7 @@ UINT BrowserForm::GetKeyCommand(UINT key, bool menuKeyDown) const {
                 return ID_FILE_NEW;
             case 'O':
                 if (GetKeyState(VK_SHIFT) < 0) {
-                    return 0;
+                    return ID_BOOKMARK_MANAGE;
                 }
                 return ID_FILE_OPEN;
             case 'S':
@@ -2926,7 +2951,6 @@ void BrowserForm::FailNavigation(bool report, const wchar_t* detail) {
     } else {
         RestoreCurrentPage();
     }
-    SetMuted(muted);
     WebDialogRequest request;
     request.error = message;
     if (detail && *detail) {
@@ -3723,8 +3747,8 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         requestedAddress = direct ? navigationTarget : requested;
     }
     navigationTarget = requested;
+    mediaState = MediaState::None;
     textMode = policy->TextMode();
-    SetMuted(muted);
     if (!reloadNative
             && pendingNativePage.mime.empty()
             && (IsNativeAddress(requested) || IsNativeSource(requested))) {
@@ -3772,13 +3796,12 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
     pageContent = PageContent::Unknown;
     PageInfoForm::Disconnect(webView.Get());
     imageDrag.Reset();
-    ApplyImagePageStyle(webView.Get(), GetBrowserSettings().gopherBackgroundColor);
+    ApplyImagePageStyle(webView.Get());
     UpdatePageBackground();
     textDisplayed = false;
     zoomNavigation = navigation;
     Check(pageZoom.Navigate(controller.Get(), navigationTarget), T(TXT_CHANGE_ZOOM));
     RefreshPageStatus();
-    SetMuted(muted);
     BOOL errorPage = TRUE;
     result = arguments->get_IsErrorPage(&errorPage);
     contentErrorPage = errorPage != FALSE;
@@ -3817,11 +3840,11 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
     if (SUCCEEDED(result) && id == zoomNavigation) {
         zoomNavigation = 0;
     }
-    if (SUCCEEDED(result)
-            && textPhase == TextPhase::None
-            && id == activeNavigation
-            && !contentErrorPage
-            && !navigationFailed) {
+    if (FAILED(result) || id != activeNavigation || contentErrorPage || navigationFailed) {
+        return result;
+    }
+    ApplyMediaPageStyle();
+    if (textPhase == TextPhase::None) {
         UpdateNativeIconScale();
         if (nativeCover) {
             ApplyPageStyle();
@@ -3854,8 +3877,9 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
     if (!pageLoaded) {
         arguments->get_WebErrorStatus(&error);
     }
+    bool recordVisit = httpStatus != 204 && httpStatus != 205;
     if (textPhase != TextPhase::None) {
-        if (pageLoaded && httpStatus != 204 && httpStatus != 205) {
+        if (pageLoaded && recordVisit) {
             if (textPhase == TextPhase::Loading) {
                 CaptureTextPage();
             } else if (textPhase == TextPhase::Rendering) {
@@ -3868,6 +3892,22 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         }
         ResetTextPage();
     }
+    if (error == COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED
+            && recordVisit
+            && !navigationFailed
+            && !contentErrorPage) {
+        if (mediaState == MediaState::Checking) {
+            mediaState = MediaState::Interrupted;
+            return S_OK;
+        }
+        pageLoaded = mediaState == MediaState::Ready;
+    }
+    return CompleteNavigation(pageLoaded, error, recordVisit);
+}
+
+/// Completes the main request after the document type is known.
+HRESULT BrowserForm::CompleteNavigation(bool pageLoaded, COREWEBVIEW2_WEB_ERROR_STATUS error,
+        bool recordVisit) {
     if (!pageLoaded || navigationFailed) {
         RevealNativeDocument();
     } else if (nativeCover && !nativePaintPending) {
@@ -3892,10 +3932,10 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
             gopherResult = gopher->PageResult();
         }
     }
-    if (gopherResult == S_OK && (httpStatus == 204 || httpStatus == 205)) {
+    if (gopherResult == S_OK && !recordVisit) {
         ResolvePopup(false);
     }
-    FinishNavigation(gopherResult, pageLoaded, error, httpStatus != 204 && httpStatus != 205);
+    FinishNavigation(gopherResult, pageLoaded, error, recordVisit);
     return S_OK;
 }
 
@@ -4007,7 +4047,6 @@ void BrowserForm::FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWE
         return;
     }
     UpdateSource(pageLoaded);
-    SetMuted(muted);
     UpdateTitle();
     if (pageLoaded && recordVisit) {
         pageContent = ReadPageContent();
@@ -4156,7 +4195,16 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
     if (textDisplayed || IsNativeAddress(navigationTarget) || IsNativeSource(navigationTarget)) {
         BOOL initiated = FALSE;
         result = arguments->get_IsUserInitiated(&initiated);
-        if (FAILED(result) || !initiated || !NativeText::IsSafeLink(NativeText::Utf8(destination), false)) {
+        if (FAILED(result) || !initiated) {
+            return S_OK;
+        }
+        if (destination.starts_with(L"file:///")) {
+            if (BrowserFrame::OpenTab(GetAncestor(window, GA_ROOT), destination, true)) {
+                return S_OK;
+            }
+            return E_FAIL;
+        }
+        if (!NativeText::IsSafeLink(NativeText::Utf8(destination), false)) {
             return S_OK;
         }
     }
@@ -4227,7 +4275,12 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2Controller*,
         if (command) {
             arguments->put_Handled(TRUE);
             if (!physical.WasKeyDown || CanRepeatCommand(command)) {
-                HWND target = command == ID_TAB_CLOSE ? GetAncestor(window, GA_ROOT) : window;
+                HWND target;
+                if (command == ID_TAB_CLOSE) {
+                    target = GetAncestor(window, GA_ROOT);
+                } else {
+                    target = window;
+                }
                 PostMessageW(target, WM_COMMAND, command, 0);
             }
         }

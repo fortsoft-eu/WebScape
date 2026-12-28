@@ -32,12 +32,11 @@
 #include "Localization.h"
 #include "NetworkRules.h"
 #include "SystemDialogTemplate.h"
+#include "TabControl.h"
 #include "WebScape.h"
 #include "SettingsStorage.h"
 #include "resource.h"
 #include <commctrl.h>
-#include <commdlg.h>
-#include <vssym32.h>
 #include <shellapi.h>
 #include <uxtheme.h>
 #include <algorithm>
@@ -75,7 +74,6 @@ static constexpr PreferencesPageInfo PreferencesPages[] = {
 
 static constexpr UINT ClearDataMetricsMessage = WM_APP + 105;
 static constexpr TextId ClearDataCancel = TXT_CANCEL_ZRUSIT;
-
 static constexpr HistoryControl HistoryControls[] = {
     { IDC_ADDRESS_HISTORY_LABEL, IDC_CLEAR_ADDRESS_HISTORY, TXT_ADDRESS_HISTORY },
     { IDC_SEARCH_HISTORY_LABEL, IDC_CLEAR_SEARCH_HISTORY, TXT_SEARCH_HISTORY },
@@ -93,10 +91,6 @@ static constexpr ProxyProtocolInfo ProxyProtocols[] = {
     { ProxyProtocol::Socks5, TXT_SOCKS_5 }
 };
 
-static constexpr wchar_t SETTINGS_COLOR_PREVIEW_PROPERTY[] = PRODUCT_ID L".SettingsColorPreview";
-static constexpr wchar_t SETTINGS_COLOR_BUTTON_PROPERTY[] = PRODUCT_ID L".SettingsColorButton";
-static constexpr UINT_PTR SETTINGS_COLOR_PREVIEW_SUBCLASS_ID = 0xF508;
-static constexpr bool themesDisabled = false;
 static constexpr UINT PreferencesMetricsMessage = WM_APP + 36;
 static constexpr UINT PreferencesActionsMessage = WM_APP + 92;
 static constexpr UINT BrowserRegistrationFinishedMessage = WM_APP + 100;
@@ -173,132 +167,6 @@ static constexpr TextId ExtensionColumns[] = {
 };
 
 static_assert(ARRAYSIZE(ExtensionColumns) == ARRAYSIZE(ExtensionControls) + 1);
-
-static COLORREF customColors[16]{};
-
-/// Reports whether visual styles are active for Windows and the current application.
-static bool AreVisualStylesActive() {
-    return IsThemeActive() && IsAppThemed();
-}
-
-/// Draws the native button theme in window or client coordinates, clipped to the requested preview area.
-/// Uses the associated button's enabled state and leaves classic rendering to the native static control.
-static bool DrawSettingsColorPreviewTheme(HWND preview, HDC dc, bool nonClient) {
-    HWND button = reinterpret_cast<HWND>(GetPropW(preview, SETTINGS_COLOR_BUTTON_PROPERTY));
-    WINDOWINFO information = { sizeof(information) };
-    if (button == nullptr
-            || dc == nullptr
-            || themesDisabled
-            || !AreVisualStylesActive()
-            || !GetWindowInfo(preview, &information)) {
-        return false;
-    }
-    HTHEME theme = OpenThemeData(button, L"Button");
-    if (theme == nullptr) {
-        return false;
-    }
-    const RECT& origin = nonClient ? information.rcWindow : information.rcClient;
-    RECT bounds = information.rcWindow;
-    RECT client = information.rcClient;
-    OffsetRect(&bounds, -origin.left, -origin.top);
-    OffsetRect(&client, -origin.left, -origin.top);
-    int saved = SaveDC(dc);
-    bool drawn = false;
-    if (saved != 0) {
-        if (nonClient) {
-            ExcludeClipRect(dc, client.left, client.top, client.right, client.bottom);
-        } else {
-            IntersectClipRect(dc, client.left, client.top, client.right, client.bottom);
-        }
-        int state = IsWindowEnabled(button) ? PBS_NORMAL : PBS_DISABLED;
-        if (IsThemeBackgroundPartiallyTransparent(theme, BP_PUSHBUTTON, state)) {
-            DrawThemeParentBackground(preview, dc, &bounds);
-        }
-        drawn = SUCCEEDED(DrawThemeBackground(theme, dc, BP_PUSHBUTTON, state, &bounds, nullptr));
-        RestoreDC(dc, saved);
-    }
-    CloseThemeData(theme);
-    return drawn;
-}
-
-/// Applies the native button border to themed previews, including printed images, and refreshes state
-/// changes.
-static LRESULT CALLBACK SettingsColorPreviewSubclassProc(HWND window, UINT msg, WPARAM wParam, LPARAM lParam,
-        UINT_PTR subclassId, DWORD_PTR referenceData) {
-    UNREFERENCED_PARAMETER(referenceData);
-    if (msg == WM_NCPAINT) {
-        HDC dc = GetWindowDC(window);
-        bool drawn = DrawSettingsColorPreviewTheme(window, dc, true);
-        if (dc != nullptr) {
-            ReleaseDC(window, dc);
-        }
-        if (drawn) {
-            return 0;
-        }
-    } else if (msg == WM_NCDESTROY) {
-        RemoveWindowSubclass(window, SettingsColorPreviewSubclassProc, subclassId);
-    }
-    LRESULT result = DefSubclassProc(window, msg, wParam, lParam);
-    if (msg == WM_PRINT && (lParam & PRF_NONCLIENT) != 0) {
-        DrawSettingsColorPreviewTheme(window, reinterpret_cast<HDC>(wParam), true);
-    } else if (msg == WM_ENABLE || msg == WM_THEMECHANGED || msg == WM_SYSCOLORCHANGE) {
-        RedrawWindow(window, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME);
-    }
-    return result;
-}
-
-/// Updates a native color button's stored selection and repaints its associated preview when the color
-/// changes.
-static void SetButtonColor(HWND button, COLORREF color) {
-    if (button != nullptr && static_cast<COLORREF>(GetWindowLongPtrW(button, GWLP_USERDATA)) != color) {
-        SetWindowLongPtrW(button, GWLP_USERDATA, color);
-        HWND preview = reinterpret_cast<HWND>(GetPropW(button, SETTINGS_COLOR_PREVIEW_PROPERTY));
-        if (preview != nullptr) {
-            InvalidateRect(preview, nullptr, TRUE);
-        }
-    }
-}
-
-/// Associates a native color preview with its button and installs themed border drawing.
-static bool AddSettingsColorPreview(HWND button, HWND preview) {
-    return SetPropW(button, SETTINGS_COLOR_PREVIEW_PROPERTY, preview)
-        && SetPropW(preview, SETTINGS_COLOR_BUTTON_PROPERTY, button)
-        && SetWindowSubclass(preview, SettingsColorPreviewSubclassProc,
-            SETTINGS_COLOR_PREVIEW_SUBCLASS_ID, 0);
-}
-
-/// Paints the preview using the color stored on its associated button.
-static INT_PTR GetSettingsColorPreviewBrush(HWND preview, HDC dc) {
-    HWND button = reinterpret_cast<HWND>(GetPropW(preview, SETTINGS_COLOR_BUTTON_PROPERTY));
-    if (button == nullptr) {
-        return FALSE;
-    }
-    COLORREF color = static_cast<COLORREF>(GetWindowLongPtrW(button, GWLP_USERDATA));
-    if (!IsWindowEnabled(button)) {
-        if (DrawSettingsColorPreviewTheme(preview, dc, false)) {
-            return reinterpret_cast<INT_PTR>(GetStockObject(NULL_BRUSH));
-        }
-        color = GetSysColor(COLOR_BTNFACE);
-    }
-    SetBkColor(dc, color);
-    SetDCBrushColor(dc, color);
-    return reinterpret_cast<INT_PTR>(GetStockObject(DC_BRUSH));
-}
-
-/// Opens the native color dialog and changes the supplied color only after confirmation.
-static bool ChooseSettingsColor(HWND window, COLORREF& color) {
-    CHOOSECOLORW choice{};
-    choice.lStructSize = sizeof(choice);
-    choice.hwndOwner = window;
-    choice.rgbResult = color;
-    choice.lpCustColors = customColors;
-    choice.Flags = CC_FULLOPEN | CC_RGBINIT;
-    if (!ChooseColorW(&choice)) {
-        return false;
-    }
-    color = choice.rgbResult;
-    return true;
-}
 
 /// Skips a native dialog-template string or ordinal resource identifier.
 static const WORD* SkipDialogTemplateString(const WORD* value) {
@@ -570,10 +438,28 @@ HWND PreferencesForm::Owner() const {
     return nullptr;
 }
 
-/// Routes keyboard input through the native modeless-dialog manager.
+/// Routes tab navigation and other input to Preferences and its child pages.
 bool PreferencesForm::Translate(MSG& message) {
-    if (!window || GetAncestor(message.hwnd, GA_ROOT) != window) {
+    if (!window) {
         return false;
+    }
+    if (message.message == WM_MOUSEWHEEL
+            && ScrollTabHeaders(window, tabs, message.wParam, message.lParam)) {
+        return true;
+    }
+    if (GetAncestor(message.hwnd, GA_ROOT) != window) {
+        return false;
+    }
+    if (message.message == WM_KEYDOWN
+            && message.wParam == VK_TAB
+            && GetKeyState(VK_CONTROL) < 0) {
+        bool backwards = GetKeyState(VK_SHIFT) < 0;
+        int selected = (TabCtrl_GetCurSel(tabs) + (backwards ? PageCount - 1 : 1)) % PageCount;
+        if (SelectPage(selected)) {
+            SendMessageW(window, WM_CHANGEUISTATE, MAKEWPARAM(UIS_CLEAR, UISF_HIDEFOCUS), 0);
+            SendMessageW(window, WM_NEXTDLGCTL, reinterpret_cast<WPARAM>(tabs), TRUE);
+        }
+        return true;
     }
     if (message.message == WM_KEYDOWN && message.wParam == VK_F9) {
         SendMessageW(window, WM_HELP, 0, 0);
@@ -704,14 +590,6 @@ INT_PTR CALLBACK PreferencesForm::PageProcedure(HWND target, UINT message, WPARA
         EnableThemeDialogTexture(target, ETDT_ENABLETAB);
         return TRUE;
     }
-    if (message == WM_CTLCOLORSTATIC
-            && GetDlgCtrlID(reinterpret_cast<HWND>(lParam)) == IDC_GOPHER_BACKGROUND_SWATCH) {
-        return GetSettingsColorPreviewBrush(reinterpret_cast<HWND>(lParam), reinterpret_cast<HDC>(wParam));
-    }
-    if (message == WM_DESTROY && GetDlgCtrlID(target) == IDD_PREFERENCES_GENERAL) {
-        RemovePropW(GetDlgItem(target, IDC_GOPHER_BACKGROUND_COLOR), SETTINGS_COLOR_PREVIEW_PROPERTY);
-        RemovePropW(GetDlgItem(target, IDC_GOPHER_BACKGROUND_SWATCH), SETTINGS_COLOR_BUTTON_PROPERTY);
-    }
     if (message == WM_NCDESTROY) {
         BufferedPaintUnInit();
     }
@@ -752,17 +630,12 @@ bool PreferencesForm::InitializePage(int index) {
 /// Sets up the general controls and the browser registration button.
 bool PreferencesForm::InitializeGeneralPage() const {
     HWND page = pages[GeneralPage];
-    if (!InstallBrowserHeaderSelection(page)
-        || !InstallBrowserEditHandler(GetDlgItem(page, IDC_WRAP_WIDTH))
-        || !InstallBrowserEditHandler(GetDlgItem(page, IDC_HOME_PAGE))
-        || !AddSettingsColorPreview(GetDlgItem(page, IDC_GOPHER_BACKGROUND_COLOR),
-            GetDlgItem(page, IDC_GOPHER_BACKGROUND_SWATCH))) {
+    if (!InstallBrowserHeaderSelection(page) || !InstallBrowserEditHandler(GetDlgItem(page, IDC_HOME_PAGE))) {
         return false;
     }
     RefreshGeneralLanguage();
     EnableWindow(GetDlgItem(page, IDC_REGISTER_BROWSER), FALSE);
     SendDlgItemMessageW(page, IDC_REGISTER_BROWSER, BCM_SETSHIELD, 0, TRUE);
-    SetButtonColor(GetDlgItem(page, IDC_GOPHER_BACKGROUND_COLOR), settings.gopherBackgroundColor);
     HWND language = GetDlgItem(page, IDC_INTERFACE_LANGUAGE);
     for (int index = 0; index < LANG_COUNT; ++index) {
         SendMessageW(language, CB_ADDSTRING, 0,
@@ -809,13 +682,6 @@ bool PreferencesForm::InitializeGeneralPage() const {
         settings.closeTabsOnDoubleClick ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(page, IDC_BOLD_ACTIVE_TAB, settings.boldActiveTab ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(page, IDC_TEXT_ONLY, settings.textOnly ? BST_CHECKED : BST_UNCHECKED);
-    CheckDlgButton(page, IDC_WRAP_TEXT, settings.wrapText ? BST_CHECKED : BST_UNCHECKED);
-    HWND width = GetDlgItem(page, IDC_WRAP_WIDTH);
-    SendMessageW(width, EM_SETLIMITTEXT, 5, 0);
-    SetDlgItemInt(page, IDC_WRAP_WIDTH, settings.wrapWidth, FALSE);
-    EnableWindow(width, settings.wrapText);
-    SetWindowPos(GetDlgItem(page, IDC_WRAP_TEXT), width, 0, 0, 0, 0,
-        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     CheckDlgButton(page, IDC_SYSTEM_PRINT, settings.useSystemPrintDialog ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(page, IDC_SHOW_NAVIGATION, settings.showNavigationButtons ? BST_CHECKED : BST_UNCHECKED);
     SetWindowPos(GetDlgItem(page, IDC_INTERFACE_LANGUAGE_LABEL), HWND_BOTTOM, 0, 0, 0, 0,
@@ -956,9 +822,7 @@ void PreferencesForm::RefreshGeneralLanguage() const {
     SetDlgItemTextW(general, IDC_CLOSE_TABS_ON_DOUBLE_CLICK, T(TXT_CLOSE_ON_DOUBLE_CLICK));
     SetDlgItemTextW(general, IDC_BOLD_ACTIVE_TAB, T(TXT_BOLD_ACTIVE_TAB));
     SetDlgItemTextW(general, IDC_TEXT_ONLY, T(TXT_TEXT_ONLY));
-    SetDlgItemTextW(general, IDC_WRAP_TEXT, T(TXT_WRAP_TEXT));
     SetDlgItemTextW(general, IDC_SYSTEM_PRINT, T(TXT_SYSTEM_PRINT));
-    SetDlgItemTextW(general, IDC_GOPHER_BACKGROUND_COLOR, T(TXT_GOPHER_BACKGROUND_COLOR));
     SetDlgItemTextW(general, IDC_SHOW_NAVIGATION, T(TXT_SHOW_NAVIGATION_BUTTONS));
     SetDlgItemTextW(general, IDC_STORAGE_GROUP, T(TXT_PREFERENCES_STORAGE));
     SetDlgItemTextW(general, IDC_STORAGE_REGISTRY, T(TXT_WINDOWS_REGISTRY));
@@ -996,22 +860,10 @@ void PreferencesForm::RefreshHistoryLanguage() const {
     }
 }
 
-/// Places the page background color button and its swatch.
-static void LayoutGopherControls(HWND page, LONG gap) {
-    HWND button = GetDlgItem(page, IDC_GOPHER_BACKGROUND_COLOR);
-    HWND swatch = GetDlgItem(page, IDC_GOPHER_BACKGROUND_SWATCH);
-    RECT position = ControlRect(button, page);
-    LONG right = ControlRect(GetDlgItem(page, IDC_INTERFACE_LANGUAGE), page).right;
-    SIZE size = DialogButtonSize(button, IDD_PREFERENCES_GENERAL);
-    LONG left = right - size.cy - gap - size.cx;
-    PlaceControl(button, left, position.top, size.cx, size.cy);
-    PlaceControl(swatch, right - size.cy, position.top, size.cy, size.cy);
-}
-
 /// Sizes and positions the tabs, their pages and the action buttons.
 void PreferencesForm::Layout() {
     HFONT layoutFont = reinterpret_cast<HFONT>(SendMessageW(window, WM_GETFONT, 0, 0));
-    SIZE pageSize = InformationDialogUnits(layoutFont, 416, 336);
+    SIZE pageSize = InformationDialogUnits(layoutFont, 416, 306);
     SIZE inset = InformationDialogUnits(layoutFont, 8, 3);
     SIZE gap = InformationDialogUnits(layoutFont, 4, 2);
     SIZE button = {};
@@ -1070,7 +922,6 @@ void PreferencesForm::LayoutPage(int index) const {
     SIZE gap = InformationDialogUnits(pageFont, 4, 2);
     switch (index) {
         case GeneralPage:
-            LayoutGopherControls(page, gap.cx);
             LayoutGeneralPage();
             break;
         case ProxyPage:
@@ -1168,9 +1019,6 @@ void PreferencesForm::LayoutGeneralPage() const {
     SIZE preferred = PreferredButtonSize(registration, current);
     SetWindowPos(registration, nullptr, 0, 0, preferred.cx, current.cy,
         SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
-    HWND width = GetDlgItem(general, IDC_WRAP_WIDTH);
-    UpdateEditMetrics(width);
-    AlignSettingsControl(width, GetDlgItem(general, IDC_WRAP_TEXT));
     HWND language = GetDlgItem(general, IDC_INTERFACE_LANGUAGE);
     AlignSettingsControl(language, GetDlgItem(general, IDC_INTERFACE_LANGUAGE_LABEL));
     UpdateComboBoxDropDownSize(language);
@@ -1359,8 +1207,6 @@ void PreferencesForm::ReadGeneralPage(BrowserSettings& updated) const {
         IsDlgButtonChecked(general, IDC_CLOSE_TABS_ON_DOUBLE_CLICK) == BST_CHECKED;
     updated.boldActiveTab = IsDlgButtonChecked(general, IDC_BOLD_ACTIVE_TAB) == BST_CHECKED;
     updated.textOnly = IsDlgButtonChecked(general, IDC_TEXT_ONLY) == BST_CHECKED;
-    updated.wrapText = IsDlgButtonChecked(general, IDC_WRAP_TEXT) == BST_CHECKED;
-    updated.wrapWidth = GetDlgItemInt(general, IDC_WRAP_WIDTH, nullptr, FALSE);
     updated.useSystemPrintDialog = IsDlgButtonChecked(general, IDC_SYSTEM_PRINT) == BST_CHECKED;
     updated.showNavigationButtons = IsDlgButtonChecked(general, IDC_SHOW_NAVIGATION) == BST_CHECKED;
     updated.homePage = GetControlText(GetDlgItem(general, IDC_HOME_PAGE));
@@ -1415,16 +1261,6 @@ bool PreferencesForm::Save() {
     bool xml = UsesXml();
     if (updated == original && xml == originalXml) {
         return true;
-    }
-    if (!updated.wrapWidth) {
-        SelectPage(GeneralPage);
-        HWND general = pages[GeneralPage];
-        std::wstring message = T(TXT_WRAP_TEXT);
-        message += L"\r\n1–99999 px";
-        MessageBoxW(window, message.c_str(), PRODUCT_NAME, MB_OK | MB_ICONWARNING);
-        SetFocus(GetDlgItem(general, IDC_WRAP_WIDTH));
-        SendDlgItemMessageW(general, IDC_WRAP_WIDTH, EM_SETSEL, 0, -1);
-        return false;
     }
     updated.homePage = BuildHomePageTarget(updated.homePage);
     if (updated.homePage.empty()) {
@@ -1737,21 +1573,6 @@ bool PreferencesForm::HandleCommand(WPARAM command) {
         SendMessageW(browserWindow, WM_COMMAND, control, 0);
         return true;
     }
-    if (control == IDC_WRAP_TEXT && notification == BN_CLICKED) {
-        HWND general = pages[GeneralPage];
-        bool enabled = IsDlgButtonChecked(general, IDC_WRAP_TEXT) == BST_CHECKED;
-        if (!enabled && !GetDlgItemInt(general, IDC_WRAP_WIDTH, nullptr, FALSE)) {
-            SetDlgItemInt(general, IDC_WRAP_WIDTH, settings.wrapWidth, FALSE);
-        }
-        EnableWindow(GetDlgItem(general, IDC_WRAP_WIDTH), enabled);
-        return true;
-    }
-    if (control == IDC_GOPHER_BACKGROUND_COLOR && notification == BN_CLICKED) {
-        if (ChooseSettingsColor(window, settings.gopherBackgroundColor)) {
-            SetButtonColor(GetDlgItem(pages[GeneralPage], control), settings.gopherBackgroundColor);
-        }
-        return true;
-    }
     if (control == IDC_REGISTER_BROWSER && notification == BN_CLICKED) {
         StartBrowserRegistration();
         return true;
@@ -1853,6 +1674,9 @@ INT_PTR CALLBACK PreferencesForm::DialogProc(HWND handle, UINT message, WPARAM w
     if (message == BrowserRegistrationFinishedMessage) {
         form->FinishBrowserRegistration();
         return TRUE;
+    }
+    if (message == WM_MOUSEWHEEL) {
+        return ScrollTabHeaders(handle, form->tabs, wParam, lParam);
     }
     if (message == WM_NOTIFY) {
         const NMHDR& notification = *reinterpret_cast<const NMHDR*>(lParam);

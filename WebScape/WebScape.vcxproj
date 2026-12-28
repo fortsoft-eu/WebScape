@@ -242,6 +242,7 @@
     <Image Include="Resources\IconUp.png" />
     <None Include="Resources\PublicSuffixList.txt" />
     <None Include="Resources\SearchEngines.xml" />
+    <None Include="Resources\MediaPage.js" />
     <None Include="Resources\PrivacyPolicy.js" />
     <None Include="Resources\Scrollbars.js" />
     <None Include="Resources\TextPage.js" />

@@ -189,6 +189,7 @@ private:
     void ConnectInformationForm(HWND dialog);
     void RefreshInformation();
     void UpdateFindTarget(HWND dialog, UINT command = 0);
+    void PrepareBookmarkFind();
     HWND InformationTextTarget();
     bool TranslateInformationMessage(MSG& message);
     bool HandleInformationMessage(UINT message, WPARAM wParam, LPARAM lParam);

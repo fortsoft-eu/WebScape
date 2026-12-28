@@ -56,9 +56,8 @@ HRESULT DragFile(HWND owner, const wchar_t* path, DWORD allowedEffects, std::wst
 
 HBITMAP DecodeFavicon(IStream* stream, int size, bool premultiply = false);
 
-std::wstring CssColor(COLORREF color);
-std::wstring ImagePageStyle(COLORREF background);
-void ApplyImagePageStyle(ICoreWebView2* view, COLORREF background);
+std::wstring ImagePageStyle();
+void ApplyImagePageStyle(ICoreWebView2* view);
 
 class DownloadManager;
 

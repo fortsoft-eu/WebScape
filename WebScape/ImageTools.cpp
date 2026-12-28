@@ -139,26 +139,20 @@ static constexpr wchar_t ImageDragScript[] = LR"JS(
     });
 })();)JS";
 
-/// Formats a Windows color for a page style.
-std::wstring CssColor(COLORREF color) {
-    wchar_t text[8] = {};
-    swprintf_s(text, L"#%02X%02X%02X", GetRValue(color), GetGValue(color), GetBValue(color));
-    return text;
-}
-
 /// Keeps standalone images at the top left even when the browser updates their inline zoom styles.
-std::wstring ImagePageStyle(COLORREF background) {
-    return L":root{background-color:" + CssColor(background) + L"!important}:root>body,:root>body>img{"
-        L"margin:0!important;background:transparent!important}:root>body>img{flex:none!important;"
-        L"width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;"
-        L"display:block;transition:none!important;cursor:default!important;user-select:none}";
+std::wstring ImagePageStyle() {
+    return L":root{color-scheme:light dark;background-color:light-dark(ButtonFace,Canvas)!important}"
+        L":root>body,:root>body>img{margin:0!important;background:transparent!important}:root>body>img{"
+        L"flex:none!important;width:auto!important;height:auto!important;max-width:none!important;"
+        L"max-height:none!important;display:block;transition:none!important;cursor:default!important;"
+        L"user-select:none}";
 }
 
 /// Applies the image style only to a top-level image document.
-void ApplyImagePageStyle(ICoreWebView2* view, COLORREF background) {
+void ApplyImagePageStyle(ICoreWebView2* view) {
     std::wstring script = LR"JS(if (document.contentType.startsWith("image/")) {
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync(")JS" + ImagePageStyle(background) + LR"JS(");
+    sheet.replaceSync(")JS" + ImagePageStyle() + LR"JS(");
     document.adoptedStyleSheets.push(sheet);
     document.addEventListener("click", function (event) {
         if (event.target instanceof HTMLImageElement && event.target.parentNode === document.body) {

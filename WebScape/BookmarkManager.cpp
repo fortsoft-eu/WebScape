@@ -25,6 +25,7 @@
  */
 
 #include "BookmarkManager.h"
+#include "FeedPreview.h"
 #include "Localization.h"
 #include "NetworkRules.h"
 #include "NativeAddress.h"
@@ -87,37 +88,6 @@ size_t BookmarkFolderCapacity(unsigned int folder) {
 /// Compares two equally long parts of a bookmark address without regard to case.
 static bool SameBookmarkPart(std::wstring_view part, std::wstring_view value) {
     return part.size() == value.size() && _wcsnicmp(part.data(), value.data(), value.size()) == 0;
-}
-
-/// Recognizes explicit feed URLs without treating unrelated XML documents as feeds.
-static bool IsFeedAddress(std::wstring_view path, std::wstring_view query) {
-    if (path.ends_with(L'/')) {
-        path.remove_suffix(1);
-    }
-    std::wstring_view name = path.substr(path.find_last_of(L"/\\") + 1);
-    if (name.size() >= 4 && SameBookmarkPart(name.substr(name.size() - 4), L".xml")) {
-        name.remove_suffix(4);
-    }
-    std::wstring_view suffix = name.substr(name.find_last_of(L'.') + 1);
-    if (SameBookmarkPart(suffix, L"rss")
-            || SameBookmarkPart(suffix, L"atom")
-            || SameBookmarkPart(name, L"feed")) {
-        return true;
-    }
-    while (!query.empty()) {
-        size_t end = query.find(L'&');
-        std::wstring_view field = query.substr(0, end);
-        if (SameBookmarkPart(field, L"feed=rss")
-                || SameBookmarkPart(field, L"feed=rss2")
-                || SameBookmarkPart(field, L"feed=atom")) {
-            return true;
-        }
-        if (end == std::wstring_view::npos) {
-            break;
-        }
-        query.remove_prefix(end + 1);
-    }
-    return false;
 }
 
 /// Chooses the appropriate folder icon for the tree or menu.
@@ -203,7 +173,7 @@ static BookmarkIcon BookmarkPageIcon(std::wstring_view address, PageContent cont
     }
     bool directory = service && path.ends_with(L'/');
     if (SameBookmarkPart(scheme, L"feed")
-            || content == PageContent::Unknown && !directory && IsFeedAddress(path, query)) {
+            || content == PageContent::Unknown && !directory && FeedPreview::IsFeedAddress(path, query)) {
         return BookmarkFeed;
     }
     if (SameBookmarkPart(scheme, L"https")) {
@@ -901,11 +871,26 @@ bool BookmarkManager::Equals(const BookmarkManager& other) const {
     return true;
 }
 
+/// Finds another bookmark using the same address comparison as duplicate removal.
+const Bookmark* BookmarkManager::FindDuplicate(unsigned int id, const std::wstring& url) const {
+    std::wstring address = BookmarkAddress(url);
+    if (address.empty()) {
+        return nullptr;
+    }
+    std::wstring_view key = BookmarkAddressKey(address);
+    for (const Bookmark& item : items) {
+        if (item.id != id && BookmarkAddressKey(item.url) == key) {
+            return &item;
+        }
+    }
+    return nullptr;
+}
+
 /// Validates and stages a change to an existing bookmark address.
 bool BookmarkManager::SetAddress(unsigned int id, const std::wstring& url) {
     const Bookmark* entry = Find(id);
     std::wstring address = BookmarkAddress(url);
-    if (!entry || entry->url.empty() || address.empty() || address != entry->url && Contains(address)) {
+    if (!entry || entry->url.empty() || address.empty()) {
         return false;
     }
     if (address == entry->url) {

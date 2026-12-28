@@ -28,9 +28,11 @@
 #include "BookmarkManager.h"
 #include "StatusIndicators.h"
 #include "GopherClient.h"
+#include "NetworkLog.h"
 #include "WebScape.h"
 #include "resource.h"
 #include <winrt/Windows.Foundation.Collections.h>
+#include <wrl/event.h>
 #include <string_view>
 
 using namespace winrt::Windows::Data::Json;
@@ -48,6 +50,10 @@ static constexpr wchar_t PageMetadataScript[] = LR"JS(
     const feeds = new Map();
     const types = [
         "application/rss+xml",
+        "application/rss",
+        "application/x-rss+xml",
+        "text/rss+xml",
+        "text/rss",
         "application/atom+xml",
         "application/rdf+xml",
         "application/feed+json"
@@ -86,6 +92,121 @@ static constexpr wchar_t PageMetadataScript[] = LR"JS(
     return { styles, feeds: Array.from(feeds.values()) };
 })()
 )JS";
+
+/// Uses a menu caption as a player label without mnemonic markers or shortcut keys.
+static IJsonValue MediaLabel(TextId id) {
+    std::wstring label = T(id);
+    label = label.substr(0, label.find(L'\t'));
+    std::erase(label, L'&');
+    return JsonValue::CreateStringValue(label);
+}
+
+/// Checks the main frame before loading any media controls.
+void BrowserForm::ApplyMediaPageStyle() {
+    Microsoft::WRL::ComPtr<MediaPage> probe = Microsoft::WRL::Make<MediaPage>(this);
+    HRESULT result = probe ? probe->Start() : E_OUTOFMEMORY;
+    if (FAILED(result)) {
+        LogNetworkDiagnostic(L"Could not inspect the media page. HRESULT " + std::to_wstring(result));
+    } else if (mediaState != MediaState::Ready) {
+        mediaState = MediaState::Checking;
+    }
+}
+
+/// Keeps the tab alive while the current navigation is being inspected.
+BrowserForm::MediaPage::MediaPage(BrowserForm* owner) : page(owner), navigation(owner->activeNavigation) {}
+
+HRESULT BrowserForm::MediaPage::Start() {
+    return page->webView->CallDevToolsProtocolMethod(L"Page.getFrameTree", L"{}", this);
+}
+
+/// Runs the player's controls separately from the site's JavaScript settings.
+HRESULT BrowserForm::MediaPage::ReadFrame(const JsonObject& response) {
+    JsonObject main = response.GetNamedObject(L"frameTree").GetNamedObject(L"frame");
+    std::wstring mime(main.GetNamedString(L"mimeType"));
+    if (!mime.starts_with(L"audio/")
+            && !mime.starts_with(L"video/")
+            && mime != L"application/ogg"
+            && mime != L"application/vnd.apple.mpegurl"
+            && mime != L"application/x-mpegurl") {
+        return S_FALSE;
+    }
+    JsonObject arguments;
+    arguments.SetNamedValue(L"frameId", main.GetNamedValue(L"id"));
+    arguments.SetNamedValue(L"worldName", JsonValue::CreateStringValue(PRODUCT_NAME L" Media"));
+    return page->webView->CallDevToolsProtocolMethod(L"Page.createIsolatedWorld",
+        arguments.Stringify().c_str(), this);
+}
+
+/// Adds the same persistent controls to standalone audio and video documents in WebView.
+HRESULT BrowserForm::MediaPage::Show(const JsonObject& response) {
+    std::wstring script;
+    HRESULT result = RequestPolicy::LoadDocumentScript(IDR_MEDIA_PAGE_SCRIPT, script);
+    if (FAILED(result)) {
+        return result;
+    }
+    JsonObject labels;
+    labels.SetNamedValue(L"play", MediaLabel(TXT_MEDIA_PLAY));
+    labels.SetNamedValue(L"pause", MediaLabel(TXT_PAUSE));
+    labels.SetNamedValue(L"mute", MediaLabel(TXT_MEDIA_MUTE));
+    labels.SetNamedValue(L"unmute", MediaLabel(TXT_MEDIA_UNMUTE));
+    labels.SetNamedValue(L"volume", MediaLabel(TXT_MEDIA_VOLUME));
+    labels.SetNamedValue(L"progress", MediaLabel(TXT_PROGRESS));
+    labels.SetNamedValue(L"full", MediaLabel(TXT_MENU_VIEW_FULLSCREEN));
+    labels.SetNamedValue(L"exit", MediaLabel(TXT_EXIT_ELEMENT_FULL_SCREEN));
+    script += L"(";
+    script += labels.Stringify();
+    script += L")";
+    JsonObject arguments;
+    arguments.SetNamedValue(L"contextId", response.GetNamedValue(L"executionContextId"));
+    arguments.SetNamedValue(L"expression", JsonValue::CreateStringValue(script));
+    arguments.SetNamedValue(L"returnByValue", JsonValue::CreateBooleanValue(true));
+    return page->webView->CallDevToolsProtocolMethod(L"Runtime.evaluate",
+        arguments.Stringify().c_str(), this);
+}
+
+/// Resolves a navigation interrupted when WebView handed the document to its media player.
+HRESULT STDMETHODCALLTYPE BrowserForm::MediaPage::Invoke(HRESULT result, LPCWSTR json) {
+    if (page->closing || page->activeNavigation != navigation || page->navigationFailed) {
+        return S_OK;
+    }
+    bool media = false;
+    if (SUCCEEDED(result)) {
+        try {
+            JsonObject response = JsonObject::Parse(json ? json : L"");
+            if (response.HasKey(L"frameTree")) {
+                result = ReadFrame(response);
+            } else if (response.HasKey(L"executionContextId")) {
+                result = Show(response);
+            } else {
+                media = response.GetNamedObject(L"result").GetNamedBoolean(L"value", false);
+                if (!media) {
+                    result = E_FAIL;
+                }
+            }
+        } catch (const winrt::hresult_error& error) {
+            result = error.code();
+        } catch (const std::exception& error) {
+            OutputDebugStringA(error.what());
+            result = E_OUTOFMEMORY;
+        }
+    }
+    if (result == S_OK && !media) {
+        return S_OK;
+    }
+    if (FAILED(result)) {
+        LogNetworkDiagnostic(L"Could not apply the media page style. HRESULT " + std::to_wstring(result));
+    }
+    bool deferred = page->mediaState == MediaState::Interrupted;
+    if (media) {
+        page->mediaState = MediaState::Ready;
+    } else {
+        page->mediaState = MediaState::None;
+    }
+    if (deferred) {
+        return page->CompleteNavigation(media, COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED, true);
+    }
+    return S_OK;
+}
 
 /// Captures the navigation this metadata request belongs to.
 BrowserForm::PageFeaturesProbe::PageFeaturesProbe(BrowserForm* page, UINT64 navigation)

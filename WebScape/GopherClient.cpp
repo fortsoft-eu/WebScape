@@ -998,28 +998,25 @@ static std::string MenuStyle() {
     return style;
 }
 
-/// Applies the selected background color and optional centered text width.
+/// Uses WebView's text and link colors with a system background for each color scheme.
 std::wstring GopherClient::PageStyle() {
-    const BrowserSettings& settings = GetBrowserSettings();
-    std::wstring style = L"body{background-color:" + CssColor(settings.gopherBackgroundColor) + L"}";
-    if (settings.wrapText) {
-        style += L"body{max-width:" + std::to_wstring(settings.wrapWidth) +
-            L"px;margin-inline:auto!important;padding-inline:8px}body,pre{overflow-wrap:normal!important;"
-            L"word-break:normal;hyphens:none}pre{white-space:pre-wrap!important}";
-    }
-    return style;
+    return L":root{color-scheme:light dark}body{background-color:light-dark(ButtonFace,Canvas)}";
 }
 
 /// Builds the document header with the server title and page styles.
 std::string GopherClient::PageHeader(const NativeAddress& target) const {
     std::string title = Utf8(Authority(target));
     if (!target.selector.empty()) {
-        title += target.protocol == NativeProtocol::Nntp ? '/' : ' ';
+        if (target.protocol == NativeProtocol::Nntp) {
+            title += '/';
+        } else if (!IsGopher(target.protocol) || !target.selector.starts_with('/')) {
+            title += ' ';
+        }
         title += Utf8(DecodeText(target.selector));
     }
     std::string markup = "<!doctype html><meta charset=utf-8><title>" + Escape(title) + "</title>";
     if (mime.starts_with(L"image/")) {
-        return markup + "<style>" + Utf8(ImagePageStyle(backgroundColor)) + "</style>";
+        return markup + "<style>" + Utf8(ImagePageStyle()) + "</style>";
     }
     return markup + "<style>" + Utf8(TextStyle) + "body{margin:1em}pre{white-space:pre-wrap;overflow-wrap:"
         "anywhere}input,button{font:inherit}</style><style id=page-presentation>" + pageStyle + "</style>";
@@ -2407,7 +2404,7 @@ std::string GopherClient::PreviewDocument() {
         std::string text = MimeMessage::DecodeTextPart(body, "text/plain");
         return PageHeader(target) + "<body><pre>" + markdown.Render(text) + "</pre>";
     }
-    return FeedPreview::Render(body, address, backgroundColor, documentContent);
+    return FeedPreview::Render(body, address, documentContent);
 }
 
 /// Queues the text conversion of a native document or an HTML message.
@@ -2524,7 +2521,6 @@ HRESULT GopherClient::Show(const std::shared_ptr<GopherClient>& client, ICoreWeb
     static const std::string style = MenuStyle();
     client->menuStyle = style;
     client->pageStyle = Utf8(PageStyle());
-    client->backgroundColor = GetBrowserSettings().gopherBackgroundColor;
     client->progressWindow = owner;
     if (snapshot.mime.empty() && !source) {
         std::weak_ptr<GopherClient> current = client;

@@ -31,6 +31,23 @@
 
 extern const wchar_t GopherMenuScale[];
 
+class BrowserForm::MediaPage final
+        : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
+        ICoreWebView2CallDevToolsProtocolMethodCompletedHandler> {
+
+public:
+    explicit MediaPage(BrowserForm* owner);
+    HRESULT Start();
+    HRESULT STDMETHODCALLTYPE Invoke(HRESULT result, LPCWSTR json) override;
+
+private:
+    HRESULT ReadFrame(const winrt::Windows::Data::Json::JsonObject& response);
+    HRESULT Show(const winrt::Windows::Data::Json::JsonObject& response);
+
+    Microsoft::WRL::ComPtr<BrowserForm> page;
+    UINT64 navigation;
+};
+
 class BrowserForm::PageFeaturesProbe final
         : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
         ICoreWebView2ExecuteScriptCompletedHandler> {

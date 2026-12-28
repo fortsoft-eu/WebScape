@@ -216,17 +216,13 @@ bool SiblingTreeView::SelectionChanged(const NMTREEVIEWW& notification) {
 void SiblingTreeView::FinishClick(bool dragging) {
     HTREEITEM node = pendingClick;
     pendingClick = nullptr;
-    if (node && (!dragging || !IsSelected(node))) {
+    if (node && !dragging) {
         SelectNode(node, false, false);
     }
 }
 
 /// Extends selected-item drawing through the rest of the tree row.
-void SiblingTreeView::DrawSelectionContinuation(const NMTVCUSTOMDRAW& draw) const {
-    HTREEITEM node = reinterpret_cast<HTREEITEM>(draw.nmcd.dwItemSpec);
-    if (!IsSelected(node)) {
-        return;
-    }
+void SiblingTreeView::DrawSelectionContinuation(HDC dc, HTREEITEM node, int background) const {
     RECT bounds = {};
     RECT client = {};
     if (!TreeView_GetItemRect(window, node, &bounds, TRUE) || !GetClientRect(window, &client)) {
@@ -235,22 +231,30 @@ void SiblingTreeView::DrawSelectionContinuation(const NMTVCUSTOMDRAW& draw) cons
     bounds.left = std::max(0L, bounds.right);
     bounds.right = client.right;
     if (bounds.left < bounds.right) {
-        HWND focus = GetFocus();
-        bool active = focus == window || IsChild(window, focus);
-        FillRect(draw.nmcd.hdc, &bounds, GetSysColorBrush(active ? COLOR_HIGHLIGHT : COLOR_BTNFACE));
+        FillRect(dc, &bounds, GetSysColorBrush(background));
     }
 }
 
 /// Handles the native drawing stages used to paint selected rows.
-LRESULT SiblingTreeView::CustomDraw(const NMTVCUSTOMDRAW& draw) const {
+LRESULT SiblingTreeView::CustomDraw(NMTVCUSTOMDRAW& draw) const {
     if (draw.nmcd.dwDrawStage == CDDS_PREPAINT) {
         return CDRF_NOTIFYITEMDRAW;
     }
+    HTREEITEM node = reinterpret_cast<HTREEITEM>(draw.nmcd.dwItemSpec);
+    if (!IsSelected(node)) {
+        return CDRF_DODEFAULT;
+    }
+    HWND focus = GetFocus();
+    bool active = focus == window || IsChild(window, focus);
+    int background = active ? COLOR_HIGHLIGHT : COLOR_BTNFACE;
     if (draw.nmcd.dwDrawStage == CDDS_ITEMPREPAINT) {
+        draw.nmcd.uItemState &= ~CDIS_SELECTED;
+        draw.clrText = GetSysColor(active ? COLOR_HIGHLIGHTTEXT : COLOR_WINDOWTEXT);
+        draw.clrTextBk = GetSysColor(background);
         return CDRF_NOTIFYPOSTPAINT;
     }
     if (draw.nmcd.dwDrawStage == CDDS_ITEMPOSTPAINT) {
-        DrawSelectionContinuation(draw);
+        DrawSelectionContinuation(draw.nmcd.hdc, node, background);
     }
     return CDRF_DODEFAULT;
 }
@@ -268,10 +272,11 @@ void SiblingTreeView::MouseDown(UINT message, WPARAM flags, LPARAM position) {
         } else if (!(hit.flags & TVHT_ONITEMBUTTON)) {
             if (message == WM_LBUTTONDBLCLK) {
                 MoveCaret(node);
-            } else if (flags & (MK_CONTROL | MK_SHIFT)) {
-                SelectNode(node, flags & MK_CONTROL, flags & MK_SHIFT);
-            } else {
+            } else if (!(flags & (MK_CONTROL | MK_SHIFT)) && selectedNodes.size() > 1 && IsSelected(node)) {
                 pendingClick = node;
+                MoveCaret(node);
+            } else {
+                SelectNode(node, flags & MK_CONTROL, flags & MK_SHIFT);
             }
         }
     } else if (node) {
@@ -300,6 +305,7 @@ LRESULT CALLBACK SiblingTreeView::WindowProc(HWND handle, UINT message, WPARAM w
             || message == WM_RBUTTONDOWN
             || message == WM_RBUTTONDBLCLK) {
         tree->MouseDown(message, wParam, lParam);
+        UpdateWindow(handle);
         HTREEITEM caret = TreeView_GetSelection(handle);
         bool changing = tree->changingSelection;
         tree->changingSelection = true;

@@ -76,8 +76,11 @@ wchar_t* CopyControlText(HWND control) {
     GetClassNameW(control, className, ARRAYSIZE(className));
     bool rich = _wcsnicmp(className, L"RichEdit", 8) == 0;
     GETTEXTLENGTHEX lengthRequest{ GTL_PRECISE | GTL_NUMCHARS, 1200 };
+    const std::wstring* bookmarks = BookmarksForm::GetFindText(control);
     LRESULT length;
-    if (rich) {
+    if (bookmarks) {
+        length = static_cast<LRESULT>(bookmarks->size());
+    } else if (rich) {
         length = SendMessageW(control, EM_GETTEXTLENGTHEX, reinterpret_cast<WPARAM>(&lengthRequest), 0);
     } else {
         length = GetWindowTextLengthW(control);
@@ -88,7 +91,9 @@ wchar_t* CopyControlText(HWND control) {
     DWORD bytes = static_cast<DWORD>((length + 1) * sizeof(wchar_t));
     wchar_t* text = static_cast<wchar_t*>(HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, bytes));
     if (text) {
-        if (rich) {
+        if (bookmarks) {
+            bookmarks->copy(text, length);
+        } else if (rich) {
             GETTEXTEX request{ bytes, GT_DEFAULT, 1200, nullptr, nullptr };
             SendMessageW(control, EM_GETTEXTEX, reinterpret_cast<WPARAM>(&request),
                 reinterpret_cast<LPARAM>(text));

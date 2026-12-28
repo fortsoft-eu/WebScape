@@ -343,6 +343,7 @@
         <None Include="Resources\CookiePolicy.html"><Filter>Resource Files</Filter></None>
         <None Include="Resources\CookiePolicy.js"><Filter>Resource Files</Filter></None>
         <Image Include="Resources\IconFwd.png"><Filter>Resource Files</Filter></Image>
+        <None Include="Resources\MediaPage.js"><Filter>Resource Files</Filter></None>
         <None Include="Resources\PrivacyPolicy.js"><Filter>Resource Files</Filter></None>
         <None Include="Resources\Scrollbars.js"><Filter>Resource Files</Filter></None>
         <None Include="Resources\TextPage.js"><Filter>Resource Files</Filter></None>

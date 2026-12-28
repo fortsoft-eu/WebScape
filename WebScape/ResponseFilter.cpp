@@ -27,7 +27,6 @@
 #include "ResponseFilter.h"
 #include "GopherClient.h"
 #include "MimeMessage.h"
-#include <shlwapi.h>
 #include <winrt/Windows.Security.Cryptography.h>
 #include <winrt/Windows.Storage.Streams.h>
 #include "Localization.h"
@@ -105,12 +104,14 @@ static std::wstring ResponseResourceType(const std::wstring& type, bool mainFram
 }
 
 bool ResponseFilter::IsFeedAddress(const std::wstring& address, bool includeXml) {
-    std::wstring path = address.substr(0, address.find_first_of(L"?#"));
-    while (path.ends_with(L'/')) {
-        path.pop_back();
+    std::wstring_view target(address);
+    target = target.substr(0, target.find(L'#'));
+    size_t question = target.find(L'?');
+    std::wstring_view query;
+    if (question != target.npos) {
+        query = target.substr(question + 1);
     }
-    return PathMatchSpecW(path.c_str(), L"*.rss;*.atom;*/feed;*/rss;*/rss2;*/atom")
-        || includeXml && PathMatchSpecW(path.c_str(), L"*.xml;*.rdf");
+    return FeedPreview::IsFeedAddress(target.substr(0, question), query, includeXml);
 }
 
 /// Selects top-level feeds and Markdown documents without intercepting explicit downloads.
@@ -144,6 +145,10 @@ static bool CanPreviewDocument(const JsonArray& headers, const std::wstring& add
             || _wcsicmp(type.c_str(), L"application/xml") == 0
             || _wcsicmp(type.c_str(), L"text/xml") == 0
             || _wcsicmp(type.c_str(), L"application/rss+xml") == 0
+            || _wcsicmp(type.c_str(), L"application/rss") == 0
+            || _wcsicmp(type.c_str(), L"application/x-rss+xml") == 0
+            || _wcsicmp(type.c_str(), L"text/rss+xml") == 0
+            || _wcsicmp(type.c_str(), L"text/rss") == 0
             || _wcsicmp(type.c_str(), L"application/atom+xml") == 0
             || _wcsicmp(type.c_str(), L"application/rdf+xml") == 0) {
         return true;
@@ -196,17 +201,16 @@ static PageContent PreviewDocument(const JsonObject& request, const JsonObject& 
     }
     PageContent content = PageContent::Page;
     std::string page;
-    COLORREF background = GetBrowserSettings().gopherBackgroundColor;
     if (filtered || request.GetNamedBoolean(L"base64Encoded")) {
         IBuffer bytes = CryptographicBuffer::DecodeFromBase64String(body);
         std::string_view data(reinterpret_cast<const char*>(bytes.data()), bytes.Length());
         if (markdownType.empty()) {
-            page = FeedPreview::Render(data, address, background, content);
+            page = FeedPreview::Render(data, address, content);
         } else {
             page = MarkdownPage(MimeMessage::DecodeTextPart(data, markdownType), address);
         }
     } else if (markdownType.empty()) {
-        page = FeedPreview::Render(winrt::to_string(body), address, background, content);
+        page = FeedPreview::Render(winrt::to_string(body), address, content);
     } else {
         page = MarkdownPage(winrt::to_string(body), address);
     }

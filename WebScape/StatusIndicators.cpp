@@ -46,6 +46,7 @@ static constexpr const wchar_t* IndicatorLabels[] = { L"\tCAPS", L"\tNUM", L"\tS
 static constexpr int IndicatorKeys[] = { VK_CAPITAL, VK_NUMLOCK, VK_SCROLL };
 static constexpr int KeyboardIndicatorCount = ARRAYSIZE(IndicatorKeys);
 static constexpr int STATUS_SIZE_GRIP = 901;
+static constexpr UINT StatusMessageStyle = SBT_NOBORDERS | SBT_NOTABPARSING;
 
 static constexpr int CacheStartupDelay = 8000;
 static constexpr DWORD CacheRefreshInterval = 15 * 60 * 1000;
@@ -280,7 +281,7 @@ static std::wstring FitStatusText(HWND status, const std::wstring& text) {
 /// Updates the native status bar with the visible portion of the message.
 static LRESULT SetNativeStatusText(HWND status, const std::wstring& text) {
     std::wstring caption = FitStatusText(status, text);
-    return DefSubclassProc(status, SB_SETTEXTW, SBT_NOBORDERS | SBT_NOTABPARSING,
+    return DefSubclassProc(status, SB_SETTEXTW, StatusMessageStyle,
         reinterpret_cast<LPARAM>(caption.c_str()));
 }
 
@@ -334,7 +335,6 @@ HWND CreateListStatusBar(HWND window) {
     if (!status || !InstallFlatStatusBarHandler(status, false)) {
         return nullptr;
     }
-    SendMessageW(status, SB_SETTEXTW, 0, reinterpret_cast<LPARAM>(L""));
     return status;
 }
 
@@ -351,6 +351,7 @@ bool InstallFlatStatusBarHandler(HWND status, bool watchCache) {
         OutputDebugStringW(PRODUCT_NAME L": creating the status bar size grip failed.\n");
         return false;
     }
+    SendMessageW(status, SB_SETTEXTW, StatusMessageStyle, reinterpret_cast<LPARAM>(L""));
     std::unique_ptr<std::wstring> text = std::make_unique<std::wstring>();
     if (!SetWindowSubclass(status, FlatStatusBarProc, 0, reinterpret_cast<DWORD_PTR>(text.get()))) {
         OutputDebugStringW(PRODUCT_NAME L": installing the status-bar handler failed.\n");

@@ -170,7 +170,7 @@
 #define IDC_PROXY_AUTO_DETECT                   1252
 #define IDC_PROXY_RULES                         1254
 #define IDC_PROXY_RULES_LABEL                   1255
-#define IDC_BOOKMARK_APPLY                      1256
+#define IDC_BOOKMARK_SAVE                       1256
 #define IDC_BOOKMARK_URL_LABEL                  1257
 
 #define IDD_SCRIPT_PROMPT                       218
@@ -264,11 +264,7 @@
 #define IDC_CLEAR_FORM_AUTOFILL                 1325
 #define IDC_ENABLE_FORM_AUTOFILL                1326
 #define IDC_ENABLE_AUTOCOMPLETE                 1327
-#define IDC_GOPHER_BACKGROUND_COLOR             1329
-#define IDC_GOPHER_BACKGROUND_SWATCH            1330
 #define IDC_TEXT_ONLY                           1331
-#define IDC_WRAP_TEXT                           1332
-#define IDC_WRAP_WIDTH                          1333
 #define IDC_FTP_USER_LABEL                      1334
 #define IDC_FTP_USER                            1335
 #define IDC_FTP_PASSWORD_LABEL                  1336
@@ -279,6 +275,7 @@
 #define IDC_HOME_PAGE_LABEL                     1341
 #define IDC_HOME_PAGE                           1342
 #define IDD_CLEAR_DATA                          230
+#define IDR_MEDIA_PAGE_SCRIPT                   231
 #define ID_CLEAR_DATA                           2061
 #define ID_FILE_SEND_LINK                       2062
 #define ID_FILE_OFFLINE                         2063
@@ -304,7 +301,7 @@
 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE                231
+#define _APS_NEXT_RESOURCE_VALUE                232
 #define _APS_NEXT_COMMAND_VALUE                 2083
 #define _APS_NEXT_CONTROL_VALUE                 1343
 #define _APS_NEXT_SYMED_VALUE                   108

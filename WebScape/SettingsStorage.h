@@ -65,10 +65,7 @@ struct BrowserSettings : ProxySettings {
     bool closeTabsOnDoubleClick = false;
     bool boldActiveTab = true;
     bool textOnly = false;
-    bool wrapText = true;
-    UINT wrapWidth = 800;
     bool useSystemPrintDialog = false;
-    COLORREF gopherBackgroundColor = GetSysColor(COLOR_BTNFACE);
     bool formAutofill = true;
     bool autoComplete = true;
     DWORD clearDataSelection = 0;

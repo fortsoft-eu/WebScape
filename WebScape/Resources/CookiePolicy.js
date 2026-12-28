@@ -100,6 +100,7 @@ async function initializeCookiePolicy() {
     const requestHeaderRuleId = 2;
     const acceptRuleId = 3;
     const refererRuleId = 4;
+    const localMediaRuleId = 5;
     const userAgentHints = [
         "Sec-CH-UA",
         "Sec-CH-UA-Arch",
@@ -629,6 +630,12 @@ async function initializeCookiePolicy() {
                     excludedInitiatorDomains: [chrome.runtime.id]
                 };
                 rules.push({ id: 1, priority: 1, action: { type: "block" }, condition });
+                rules.push({
+                    id: localMediaRuleId,
+                    priority: 2,
+                    action: { type: "allow" },
+                    condition: { urlFilter: "|file:///", resourceTypes: ["media"] }
+                });
                 for (const group of configuration.groups) {
                     rules.push({
                         id: refererRuleId + rules.length,
@@ -721,7 +728,8 @@ async function initializeCookiePolicy() {
         if (info.rule.rulesetId === chrome.declarativeNetRequest.DYNAMIC_RULESET_ID
             && (info.rule.ruleId === requestHeaderRuleId
                 || info.rule.ruleId === acceptRuleId
-                || info.rule.ruleId === refererRuleId)) {
+                || info.rule.ruleId === refererRuleId
+                || info.rule.ruleId === localMediaRuleId)) {
             return;
         }
         const request = info.request;

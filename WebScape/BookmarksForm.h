@@ -32,6 +32,7 @@
 #include <windows.h>
 #include <commctrl.h>
 #include <atomic>
+#include <future>
 #include <memory>
 #include <unordered_set>
 
@@ -44,8 +45,21 @@ private:
         const std::vector<const Bookmark*>* children;
         HTREEITEM parent;
         size_t remaining;
-        bool expanded;
     };
+
+    struct FindItem {
+        unsigned int id;
+        DWORD start;
+        DWORD end;
+    };
+
+    struct FindIndex {
+        std::wstring text;
+        std::vector<FindItem> items;
+        void Append(const BookmarkChildren& children, unsigned int parent);
+    };
+
+    using FindTask = std::packaged_task<FindIndex()>;
 
     struct EditJob {
         BookmarkManager edited;
@@ -53,6 +67,7 @@ private:
         std::unordered_set<unsigned int> restoring;
         unsigned int parent = 0;
         unsigned int selected = 0;
+        unsigned int firstVisible = 0;
         size_t removed = 0;
         size_t moved = 0;
         bool folderFull = false;
@@ -63,6 +78,7 @@ private:
     HWND window = nullptr;
     HWND browserWindow = nullptr;
     HWND status = nullptr;
+    HWND findTarget = nullptr;
     HINSTANCE instance = nullptr;
     HFONT font = nullptr;
     HIMAGELIST images = nullptr;
@@ -74,7 +90,7 @@ private:
     PersistWindowState placement;
     LONG minimumWidth = 0;
     LONG minimumHeight = 0;
-    BookmarkManager original;
+    std::shared_ptr<const BookmarkManager> original;
     BookmarkManager edited;
     BookmarkManager* savedBookmarks = nullptr;
     BookmarkManager* bookmarks = nullptr;
@@ -87,11 +103,13 @@ private:
     std::vector<unsigned int> dragged;
     bool dragging = false;
     unsigned int chosen = 0;
-    unsigned int addressItem = 0;
+    unsigned int editedItem = 0;
     unsigned int populationSelection = 0;
     BookmarkChildren treeChildren;
     BookmarkFolders populatedFolders;
     std::vector<TreeLevel> treeLevels;
+    FindIndex findIndex;
+    std::future<FindIndex> pendingFind;
     std::shared_ptr<EditJob> editJob;
     std::unordered_map<std::wstring, PageContent> pendingContent;
 
@@ -101,6 +119,9 @@ public:
     bool Close(bool confirm = true);
     bool Translate(MSG& message);
     HWND GetWindow() const;
+    HWND GetFindTarget() const;
+    void PrepareFind();
+    static const std::wstring* GetFindText(HWND target);
     void RefreshLanguage();
     void UpdateStatus() const;
     void UpdateContent(const std::wstring& address, PageContent content);
@@ -109,6 +130,12 @@ private:
     static INT_PTR CALLBACK DialogProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
     static LRESULT CALLBACK TreeProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
         UINT_PTR subclass, DWORD_PTR reference);
+    static LRESULT CALLBACK FindTargetProc(HWND target, UINT message, WPARAM wParam, LPARAM lParam,
+        UINT_PTR subclass, DWORD_PTR reference);
+    static FindIndex BuildFindIndex(const std::shared_ptr<const BookmarkManager>& saved);
+    static DWORD WINAPI RunFindTask(void* context);
+    void ResetFindIndex();
+    void SelectFindItem(DWORD position);
     INT_PTR ShowDialog(HWND owner, UINT resource);
     unsigned int ItemId(HTREEITEM item) const;
     std::vector<unsigned int> SelectedIds(std::vector<HTREEITEM>* nodes = nullptr) const;
@@ -128,19 +155,23 @@ private:
     void UpdateFolderIcon(HWND tree, HTREEITEM folder) const;
     void UpdateFolderBranch(HWND tree, HTREEITEM folder) const;
     void Layout();
+    void BeginEdit();
+    bool ConfirmChanges();
+    void Reload();
     bool HasChanges() const;
-    bool StageAddress();
+    bool StageEdits();
     bool ConfirmLabelEdit(HWND tree);
-    bool Apply();
+    bool Save();
     void UpdateActions() const;
     void Populate(unsigned int selected);
     void RecordExpansion(HWND tree, HTREEITEM node);
     void BeginPopulation(unsigned int selected);
     void BeginMovePopulation();
     bool InsertMissingChildren(HWND tree, HTREEITEM parent, unsigned int id);
-    HTREEITEM FindTreeItem(HWND tree, unsigned int id) const;
+    HTREEITEM FindTreeItem(HWND tree, unsigned int id, bool reveal = false) const;
     void QueueChildren(HTREEITEM parent, unsigned int id, bool expanded);
-    bool InsertNextItem(HWND tree);
+    void LoadChildren(HWND tree, HTREEITEM parent);
+    bool InsertNextItem(HWND tree, HTREEITEM expanding = nullptr);
     void CompletePopulation();
     HTREEITEM SelectedItem() const;
     unsigned int SelectedId() const;

@@ -208,7 +208,6 @@ private:
     std::deque<std::wstring> parts;
     std::string menuStyle;
     std::string pageStyle;
-    COLORREF backgroundColor = 0;
     size_t formattedSize = 0;
     size_t menuRows = 0;
     size_t publishedSize = 0;

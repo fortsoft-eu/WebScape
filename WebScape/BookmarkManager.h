@@ -128,6 +128,7 @@ public:
     bool RemoveItems(std::span<const unsigned int> ids);
     bool Deduplicate(size_t& removed, size_t& moved);
     const Bookmark* Find(unsigned int id) const;
+    const Bookmark* FindDuplicate(unsigned int id, const std::wstring& url) const;
     std::wstring HighlightedAddress(HMENU menu) const;
     const std::vector<Bookmark>& Items() const;
     BookmarkChildren IndexChildren(BookmarkFolders* populated = nullptr) const;

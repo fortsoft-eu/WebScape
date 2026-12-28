@@ -53,7 +53,7 @@ public:
     bool IsSelected(HTREEITEM node) const;
     void FinishClick(bool dragging);
     const std::vector<HTREEITEM>& SelectedNodes() const;
-    LRESULT CustomDraw(const NMTVCUSTOMDRAW& draw) const;
+    LRESULT CustomDraw(NMTVCUSTOMDRAW& draw) const;
 
 private:
     static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
@@ -63,6 +63,6 @@ private:
     void UpdateNativeSelection();
     void RestoreNativeCaret(HTREEITEM previous);
     void SetNativeSelection(HTREEITEM node, bool selected) const;
-    void DrawSelectionContinuation(const NMTVCUSTOMDRAW& draw) const;
+    void DrawSelectionContinuation(HDC dc, HTREEITEM node, int background) const;
     void MouseDown(UINT message, WPARAM flags, LPARAM position);
 };

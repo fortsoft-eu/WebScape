@@ -230,10 +230,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Tato volba platí pro aktuální doménu. Výchozí režim nastavíte v Předvolbách na kartě Obecné. "
             L"Místo obrázků se zobrazí odkazy, kterými obrázky otevřete. Běžné formuláře můžete vyplnit a "
             L"odeslat. Ovládací prvky, které vyžadují JavaScript, v textovém zobrazení nefungují. Zvuk je v "
-            L"tomto režimu vypnutý.\r\n\r\nNa stejné kartě můžete pro textový režim a Gopher vybrat barvu "
-            L"pozadí a zapnout zalamování řádků. Zadejte požadovanou šířku textu. Sloupec se umístí "
-            L"doprostřed okna a řádky se zalomí mezi slovy. Dlouhý odkaz může přesáhnout okraj sloupce.\r\n"
-            L"\r\nPro Gopher zadejte gopher://, pro šifrované spojení přes TLS zadejte gophers://.\r\n\r\n"
+            L"tomto režimu vypnutý.\r\n\r\nPro Gopher zadejte gopher://, pro šifrované spojení přes TLS "
+            L"zadejte gophers://.\r\n\r\n"
             L"HLEDÁNÍ NA STRÁNCE\r\nCtrl+F otevře hledání na stránce. Klávesou F3 přejdete na další výskyt a "
             L"pomocí Shift+F3 na předchozí.\r\n\r\nZÁLOŽKY\r\nAktuální stránku přidáte do záložek pomocí "
             L"Ctrl+D. Záložka vybraná z nabídky Záložky se otevře v novém panelu. Pokud se celá adresa "
@@ -423,9 +421,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Zavírat panely dvojklikem" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Záhlaví aktivního panelu tučně" },
         LocalizedText{ TXT_TEXT_ONLY, L"Zobrazovat webové stránky pouze jako text" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Zalamovat řádky v textovém režimu a v Gopheru (šířka v px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Použít pro tisk webových stránek systémový dialog" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Pozadí Gopheru a textového režimu…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Odeslat" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Zobrazovat navigační tlačítka" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy server" },
@@ -552,8 +548,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_NAME_EDITOR_COULD_NOT_BE_INITIALIZED, L"Editaci názvu nelze inicializovat." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Zadejte název položky." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Chcete před zavřením uložit změny záložek?\r\n\r\nPokud je neuložíte, všechny neuložené "
-            L"změny budou ztraceny." },
+            L"Chcete uložit změny záložek?\r\n\r\nPokud je neuložíte, všechny neuložené změny budou "
+            L"ztraceny." },
         LocalizedText{ TXT_BOOKMARKS, L"Záložky" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Operaci se záložkami nelze dokončit. Zkontrolujte název, cílovou složku a přístup k souboru "
@@ -812,6 +808,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Přehrát" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Ztl&umit zvuk" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Zap&nout zvuk" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Hlasitost" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopírovat &e-mailovou adresu" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopírovat &telefonní číslo" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Uložit &cíl jako..." },
@@ -925,10 +922,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"setting when you reopen it.\r\n\r\nTEXT MODE AND GOPHER\r\nView → Display as Text Only\r\nThis "
             L"choice applies to the current domain. Set the default mode in Preferences → General. Images "
             L"appear as links. Follow a link to see the image. You can fill in and submit ordinary forms. "
-            L"Controls that require JavaScript do not work in the text view. Text mode is silent.\r\n\r\nOn "
-            L"the same tab, you can choose a background color and enable line wrapping for text mode and "
-            L"Gopher. Enter the width you want. The text column is centered and lines wrap between words. A "
-            L"long link can extend beyond the column.\r\n\r\nUse gopher:// for Gopher or gophers:// for a "
+            L"Controls that require JavaScript do not work in the text view. Text mode is silent.\r\n\r\nUse "
+            L"gopher:// for Gopher or gophers:// for a "
             L"connection encrypted with TLS.\r\n\r\nFINDING TEXT\r\nPress Ctrl+F to find text on the page. "
             L"Press F3 for the next match or Shift+F3 for the previous one.\r\n\r\nBOOKMARKS\r\nPress Ctrl+D "
             L"to bookmark the current page. Choose a bookmark from the Bookmarks menu to open it in a new "
@@ -1118,9 +1113,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Close tabs on double-click" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Bold active tab header" },
         LocalizedText{ TXT_TEXT_ONLY, L"Display web pages as text only" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Wrap lines in text mode and Gopher (width in px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Use the system print dialog for web pages" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Gopher and text mode background…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Submit" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Show navigation buttons" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy Server" },
@@ -1249,8 +1242,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"The name editor could not be initialized." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Enter a name for the item." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Do you want to save changes to bookmarks before closing?\r\n\r\nIf you do not save them, "
-            L"all unsaved changes will be lost." },
+            L"Do you want to save changes to bookmarks?\r\n\r\nIf you do not save them, all unsaved changes "
+            L"will be lost." },
         LocalizedText{ TXT_BOOKMARKS, L"Bookmarks" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"The bookmark operation could not be completed. Check the name, destination folder, and "
@@ -1514,6 +1507,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Play" },
         LocalizedText{ TXT_MEDIA_MUTE, L"&Mute Audio" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Un&mute Audio" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Volume" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copy &Email Address" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copy &Phone Number" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Save &Target As..." },
@@ -1628,10 +1622,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"setting when you reopen it.\r\n\r\nTEXT MODE AND GOPHER\r\nView → Display as Text Only\r\nThis "
             L"choice applies to the current domain. Set the default mode in Preferences → General. Images "
             L"appear as links. Follow a link to see the image. You can fill in and submit ordinary forms. "
-            L"Controls that require JavaScript do not work in the text view. Text mode is silent.\r\n\r\nOn "
-            L"the same tab, you can choose a background colour and enable line wrapping for text mode and "
-            L"Gopher. Enter the width you want. The text column is centred and lines wrap between words. A "
-            L"long link can extend beyond the column.\r\n\r\nUse gopher:// for Gopher or gophers:// for a "
+            L"Controls that require JavaScript do not work in the text view. Text mode is silent.\r\n\r\nUse "
+            L"gopher:// for Gopher or gophers:// for a "
             L"connection encrypted with TLS.\r\n\r\nFINDING TEXT\r\nPress Ctrl+F to find text on the page. "
             L"Press F3 for the next match or Shift+F3 for the previous one.\r\n\r\nBOOKMARKS\r\nPress Ctrl+D "
             L"to bookmark the current page. Choose a bookmark from the Bookmarks menu to open it in a new "
@@ -1821,9 +1813,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Close tabs on double-click" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Bold active tab header" },
         LocalizedText{ TXT_TEXT_ONLY, L"Display web pages as text only" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Wrap lines in text mode and Gopher (width in px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Use the system print dialog for web pages" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Gopher and text mode background…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Submit" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Show navigation buttons" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy Server" },
@@ -1952,8 +1942,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"The name editor could not be initialised." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Enter a name for the item." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Do you want to save changes to bookmarks before closing?\r\n\r\nIf you do not save them, "
-            L"all unsaved changes will be lost." },
+            L"Do you want to save changes to bookmarks?\r\n\r\nIf you do not save them, all unsaved changes "
+            L"will be lost." },
         LocalizedText{ TXT_BOOKMARKS, L"Bookmarks" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"The bookmark operation could not be completed. Check the name, destination folder, and "
@@ -2217,6 +2207,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Play" },
         LocalizedText{ TXT_MEDIA_MUTE, L"&Mute Audio" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Un&mute Audio" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Volume" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copy &Email Address" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copy &Phone Number" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Save &Target As..." },
@@ -2331,10 +2322,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"setting when you reopen it.\r\n\r\nTEXT MODE AND GOPHER\r\nView → Display as Text Only\r\nThis "
             L"choice applies to the current domain. Set the default mode in Preferences → General. Images "
             L"appear as links. Follow a link to see the image. You can fill in and submit ordinary forms. "
-            L"Controls that require JavaScript do not work in the text view. Text mode is silent.\r\n\r\nOn "
-            L"the same tab, you can choose a background colour and enable line wrapping for text mode and "
-            L"Gopher. Enter the width you want. The text column is centred and lines wrap between words. A "
-            L"long link can extend beyond the column.\r\n\r\nUse gopher:// for Gopher or gophers:// for a "
+            L"Controls that require JavaScript do not work in the text view. Text mode is silent.\r\n\r\nUse "
+            L"gopher:// for Gopher or gophers:// for a "
             L"connection encrypted with TLS.\r\n\r\nFINDING TEXT\r\nPress Ctrl+F to find text on the page. "
             L"Press F3 for the next match or Shift+F3 for the previous one.\r\n\r\nBOOKMARKS\r\nPress Ctrl+D "
             L"to bookmark the current page. Choose a bookmark from the Bookmarks menu to open it in a new "
@@ -2524,9 +2513,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Close tabs on double-click" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Bold active tab header" },
         LocalizedText{ TXT_TEXT_ONLY, L"Display web pages as text only" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Wrap lines in text mode and Gopher (width in px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Use the system print dialog for web pages" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Gopher and text mode background…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Submit" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Show navigation buttons" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy Server" },
@@ -2655,8 +2642,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"The name editor could not be initialised." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Enter a name for the item." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Do you want to save changes to bookmarks before closing?\r\n\r\nIf you do not save them, "
-            L"all unsaved changes will be lost." },
+            L"Do you want to save changes to bookmarks?\r\n\r\nIf you do not save them, all unsaved changes "
+            L"will be lost." },
         LocalizedText{ TXT_BOOKMARKS, L"Bookmarks" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"The bookmark operation could not be completed. Check the name, destination folder, and "
@@ -2920,6 +2907,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Play" },
         LocalizedText{ TXT_MEDIA_MUTE, L"&Mute Audio" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Un&mute Audio" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Volume" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copy &Email Address" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copy &Phone Number" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Save &Target As..." },
@@ -3065,9 +3053,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"der Druckvorschau den Druckdialog von Windows verwenden.\r\n\r\nAnsicht → Nur als Text "
             L"anzeigen\r\nDer Befehl gilt für die aktuelle Domain. Den Standard legen Sie in den "
             L"Einstellungen fest. Formulare ohne JavaScript lassen sich ausfüllen und absenden. Der Ton ist "
-            L"ausgeschaltet. Im Textmodus erscheinen Bilder als Links. Im Bereich Allgemein können Sie für "
-            L"den Textmodus und Gopher den Zeilenumbruch einschalten und die Hintergrundfarbe wählen.\r\n\r\n"
-            L"Verwenden Sie gopher:// für Gopher oder gophers:// für eine mit TLS verschlüsselte "
+            L"ausgeschaltet. Im Textmodus erscheinen Bilder als Links.\r\n\r\nVerwenden Sie gopher:// für "
+            L"Gopher oder gophers:// für eine mit TLS verschlüsselte "
             L"Verbindung.\r\n\r\nStarten Sie WebScape nach einer Änderung der Proxy-Einstellungen neu.\r\n"
             L"\r\nIm Bereich Verlauf können Sie den Verlauf, Cookies und gespeicherte Formulareinträge "
             L"getrennt löschen. Vorschläge für Formulare und die automatische Vervollständigung von Adressen "
@@ -3225,9 +3212,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Tabs per Doppelklick schließen" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Aktive Registerkarte fett anzeigen" },
         LocalizedText{ TXT_TEXT_ONLY, L"Webseiten nur als Text anzeigen" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Zeilenumbruch im Textmodus und in Gopher (Breite in px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Systemdruckdialog für Webseiten verwenden" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Hintergrund für Gopher und Textmodus…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Absenden" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Anzeigen von Navigations-Tastungen" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy-Server" },
@@ -3357,8 +3342,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Der Name-Editor konnte nicht initialisiert werden." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Geben Sie einen Namen für das Element ein." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Möchten Sie die Änderungen an den Lesezeichen vor dem Schließen speichern?\r\n\r\nWenn Sie "
-            L"sie nicht speichern, gehen alle ungespeicherten Änderungen verloren." },
+            L"Möchten Sie die Änderungen an den Lesezeichen speichern?\r\n\r\nWenn Sie sie nicht speichern, "
+            L"gehen alle ungespeicherten Änderungen verloren." },
         LocalizedText{ TXT_BOOKMARKS, L"Lesezeichen" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Die Buchmarkierung konnte nicht beendet werden. Überprüfen Sie den Namen, den Zielordner "
@@ -3643,6 +3628,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Wiedergeben" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Ton stu&mmschalten" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Ton &einschalten" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Lautstärke" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"&E-Mail-Adresse kopieren" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"&Telefonnummer kopieren" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"&Ziel speichern unter..." },
@@ -3784,9 +3770,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"avant impression par la boîte de dialogue d’impression de Windows.\r\n\r\nAffichage → Afficher "
             L"en texte seul\r\nCette commande s’applique au domaine actuel. Choisissez le mode par défaut "
             L"dans les préférences. Vous pouvez remplir et envoyer les formulaires qui ne nécessitent pas "
-            L"JavaScript. Le son est coupé. En mode texte, les images sont remplacées par des liens. Dans "
-            L"Général, vous pouvez activer le retour à la ligne et choisir la couleur de fond pour le mode "
-            L"texte et Gopher.\r\n\r\nUtilisez gopher:// pour Gopher ou gophers:// pour une connexion "
+            L"JavaScript. Le son est coupé. En mode texte, les images sont remplacées par des "
+            L"liens.\r\n\r\nUtilisez gopher:// pour Gopher ou gophers:// pour une connexion "
             L"chiffrée avec TLS.\r\n\r\nAprès avoir modifié les paramètres du proxy, redémarrez WebScape.\r\n"
             L"\r\nDans Historique, vous pouvez effacer séparément l’historique, les cookies et les données "
             L"de formulaire. Vous pouvez aussi désactiver séparément les suggestions de formulaire et la "
@@ -3945,10 +3930,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Fermer les onglets par double-clic" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Titre de l’onglet actif en gras" },
         LocalizedText{ TXT_TEXT_ONLY, L"Afficher les pages web en texte seul" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Retour à la ligne en mode texte et dans Gopher (largeur en px)" },
         LocalizedText{ TXT_SYSTEM_PRINT,
             L"Utiliser la boîte de dialogue d’impression du système pour les pages web" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Fond des pages Gopher et du mode texte…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Envoyer" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Afficher les boutons de navigation" },
         LocalizedText{ TXT_PROXY_SERVER, L"Serveur proxy" },
@@ -4081,8 +4064,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"L'éditeur de nom n'a pas pu être initialisé." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Entrez un nom de l'article." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Voulez-vous enregistrer les modifications des marque-pages avant de fermer ?\r\n\r\nSinon, "
-            L"toutes les modifications non enregistrées seront perdues." },
+            L"Voulez-vous enregistrer les modifications des marque-pages ?\r\n\r\nSinon, toutes les "
+            L"modifications non enregistrées seront perdues." },
         LocalizedText{ TXT_BOOKMARKS, L"Marque-pages" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"L'opération de marquage n'a pas pu être terminée. Vérifiez le nom, le dossier de "
@@ -4364,6 +4347,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Lire" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Couper le &son" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Rétablir le &son" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Volume" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copier l’adresse é&lectronique" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copier le numéro de &téléphone" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Enregistrer la &cible sous..." },
@@ -4503,9 +4487,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"impresión de Windows en lugar de la vista previa.\r\n\r\nVer → Mostrar solo como texto\r\nEsta "
             L"opción se aplica al dominio actual. El modo predeterminado se elige en las preferencias. Puede "
             L"rellenar y enviar formularios que no requieran JavaScript. El sonido está desactivado. En el "
-            L"modo de texto, las imágenes aparecen como enlaces. En General puede activar el ajuste de línea "
-            L"y elegir el color de fondo para el modo de texto y Gopher.\r\n\r\nUse gopher:// para Gopher o "
-            L"gophers:// para una conexión cifrada con TLS.\r\n\r\nReinicie WebScape después de cambiar la "
+            L"modo de texto, las imágenes aparecen como enlaces.\r\n\r\nUse gopher:// para Gopher o "
+            L"gophers:// para una "
+            L"conexión cifrada con TLS.\r\n\r\nReinicie WebScape después de cambiar la "
             L"configuración del proxy.\r\n\r\nEn Historial puede borrar por separado el historial, las "
             L"cookies y los datos de formularios. También puede desactivar por separado las sugerencias de "
             L"formularios y el autocompletado de direcciones y búsquedas. No se sugieren contraseñas. Si "
@@ -4662,9 +4646,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Cerrar pestañas con doble clic" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Título de la pestaña activa en negrita" },
         LocalizedText{ TXT_TEXT_ONLY, L"Mostrar las páginas web solo como texto" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Ajustar líneas en modo texto y en Gopher (ancho en px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Usar el cuadro de impresión del sistema para las páginas web" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Fondo de Gopher y del modo texto…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Enviar" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Muestre los botones de navegación" },
         LocalizedText{ TXT_PROXY_SERVER, L"Servidor de proxy" },
@@ -4795,8 +4777,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"El editor de nombre no se pudo inicializar." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Introduzca un nombre para el artículo." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"¿Desea guardar los cambios en los marcadores antes de cerrar?\r\n\r\nSi no los guarda, se "
-            L"perderán todos los cambios sin guardar." },
+            L"¿Desea guardar los cambios en los marcadores?\r\n\r\nSi no los guarda, se perderán todos los "
+            L"cambios sin guardar." },
         LocalizedText{ TXT_BOOKMARKS, L"Marcadores" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"La operación de marcadores no pudo completarse. Compruebe el nombre, la carpeta de destino "
@@ -5072,6 +5054,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Reproducir" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Silenciar el &audio" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Activar el &audio" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Volumen" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copiar dirección de &correo" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copiar número de &teléfono" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Guardar &destino como..." },
@@ -5211,9 +5194,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"dell’anteprima.\r\n\r\nVisualizza → Mostra solo come testo\r\nQuesto comando si applica al "
             L"dominio corrente. Il modo predefinito si sceglie nelle preferenze. È possibile compilare e "
             L"inviare i moduli che non richiedono JavaScript. L’audio è disattivato. In modalità testo le "
-            L"immagini appaiono come collegamenti. Nella sezione Generale puoi attivare il ritorno a capo "
-            L"automatico e scegliere il colore di sfondo per la modalità testo e Gopher.\r\n\r\nUsare "
-            L"gopher:// per Gopher o gophers:// per una connessione cifrata con TLS.\r\n\r\nRiavvia WebScape "
+            L"immagini appaiono come collegamenti.\r\n\r\nUsare gopher:// per Gopher o gophers:// per una "
+            L"connessione cifrata con TLS.\r\n\r\nRiavvia WebScape "
             L"dopo aver cambiato le impostazioni del proxy.\r\n\r\nIn Cronologia puoi cancellare "
             L"separatamente cronologia, cookie e dati dei moduli. Puoi anche disattivare separatamente i "
             L"suggerimenti nei moduli e il completamento automatico di indirizzi e ricerche. I suggerimenti "
@@ -5373,9 +5355,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Chiudi le schede con doppio clic" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Titolo della scheda attiva in grassetto" },
         LocalizedText{ TXT_TEXT_ONLY, L"Mostra le pagine web solo come testo" },
-        LocalizedText{ TXT_WRAP_TEXT, L"A capo automatico in modalità testo e in Gopher (larghezza in px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Usa la finestra di stampa del sistema per le pagine web" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Sfondo di Gopher e della modalità testo…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Invia" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Mostra i pulsanti di navigazione" },
         LocalizedText{ TXT_PROXY_SERVER, L"Server proxy" },
@@ -5505,8 +5485,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"L'editore di nome non è stato possibile inizializzare." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Inserire un nome dell'oggetto." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Salvare le modifiche ai segnalibri prima di chiudere?\r\n\r\nAltrimenti tutte le modifiche "
-            L"non salvate andranno perse." },
+            L"Salvare le modifiche ai segnalibri?\r\n\r\nAltrimenti tutte le modifiche non salvate andranno "
+            L"perse." },
         LocalizedText{ TXT_BOOKMARKS, L"Segnalibri" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"L'operazione di segnalamento non è stata completata. Controlla il nome, la cartella di "
@@ -5785,6 +5765,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Riproduci" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Disattiva &audio" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Attiva &audio" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Volume" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copia indirizzo &email" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copia numero di &telefono" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Salva &destinazione con nome..." },
@@ -5924,8 +5905,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"pré-visualização.\r\n\r\nVer → Mostrar apenas como texto\r\nEste comando aplica-se ao domínio "
             L"atual. Escolha o modo predefinido nas preferências. Pode preencher e enviar formulários que "
             L"não exijam JavaScript. O som está desligado. No modo de texto, as imagens aparecem como "
-            L"ligações. Em Geral pode ativar a quebra automática de linha e escolher a cor de fundo para o "
-            L"modo de texto e o Gopher.\r\n\r\nUtilize gopher:// para Gopher ou gophers:// para uma ligação "
+            L"ligações.\r\n\r\nUtilize gopher:// para Gopher ou gophers:// para uma ligação "
             L"cifrada com TLS.\r\n\r\nReinicie o WebScape depois de alterar as definições do proxy.\r\n\r\n"
             L"Em Histórico pode apagar separadamente o histórico, os cookies e os dados de formulários. Pode "
             L"desativar em separado as sugestões nos formulários e o preenchimento automático de endereços e "
@@ -6082,9 +6062,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Fechar separadores com duplo clique" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Título do separador ativo a negrito" },
         LocalizedText{ TXT_TEXT_ONLY, L"Mostrar as páginas Web apenas como texto" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Moldar texto no modo de texto e no Gopher (largura em px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Usar a janela de impressão do sistema para as páginas Web" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Fundo do Gopher e do modo de texto…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Enviar" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Mostre botões de navegação" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy Server" },
@@ -6214,8 +6192,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_NAME_EDITOR_COULD_NOT_BE_INITIALIZED, L"O editor de nome não foi iniciado." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Introduza um nome para o item." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Pretende guardar as alterações aos marcadores antes de fechar?\r\n\r\nSe não as guardar, "
-            L"todas as alterações não guardadas serão perdidas." },
+            L"Pretende guardar as alterações aos marcadores?\r\n\r\nSe não as guardar, todas as alterações "
+            L"não guardadas serão perdidas." },
         LocalizedText{ TXT_BOOKMARKS, L"Marcadores" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"A operação de marca não pôde ser concluída. Verifique o nome, a pasta de destino e o acesso "
@@ -6483,6 +6461,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Reproduzir" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Silenciar o &som" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Ativar o &som" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Volume" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copiar endereço de &email" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copiar número de &telefone" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Guardar &destino como..." },
@@ -6619,9 +6598,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"pogrubienie tytułu aktywnej karty i zastąpić podgląd wydruku oknem drukowania systemu "
             L"Windows.\r\n\r\nWidok → Wyświetlaj tylko jako tekst\r\nPolecenie dotyczy bieżącej domeny. Tryb "
             L"domyślny można ustawić w preferencjach. Można wypełniać i wysyłać formularze, które nie "
-            L"wymagają JavaScriptu. Dźwięk jest wyłączony. W trybie tekstowym obrazy mają postać odnośników. "
-            L"Na karcie Ogólne możesz włączyć zawijanie wierszy i wybrać kolor tła dla trybu tekstowego i "
-            L"stron Gopher.\r\n\r\nWpisz gopher:// dla protokołu Gopher lub gophers:// dla połączenia "
+            L"wymagają JavaScriptu. Dźwięk jest wyłączony. W trybie tekstowym obrazy mają postać "
+            L"odnośników.\r\n\r\nWpisz gopher:// dla protokołu Gopher lub gophers:// dla połączenia "
             L"szyfrowanego przy użyciu TLS.\r\n\r\nPo zmianie ustawień serwera proxy uruchom WebScape "
             L"ponownie.\r\n\r\nNa karcie Historia możesz osobno usunąć historię, ciasteczka i dane "
             L"formularzy. Podpowiedzi w formularzach oraz autouzupełnianie adresów i zapytań można wyłączyć "
@@ -6777,9 +6755,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Zamykaj karty dwuklikiem" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Pogrubiony nagłówek aktywnej karty" },
         LocalizedText{ TXT_TEXT_ONLY, L"Wyświetlaj strony internetowe tylko jako tekst" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Zawijaj wiersze w trybie tekstowym i w Gopherze (szerokość w px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Używaj systemowego okna drukowania stron WWW" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Tło Gophera i trybu tekstowego…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Wyślij" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Pokaż przyciski nawigacji" },
         LocalizedText{ TXT_PROXY_SERVER, L"Serwer proxy" },
@@ -6909,8 +6885,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Edytora nazwy nie można było inicjować." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Wprowadź nazwę przedmiotu." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Czy zapisać zmiany zakładek przed zamknięciem?\r\n\r\nW przeciwnym razie wszystkie "
-            L"niezapisane zmiany zostaną utracone." },
+            L"Czy zapisać zmiany zakładek?\r\n\r\nW przeciwnym razie wszystkie niezapisane zmiany zostaną "
+            L"utracone." },
         LocalizedText{ TXT_BOOKMARKS, L"Zakładki" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Operacja znakowania nie została zakończona. Sprawdź nazwę, folder przeznaczenia i dostęp do "
@@ -7183,6 +7159,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Odtwórz" },
         LocalizedText{ TXT_MEDIA_MUTE, L"&Wycisz dźwięk" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Włącz &dźwięk" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Głośność" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopiuj adres &e-mail" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopiuj numer &telefonu" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Zapisz &element docelowy jako..." },
@@ -7317,9 +7294,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"tlače systému Windows.\r\n\r\nZobraziť → Zobrazovať iba ako text\r\nTáto voľba platí pre "
             L"aktuálnu doménu. Predvolený režim nastavíte v predvoľbách. Formuláre, ktoré nevyžadujú "
             L"JavaScript, môžete vyplniť a odoslať. Zvuk je vypnutý. V textovom režime sa obrázky zobrazujú "
-            L"ako odkazy. Na karte Všeobecné môžete pre textový režim a Gopher zapnúť zalamovanie riadkov a "
-            L"vybrať farbu pozadia.\r\n\r\nPre Gopher zadajte gopher://, pre šifrované spojenie cez TLS "
-            L"zadajte gophers://.\r\n\r\nPo zmene nastavení proxy spustite WebScape znova.\r\n\r\nNa karte "
+            L"ako odkazy.\r\n\r\nPre Gopher zadajte gopher://, pre šifrované spojenie cez TLS zadajte "
+            L"gophers://.\r\n\r\nPo "
+            L"zmene nastavení proxy spustite WebScape znova.\r\n\r\nNa karte "
             L"História môžete samostatne vymazať históriu, súbory cookie a údaje formulárov. Našepkávanie vo "
             L"formulároch a automatické dopĺňanie adries a hľadaných výrazov možno vypnúť nezávisle. Heslá "
             L"sa v návrhoch nezobrazujú. Po odstránení súborov cookie sa možno budete musieť na niektorých "
@@ -7473,9 +7450,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Zatvárať karty dvojklikom" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Záhlavie aktívneho panela tučným písmom" },
         LocalizedText{ TXT_TEXT_ONLY, L"Zobrazovať webové stránky iba ako text" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Zalamovať riadky v textovom režime a v Gopheri (šírka v px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Použiť systémové okno tlače pre webové stránky" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Pozadie Gopheru a textového režimu…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Odoslať" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Ukážte navigáciu tlačidlá" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy server" },
@@ -7604,8 +7579,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_NAME_EDITOR_COULD_NOT_BE_INITIALIZED, L"Editor názvu nemohol byť iniciálny." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Vložte názov položky." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Chcete pred zatvorením uložiť zmeny záložiek?\r\n\r\nAk ich neuložíte, všetky neuložené "
-            L"zmeny sa stratia." },
+            L"Chcete uložiť zmeny záložiek?\r\n\r\nAk ich neuložíte, všetky neuložené zmeny sa stratia." },
         LocalizedText{ TXT_BOOKMARKS, L"Záložky" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Operácia označenia sa nedokázal dokončiť. Prečítajte si meno, priečinkovú priečinkovú "
@@ -7868,6 +7842,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Prehrať" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Stl&miť zvuk" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Zap&núť zvuk" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Hlasitosť" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopírovať &e-mailovú adresu" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopírovať &telefónne číslo" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Uložiť &cieľ ako..." },
@@ -7996,8 +7971,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"vise det aktive faneblads titel med fed skrift og bruge Windows’ udskriftsdialog i stedet for "
             L"en forhåndsvisning.\r\n\r\nVis → Vis kun som tekst\r\nValget gælder det aktuelle domæne. Vælg "
             L"standardtilstanden i indstillingerne. Du kan udfylde og sende formularer, der ikke kræver "
-            L"JavaScript. Lyden er slået fra. I teksttilstand vises billeder som links. Under Generelt kan "
-            L"du slå linjeombrydning til og vælge baggrundsfarve for teksttilstand og Gopher.\r\n\r\nBrug "
+            L"JavaScript. Lyden er slået fra. I teksttilstand vises billeder som links.\r\n\r\nBrug "
             L"gopher:// til Gopher eller gophers:// til en forbindelse krypteret med TLS.\r\n\r\nGenstart "
             L"WebScape, når du har ændret proxyindstillingerne.\r\n\r\nUnder Historik kan du slette "
             L"historik, cookies og gemte formulardata hver for sig. Du kan slå formularforslag og automatisk "
@@ -8153,9 +8127,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Luk faner ved dobbeltklik" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Vis den aktive fanes titel med fed skrift" },
         LocalizedText{ TXT_TEXT_ONLY, L"Vis kun websider som tekst" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Ombryd linjer i teksttilstand og Gopher (bredde i px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Brug systemets udskriftsdialog til websider" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Baggrund for Gopher og teksttilstand…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Send" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Vis navigerings- knapper" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxyserver" },
@@ -8284,8 +8256,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Navne-redigeringen kunne ikke initialiseres." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Indtast et navn på varen." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Vil du gemme ændringerne af bogmærkerne, før du lukker?\r\n\r\nHvis du ikke gemmer dem, går "
-            L"alle ikke-gemte ændringer tabt." },
+            L"Vil du gemme ændringerne af bogmærkerne?\r\n\r\nHvis du ikke gemmer dem, går alle ikke-gemte "
+            L"ændringer tabt." },
         LocalizedText{ TXT_BOOKMARKS, L"Bogmærker" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Bookmark-operationen kunne ikke fuldføres. Tjek navn, destinationmappe og adgang til "
@@ -8549,6 +8521,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Afspil" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Slå &lyden fra" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Slå &lyden til" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Lydstyrke" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopiér &mailadresse" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopiér &telefonnummer" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Gem &destination som..." },
@@ -8682,9 +8655,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Windowsin tulostusikkunaa esikatselun sijaan.\r\n\r\nNäytä → Näytä pelkkänä tekstinä\r\n"
             L"Valinta koskee nykyistä verkkotunnusta. Oletustilan voi valita asetuksissa. Voit täyttää ja "
             L"lähettää lomakkeita, jotka eivät vaadi JavaScriptiä. Ääni on pois käytöstä. Tekstitilassa "
-            L"kuvat näkyvät linkkeinä. Yleisissä asetuksissa voit ottaa käyttöön rivityksen ja valita "
-            L"taustavärin tekstitilaa ja Gopheria varten.\r\n\r\nKäytä Gopherille osoitteen alkua gopher:// "
-            L"tai TLS-salatulle yhteydelle alkua gophers://.\r\n\r\nKäynnistä WebScape uudelleen, kun olet "
+            L"kuvat näkyvät linkkeinä.\r\n\r\nKäytä Gopherille osoitteen alkua gopher:// tai TLS-salatulle "
+            L"yhteydelle alkua gophers://.\r\n\r\nKäynnistä WebScape uudelleen, kun olet "
             L"muuttanut välityspalvelimen asetuksia.\r\n\r\nHistoria-välilehdellä voit poistaa historian, "
             L"evästeet ja lomaketiedot erikseen. Lomake-ehdotukset sekä osoitteiden ja hakujen automaattisen "
             L"täydennyksen voi poistaa käytöstä toisistaan riippumatta. Salasanoja ei ehdoteta. Evästeiden "
@@ -8838,9 +8810,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Sulje välilehdet kaksoisnapsautuksella" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Aktiivisen välilehden otsikko lihavoituna" },
         LocalizedText{ TXT_TEXT_ONLY, L"Näytä verkkosivut pelkkänä tekstinä" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Rivitä tekstitilassa ja Gopherissa (leveys pikseleinä)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Käytä järjestelmän tulostusikkunaa verkkosivujen tulostamiseen" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Gopherin ja tekstitilan tausta…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Lähetä" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Näytä navigointipainikkeita" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy- palvelimella" },
@@ -8970,8 +8940,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Nimenmuokitus ei voitu initiaalioida." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Kirjoita kohteen nimi." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Haluatko tallentaa kirjanmerkkien muutokset ennen sulkemista?\r\n\r\nJos et tallenna niitä, "
-            L"kaikki tallentamattomat muutokset menetetään." },
+            L"Haluatko tallentaa kirjanmerkkien muutokset?\r\n\r\nJos et tallenna niitä, kaikki "
+            L"tallentamattomat muutokset menetetään." },
         LocalizedText{ TXT_BOOKMARKS, L"Kirjanmerkit" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Kirjaimerkki ei voitu suorittaa. Tarkista nimi, kohde- kansio ja pääsy kirjaimerkki "
@@ -9237,6 +9207,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Toista" },
         LocalizedText{ TXT_MEDIA_MUTE, L"&Mykistä ääni" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Palauta &ääni" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Äänenvoimakkuus" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopioi &sähköpostiosoite" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopioi &puhelinnumero" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Tallenna &kohde nimellä..." },
@@ -9364,9 +9335,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Ctrl+G opnar stillingar. Í almennum stillingum geturðu feitletrað heiti virka flipans og notað "
             L"prentglugga Windows í stað forskoðunar.\r\n\r\nSkoða → Sýna eingöngu sem texta\r\nValið gildir "
             L"fyrir núverandi lén. Veldu sjálfgefna stillingu í kjörstillingunum. Þú getur fyllt út og sent "
-            L"eyðublöð sem þurfa ekki JavaScript. Slökkt er á hljóði. Í textaham birtast myndir sem tenglar. "
-            L"Í almennum stillingum geturðu virkjað sjálfvirk línuskil og valið bakgrunnslit fyrir textaham "
-            L"og Gopher.\r\n\r\nNotaðu gopher:// fyrir Gopher eða gophers:// fyrir tengingu sem er dulkóðuð "
+            L"eyðublöð sem þurfa ekki JavaScript. Slökkt er á hljóði. Í textaham birtast myndir sem "
+            L"tenglar.\r\n\r\nNotaðu gopher:// fyrir Gopher eða gophers:// fyrir tengingu sem er dulkóðuð "
             L"með TLS.\r\n\r\nEndurræstu WebScape eftir að þú breytir stillingum milliþjóns.\r\n\r\nUndir "
             L"Ferli geturðu eytt ferli, vefkökum og vistuðum eyðublaðagögnum hverju fyrir sig. Þú getur "
             L"slökkt á tillögum í eyðublöðum og sjálfvirkri útfyllingu veffanga og leitarorða hvort í sínu "
@@ -9523,9 +9493,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Loka flipum með tvísmelli" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Feitletra fyrirsögn virka flipans" },
         LocalizedText{ TXT_TEXT_ONLY, L"Sýna vefsíður eingöngu sem texta" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Línuskipting í textaham og Gopher (breidd í px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Nota prentglugga kerfisins fyrir vefsíður" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Bakgrunnur Gopher og textahams…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Senda" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Sýndu leitarnúmer" },
         LocalizedText{ TXT_PROXY_SERVER, L"Fulltrúaþjón" },
@@ -9653,8 +9621,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Nafnaskiptinn var ekki hægt að frumskapa." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Fylltu inn nafn á hlutinn." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Viltu vista breytingar á bókamerkjum áður en þú lokar?\r\n\r\nAnnars glatast allar "
-            L"óvistaðar breytingar." },
+            L"Viltu vista breytingar á bókamerkjum?\r\n\r\nAnnars glatast allar óvistaðar breytingar." },
         LocalizedText{ TXT_BOOKMARKS, L"Bókamerki" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Ekki var hægt að klára bókmenntasviðið." },
@@ -9915,6 +9882,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Spila" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Slökkva á &hljóði" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Kveikja á &hljóði" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Hljóðstyrkur" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Afrita &tölvupóstfang" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Afrita &símanúmer" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Vista &mark sem..." },
@@ -10043,9 +10011,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"den aktive fanen i fet skrift og bruke utskriftsdialogen i Windows i stedet for "
             L"forhåndsvisning.\r\n\r\nVis → Vis bare som tekst\r\nValget gjelder det gjeldende domenet. Velg "
             L"standardmodus i innstillingene. Du kan fylle ut og sende skjemaer som ikke krever JavaScript. "
-            L"Lyden er slått av. I tekstmodus vises bilder som lenker. Under Generelt kan du slå på "
-            L"linjebryting og velge bakgrunnsfarge for tekstmodus og Gopher.\r\n\r\nBruk gopher:// for "
-            L"Gopher eller gophers:// for en tilkobling kryptert med TLS.\r\n\r\nStart WebScape på nytt "
+            L"Lyden er slått av. I tekstmodus vises bilder som lenker.\r\n\r\nBruk gopher:// for Gopher "
+            L"eller gophers:// for "
+            L"en tilkobling kryptert med TLS.\r\n\r\nStart WebScape på nytt "
             L"etter at du har endret proxyinnstillingene.\r\n\r\nUnder Historikk kan du slette historikk, "
             L"informasjonskapsler og lagrede skjemadata hver for seg. Du kan slå av skjemaforslag og "
             L"automatisk fullføring av adresser og søk uavhengig av hverandre. Forslagene inneholder ikke "
@@ -10201,9 +10169,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Lukk faner med dobbeltklikk" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Vis tittelen på den aktive fanen i fet skrift" },
         LocalizedText{ TXT_TEXT_ONLY, L"Vis nettsider bare som tekst" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Bryt linjer i tekstmodus og Gopher (bredde i px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Bruk systemets utskriftsdialog for nettsider" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Bakgrunn for Gopher og tekstmodus…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Send" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Vis navigeringsknappene" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxyserver" },
@@ -10332,8 +10298,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Navneutvikleren kunne ikke initialiseres." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Skriv inn et navn på varen." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Vil du lagre endringene i bokmerkene før du lukker?\r\n\r\nHvis du ikke lagrer dem, går "
-            L"alle ulagrede endringer tapt." },
+            L"Vil du lagre endringene i bokmerkene?\r\n\r\nHvis du ikke lagrer dem, går alle ulagrede "
+            L"endringer tapt." },
         LocalizedText{ TXT_BOOKMARKS, L"Bokmerker" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Bokaftegningsoperasjonen kunne ikke fullføres. Sjekk navnet, destinasjonsmappen og tilgang "
@@ -10598,6 +10564,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Spill av" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Slå av &lyden" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Slå på &lyden" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Volum" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopier &e-postadresse" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopier &telefonnummer" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Lagre &mål som..." },
@@ -10726,8 +10693,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"kan du visa den aktiva flikens rubrik i fetstil och använda utskriftsdialogen i Windows i "
             L"stället för förhandsgranskning.\r\n\r\nVisa → Visa enbart som text\r\nValet gäller den "
             L"aktuella domänen. Välj standardläge i inställningarna. Du kan fylla i och skicka formulär som "
-            L"inte kräver JavaScript. Ljudet är avstängt. I textläge visas bilder som länkar. Under Allmänt "
-            L"kan du aktivera radbrytning och välja bakgrundsfärg för textläge och Gopher.\r\n\r\nAnvänd "
+            L"inte kräver JavaScript. Ljudet är avstängt. I textläge visas bilder som länkar.\r\n\r\nAnvänd "
             L"gopher:// för Gopher eller gophers:// för en anslutning krypterad med TLS.\r\n\r\nStarta om "
             L"WebScape när du har ändrat proxyinställningarna.\r\n\r\nUnder Historik kan du rensa historik, "
             L"kakor och sparade formulärdata var för sig. Du kan stänga av formulärförslag och automatisk "
@@ -10883,9 +10849,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Stäng flikar med dubbelklick" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Visa den aktiva flikens rubrik i fetstil" },
         LocalizedText{ TXT_TEXT_ONLY, L"Visa webbsidor enbart som text" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Radbryt i textläge och Gopher (bredd i px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Använd systemets utskriftsdialog för webbsidor" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Bakgrund för Gopher och textläge…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Skicka" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Visa navigeringsknapp" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy-server" },
@@ -11014,8 +10978,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Namnredigeraren kunde inte initialiseras." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Ange ett namn på objektet." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Vill du spara ändringarna i bokmärkena innan du stänger?\r\n\r\nOm du inte sparar dem går "
-            L"alla osparade ändringar förlorade." },
+            L"Vill du spara ändringarna i bokmärkena?\r\n\r\nOm du inte sparar dem går alla osparade "
+            L"ändringar förlorade." },
         LocalizedText{ TXT_BOOKMARKS, L"Bokmärken" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Lärmarknaden kunde inte slutföras. Kontrollera namnet, destinationsmappen och tillgången "
@@ -11276,6 +11240,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Spela upp" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Stäng av &ljudet" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Slå på &ljudet" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Volym" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopiera &e-postadress" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopiera &telefonnummer" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Spara &mål som..." },
@@ -11405,9 +11370,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"başlığını kalın gösterebilir ve baskı önizlemesi yerine Windows yazdırma iletişim kutusunu "
             L"kullanabilirsiniz.\r\n\r\nGörünüm → Yalnızca metin olarak göster\r\nBu seçim geçerli alan adı "
             L"için uygulanır. Varsayılan modu tercihlerden seçebilirsiniz. JavaScript gerektirmeyen formları "
-            L"doldurup gönderebilirsiniz. Ses kapalıdır. Metin modunda resimler bağlantı olarak görünür. "
-            L"Genel ayarlarında metin modu ve Gopher için satır kaydırmayı açabilir ve arka plan rengini "
-            L"seçebilirsiniz.\r\n\r\nGopher için gopher://, TLS ile şifrelenmiş bağlantı için gophers:// "
+            L"doldurup gönderebilirsiniz. Ses kapalıdır. Metin modunda resimler bağlantı olarak "
+            L"görünür.\r\n\r\nGopher için gopher://, TLS ile şifrelenmiş bağlantı için gophers:// "
             L"kullanın.\r\n\r\nVekil sunucu ayarlarını değiştirdikten sonra WebScape’i yeniden başlatın.\r\n"
             L"\r\nGeçmiş sekmesinde geçmişi, çerezleri ve kayıtlı form verilerini ayrı ayrı silebilirsiniz. "
             L"Form önerilerini ve adreslerle aramaların otomatik tamamlanmasını birbirinden bağımsız olarak "
@@ -11562,9 +11526,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Sekmeleri çift tıklamayla kapat" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Etkin sekme başlığını kalın göster" },
         LocalizedText{ TXT_TEXT_ONLY, L"Web sayfalarını yalnızca metin olarak göster" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Metin modunda ve Gopher’da satırları kaydır (genişlik, piksel)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Web sayfaları için sistemin yazdırma penceresini kullan" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Gopher ve metin modu arka planı…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Gönder" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Gezi düğmelerini göster" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy Server" },
@@ -11691,8 +11653,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_NAME_EDITOR_COULD_NOT_BE_INITIALIZED, L"Ad editörü initialize edilemedi." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Bir öğenin adını girin." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Kapatmadan önce yer imlerindeki değişiklikleri kaydetmek istiyor musunuz?\r\n\r\n"
-            L"Kaydetmezseniz kaydedilmemiş tüm değişiklikler kaybolur." },
+            L"Yer imlerindeki değişiklikleri kaydetmek istiyor musunuz?\r\n\r\nKaydetmezseniz kaydedilmemiş "
+            L"tüm değişiklikler kaybolur." },
         LocalizedText{ TXT_BOOKMARKS, L"Yer imleri" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Kayıt işaretleme işlemini tamamlayamadım. Adı, hedef klasörünü ve kayıt işaretleme "
@@ -11950,6 +11912,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Oynat" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Sesi &kapat" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Sesi &aç" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Ses düzeyi" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"&E-posta adresini kopyala" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"&Telefon numarasını kopyala" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"&Hedefi farklı kaydet..." },
@@ -12078,10 +12041,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"pealkirja paksus kirjas kuvada ja kasutada prindieelvaate asemel Windowsi "
             L"printimisdialoogi.\r\n\r\nVaade → Kuva ainult tekstina\r\nSee valik kehtib praeguse domeeni "
             L"kohta. Vaikerežiimi saad valida eelistustes. Saad täita ja saata vorme, mis ei vaja "
-            L"JavaScripti. Heli on välja lülitatud. Tekstirežiimis kuvatakse pilte linkidena. Üldsätetes "
-            L"saad tekstirežiimi ja Gopheri jaoks sisse lülitada reamurdmise ning valida taustavärvi.\r\n\r\n"
-            L"Gopheri jaoks kasutage aadressi alguses gopher:// ja TLS-iga krüptitud ühenduse jaoks "
-            L"gophers://.\r\n\r\nPärast puhverserveri sätete muutmist taaskäivita WebScape.\r\n\r\nAjaloo "
+            L"JavaScripti. Heli on välja lülitatud. Tekstirežiimis kuvatakse pilte linkidena.\r\n\r\nGopheri "
+            L"jaoks kasutage aadressi alguses gopher:// ja TLS-iga krüptitud ühenduse jaoks "
+            L"gophers://.\r\n\r\nPärast puhverserveri "
+            L"sätete muutmist taaskäivita WebScape.\r\n\r\nAjaloo "
             L"vahekaardil saad ajaloo, küpsised ja salvestatud vormiandmed eraldi kustutada. Vormisoovitused "
             L"ning aadresside ja otsingute automaatse lõpetamise saad eraldi välja lülitada. Paroole ei "
             L"soovitata. Pärast küpsiste kustutamist võib mõnel saidil olla vaja uuesti sisse logida." },
@@ -12235,9 +12198,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Sule vahelehed topeltklõpsuga" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Aktiivse vahelehe pealkiri paksus kirjas" },
         LocalizedText{ TXT_TEXT_ONLY, L"Kuva veebilehed ainult tekstina" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Murra ridu tekstirežiimis ja Gopheris (laius pikslites)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Kasuta veebilehtede printimiseks süsteemi printimisdialoogi" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Gopheri ja tekstirežiimi taust…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Saada" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Näita navigeerimisnumbreid" },
         LocalizedText{ TXT_PROXY_SERVER, L"Puhverserver" },
@@ -12366,8 +12327,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Nimi redigeeri ei saanud initsiaalistada." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Kirjuta eseme nimi." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Kas soovite enne sulgemist järjehoidjate muudatused salvestada?\r\n\r\nKui te neid ei "
-            L"salvesta, lähevad kõik salvestamata muudatused kaotsi." },
+            L"Kas soovite järjehoidjate muudatused salvestada?\r\n\r\nKui te neid ei salvesta, lähevad kõik "
+            L"salvestamata muudatused kaotsi." },
         LocalizedText{ TXT_BOOKMARKS, L"Järjehoidjad" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Kirjakindlus ei saanud lõpetada. Kontrollige nime, sihtkohta ja juurdepääsu "
@@ -12628,6 +12589,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Esita" },
         LocalizedText{ TXT_MEDIA_MUTE, L"&Vaigista heli" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Lülita &heli sisse" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Helitugevus" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopeeri &e-posti aadress" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopeeri &telefoninumber" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Salvesta &sihtkoht nimega..." },
@@ -12768,9 +12730,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"phriontála Windows a úsáid in áit an réamhamhairc.\r\n\r\nAmharc → Taispeáin mar théacs "
             L"amháin\r\nBaineann an rogha seo leis an bhfearann reatha. Roghnaigh an modh réamhshocraithe "
             L"sna sainroghanna. Is féidir foirmeacha nach dteastaíonn JavaScript uathu a líonadh isteach "
-            L"agus a sheoladh. Tá an fhuaim múchta. Sa mhód téacs taispeántar íomhánna mar naisc. Sna "
-            L"socruithe ginearálta is féidir timfhilleadh línte a chumasú agus dath cúlra a roghnú don mhód "
-            L"téacs agus do Gopher.\r\n\r\nÚsáid gopher:// le haghaidh Gopher nó gophers:// le haghaidh "
+            L"agus a sheoladh. Tá an fhuaim múchta. Sa mhód téacs taispeántar íomhánna mar "
+            L"naisc.\r\n\r\nÚsáid gopher:// le haghaidh Gopher nó gophers:// le haghaidh "
             L"ceangail atá criptithe le TLS.\r\n\r\nAtosaigh WebScape tar éis duit socruithe an "
             L"tseachfhreastalaí a athrú.\r\n\r\nFaoi Stair is féidir an stair, na fianáin agus sonraí foirme "
             L"sábháilte a ghlanadh ar leithligh. Is féidir moltaí i bhfoirmeacha agus uathchríochnú seoltaí "
@@ -12927,9 +12888,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Dún cluaisíní le déchliceáil" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Teideal an chluaisín ghníomhaigh i gcló trom" },
         LocalizedText{ TXT_TEXT_ONLY, L"Taispeáin leathanaigh ghréasáin mar théacs amháin" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Timfhill línte sa mhód téacs agus in Gopher (leithead in px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Úsáid dialóg phriontála an chórais do leathanaigh ghréasáin" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Cúlra Gopher agus an mhóid téacs…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Seol" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Taispeánadh na caipití loingseoireachta" },
         LocalizedText{ TXT_PROXY_SERVER, L"Seirbhísí Proxy" },
@@ -13061,8 +13020,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Ní raibh in ann an t-eagarthóir ainm a thionscnamh." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Cuir ainm don earraí isteach." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Ar mhaith leat athruithe ar na leabharmharcanna a shábháil roimh dhúnadh?\r\n\r\nMura "
-            L"sábhálann tú iad, caillfear gach athrú nár sábháladh." },
+            L"Ar mhaith leat athruithe ar na leabharmharcanna a shábháil?\r\n\r\nMura sábhálann tú iad, "
+            L"caillfear gach athrú nár sábháladh." },
         LocalizedText{ TXT_BOOKMARKS, L"Leabharmharcanna" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Ní raibh an oibríocht marcála curtha i gcrích. Déan seiceáil ar an ainm, an foldair cinn "
@@ -13343,6 +13302,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Seinn" },
         LocalizedText{ TXT_MEDIA_MUTE, L"&Balbhaigh an fhuaim" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Díbhalbhaigh an &fhuaim" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Airde fuaime" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Cóipeáil an seoladh &ríomhphoist" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Cóipeáil an uimhir &theileafóin" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Sábháil an &sprioc mar..." },
@@ -13475,10 +13435,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"kortelės pavadinimą ir vietoj spaudinio peržiūros naudoti „Windows“ spausdinimo langą.\r\n\r\n"
             L"Rodymas → Rodyti tik kaip tekstą\r\nŠis pasirinkimas taikomas dabartiniam domenui. Numatytąją "
             L"veikseną pasirinkite nuostatose. Galite užpildyti ir išsiųsti formas, kurioms nereikia "
-            L"„JavaScript“. Garsas išjungtas. Teksto režimu vietoj paveikslų rodomos nuorodos. Bendrosiose "
-            L"nuostatose galite įjungti eilučių laužymą ir pasirinkti teksto režimo bei „Gopher“ fono "
-            L"spalvą.\r\n\r\nJei naudojate „Gopher“, rašykite gopher://, o TLS šifruotam ryšiui – "
-            L"gophers://.\r\n\r\nPakeitę įgaliotojo serverio nuostatas, paleiskite „WebScape“ iš naujo.\r\n"
+            L"„JavaScript“. Garsas išjungtas. Teksto režimu vietoj paveikslų rodomos nuorodos.\r\n\r\nJei "
+            L"naudojate „Gopher“, rašykite gopher://, o TLS šifruotam ryšiui – gophers://.\r\n\r\nPakeitę "
+            L"įgaliotojo "
+            L"serverio nuostatas, paleiskite „WebScape“ iš naujo.\r\n"
             L"\r\nKortelėje „Istorija“ galite atskirai išvalyti istoriją, slapukus ir įrašytus formų "
             L"duomenis. Galite atskirai išjungti pasiūlymus formose ir automatinį adresų bei paieškų "
             L"užbaigimą. Slaptažodžiai nesiūlomi. Pašalinus slapukus, kai kuriose svetainėse gali reikėti "
@@ -13634,9 +13594,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Uždaryti skirtukus dukart spustelėjus" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Aktyvios kortelės antraštė pusjuodžiu šriftu" },
         LocalizedText{ TXT_TEXT_ONLY, L"Rodyti tinklalapius tik kaip tekstą" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Laužyti eilutes teksto režimu ir „Gopher“ (plotis pikseliais)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Tinklalapiams naudoti sistemos spausdinimo dialogo langą" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"„Gopher“ ir teksto režimo fonas…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Pateikti" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Parodykite navigacijos mygtukus" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proksi serveris" },
@@ -13764,8 +13722,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Nomo redaktorius negalėjo būti inicijalizintas." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Įveskite daikto pavadinimą." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Ar prieš uždarydami norite įrašyti žymelių pakeitimus?\r\n\r\nJei jų neįrašysite, visi "
-            L"neįrašyti pakeitimai bus prarasti." },
+            L"Ar norite įrašyti žymelių pakeitimus?\r\n\r\nJei jų neįrašysite, visi neįrašyti pakeitimai bus "
+            L"prarasti." },
         LocalizedText{ TXT_BOOKMARKS, L"Adresynas" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Negalima užbaigti žymeklių operacijos. Pažiūrėkite pavadinimą, paskirties aplanką ir "
@@ -14033,6 +13991,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Leisti" },
         LocalizedText{ TXT_MEDIA_MUTE, L"&Nutildyti garsą" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Įjungti &garsą" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Garsumas" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopijuoti &el. pašto adresą" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopijuoti &telefono numerį" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Įrašyti &paskirties failą kaip..." },
@@ -14164,9 +14123,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"priekšskatījuma vietā izmantot Windows drukas dialoglodziņu.\r\n\r\nSkats → Rādīt tikai kā "
             L"tekstu\r\nIzvēle attiecas uz pašreizējo domēnu. Noklusējuma režīmu var izvēlēties "
             L"iestatījumos. Var aizpildīt un nosūtīt veidlapas, kurām nav nepieciešams JavaScript. Skaņa ir "
-            L"izslēgta. Teksta režīmā attēli ir redzami kā saites. Vispārīgajos iestatījumos varat ieslēgt "
-            L"teksta aplaušanu un izvēlēties fona krāsu teksta režīmam un Gopher.\r\n\r\nGopher adreses "
-            L"sākumā ievadiet gopher://, bet ar TLS šifrētam savienojumam izmantojiet gophers://.\r\n\r\nPēc "
+            L"izslēgta. Teksta režīmā attēli ir redzami kā saites.\r\n\r\nGopher adreses sākumā ievadiet "
+            L"gopher://, bet ar TLS šifrētam savienojumam izmantojiet gophers://.\r\n\r\nPēc "
             L"starpniekservera iestatījumu maiņas restartējiet WebScape.\r\n\r\nCilnē Vēsture varat "
             L"atsevišķi dzēst vēsturi, sīkdatnes un saglabātos veidlapu datus. Veidlapu ieteikumus un adrešu "
             L"un meklējumu automātisko pabeigšanu var izslēgt atsevišķi. Paroles netiek ieteiktas. Pēc "
@@ -14321,9 +14279,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Aizvērt cilnes ar dubultklikšķi" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Aktīvās cilnes virsraksts treknrakstā" },
         LocalizedText{ TXT_TEXT_ONLY, L"Rādīt tīmekļa lapas tikai kā tekstu" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Aplauzt rindas teksta režīmā un Gopher (platums pikseļos)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Tīmekļa lapām izmantot sistēmas drukāšanas logu" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Gopher un teksta režīma fons…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Iesniegt" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Izskatīt navigācijas pulksteņus" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy servers" },
@@ -14453,8 +14409,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Nomiem redaktoru nevarēja inicializēt." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Ievieto priekšmetu nosaukumu." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Vai pirms aizvēršanas vēlaties saglabāt grāmatzīmju izmaiņas?\r\n\r\nJa tās nesaglabāsiet, "
-            L"visas nesaglabātās izmaiņas tiks zaudētas." },
+            L"Vai vēlaties saglabāt grāmatzīmju izmaiņas?\r\n\r\nJa tās nesaglabāsiet, visas nesaglabātās "
+            L"izmaiņas tiks zaudētas." },
         LocalizedText{ TXT_BOOKMARKS, L"Grāmatzīmes" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Nē, nav iespējams pabeigt zīmeņu operaciju." },
@@ -14713,6 +14669,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Atskaņot" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Izslēgt &skaņu" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Ieslēgt &skaņu" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Skaļums" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopēt &e-pasta adresi" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopēt &tālruņa numuru" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Saglabāt &mērķi kā..." },
@@ -14848,9 +14805,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"választhatja.\r\n\r\nNézet → Megjelenítés csak szövegként\r\nEz a beállítás az aktuális "
             L"tartománynévre vonatkozik. Az alapértelmezett mód a beállításokban választható ki. A "
             L"JavaScriptet nem igénylő űrlapok kitölthetők és elküldhetők. A hang ki van kapcsolva. Szöveges "
-            L"módban a képek helyén hivatkozások jelennek meg. Az Általános lapon a szöveges módhoz és a "
-            L"Gopherhez bekapcsolhatja a sortörést, és kiválaszthatja a háttérszínt.\r\n\r\nA Gopher "
-            L"használatához a gopher://, TLS-titkosítású kapcsolathoz a gophers:// előtagot írja be.\r\n\r\n"
+            L"módban a képek helyén hivatkozások jelennek meg.\r\n\r\nA Gopher használatához a gopher://, "
+            L"TLS-titkosítású kapcsolathoz a gophers:// előtagot írja be.\r\n\r\n"
             L"A proxy beállításainak módosítása után indítsa újra a WebScape-et.\r\n\r\nAz Előzmények lapon "
             L"külön törölheti az előzményeket, a sütiket és a mentett űrlapadatokat. Az űrlapjavaslatokat és "
             L"a címek, illetve keresések automatikus kiegészítését külön is kikapcsolhatja. A javaslatok "
@@ -15008,10 +14964,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Lapok bezárása dupla kattintással" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Az aktív lap címe félkövér betűkkel" },
         LocalizedText{ TXT_TEXT_ONLY, L"Weboldalak megjelenítése csak szövegként" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Sortörés szöveges módban és Gopherben (szélesség képpontban)" },
         LocalizedText{ TXT_SYSTEM_PRINT,
             L"A rendszer nyomtatási párbeszédpaneljének használata weboldalakhoz" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"A Gopher és a szöveges mód háttere…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Küldés" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"A navigációs gombok megjelenítése" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy szerver" },
@@ -15140,8 +15094,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_NAME_EDITOR_COULD_NOT_BE_INITIALIZED, L"A név szerkesztő nem lehet kezdeti." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Adjon be a tárgy nevét." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Szeretné menteni a könyvjelzők módosításait bezárás előtt?\r\n\r\nHa nem menti őket, minden "
-            L"nem mentett módosítás elvész." },
+            L"Szeretné menteni a könyvjelzők módosításait?\r\n\r\nHa nem menti őket, minden nem mentett "
+            L"módosítás elvész." },
         LocalizedText{ TXT_BOOKMARKS, L"Könyvjelzők" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"A jelölési művelet nem sikerült befejeződnie. Ellenőrizze a nevét, a céllapot és a jelölési "
@@ -15415,6 +15369,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Lejátszás" },
         LocalizedText{ TXT_MEDIA_MUTE, L"&Némítás" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Hang &bekapcsolása" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Hangerő" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"&E-mail-cím másolása" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"&Telefonszám másolása" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"&Cél mentése másként..." },
@@ -15548,9 +15503,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"d-djalogu tal-istampar tal-Windows minflok il-previżjoni.\r\n\r\nAra → Uri bħala test biss\r\n"
             L"Din l-għażla tapplika għad-dominju attwali. Agħżel il-mod predefinit fil-preferenzi. Tista’ "
             L"timla u tibgħat formoli li ma jeħtiġux JavaScript. Il-ħoss ikun mitfi. Fil-mod tat-test, "
-            L"l-immaġnijiet jidhru bħala ħoloq. Fis-settings ġenerali tista’ tattiva t-tgeżwir tal-linji u "
-            L"tagħżel il-kulur tal-isfond għall-mod tat-test u għal Gopher.\r\n\r\nUża gopher:// għal Gopher "
-            L"jew gophers:// għal konnessjoni kriptata bit-TLS.\r\n\r\nErġa’ ibda WebScape wara li tibdel "
+            L"l-immaġnijiet jidhru bħala ħoloq.\r\n\r\nUża gopher:// għal Gopher jew gophers:// għal "
+            L"konnessjoni kriptata bit-TLS.\r\n\r\nErġa’ ibda WebScape wara li tibdel "
             L"is-settings tal-proxy.\r\n\r\nFit-tab tal-kronoloġija tista’ tħassar il-kronoloġija, "
             L"il-cookies u d-data tal-formoli separatament. Tista’ titfi s-suġġerimenti fil-formoli u "
             L"t-tlestija awtomatika tal-indirizzi u t-tfittxijiet separatament. Il-passwords ma jidhrux "
@@ -15707,9 +15661,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Agħlaq it-tabs b’ikklikkjar doppju" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"It-titlu tat-tab attiva b’tipa grassa" },
         LocalizedText{ TXT_TEXT_ONLY, L"Uri l-paġni tal-web bħala test biss" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Aqsam il-linji fil-modalità test u f’Gopher (wisa’ f’px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Uża d-djalogu tal-istampar tas-sistema għall-paġni web" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Sfond ta’ Gopher u tal-modalità test…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Ibgħat" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Jaraw buttuni ta ' navigazzjoni" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy Server" },
@@ -15839,8 +15791,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"L-editur ta' l-isem ma setax jiġi inizjat." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Iddħul isem għall- oġġett." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Trid issalva l-bidliet fil-bookmarks qabel tagħlaq?\r\n\r\nJekk ma ssalvahomx, il-bidliet "
-            L"kollha mhux salvati jintilfu." },
+            L"Trid issalva l-bidliet fil-bookmarks?\r\n\r\nJekk ma ssalvahomx, il-bidliet kollha mhux "
+            L"salvati jintilfu." },
         LocalizedText{ TXT_BOOKMARKS, L"Bookmarks" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"L- operazzjoni tal- bookies ma setgħetx titlesta. Iċċekkja l- isem, il- folda tad- "
@@ -16116,6 +16068,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Doqq" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Itfi l-&ħoss" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Ixgħel il-&ħoss" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Volum" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Ikkopja l-indirizz tal-&email" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Ikkopja n-numru tat-&telefon" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Issejvja d-&destinazzjoni bħala..." },
@@ -16253,9 +16206,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"afdrukvoorbeeld.\r\n\r\nBeeld → Alleen als tekst weergeven\r\nDeze keuze geldt voor het "
             L"huidige domein. Kies de standaardmodus in de voorkeuren. U kunt formulieren invullen en "
             L"verzenden als er geen JavaScript voor nodig is. Het geluid staat uit. In de tekstmodus "
-            L"verschijnen afbeeldingen als koppelingen. Onder Algemeen kunt u voor de tekstmodus en Gopher "
-            L"regelterugloop inschakelen en een achtergrondkleur kiezen.\r\n\r\nGebruik gopher:// voor "
-            L"Gopher of gophers:// voor een met TLS versleutelde verbinding.\r\n\r\nStart WebScape opnieuw "
+            L"verschijnen afbeeldingen als koppelingen.\r\n\r\nGebruik gopher:// voor Gopher of gophers:// "
+            L"voor een met "
+            L"TLS versleutelde verbinding.\r\n\r\nStart WebScape opnieuw "
             L"nadat u de proxyinstellingen hebt gewijzigd.\r\n\r\nOnder Geschiedenis kunt u de geschiedenis, "
             L"cookies en opgeslagen formuliergegevens afzonderlijk wissen. U kunt formuliersuggesties en het "
             L"automatisch aanvullen van adressen en zoekopdrachten afzonderlijk uitschakelen. Wachtwoorden "
@@ -16412,9 +16365,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Tabbladen sluiten met dubbelklikken" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Titel van het actieve tabblad vet weergeven" },
         LocalizedText{ TXT_TEXT_ONLY, L"Webpagina’s alleen als tekst weergeven" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Regels afbreken in tekstmodus en Gopher (breedte in px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Het afdrukvenster van het systeem gebruiken voor webpagina’s" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Achtergrond voor Gopher en tekstmodus…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Verzenden" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Vertoon van navigatieknoppen" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxyserver" },
@@ -16544,8 +16495,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"De naam-editor kon niet worden geïnitieerd." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Geef een naam voor het item in." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Wilt u de wijzigingen aan de bladwijzers opslaan voordat u sluit?\r\n\r\nAls u ze niet "
-            L"opslaat, gaan alle niet-opgeslagen wijzigingen verloren." },
+            L"Wilt u de wijzigingen aan de bladwijzers opslaan?\r\n\r\nAls u ze niet opslaat, gaan alle "
+            L"niet-opgeslagen wijzigingen verloren." },
         LocalizedText{ TXT_BOOKMARKS, L"Bladwijzers" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"De boekmerkoperatie kon niet worden afgerond. Controleer de naam, bestemmingsplijst en "
@@ -16818,6 +16769,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Afspelen" },
         LocalizedText{ TXT_MEDIA_MUTE, L"&Geluid dempen" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"&Geluid inschakelen" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Volume" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"&E-mailadres kopiëren" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"&Telefoonnummer kopiëren" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"&Doel opslaan als..." },
@@ -16951,9 +16903,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"imprimare Windows în locul previzualizării.\r\n\r\nVizualizare → Afișează doar ca text\r\n"
             L"Opțiunea se aplică domeniului curent. Alegeți modul implicit în preferințe. Puteți completa și "
             L"trimite formularele care nu necesită JavaScript. Sunetul este dezactivat. În modul text, "
-            L"imaginile apar ca linkuri. În secțiunea General poți activa trecerea automată la rând nou și "
-            L"alege culoarea de fundal pentru modul text și Gopher.\r\n\r\nFolosiți gopher:// pentru Gopher "
-            L"sau gophers:// pentru o conexiune criptată cu TLS.\r\n\r\nRepornește WebScape după ce modifici "
+            L"imaginile apar ca linkuri.\r\n\r\nFolosiți gopher:// pentru Gopher sau gophers:// pentru o "
+            L"conexiune "
+            L"criptată cu TLS.\r\n\r\nRepornește WebScape după ce modifici "
             L"setările proxy.\r\n\r\nÎn fila Istoric poți șterge separat istoricul, cookie-urile și datele "
             L"salvate în formulare. Poți dezactiva separat sugestiile din formulare și completarea automată "
             L"a adreselor și a căutărilor. Parolele nu apar în sugestii. Dacă ștergi cookie-urile, poate fi "
@@ -17109,10 +17061,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Închide filele prin dublu clic" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Titlul filei active cu caractere aldine" },
         LocalizedText{ TXT_TEXT_ONLY, L"Afișează paginile web doar ca text" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Încadrează textul în modul text și în Gopher (lățime în px)" },
         LocalizedText{ TXT_SYSTEM_PRINT,
             L"Utilizează dialogul de imprimare al sistemului pentru paginile web" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Fundal pentru Gopher și modul text…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Trimite" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Află butoanele de navigare" },
         LocalizedText{ TXT_PROXY_SERVER, L"Server proxy" },
@@ -17242,8 +17192,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Editorul de nume nu a putut fi inițial." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Introduceți un nume pentru obiect." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Doriți să salvați modificările marcajelor înainte de închidere?\r\n\r\nDacă nu le salvați, "
-            L"toate modificările nesalvate se vor pierde." },
+            L"Doriți să salvați modificările marcajelor?\r\n\r\nDacă nu le salvați, toate modificările "
+            L"nesalvate se vor pierde." },
         LocalizedText{ TXT_BOOKMARKS, L"Marcaje" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Operaţiunea de marcaj nu a putut fi finalizată. Verificaţi numele, dosarul de destinaţie şi "
@@ -17514,6 +17464,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Redă" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Dezactivează &sunetul" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Activează &sunetul" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Volum" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copiază adresa de &e-mail" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copiază numărul de &telefon" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Salvează &destinația ca..." },
@@ -17655,9 +17606,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Εμφάνιση μόνο ως κείμενο\r\nΗ επιλογή ισχύει για τον τρέχοντα τομέα. Επιλέξτε την "
             L"προεπιλεγμένη λειτουργία στις προτιμήσεις. Μπορείτε να συμπληρώσετε και να υποβάλετε φόρμες "
             L"που δεν απαιτούν JavaScript. Ο ήχος είναι απενεργοποιημένος. Στη λειτουργία κειμένου οι "
-            L"εικόνες εμφανίζονται ως σύνδεσμοι. Στις γενικές ρυθμίσεις μπορείτε να ενεργοποιήσετε την "
-            L"αναδίπλωση γραμμών και να επιλέξετε χρώμα φόντου για τη λειτουργία κειμένου και το Gopher.\r\n"
-            L"\r\nΧρησιμοποιήστε gopher:// για το Gopher ή gophers:// για σύνδεση με κρυπτογράφηση TLS.\r\n"
+            L"εικόνες εμφανίζονται ως σύνδεσμοι.\r\n\r\nΧρησιμοποιήστε gopher:// για το Gopher ή gophers:// "
+            L"για σύνδεση με κρυπτογράφηση TLS.\r\n"
             L"\r\nΜετά την αλλαγή των ρυθμίσεων του διακομιστή μεσολάβησης, επανεκκινήστε το WebScape.\r\n"
             L"\r\nΣτην καρτέλα Ιστορικό μπορείτε να διαγράψετε χωριστά το ιστορικό, τα cookies και τα "
             L"αποθηκευμένα δεδομένα φορμών. Μπορείτε να απενεργοποιήσετε ανεξάρτητα τις προτάσεις στις "
@@ -17817,9 +17767,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Κλείσιμο καρτελών με διπλό κλικ" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Τίτλος ενεργής καρτέλας με έντονη γραφή" },
         LocalizedText{ TXT_TEXT_ONLY, L"Εμφάνιση ιστοσελίδων μόνο ως κείμενο" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Αναδίπλωση σε λειτουργία κειμένου και στο Gopher (πλάτος σε px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Χρήση του διαλόγου εκτύπωσης του συστήματος για ιστοσελίδες" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Φόντο για Gopher και λειτουργία κειμένου…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Υποβολή" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Δείξτε τα κουμπιά πλοήγησης" },
         LocalizedText{ TXT_PROXY_SERVER, L"Πρωτοτεκδικαστής" },
@@ -17948,8 +17896,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Ο επεξεργαστής ονόματος δεν μπορούσε να αρχιερωθεί." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Εισάγετε όνομα για το αντικείμενο." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Θέλετε να αποθηκεύσετε τις αλλαγές στους σελιδοδείκτες πριν από το κλείσιμο;\r\n\r\nΑν δεν "
-            L"τις αποθηκεύσετε, όλες οι μη αποθηκευμένες αλλαγές θα χαθούν." },
+            L"Θέλετε να αποθηκεύσετε τις αλλαγές στους σελιδοδείκτες;\r\n\r\nΑν δεν τις αποθηκεύσετε, όλες "
+            L"οι μη αποθηκευμένες αλλαγές θα χαθούν." },
         LocalizedText{ TXT_BOOKMARKS, L"Σελιδοδείκτες" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Δεν μπόρεσα να ολοκληρώσω την εγγραφή." },
@@ -18232,6 +18180,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Αναπαραγωγή" },
         LocalizedText{ TXT_MEDIA_MUTE, L"&Σίγαση ήχου" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Ενεργοποίηση &ήχου" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Ένταση ήχου" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Αντιγραφή διεύθυνσης &email" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Αντιγραφή αριθμού &τηλεφώνου" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Αποθήκευση &προορισμού ως..." },
@@ -18365,9 +18314,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"naslov aktivne kartice i umjesto pregleda prije štampanja koristiti Windowsov dijalog za "
             L"štampanje.\r\n\r\nPrikaz → Prikazuj samo kao tekst\r\nOva postavka vrijedi za trenutnu domenu. "
             L"Zadani način rada odaberite u postavkama. Možete popuniti i poslati obrasce koji ne "
-            L"zahtijevaju JavaScript. Zvuk je isključen. U tekstualnom prikazu slike se prikazuju kao veze. "
-            L"U općim postavkama možete uključiti prelamanje redova i odabrati boju pozadine za tekstualni "
-            L"prikaz i Gopher.\r\n\r\nUnesite gopher:// za Gopher ili gophers:// za vezu šifriranu pomoću "
+            L"zahtijevaju JavaScript. Zvuk je isključen. U tekstualnom prikazu slike se prikazuju kao "
+            L"veze.\r\n\r\nUnesite gopher:// za Gopher ili gophers:// za vezu šifriranu pomoću "
             L"TLS-a.\r\n\r\nNakon promjene postavki proxyja ponovo pokrenite WebScape.\r\n\r\nU odjeljku "
             L"Historija možete odvojeno obrisati historiju, kolačiće i podatke iz obrazaca. Prijedloge u "
             L"obrascima i automatsko dovršavanje adresa i upita možete isključiti zasebno. Lozinke se ne "
@@ -18524,9 +18472,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Zatvaraj kartice dvoklikom" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Zaglavlje aktivne kartice podebljano" },
         LocalizedText{ TXT_TEXT_ONLY, L"Prikazuj web stranice samo kao tekst" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Prelamaj redove u tekstualnom režimu i Gopheru (širina u px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Koristi sistemski dijalog za štampanje web stranica" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Pozadina Gophera i tekstualnog režima…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Pošalji" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Pokaži dugme za navigaciju" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy server" },
@@ -18654,8 +18600,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Redaktora imena nije bilo moguće inicirati." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Upiši ime za predmet." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Želite li sačuvati promjene oznaka prije zatvaranja?\r\n\r\nAko ih ne sačuvate, sve "
-            L"nesačuvane promjene bit će izgubljene." },
+            L"Želite li sačuvati promjene oznaka?\r\n\r\nAko ih ne sačuvate, sve nesačuvane promjene bit će "
+            L"izgubljene." },
         LocalizedText{ TXT_BOOKMARKS, L"Zabilješke" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Operacija označavanja nije mogla biti završena. Provjerite ime, mapi destinacije i pristup "
@@ -18919,6 +18865,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Reproduciraj" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Isključi &zvuk" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Uključi &zvuk" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Glasnoća" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopiraj adresu &e-pošte" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopiraj broj &telefona" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Sačuvaj &cilj kao..." },
@@ -19052,8 +18999,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"sustavu Windows.\r\n\r\nPogled → Prikaži samo kao tekst\r\nOva se postavka odnosi na "
             L"trenutačnu domenu. Zadani način rada odaberite u postavkama. Možete ispuniti i poslati obrasce "
             L"koji ne zahtijevaju JavaScript. Zvuk je isključen. U tekstualnom prikazu slike se pojavljuju "
-            L"kao poveznice. U općim postavkama možete uključiti prelamanje redaka i odabrati boju pozadine "
-            L"za tekstualni prikaz i Gopher.\r\n\r\nUnesite gopher:// za Gopher ili gophers:// za vezu "
+            L"kao poveznice.\r\n\r\nUnesite gopher:// za Gopher ili gophers:// za vezu "
             L"šifriranu TLS-om.\r\n\r\nNakon promjene postavki proxyja ponovno pokrenite WebScape.\r\n\r\nNa "
             L"kartici Povijest možete zasebno izbrisati povijest, kolačiće i podatke iz obrazaca. Prijedloge "
             L"u obrascima i automatsko dovršavanje adresa i upita možete isključiti neovisno jedno o drugom. "
@@ -19210,9 +19156,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Zatvaraj kartice dvoklikom" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Podebljano zaglavlje aktivne kartice" },
         LocalizedText{ TXT_TEXT_ONLY, L"Prikaži web-stranice samo kao tekst" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Prelamaj retke u tekstnom načinu rada i Gopheru (širina u px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Koristi dijaloški okvir sustava za ispis web-stranica" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Pozadina Gophera i tekstnog načina rada…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Pošalji" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Pokaži dugme za navigaciju" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy server" },
@@ -19341,8 +19285,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Izdatelj imena nije mogao biti inicirani." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Ustavite ime za predmet." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Želite li spremiti promjene oznaka prije zatvaranja?\r\n\r\nAko ih ne spremite, sve "
-            L"nespremljene promjene bit će izgubljene." },
+            L"Želite li spremiti promjene oznaka?\r\n\r\nAko ih ne spremite, sve nespremljene promjene bit "
+            L"će izgubljene." },
         LocalizedText{ TXT_BOOKMARKS, L"Zabilješke" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Operacija označavanja nije mogla biti završena. Provjerite ime, mapi odredišta i pristup "
@@ -19603,6 +19547,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Reproduciraj" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Isključi &zvuk" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Uključi &zvuk" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Glasnoća" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopiraj adresu &e-pošte" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopiraj &telefonski broj" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Spremi &cilj kao..." },
@@ -19734,9 +19679,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"dejavnega zavihka in namesto predogleda tiskanja uporabite pogovorno okno za tiskanje sistema "
             L"Windows.\r\n\r\nPogled → Prikaži samo kot besedilo\r\nIzbira velja za trenutno domeno. "
             L"Privzeti način izberite v nastavitvah. Izpolnite in pošljete lahko obrazce, ki ne zahtevajo "
-            L"JavaScripta. Zvok je izklopljen. V besedilnem načinu so slike prikazane kot povezave. V "
-            L"splošnih nastavitvah lahko vklopite prelom vrstic in izberete barvo ozadja za besedilni način "
-            L"in Gopher.\r\n\r\nZa Gopher vnesite gopher://, za povezavo, šifrirano s TLS, pa gophers://.\r\n"
+            L"JavaScripta. Zvok je izklopljen. V besedilnem načinu so slike prikazane kot "
+            L"povezave.\r\n\r\nZa Gopher vnesite gopher://, za povezavo, šifrirano s TLS, pa gophers://.\r\n"
             L"\r\nPo spremembi nastavitev posredniškega strežnika znova zaženite WebScape.\r\n\r\nNa zavihku "
             L"Zgodovina lahko ločeno izbrišete zgodovino, piškotke in shranjene podatke obrazcev. Predloge v "
             L"obrazcih in samodejno dokončanje naslovov in iskanj lahko izklopite ločeno. Gesla se ne "
@@ -19892,9 +19836,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Zapri zavihke z dvoklikom" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Krepko besedilo glave dejavnega zavihka" },
         LocalizedText{ TXT_TEXT_ONLY, L"Spletne strani prikaži samo kot besedilo" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Prelomi vrstice v besedilnem načinu in Gopherju (širina v px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Za spletne strani uporabi sistemsko okno za tiskanje" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Ozadje Gopherja in besedilnega načina…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Pošlji" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Pokažite gumbje za navigacijo" },
         LocalizedText{ TXT_PROXY_SERVER, L"Posredniški strežnik" },
@@ -20023,8 +19965,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Izdelek imena ni mogel biti inicialiran." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Vnesite ime za predmet." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Ali želite pred zapiranjem shraniti spremembe zaznamkov?\r\n\r\nČe jih ne shranite, bodo "
-            L"vse neshranjene spremembe izgubljene." },
+            L"Ali želite shraniti spremembe zaznamkov?\r\n\r\nČe jih ne shranite, bodo vse neshranjene "
+            L"spremembe izgubljene." },
         LocalizedText{ TXT_BOOKMARKS, L"Zaznamki" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Operacija označevanja knjig ni bila dokončana. Preverite ime, mapko destinacije in dostop "
@@ -20290,6 +20232,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Predvajaj" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Izklopi &zvok" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Vklopi &zvok" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Glasnost" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopiraj &e-poštni naslov" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopiraj &telefonsko številko" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Shrani &cilj kot..." },
@@ -20422,9 +20365,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"aktivne kartice i umjesto pregleda prije štampanja koristiti Windowsov dijalog za "
             L"štampanje.\r\n\r\nPrikaz → Prikazuj samo kao tekst\r\nIzbor važi za trenutni domen. "
             L"Podrazumijevani režim izaberite u podešavanjima. Možete popuniti i poslati obrasce koji ne "
-            L"zahtijevaju JavaScript. Zvuk je isključen. U tekstualnom prikazu slike se prikazuju kao veze. "
-            L"U opštim podešavanjima možete uključiti prelamanje redova i izabrati boju pozadine za "
-            L"tekstualni prikaz i Gopher.\r\n\r\nUnesite gopher:// za Gopher ili gophers:// za vezu "
+            L"zahtijevaju JavaScript. Zvuk je isključen. U tekstualnom prikazu slike se prikazuju kao "
+            L"veze.\r\n\r\nUnesite gopher:// za Gopher ili gophers:// za vezu "
             L"šifrovanu pomoću TLS-a.\r\n\r\nNakon promjene podešavanja proksija ponovo pokrenite "
             L"WebScape.\r\n\r\nNa kartici Istorija možete zasebno obrisati istoriju, kolačiće i sačuvane "
             L"podatke iz obrazaca. Prijedloge u obrascima i automatsko dovršavanje adresa i upita možete "
@@ -20580,9 +20522,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Zatvaraj kartice dvoklikom" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Zaglavlje aktivne kartice podebljano" },
         LocalizedText{ TXT_TEXT_ONLY, L"Prikazuj veb-stranice samo kao tekst" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Prelamaj redove u tekstualnom režimu i Gopheru (širina u px)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Koristi sistemski dijalog za štampanje veb-stranica" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Pozadina Gophera i tekstualnog režima…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Pošalji" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Pokaži dugme za navigaciju" },
         LocalizedText{ TXT_PROXY_SERVER, L"Proxy server" },
@@ -20710,8 +20650,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Redaktora imena nije bilo moguće inicirati." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Upiši ime za predmet." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Želite li sačuvati promjene oznaka prije zatvaranja?\r\n\r\nAko ih ne sačuvate, sve "
-            L"nesačuvane promjene biće izgubljene." },
+            L"Želite li sačuvati promjene oznaka?\r\n\r\nAko ih ne sačuvate, sve nesačuvane promjene biće "
+            L"izgubljene." },
         LocalizedText{ TXT_BOOKMARKS, L"Zabilješke" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Operacija označavanja nije mogla biti završena. Provjerite ime, mapi destinacije i pristup "
@@ -20975,6 +20915,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Pusti" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Isključi &zvuk" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Uključi &zvuk" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Jačina zvuka" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopiraj adresu &e-pošte" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopiraj broj &telefona" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Sačuvaj &cilj kao..." },
@@ -21106,9 +21047,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"папярэдняга прагляду выкарыстоўваць акно друку Windows.\r\n\r\nПрагляд → Паказваць толькі як "
             L"тэкст\r\nВыбар дзейнічае для бягучага дамена. Прадвызначаны рэжым выберыце ў наладах. Можна "
             L"запаўняць і адпраўляць формы, для якіх не патрэбны JavaScript. Гук выключаны. У тэкставым "
-            L"рэжыме замест выяў паказваюцца спасылкі. У агульных наладах можна ўключыць перанос радкоў і "
-            L"выбраць колер фону для тэкставага рэжыму і Gopher.\r\n\r\nДля Gopher увядзіце gopher://, а для "
-            L"злучэння з шыфраваннем TLS — gophers://.\r\n\r\nПасля змены налад проксі перазапусціце "
+            L"рэжыме замест выяў паказваюцца спасылкі.\r\n\r\nДля Gopher увядзіце gopher://, а для злучэння "
+            L"з шыфраваннем TLS — gophers://.\r\n\r\nПасля змены налад проксі перазапусціце "
             L"WebScape.\r\n\r\nНа ўкладцы «Гісторыя» можна асобна выдаліць гісторыю, файлы cookie і "
             L"захаваныя даныя формаў. Падказкі ў формах і аўтадапаўненне адрасоў і запытаў можна выключыць "
             L"незалежна адно ад аднаго. Паролі не паказваюцца ў падказках. Пасля выдалення файлаў cookie на "
@@ -21263,9 +21203,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Закрываць укладкі падвойнай пстрычкай" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Загаловак актыўнай укладкі тлустым шрыфтам" },
         LocalizedText{ TXT_TEXT_ONLY, L"Паказваць вэб-старонкі толькі як тэкст" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Пераносіць радкі ў тэкставым рэжыме і ў Gopher (шырыня ў пікселях)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Выкарыстоўваць сістэмнае акно друку для вэб-старонак" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Фон Gopher і тэкставага рэжыму…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Адправіць" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Паказаць кнопкі навігацыі" },
         LocalizedText{ TXT_PROXY_SERVER, L"Праксі сервер" },
@@ -21395,8 +21333,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Назва рэдактара не можа быць ініцыялізавана." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Уведайце назву прадмета." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Захаваць змены закладак перад закрыццём?\r\n\r\nКалі іх не захаваць, усе незахаваныя змены "
-            L"будуць страчаны." },
+            L"Захаваць змены закладак?\r\n\r\nКалі іх не захаваць, усе незахаваныя змены будуць страчаны." },
         LocalizedText{ TXT_BOOKMARKS, L"Закладкі" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Аперацыя адзнакі не можа быць завершана. Праверце назву, папку прызначэння і доступ да "
@@ -21661,6 +21598,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Прайграць" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Выключыць &гук" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Уключыць &гук" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Гучнасць" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Капіяваць адрас &электроннай пошты" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Капіяваць нумар &тэлефона" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Захаваць &мэту як..." },
@@ -21794,9 +21732,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"вместо предварителния преглед.\r\n\r\nИзглед → Показвай само като текст\r\nИзборът важи за "
             L"текущия домейн. Изберете режима по подразбиране в настройките. Можете да попълвате и изпращате "
             L"формуляри, които не изискват JavaScript. Звукът е изключен. В текстов режим изображенията се "
-            L"показват като връзки. В общите настройки можете да включите пренасянето на редовете и да "
-            L"изберете цвят на фона за текстов режим и Gopher.\r\n\r\nЗа Gopher въведете gopher://, а за "
-            L"връзка с шифроване чрез TLS — gophers://.\r\n\r\nСлед промяна на настройките на прокси сървъра "
+            L"показват като връзки.\r\n\r\nЗа Gopher въведете gopher://, а за връзка с шифроване чрез TLS — "
+            L"gophers://.\r\n"
+            L"\r\nСлед промяна на настройките на прокси сървъра "
             L"рестартирайте WebScape.\r\n\r\nВ раздел „История“ можете да изтриете поотделно историята, "
             L"бисквитките и запазените данни от формуляри. Можете да изключите независимо предложенията във "
             L"формуляри и автоматичното допълване на адреси и търсения. Паролите не се показват в "
@@ -21956,9 +21894,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Затваряне на разделите с двойно щракване" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Заглавие на активния раздел с получер шрифт" },
         LocalizedText{ TXT_TEXT_ONLY, L"Показвай уеб страниците само като текст" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Пренасяй редовете в текстов режим и в Gopher (ширина в пиксели)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Използване на системния прозорец за печат на уеб страници" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Фон за Gopher и текстов режим…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Изпрати" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Покажете бутони за навигация" },
         LocalizedText{ TXT_PROXY_SERVER, L"Прокси сървър" },
@@ -22088,8 +22024,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Изпълнителът на име не може да бъде инициализиран." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Введете име на артикула." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Искате ли да запазите промените в отметките преди затваряне?\r\n\r\nАко не ги запазите, "
-            L"всички незапазени промени ще бъдат загубени." },
+            L"Искате ли да запазите промените в отметките?\r\n\r\nАко не ги запазите, всички незапазени "
+            L"промени ще бъдат загубени." },
         LocalizedText{ TXT_BOOKMARKS, L"Отметки" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Не може да се завърши операцията за отбелязване. Проверете името, папката за "
@@ -22363,6 +22299,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Възпроизвеждане" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Изключване на &звука" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Включване на &звука" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Сила на звука" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Копиране на &имейл адреса" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Копиране на &телефонния номер" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Запиши &целта като..." },
@@ -22500,8 +22437,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"печатење.\r\n\r\nПоглед → Прикажувај само како текст\r\nИзборот важи за тековниот домен. "
             L"Изберете го стандардниот режим во поставките. Може да пополнувате и испраќате формулари за кои "
             L"не е потребен JavaScript. Звукот е исклучен. Во текстуален режим сликите се прикажуваат како "
-            L"врски. Во општите поставки може да вклучите прекршување на редовите и да изберете боја на "
-            L"заднината за текстуалниот режим и Gopher.\r\n\r\nВнесете gopher:// за Gopher или gophers:// за "
+            L"врски.\r\n\r\nВнесете gopher:// за Gopher или gophers:// за "
             L"врска шифрирана со TLS.\r\n\r\nПо промена на поставките на посредничкиот сервер, рестартирајте "
             L"го WebScape.\r\n\r\nВо јазичето „Историја“ може одделно да ги избришете историјата, колачињата "
             L"и зачуваните податоци од обрасците. Предлозите во обрасците и автоматското дополнување на "
@@ -22659,9 +22595,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Затворај картички со двоен клик" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Задебелен наслов на активното јазиче" },
         LocalizedText{ TXT_TEXT_ONLY, L"Прикажувај ги веб-страниците само како текст" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Прекршувај редови во текстуален режим и Gopher (ширина во пиксели)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Користи го системскиот прозорец за печатење веб-страници" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Заднина за Gopher и текстуален режим…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Испрати" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Покажете ја копчетата за навигација" },
         LocalizedText{ TXT_PROXY_SERVER, L"Прокси сервер" },
@@ -22790,8 +22724,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Редакторот на името не може да биде инициализиран." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Внесете име за предметот." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Дали сакате да ги зачувате промените во обележувачите пред затворање?\r\n\r\nАко не ги "
-            L"зачувате, сите незачувани промени ќе бидат изгубени." },
+            L"Дали сакате да ги зачувате промените во обележувачите?\r\n\r\nАко не ги зачувате, сите "
+            L"незачувани промени ќе бидат изгубени." },
         LocalizedText{ TXT_BOOKMARKS, L"Обележувачи" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Не може да се заврши операцијата за означување. Проверете го името, папката за "
@@ -23063,6 +22997,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Пушти" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Исклучи &звук" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Вклучи &звук" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Гласност" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Копирај ја адресата за &е-пошта" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Копирај го &телефонскиот број" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Зачувај ја &целта како..." },
@@ -23195,8 +23130,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"користити прозор за штампање система Windows.\r\n\r\nПриказ → Приказуј само као текст\r\nИзбор "
             L"важи за тренутни домен. Подразумевани режим изаберите у подешавањима. Можете попунити и "
             L"послати обрасце који не захтевају JavaScript. Звук је искључен. У текстуалном режиму слике се "
-            L"приказују као везе. У општим подешавањима можете укључити преламање редова и изабрати боју "
-            L"позадине за текстуални режим и Gopher.\r\n\r\nУнесите gopher:// за Gopher или gophers:// за "
+            L"приказују као везе.\r\n\r\nУнесите gopher:// за Gopher или gophers:// за "
             L"везу шифровану помоћу TLS-а.\r\n\r\nНакон промене подешавања посредничког сервера поново "
             L"покрените WebScape.\r\n\r\nУ одељку „Историја“ можете засебно обрисати историју, колачиће и "
             L"сачуване податке образаца. Предлоге у обрасцима и аутоматско довршавање адреса и упита можете "
@@ -23352,9 +23286,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Затварај картице двокликом" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Подебљано заглавље активне картице" },
         LocalizedText{ TXT_TEXT_ONLY, L"Приказуј веб-странице само као текст" },
-        LocalizedText{ TXT_WRAP_TEXT, L"Преламај редове у текстуалном режиму и Гоферу (ширина у пикселима)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Користи системски дијалог за штампање веб-страница" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Позадина Гофера и текстуалног режима…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Пошаљи" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Покажите дугме навигације" },
         LocalizedText{ TXT_PROXY_SERVER, L"Прокси сервер" },
@@ -23483,8 +23415,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Редактор имена није могао бити инициализован." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Уведите име предмета." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Желите ли да сачувате промене обележивача пре затварања?\r\n\r\nАко их не сачувате, све "
-            L"несачуване промене биће изгубљене." },
+            L"Желите ли да сачувате промене обележивача?\r\n\r\nАко их не сачувате, све несачуване промене "
+            L"биће изгубљене." },
         LocalizedText{ TXT_BOOKMARKS, L"Обележивачи" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Не може се завршити операција ознака. Проверите име, папку одлазна и приступ датотеци "
@@ -23750,6 +23682,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Пусти" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Искључи &звук" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Укључи &звук" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Јачина звука" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Копирај адресу &е-поште" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Копирај број &телефона" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Сачувај &циљ као..." },
@@ -23884,10 +23817,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"шрифтом і замість попереднього перегляду використовувати вікно друку Windows.\r\n\r\nВигляд → "
             L"Відображати лише як текст\r\nВибір діє для поточного домену. Типовий режим можна вибрати в "
             L"налаштуваннях. Ви можете заповнювати й надсилати форми, які не потребують JavaScript. Звук "
-            L"вимкнено. У текстовому режимі замість зображень відображаються посилання. У загальних "
-            L"налаштуваннях можна ввімкнути перенесення рядків і вибрати колір тла для текстового режиму й "
-            L"Gopher.\r\n\r\nДля Gopher введіть gopher://, а для з’єднання із шифруванням TLS — "
-            L"gophers://.\r\n\r\nПісля зміни налаштувань проксі перезапустіть WebScape.\r\n\r\nНа вкладці "
+            L"вимкнено. У текстовому режимі замість зображень відображаються посилання.\r\n\r\nДля Gopher "
+            L"введіть gopher://, а для з’єднання із шифруванням TLS — gophers://.\r\n\r\nПісля зміни "
+            L"налаштувань проксі перезапустіть WebScape.\r\n\r\nНа вкладці "
             L"«Історія» можна окремо видалити історію, файли cookie та збережені дані форм. Підказки у "
             L"формах і автоматичне доповнення адрес та запитів можна вимкнути незалежно одне від одного. "
             L"Паролі не відображаються в підказках. Після видалення файлів cookie на деяких сайтах може "
@@ -24043,10 +23975,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Закривати вкладки подвійним клацанням" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Заголовок активної вкладки жирним шрифтом" },
         LocalizedText{ TXT_TEXT_ONLY, L"Відображати вебсторінки лише як текст" },
-        LocalizedText{ TXT_WRAP_TEXT,
-            L"Переносити рядки в текстовому режимі й у Gopher (ширина в пікселях)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Використовувати системне вікно друку для вебсторінок" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Тло Gopher і текстового режиму…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Надіслати" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Покажіть кнопки навігації" },
         LocalizedText{ TXT_PROXY_SERVER, L"Прокси сервер" },
@@ -24176,8 +24105,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Назва редактора не була ініціавована." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Введіть ім'я предмету." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Зберегти зміни закладок перед закриттям?\r\n\r\nЯкщо їх не зберегти, усі незбережені зміни "
-            L"буде втрачено." },
+            L"Зберегти зміни закладок?\r\n\r\nЯкщо їх не зберегти, усі незбережені зміни буде втрачено." },
         LocalizedText{ TXT_BOOKMARKS, L"Закладки" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Операція ознак не могла завершитися. Проверяйте ім'я, папку місця призначення і доступ до "
@@ -24442,6 +24370,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Відтворити" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Вимкнути &звук" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Увімкнути &звук" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Гучність" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Копіювати адресу &електронної пошти" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Копіювати номер &телефону" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Зберегти &об’єкт як..." },
@@ -24574,9 +24503,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"предварительного просмотра использовать окно печати Windows.\r\n\r\nВид → Показывать только "
             L"как текст\r\nВыбор действует для текущего домена. Режим по умолчанию можно выбрать в "
             L"настройках. Можно заполнять и отправлять формы, которым не требуется JavaScript. Звук "
-            L"отключён. В текстовом режиме вместо изображений отображаются ссылки. В общих настройках можно "
-            L"включить перенос строк и выбрать цвет фона для текстового режима и Gopher.\r\n\r\nДля Gopher "
-            L"укажите gopher://, а для соединения с шифрованием TLS — gophers://.\r\n\r\nПосле изменения "
+            L"отключён. В текстовом режиме вместо изображений отображаются ссылки.\r\n\r\nДля Gopher укажите "
+            L"gopher://, а для соединения с шифрованием TLS — gophers://.\r\n\r\nПосле изменения "
             L"настроек прокси перезапустите WebScape.\r\n\r\nНа вкладке «История» можно отдельно удалить "
             L"историю, файлы cookie и сохранённые данные форм. Подсказки в формах и автодополнение адресов и "
             L"поисковых запросов можно отключить независимо друг от друга. Пароли в подсказках не "
@@ -24732,10 +24660,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Закрывать вкладки двойным щелчком" },
         LocalizedText{ TXT_BOLD_ACTIVE_TAB, L"Заголовок активной вкладки полужирным шрифтом" },
         LocalizedText{ TXT_TEXT_ONLY, L"Показывать веб-страницы только как текст" },
-        LocalizedText{ TXT_WRAP_TEXT,
-            L"Переносить строки в текстовом режиме и в Gopher (ширина в пикселях)" },
         LocalizedText{ TXT_SYSTEM_PRINT, L"Использовать системное окно печати для веб-страниц" },
-        LocalizedText{ TXT_GOPHER_BACKGROUND_COLOR, L"Фон Gopher и текстового режима…" },
         LocalizedText{ TXT_GOPHER_SUBMIT, L"Отправить" },
         LocalizedText{ TXT_SHOW_NAVIGATION_BUTTONS, L"Показывать кнопки навигации" },
         LocalizedText{ TXT_PROXY_SERVER, L"Прокси-сервер" },
@@ -24865,8 +24790,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Название редактора не было инициализировано." },
         LocalizedText{ TXT_ENTER_A_NAME_FOR_THE_ITEM, L"Введите название предмета." },
         LocalizedText{ TXT_DO_YOU_WANT_TO_SAVE_CHANGES_TO_BOOKMARKS,
-            L"Сохранить изменения закладок перед закрытием?\r\n\r\nЕсли их не сохранить, все "
-            L"несохранённые изменения будут потеряны." },
+            L"Сохранить изменения закладок?\r\n\r\nЕсли их не сохранить, все несохранённые изменения будут "
+            L"потеряны." },
         LocalizedText{ TXT_BOOKMARKS, L"Закладки" },
         LocalizedText{ TXT_THE_BOOKMARK_OPERATION_COULD_NOT_BE_COMPLETED_CHECK,
             L"Операция по отметке не была завершена. Проверьте имя, папку назначения и доступ к файлу "
@@ -25130,6 +25055,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_PLAY, L"&Воспроизвести" },
         LocalizedText{ TXT_MEDIA_MUTE, L"Выключить &звук" },
         LocalizedText{ TXT_MEDIA_UNMUTE, L"Включить &звук" },
+        LocalizedText{ TXT_MEDIA_VOLUME, L"Громкость" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Копировать адрес &электронной почты" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Копировать номер &телефона" },
         LocalizedText{ TXT_SAVE_TARGET_AS, L"Сохранить &объект как..." },

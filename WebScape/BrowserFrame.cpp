@@ -942,12 +942,16 @@ void BrowserFrame::OpenDroppedFiles(HDROP drop) {
     std::vector<std::wstring> targets;
     for (UINT index = 0; index < count; ++index) {
         std::vector<wchar_t> path(DragQueryFileW(drop, index, nullptr, 0) + 1);
-        DragQueryFileW(drop, index, path.data(), static_cast<UINT>(path.size()));
-        if (IsHtmlFile(path.data())) {
-            std::wstring target = BuildFileTarget(path.data());
-            if (!target.empty()) {
-                targets.push_back(target);
-            }
+        if (!DragQueryFileW(drop, index, path.data(), static_cast<UINT>(path.size()))) {
+            continue;
+        }
+        DWORD attributes = GetFileAttributesW(path.data());
+        if (attributes == INVALID_FILE_ATTRIBUTES || attributes & FILE_ATTRIBUTE_DIRECTORY) {
+            continue;
+        }
+        std::wstring target = BuildFileTarget(path.data());
+        if (!target.empty()) {
+            targets.push_back(std::move(target));
         }
     }
     DragFinish(drop);
@@ -1319,6 +1323,14 @@ bool BrowserFrame::Translate(MSG& message) {
         }
         bool keyDown = message.message == WM_KEYDOWN || message.message == WM_SYSKEYDOWN;
         if (keyDown
+                && message.wParam != VK_F5
+                && frame->selected >= 0
+                && frame->bookmarksForm.GetWindow()
+                && GetAncestor(message.hwnd, GA_ROOT) == frame->bookmarksForm.GetWindow()
+                && frame->pages[frame->selected]->TranslateNavigationKey(message)) {
+            return true;
+        }
+        if (keyDown
                 && (message.wParam == VK_LEFT || message.wParam == VK_RIGHT || message.wParam == VK_UP)
                 && (HIWORD(message.lParam) & KF_ALTDOWN || GetKeyState(VK_MENU) < 0)
                 && GetKeyState(VK_CONTROL) >= 0
@@ -1347,16 +1359,13 @@ bool BrowserFrame::Translate(MSG& message) {
                 && ScrollTabHeaders(frame->window, frame->tabs, message.wParam, message.lParam)) {
             return true;
         }
-        if (frame->bookmarksForm.Translate(message)) {
+        if (frame->TranslateInformationMessage(message) || frame->bookmarksForm.Translate(message)) {
             return true;
         }
         if (frame->exceptions.Translate(message)) {
             return true;
         }
         if (frame->networkLog.Translate(message) || frame->historyForm.Translate(message)) {
-            return true;
-        }
-        if (frame->TranslateInformationMessage(message)) {
             return true;
         }
         if (GetAncestor(message.hwnd, GA_ROOT) == frame->window
@@ -1657,6 +1666,7 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
             return 0;
         case BOOKMARKS_CHANGED:
             BookmarksChanged();
+            PrepareBookmarkFind();
             return 0;
         case PageFindChangedMessage:
             if (informationSearchWindow == window
@@ -2632,6 +2642,10 @@ void BrowserFrame::ManageBookmarks() {
         return;
     }
     bookmarksForm.Show(window, instance, bookmarks);
+    if (bookmarksForm.GetWindow()) {
+        ConnectInformationForm(bookmarksForm.GetWindow());
+        UpdateFindTarget(bookmarksForm.GetWindow());
+    }
 }
 
 /// Opens the selected context target or bookmarks that target independently of the current page.
@@ -2870,6 +2884,11 @@ void BrowserFrame::UpdateFindTarget(HWND dialog, UINT command) {
         return;
     }
     informationSearchWindow = dialog ? dialog : window;
+    if (informationSearchWindow == bookmarksForm.GetWindow()) {
+        pageFind.SetEdit(bookmarksForm.GetFindTarget());
+        PrepareBookmarkFind();
+        return;
+    }
     if (informationSearchWindow != window) {
         pageFind.SetEdit(InformationTextTarget());
         return;
@@ -2882,6 +2901,15 @@ void BrowserFrame::UpdateFindTarget(HWND dialog, UINT command) {
         pageFind.SetPage(window, tab->GetWebView(), tab->GetNavigationId(), command);
     } else {
         pageFind.SetEdit(nullptr);
+    }
+}
+
+/// Starts the saved-tree search task only after the shared Find dialog is visible for bookmarks.
+void BrowserFrame::PrepareBookmarkFind() {
+    if (informationSearchWindow
+            && informationSearchWindow == bookmarksForm.GetWindow()
+            && IsWindowVisible(find.GetWindow())) {
+        bookmarksForm.PrepareFind();
     }
 }
 
@@ -2908,7 +2936,8 @@ bool BrowserFrame::TranslateInformationMessage(MSG& message) {
         ShowInformationWindow(true);
         return true;
     }
-    if (root != nullptr && (root == about.GetWindow() || root == help.GetWindow())) {
+    bool report = root && (root == about.GetWindow() || root == help.GetWindow());
+    if (report || root && root == bookmarksForm.GetWindow()) {
         if (message.message == WM_KEYDOWN && GetKeyState(VK_MENU) >= 0) {
             bool control = GetKeyState(VK_CONTROL) < 0;
             UINT command = 0;
@@ -2916,7 +2945,7 @@ bool BrowserFrame::TranslateInformationMessage(MSG& message) {
                 command = ID_EDIT_FIND;
             } else if (message.wParam == VK_F3) {
                 command = GetKeyState(VK_SHIFT) < 0 ? ID_EDIT_FIND_PREVIOUS : ID_EDIT_FIND_NEXT;
-            } else if (control && message.wParam == L'P') {
+            } else if (report && control && message.wParam == L'P') {
                 command = ID_FILE_PRINT;
             }
             if (command) {
@@ -2929,9 +2958,7 @@ bool BrowserFrame::TranslateInformationMessage(MSG& message) {
     if (pageFind.Translate(message)) {
         return true;
     }
-    return root != nullptr
-        && (root == about.GetWindow() || root == help.GetWindow())
-        && IsDialogMessageW(root, &message);
+    return report && IsDialogMessageW(root, &message);
 }
 
 /// Reveals the matching form beneath search without changing keyboard focus or topmost settings.
@@ -2953,7 +2980,9 @@ bool BrowserFrame::HandleInformationMessage(UINT message, WPARAM wParam, LPARAM 
     if (message == findMatchMessage) {
         HWND target = reinterpret_cast<HWND>(wParam);
         if (find.GetWindow() != nullptr
-                && (target == help.GetWindow() || target == about.GetWindow())) {
+            && (target == help.GetWindow()
+                || target == about.GetWindow()
+                || target == bookmarksForm.GetWindow())) {
             RevealFindTarget(target, find.GetWindow());
         }
         return true;
@@ -2980,7 +3009,7 @@ void BrowserFrame::HandleInformationCommand(UINT command) {
             SendMessageW(edit, EM_SETSEL, 0, -1);
             break;
         case ID_EDIT_FIND:
-            find.Show(window);
+            ShowInformationFind(find, window);
             break;
         case ID_EDIT_FIND_NEXT:
             find.FindNext(window, false);
@@ -2995,6 +3024,7 @@ void BrowserFrame::HandleInformationCommand(UINT command) {
             PrintInformationReport();
             break;
     }
+    PrepareBookmarkFind();
 }
 
 /// Opens page setup for printing the displayed text.
@@ -3188,7 +3218,8 @@ LRESULT CALLBACK BrowserFrame::InformationFormProc(HWND dialog, UINT message, WP
             if (!active
                 || active != information->help.GetWindow()
                     && active != information->about.GetWindow()
-                    && active != information->networkLog.GetWindow()) {
+                    && active != information->networkLog.GetWindow()
+                    && active != information->bookmarksForm.GetWindow()) {
                 active = information->window;
             }
             information->UpdateFindTarget(active);
@@ -3214,7 +3245,6 @@ void ApplyHelpFormStyle(HWND window) {
     for (int id : ids) {
         SetWindowTheme(GetDlgItem(window, id), nullptr, nullptr);
     }
-    SetWindowTheme(window, nullptr, nullptr);
     ApplyInformationFormIcons(window, GetModuleHandleW(nullptr));
 }
 

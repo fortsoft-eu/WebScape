@@ -25,9 +25,9 @@
  */
 
 #include "FeedPreview.h"
+#include "MimeMessage.h"
 #include "WebScape.h"
 #include "NativeAddress.h"
-#include "ImageTools.h"
 #include <shlwapi.h>
 #include <algorithm>
 #include <charconv>
@@ -44,14 +44,46 @@ using winrt::Windows::Storage::Streams::Buffer;
 static constexpr wchar_t AtomNamespace[] = L"http://www.w3.org/2005/Atom";
 static constexpr wchar_t EarlyAtomNamespace[] = L"http://purl.org/atom/ns#";
 static constexpr wchar_t RdfNamespace[] = L"http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+static constexpr wchar_t NetscapeNamespace[] = L"http://channel.netscape.com/rdf/simple/0.9/";
+static constexpr wchar_t MyNetscapeNamespace[] = L"http://my.netscape.com/rdf/simple/0.9/";
 static constexpr wchar_t RssNamespace[] = L"http://purl.org/rss/1.0/";
+static constexpr wchar_t Rss11Namespace[] = L"http://purl.org/net/rss1.1#";
 static constexpr wchar_t ContentNamespace[] = L"http://purl.org/rss/1.0/modules/content/";
 static constexpr wchar_t DublinCore[] = L"http://purl.org/dc/elements/1.1/";
 static constexpr size_t FeedPageSize = 50;
 
+/// Local Latin-1 character declarations from the RSS 0.91 vocabulary.
+static constexpr char RssEntities[] = " [<!ENTITY nbsp '&#160;'><!ENTITY iexcl '&#161;'>"
+    "<!ENTITY cent '&#162;'><!ENTITY pound '&#163;'><!ENTITY curren '&#164;'><!ENTITY yen '&#165;'>"
+    "<!ENTITY brvbar '&#166;'><!ENTITY sect '&#167;'><!ENTITY uml '&#168;'><!ENTITY copy '&#169;'>"
+    "<!ENTITY ordf '&#170;'><!ENTITY laquo '&#171;'><!ENTITY not '&#172;'><!ENTITY shy '&#173;'>"
+    "<!ENTITY reg '&#174;'><!ENTITY macr '&#175;'><!ENTITY deg '&#176;'><!ENTITY plusmn '&#177;'>"
+    "<!ENTITY sup2 '&#178;'><!ENTITY sup3 '&#179;'><!ENTITY acute '&#180;'><!ENTITY micro '&#181;'>"
+    "<!ENTITY para '&#182;'><!ENTITY middot '&#183;'><!ENTITY cedil '&#184;'><!ENTITY sup1 '&#185;'>"
+    "<!ENTITY ordm '&#186;'><!ENTITY raquo '&#187;'><!ENTITY frac14 '&#188;'><!ENTITY frac12 '&#189;'>"
+    "<!ENTITY frac34 '&#190;'><!ENTITY iquest '&#191;'><!ENTITY Agrave '&#192;'><!ENTITY Aacute '&#193;'>"
+    "<!ENTITY Acirc '&#194;'><!ENTITY Atilde '&#195;'><!ENTITY Auml '&#196;'><!ENTITY Aring '&#197;'>"
+    "<!ENTITY AElig '&#198;'><!ENTITY Ccedil '&#199;'><!ENTITY Egrave '&#200;'><!ENTITY Eacute '&#201;'>"
+    "<!ENTITY Ecirc '&#202;'><!ENTITY Euml '&#203;'><!ENTITY Igrave '&#204;'><!ENTITY Iacute '&#205;'>"
+    "<!ENTITY Icirc '&#206;'><!ENTITY Iuml '&#207;'><!ENTITY ETH '&#208;'><!ENTITY Ntilde '&#209;'>"
+    "<!ENTITY Ograve '&#210;'><!ENTITY Oacute '&#211;'><!ENTITY Ocirc '&#212;'><!ENTITY Otilde '&#213;'>"
+    "<!ENTITY Ouml '&#214;'><!ENTITY times '&#215;'><!ENTITY Oslash '&#216;'><!ENTITY Ugrave '&#217;'>"
+    "<!ENTITY Uacute '&#218;'><!ENTITY Ucirc '&#219;'><!ENTITY Uuml '&#220;'><!ENTITY Yacute '&#221;'>"
+    "<!ENTITY THORN '&#222;'><!ENTITY szlig '&#223;'><!ENTITY agrave '&#224;'><!ENTITY aacute '&#225;'>"
+    "<!ENTITY acirc '&#226;'><!ENTITY atilde '&#227;'><!ENTITY auml '&#228;'><!ENTITY aring '&#229;'>"
+    "<!ENTITY aelig '&#230;'><!ENTITY ccedil '&#231;'><!ENTITY egrave '&#232;'><!ENTITY eacute '&#233;'>"
+    "<!ENTITY ecirc '&#234;'><!ENTITY euml '&#235;'><!ENTITY igrave '&#236;'><!ENTITY iacute '&#237;'>"
+    "<!ENTITY icirc '&#238;'><!ENTITY iuml '&#239;'><!ENTITY eth '&#240;'><!ENTITY ntilde '&#241;'>"
+    "<!ENTITY ograve '&#242;'><!ENTITY oacute '&#243;'><!ENTITY ocirc '&#244;'><!ENTITY otilde '&#245;'>"
+    "<!ENTITY ouml '&#246;'><!ENTITY divide '&#247;'><!ENTITY oslash '&#248;'><!ENTITY ugrave '&#249;'>"
+    "<!ENTITY uacute '&#250;'><!ENTITY ucirc '&#251;'><!ENTITY uuml '&#252;'><!ENTITY yacute '&#253;'>"
+    "<!ENTITY thorn '&#254;'><!ENTITY yuml '&#255;'>]";
+
 static constexpr char FeedStyle[] = R"CSS(
 * { box-sizing: border-box; }
+:root { color-scheme: light dark; }
 body#rss {
+    background: light-dark(ButtonFace, Canvas);
     margin: 0;
     padding: 10px 1%;
     max-width: none;
@@ -79,8 +111,12 @@ main {
 article { min-width: 0; }
 h2 { padding: 6px 9px; }
 h2 span { font-weight: normal; }
-a { color: var(--link); text-decoration: none; }
-a:visited { color: var(--visited); }
+a { text-decoration: none; }
+@media (prefers-color-scheme: light) {
+    body#rss { color: #111; }
+    a { color: #004694; }
+    a:visited { color: #663689; }
+}
 a:hover, a:focus-visible { text-decoration: underline; }
 .item-desc { padding: 8px 10px; white-space: pre-wrap; tab-size: 4; }
 .item-enclosure { padding: 4px 10px; }
@@ -197,6 +233,49 @@ std::string MarkdownPreview::Render(std::string_view text) {
     return result;
 }
 
+/// Selects likely feeds by path or query. The XML still determines the actual document type.
+bool FeedPreview::IsFeedAddress(std::wstring_view path, std::wstring_view query, bool includeXml) {
+    while (path.ends_with(L'/')) {
+        path.remove_suffix(1);
+    }
+    std::wstring name(path.substr(path.find_last_of(L"/\\") + 1));
+    if (includeXml && PathMatchSpecW(name.c_str(), L"*.xml;*.rdf")) {
+        return true;
+    }
+    if (PathMatchSpecW(name.c_str(), L"*.xml;*.php")) {
+        name.resize(name.size() - 4);
+    }
+    if (PathMatchSpecW(name.c_str(), L"rss;rss2;atom;feed;*.rss;*.atom")) {
+        return true;
+    }
+    while (!query.empty()) {
+        size_t end = query.find(L'&');
+        std::wstring_view field = query.substr(0, end);
+        for (std::wstring_view value : { L"feed=rss", L"feed=rss2", L"feed=atom" }) {
+            if (field.size() == value.size() && _wcsnicmp(field.data(), value.data(), value.size()) == 0) {
+                return true;
+            }
+        }
+        if (end == std::wstring_view::npos) {
+            break;
+        }
+        query.remove_prefix(end + 1);
+    }
+    return false;
+}
+
+static bool IsRssDoctype(std::string_view text) {
+    constexpr std::string_view prefix = "<!DOCTYPE";
+    if (!text.starts_with(prefix)) {
+        return false;
+    }
+    size_t name = text.find_first_not_of(" \t\r\n", prefix.size());
+    if (name == text.npos || name == prefix.size()) {
+        return false;
+    }
+    return text.substr(name, text.find_first_of(" \t\r\n>", name) - name) == "rss";
+}
+
 /// Holds possible XML documents until the root can be checked without flashing the raw markup.
 bool FeedPreview::MayBeFeed(std::string_view bytes) {
     if (HasUtf16Bom(bytes)) {
@@ -213,7 +292,7 @@ bool FeedPreview::MayBeFeed(std::string_view bytes) {
     if (!bytes.starts_with('<')) {
         return false;
     }
-    if (bytes.starts_with("<?") || bytes.starts_with("<!--")) {
+    if (bytes.starts_with("<?") || bytes.starts_with("<!--") || IsRssDoctype(bytes)) {
         return true;
     }
     size_t end = bytes.find_first_of(" \t\r\n/>");
@@ -222,7 +301,7 @@ bool FeedPreview::MayBeFeed(std::string_view bytes) {
     }
     std::string_view name = bytes.substr(1, end - 1);
     name.remove_prefix(name.find(':') + 1);
-    return name == "feed" || name == "rss" || name == "RDF";
+    return name == "feed" || name == "rss" || name == "RDF" || name == "Channel";
 }
 
 /// Matches vocabulary names independently of the prefix chosen by the publisher.
@@ -262,6 +341,37 @@ static size_t FeedTagEnd(std::string_view text, size_t position) {
         }
     }
     return text.npos;
+}
+
+/// Accepts an RSS document type in the prolog, but no publisher-supplied internal DTD subset.
+static size_t RssDoctypeEnd(std::string_view bytes) {
+    size_t position = bytes.starts_with("\xEF\xBB\xBF") ? 3 : 0;
+    while (true) {
+        position = bytes.find_first_not_of(" \t\r\n", position);
+        if (position == bytes.npos) {
+            return bytes.npos;
+        }
+        std::string_view text = bytes.substr(position);
+        std::string_view delimiter;
+        if (text.starts_with("<?")) {
+            delimiter = "?>";
+        } else if (text.starts_with("<!--")) {
+            delimiter = "-->";
+        } else if (IsRssDoctype(text)) {
+            size_t end = FeedTagEnd(text, 0);
+            if (end == text.npos || text.substr(0, end).find_first_of("[<", 1) != text.npos) {
+                return bytes.npos;
+            }
+            return position + end;
+        } else {
+            return bytes.npos;
+        }
+        size_t end = text.find(delimiter, 2);
+        if (end == text.npos) {
+            return bytes.npos;
+        }
+        position += end + delimiter.size();
+    }
 }
 
 /// Keeps character references in HTML text while escaping literal markup in the preview.
@@ -483,7 +593,12 @@ static FeedItem ReadFeedItem(const XmlElement& element, const std::wstring& voca
                 bool markdown = MarkdownPreview::IsType(format);
                 bool plain = format.empty() || format == L"text" || format == L"text/plain" || markdown;
                 if (plain || html || format == L"xhtml") {
-                    std::string content = plain ? Utf8(child.InnerText()) : FeedDisplayText(child, html);
+                    std::string content;
+                    if (plain) {
+                        content = Utf8(child.InnerText());
+                    } else {
+                        content = FeedDisplayText(child, html);
+                    }
                     if (content.find_first_not_of(" \t\r\n") != content.npos) {
                         item.description = std::move(content);
                         plainText = plain;
@@ -492,7 +607,7 @@ static FeedItem ReadFeedItem(const XmlElement& element, const std::wstring& voca
                 }
             }
         } else if (name == L"description" && item.description.empty()) {
-            item.description = FeedDisplayText(child, true);
+            item.description = FeedDisplayText(child, vocabulary != Rss11Namespace);
         } else if (name == L"pubDate") {
             item.date = FeedText(child);
         } else if (name == L"guid" && field.GetAttribute(L"isPermaLink") != L"false") {
@@ -623,19 +738,24 @@ static void AppendFeedItem(std::string& page, const FeedItem& item, size_t ordin
     page += "</article>";
 }
 
-/// Uses the text background with contrasting ink, borders and link colors.
-static std::string FeedHeader(const FeedItem& channel, const std::wstring& address, COLORREF background,
-        bool atom) {
-    int brightness = 299 * GetRValue(background) + 587 * GetGValue(background) + 114 * GetBValue(background);
-    std::string colors = brightness < 128000
-        ? "color:#FFF;--link:#9ECBFF;--visited:#E3B8FF"
-        : "color:#111;--link:#004694;--visited:#663689";
-    std::string title = channel.title.empty() ? Escape(Utf8(address)) : channel.title;
-    std::string type = atom ? "application/atom+xml" : "application/rss+xml";
+/// Builds the feed header with the original title and address.
+static std::string FeedHeader(const FeedItem& channel, const std::wstring& address, bool atom) {
+    std::string title;
+    if (channel.title.empty()) {
+        title = Escape(Utf8(address));
+    } else {
+        title = channel.title;
+    }
+    std::string type;
+    if (atom) {
+        type = "application/atom+xml";
+    } else {
+        type = "application/rss+xml";
+    }
     std::string page = "<!DOCTYPE html><html><head><meta http-equiv=\"Content-Type\" content=\"text/html; "
         "charset=utf-8\"><title>" + title + "</title><link rel=alternate type=\"" + type
-        + "\" href=\"" + Escape(Utf8(address)) + "\"><style>body#rss{background:" + Utf8(CssColor(background))
-        + ";" + colors + "}" + FeedStyle + "</style></head><body id=rss><header><h1>";
+        + "\" href=\"" + Escape(Utf8(address)) + "\"><style>" + FeedStyle
+        + "</style></head><body id=rss><header><h1>";
     page += FeedLink(channel.link, title) + "</h1>";
     if (!channel.description.empty()) {
         page += "<p>" + channel.description + "</p>";
@@ -683,12 +803,18 @@ static std::string FeedNavigation(size_t first, size_t last, size_t count) {
     return links + "</nav>";
 }
 
-/// Locates the channel shared by RSS 2.0 and RDF-based RSS 1.0 documents.
-static XmlElement RssChannel(const XmlElement& root, const std::wstring& vocabulary) {
+/// Finds a direct child in the RSS vocabulary, excluding similarly named extension elements.
+static XmlElement RssChild(const XmlElement& root, const wchar_t* name, std::wstring_view vocabulary) {
     for (const IXmlNode& child : root.ChildNodes()) {
-        if (child.NodeType() == NodeType::ElementNode
-                && ElementName(child) == L"channel"
-                && NodeNamespace(child) == vocabulary) {
+        if (child.NodeType() != NodeType::ElementNode || ElementName(child) != name) {
+            continue;
+        }
+        std::wstring space = NodeNamespace(child);
+        if (vocabulary == RdfNamespace) {
+            if (space == RssNamespace || space == NetscapeNamespace || space == MyNetscapeNamespace) {
+                return child.as<XmlElement>();
+            }
+        } else if (space == vocabulary) {
             return child.as<XmlElement>();
         }
     }
@@ -696,27 +822,36 @@ static XmlElement RssChannel(const XmlElement& root, const std::wstring& vocabul
 }
 
 /// Verifies the root element and namespace before converting the feed in publisher order.
-static std::string RenderChannel(const XmlElement& root, const std::wstring& address, COLORREF background,
+static std::string RenderChannel(const XmlElement& root, const std::wstring& address,
         PageContent& content) {
     std::wstring name = ElementName(root);
     std::wstring vocabulary = NodeNamespace(root);
     bool atom = name == L"feed" && (vocabulary == AtomNamespace || vocabulary == EarlyAtomNamespace);
     bool rdf = name == L"RDF" && vocabulary == RdfNamespace;
-    if (!atom && !rdf && (name != L"rss" || !vocabulary.empty())) {
-        return {};
-    }
-    if (rdf) {
-        vocabulary = RssNamespace;
-    }
-    XmlElement channel = atom ? root : RssChannel(root, vocabulary);
-    if (!channel) {
+    XmlElement channel = root;
+    XmlElement entries = root;
+    if (rdf || name == L"rss" && vocabulary.empty()) {
+        channel = RssChild(root, L"channel", vocabulary);
+        if (!channel) {
+            return {};
+        }
+        vocabulary = NodeNamespace(channel);
+        if (!rdf) {
+            entries = channel;
+        }
+    } else if (name == L"Channel" && vocabulary == Rss11Namespace) {
+        entries = RssChild(root, L"items", vocabulary);
+        if (!entries) {
+            return {};
+        }
+    } else if (!atom) {
         return {};
     }
     std::wstring base = FeedBase(root, address);
-    std::wstring channelBase = atom ? base : FeedBase(channel, base);
+    std::wstring channelBase = channel == root ? base : FeedBase(channel, base);
+    std::wstring entriesBase = entries == root ? base : FeedBase(entries, base);
     FeedItem header = ReadFeedItem(channel, vocabulary, channelBase, atom);
-    std::string page = FeedHeader(header, address, background, atom);
-    XmlElement entries = rdf ? root : channel;
+    std::string page = FeedHeader(header, address, atom);
     const wchar_t* itemName = atom ? L"entry" : L"item";
     std::vector<XmlElement> items;
     for (IXmlNode node = entries.FirstChild(); node; node = node.NextSibling()) {
@@ -738,7 +873,7 @@ static std::string RenderChannel(const XmlElement& root, const std::wstring& add
         page += "<main>";
         for (size_t i = first; i < last; ++i) {
             const XmlElement& entry = items[i];
-            std::wstring itemBase = FeedBase(entry, rdf ? base : channelBase);
+            std::wstring itemBase = FeedBase(entry, entriesBase);
             FeedItem item = ReadFeedItem(entry, vocabulary, itemBase, atom);
             podcast = podcast || item.mediaEnclosure;
             AppendFeedItem(page, item, i + 1);
@@ -755,23 +890,45 @@ static std::string RenderChannel(const XmlElement& root, const std::wstring& add
     return page + "</body></html>";
 }
 
-/// Parses bounded XML without DTDs or external resources. Other documents keep their original response.
-std::string FeedPreview::Render(std::string_view bytes, const std::wstring& address, COLORREF background,
-        PageContent& content) {
+/// Parses bounded XML with local RSS entities and checks the declared root before rendering.
+std::string FeedPreview::Render(std::string_view bytes, const std::wstring& address, PageContent& content) {
     if (bytes.size() > MaximumFeedSize || !MayBeFeed(bytes)) {
         return {};
     }
     try {
+        bool utf16 = HasUtf16Bom(bytes);
+        std::string xml;
+        if (utf16) {
+            xml = MimeMessage::DecodeTextPart(bytes, {});
+            bytes = xml;
+        }
+        size_t end = RssDoctypeEnd(bytes);
+        if (end != bytes.npos) {
+            if (!utf16) {
+                xml = bytes;
+            }
+            xml.insert(end, RssEntities);
+            bytes = xml;
+        }
         XmlLoadSettings settings;
-        settings.ProhibitDtd(true);
+        settings.ProhibitDtd(end == bytes.npos);
         settings.ResolveExternals(false);
         settings.MaxElementDepth(64);
-        Buffer buffer(static_cast<uint32_t>(bytes.size()));
-        buffer.Length(buffer.Capacity());
-        memcpy(buffer.data(), bytes.data(), bytes.size());
         XmlDocument document;
-        document.LoadXmlFromBuffer(buffer, settings);
-        return RenderChannel(document.DocumentElement(), address, background, content);
+        if (utf16) {
+            document.LoadXml(winrt::to_hstring(bytes), settings);
+        } else {
+            Buffer buffer(static_cast<uint32_t>(bytes.size()));
+            buffer.Length(buffer.Capacity());
+            memcpy(buffer.data(), bytes.data(), bytes.size());
+            document.LoadXmlFromBuffer(buffer, settings);
+        }
+        XmlElement root = document.DocumentElement();
+        XmlDocumentType type = document.Doctype();
+        if (type && type.Name() != root.NodeName()) {
+            return {};
+        }
+        return RenderChannel(root, address, content);
     } catch (const winrt::hresult_error& error) {
         OutputDebugStringW(PRODUCT_NAME L": could not parse the feed preview.\n");
         OutputDebugStringW(error.message().c_str());

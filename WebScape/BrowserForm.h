@@ -109,6 +109,7 @@ public:
     double ZoomFactor() const;
     void RefreshZoom();
     void RestoreInputCaret() const;
+    bool TranslateNavigationKey(const MSG& message);
     void SetFullScreen(bool enabled);
     bool HasFullScreenElement() const;
     void ExitFullScreenElement();
@@ -176,8 +177,16 @@ private:
         std::wstring navigationStatus;
     };
 
+    class MediaPage;
     class PageFeaturesProbe;
     class TextPage;
+
+    enum class MediaState {
+        None,
+        Checking,
+        Interrupted,
+        Ready
+    };
 
     enum class TextPhase {
         None,
@@ -229,8 +238,8 @@ private:
     void RevealNativeDocument();
     void InvalidateViewport() const;
     void ApplyPageStyle();
+    void ApplyMediaPageStyle();
     bool IsWebAddress() const;
-    bool CanToggleAudio() const;
     void SetMuted(bool value);
     void SwitchTextMode();
     void CaptureTextPage();
@@ -247,6 +256,7 @@ private:
     void ReportError(const wchar_t* operation, HRESULT result);
     void FinishInitialization(HRESULT result);
     void NotifyNavigationFinished();
+    HRESULT CompleteNavigation(bool pageLoaded, COREWEBVIEW2_WEB_ERROR_STATUS error, bool recordVisit);
     void FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWEBVIEW2_WEB_ERROR_STATUS error,
         bool recordVisit = true);
     void UpdateNavigationStatus();
@@ -305,6 +315,7 @@ private:
     UINT64 zoomNavigation = 0;
     UINT64 coveredNavigation = 0;
     unsigned int pageFeatures = 0;
+    COLORREF blankBackground = GetSysColor(COLOR_BTNFACE);
     COLORREF webViewBackground = RGB(255, 255, 255);
     UINT_PTR handledPolicyRevision = 0;
     bool closing;
@@ -323,6 +334,7 @@ private:
     bool contentReady = false;
     bool nativeBlankBackground = false;
     bool nativePaintPending = false;
+    MediaState mediaState = MediaState::None;
     TextPhase textPhase = TextPhase::None;
     bool textMode = false;
     bool reloadTextMode = false;

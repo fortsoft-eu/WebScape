@@ -80,8 +80,7 @@ static constexpr BrowserOption BrowserOptionFlags[] = {
     { 0x00020000, &BrowserSettings::formAutofill },
     { 0x00040000, &BrowserSettings::autoComplete },
     { 0x20000000, &BrowserSettings::restoreTabs },
-    { 0x40000000, &BrowserSettings::textOnly },
-    { 0x80000000, &BrowserSettings::wrapText }
+    { 0x40000000, &BrowserSettings::textOnly }
 };
 
 constexpr DWORD ClearDataShift = 19;
@@ -846,12 +845,6 @@ BrowserSettings& GetBrowserSettings() {
         Loaded = true;
         DWORD language = ReadNumber(L"InterfaceLanguage", DetectSystemLanguage());
         Settings.language = NormalizeLanguage(static_cast<int>(language));
-        Settings.gopherBackgroundColor = ReadNumber(L"GopherBackgroundColor", Settings.gopherBackgroundColor)
-            & 0x00FFFFFF;
-        DWORD width = ReadNumber(L"WrapWidth", Settings.wrapWidth);
-        if (width > 0 && width <= 99999) {
-            Settings.wrapWidth = width;
-        }
         DWORD encoding = ReadNumber(L"AcceptEncoding", static_cast<DWORD>(AcceptEncoding::Zstd));
         if (encoding <= static_cast<DWORD>(AcceptEncoding::Zstd)) {
             Settings.acceptEncoding = static_cast<AcceptEncoding>(encoding);
@@ -919,8 +912,6 @@ bool SaveBrowserSettings() {
     const BrowserSettings& settings = GetBrowserSettings();
     LONG errors = WriteNumber(L"InterfaceLanguage", settings.language);
     errors |= WriteNumber(L"Options", BrowserOptions(settings));
-    errors |= WriteNumber(L"GopherBackgroundColor", settings.gopherBackgroundColor);
-    errors |= WriteNumber(L"WrapWidth", settings.wrapWidth);
     errors |= WriteNumber(L"AcceptEncoding", static_cast<DWORD>(settings.acceptEncoding));
     errors |= WriteNumber(L"RefererMode", static_cast<DWORD>(settings.refererMode));
     errors |= WriteText(L"CustomFilterUrl", settings.customFilterUrl);
