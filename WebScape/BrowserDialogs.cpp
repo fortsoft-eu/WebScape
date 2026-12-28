@@ -25,6 +25,8 @@
  */
 
 #include "BrowserDialogs.h"
+#include "BrowserForm.h"
+#include "MailClient.h"
 #include "NetworkLog.h"
 #include "NetworkRules.h"
 #include "PrintSettings.h"
@@ -39,6 +41,35 @@
 #include <winrt/Windows.Data.Json.h>
 
 static constexpr UINT InputMetricsMessage = WM_APP + 25;
+static const wchar_t CaptureGroupSelection[] = LR"JS(
+(() => {
+    const menu = document.getElementById('gopher-menu');
+    const first = Number(menu.dataset.first);
+    const selection = document.getSelection();
+    if (selection.rangeCount) {
+        const range = selection.getRangeAt(0);
+        const links = Array.from(menu.querySelectorAll('a[class]'));
+        const row = links.findIndex(link => link.firstChild === range.startContainer);
+        if (row >= 0 && range.startContainer === range.endContainer) {
+            return {row: first + row, start: range.startOffset, end: range.endOffset};
+        }
+    }
+    return {row: first, start: 0, end: 0};
+})()
+)JS";
+static const wchar_t SelectGroupText[] = LR"JS(
+((row, first, last) => {
+    const link = document.querySelectorAll('#gopher-menu a[class]')[row];
+    const text = link.firstChild;
+    const range = document.createRange();
+    range.setStart(text, first);
+    range.setEnd(text, Math.min(last, text.length));
+    const selection = document.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    link.scrollIntoView({block: 'center', inline: 'nearest'});
+})
+)JS";
 static const wchar_t CapturePageText[] = LR"JS(
 (() => {
     const entries = [];
@@ -471,7 +502,10 @@ void PageFind::SetEdit(HWND edit) {
         target = nullptr;
     }
     owner = nullptr;
+    tab = nullptr;
     text.clear();
+    groupStarts.clear();
+    groupTarget.clear();
 }
 
 /// Reports whether page search is attached to a document.
@@ -480,15 +514,30 @@ bool PageFind::Active() const {
 }
 
 /// Tracks the active document without reading its contents or activating the dialog.
-void PageFind::SetPage(HWND parent, ICoreWebView2* view, UINT64 identifier, UINT action) {
-    bool changed = view != webView.Get() || identifier != navigation;
-    if (changed || !view) {
+void PageFind::SetPage(HWND parent, BrowserForm* page, UINT action) {
+    if (page && tab == page && !groupTarget.empty() && page->GetAddress() == groupTarget) {
+        if (page->HasLoadedPage()) {
+            navigation = page->GetNavigationId();
+            groupTarget.clear();
+            SelectGroup();
+        } else if (action == ID_EDIT_FIND) {
+            ShowInformationFind(form, owner);
+        }
+        return;
+    }
+    if (!page || !page->HasLoadedPage()) {
+        SetEdit(nullptr);
+        return;
+    }
+    bool changed = page != tab || page->GetNavigationId() != navigation;
+    if (changed) {
         SetEdit(nullptr);
         owner = parent;
-        webView = view;
-        navigation = identifier;
+        tab = page;
+        webView = page->GetWebView();
+        navigation = page->GetNavigationId();
     }
-    if (view && (action || changed && form.GetWindow())) {
+    if (action || changed && form.GetWindow()) {
         Start(action);
     }
 }
@@ -537,7 +586,7 @@ void PageFind::Start(UINT action) {
         ShowInformationFind(form, owner);
         return;
     }
-    if (pending) {
+    if (pending || !groupTarget.empty()) {
         return;
     }
     pending = Microsoft::WRL::Make<Capture>();
@@ -546,11 +595,42 @@ void PageFind::Start(UINT action) {
         return;
     }
     pending->search = this;
-    HRESULT result = webView->ExecuteScript(CapturePageText, pending.Get());
+    try {
+        PrepareGroups();
+    } catch (const std::bad_alloc&) {
+        pending.Reset();
+        ReportFailure(E_OUTOFMEMORY);
+        return;
+    }
+    const wchar_t* script = groupStarts.empty() ? CapturePageText : CaptureGroupSelection;
+    HRESULT result = webView->ExecuteScript(script, pending.Get());
     if (FAILED(result)) {
         pending.Reset();
         ReportFailure(result);
     }
+}
+
+/// Builds the search text on the first submitted query, without populating a large hidden edit.
+void PageFind::PrepareGroups() {
+    if (!groupStarts.empty()) {
+        return;
+    }
+    std::shared_ptr<const std::vector<NewsGroup>> groups = tab->GetNewsGroups();
+    if (!groups) {
+        return;
+    }
+    std::wstring names;
+    std::vector<DWORD> starts;
+    starts.reserve(groups->size());
+    for (const NewsGroup& group : *groups) {
+        if (!names.empty()) {
+            names += L'\n';
+        }
+        starts.push_back(static_cast<DWORD>(names.size()));
+        names.append(group.name.begin(), group.name.end());
+    }
+    text = std::move(names);
+    groupStarts = std::move(starts);
 }
 
 /// Ignores captures from a document that no longer owns the search target.
@@ -573,6 +653,17 @@ HRESULT PageFind::Complete(HRESULT result, LPCWSTR json) {
     }
     try {
         winrt::Windows::Data::Json::JsonObject snapshot = winrt::Windows::Data::Json::JsonObject::Parse(json);
+        if (!groupStarts.empty()) {
+            size_t row = static_cast<size_t>(snapshot.GetNamedNumber(L"row"));
+            if (row >= groupStarts.size()) {
+                ReportFailure(E_UNEXPECTED);
+                return S_OK;
+            }
+            groupFirst = groupStarts[row] + static_cast<DWORD>(snapshot.GetNamedNumber(L"start"));
+            groupLast = groupStarts[row] + static_cast<DWORD>(snapshot.GetNamedNumber(L"end"));
+            form.FindNext(owner, command == ID_EDIT_FIND_PREVIOUS);
+            return S_OK;
+        }
         std::wstring captured = snapshot.GetNamedString(L"text").c_str();
         DWORD first = 0;
         DWORD last = 0;
@@ -605,6 +696,32 @@ HRESULT PageFind::Complete(HRESULT result, LPCWSTR json) {
     return S_OK;
 }
 
+/// Navigates to the matching group page and selects just the matching portion of its link.
+void PageFind::SelectGroup() {
+    std::vector<DWORD>::const_iterator next = std::upper_bound(groupStarts.cbegin(), groupStarts.cend(),
+        groupFirst);
+    size_t index = next - groupStarts.cbegin() - 1;
+    size_t number = index / MailClient::PageSize + 1;
+    std::wstring address = tab->GetAddress();
+    std::wstring destination = address.substr(0, address.find_first_of(L"?#"));
+    if (number > 1) {
+        destination += L"?page=" + std::to_wstring(number);
+    }
+    if (address != destination) {
+        groupTarget = std::move(destination);
+        tab->Navigate(groupTarget);
+        return;
+    }
+    std::wstring script = SelectGroupText;
+    script += L"(" + std::to_wstring(index % MailClient::PageSize) + L","
+        + std::to_wstring(groupFirst - groupStarts[index]) + L","
+        + std::to_wstring(groupLast - groupStarts[index]) + L")";
+    HRESULT result = webView->ExecuteScript(script.c_str(), nullptr);
+    if (FAILED(result)) {
+        ReportFailure(result);
+    }
+}
+
 /// Selects and displays the requested search result in the document.
 void PageFind::SelectMatch() {
     DWORD first = 0;
@@ -622,6 +739,35 @@ void PageFind::SelectMatch() {
 LRESULT CALLBACK PageFind::TargetProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
         UINT_PTR subclass, DWORD_PTR reference) {
     PageFind* find = reinterpret_cast<PageFind*>(reference);
+    if (!find->groupStarts.empty()) {
+        if (message == WM_GETTEXTLENGTH) {
+            return find->text.size();
+        }
+        if (message == WM_GETTEXT && wParam) {
+            wchar_t* buffer = reinterpret_cast<wchar_t*>(lParam);
+            size_t count = find->text.copy(buffer, wParam - 1);
+            buffer[count] = 0;
+            return count;
+        }
+        if (message == EM_GETSEL) {
+            if (wParam) {
+                *reinterpret_cast<DWORD*>(wParam) = find->groupFirst;
+            }
+            if (lParam) {
+                *reinterpret_cast<DWORD*>(lParam) = find->groupLast;
+            }
+            if (find->groupLast > MAXWORD) {
+                return -1;
+            }
+            return MAKELONG(find->groupFirst, find->groupLast);
+        }
+        if (message == EM_SETSEL) {
+            find->groupFirst = static_cast<DWORD>(wParam);
+            find->groupLast = static_cast<DWORD>(lParam);
+            find->SelectGroup();
+            return 0;
+        }
+    }
     LRESULT result = DefSubclassProc(window, message, wParam, lParam);
     if (message == WM_GETTEXTLENGTH && !result && find->webView) {
         return 1;

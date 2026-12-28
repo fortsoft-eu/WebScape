@@ -1011,6 +1011,7 @@ void ContextMenu::AddCommands(HMENU menu, ICoreWebView2ContextMenuItemCollection
             AddItem(menu, T(TXT_MENU_NAV_STOP), nullptr, ID_NAV_STOP, true);
         } else {
             AddItem(menu, T(TXT_MENU_NAV_RELOAD), nullptr, ID_NAV_RELOAD, page.reload);
+            AddItem(menu, T(TXT_MENU_NAV_HARDRELOAD), nullptr, ID_NAV_HARDRELOAD, page.reload);
         }
         StartGroup(menu);
         AddItem(menu, T(TXT_MENU_BOOKMARK_ADD), nullptr, ID_BOOKMARK_ADD, page.loaded);

@@ -1815,6 +1815,18 @@ UINT64 BrowserForm::GetNavigationId() const {
     return activeNavigation;
 }
 
+/// Limits full-tree search to a loaded NNTP group list.
+std::shared_ptr<const std::vector<NewsGroup>> BrowserForm::GetNewsGroups() const {
+    if (!navigationTarget.starts_with(NntpPrefix)) {
+        return nullptr;
+    }
+    std::shared_ptr<GopherClient> client = policy->CurrentGopher();
+    if (!client) {
+        return nullptr;
+    }
+    return client->NewsGroups();
+}
+
 /// Returns the style choices for the currently displayed document.
 PageStyles* BrowserForm::GetPageStyles() const {
     return pageStyles.Get();

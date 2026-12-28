@@ -94,6 +94,7 @@ public:
     ICoreWebView2Environment* GetEnvironment() const;
     ICoreWebView2* GetWebView() const;
     UINT64 GetNavigationId() const;
+    std::shared_ptr<const std::vector<NewsGroup>> GetNewsGroups() const;
     PageStyles* GetPageStyles() const;
     ConnectionStatus* GetConnectionStatus() const;
     bool HasPageTarget() const;

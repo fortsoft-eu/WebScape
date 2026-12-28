@@ -986,7 +986,7 @@ static std::string MenuStyle() {
         "zoom:calc(1 / var(--gopher-scale,1));width:16px;height:16px;margin-inline:-24px 8px;vertical-align:"
         "middle;background:var(--gopher-icon) no-repeat}@media print{body{--gopher-scale:1}a[class]::before{"
         "background:none;content:var(--gopher-icon);line-height:0}}";
-    constexpr int indices[] = { FullFolderIconIndex, DocumentIconIndex, PdfIconIndex };
+    constexpr int indices[] = { FullFolderIconIndex, EmptyFolderIconIndex, DocumentIconIndex, PdfIconIndex };
     for (int index : indices) {
         std::string image = MenuImage(index);
         if (!image.empty()) {
@@ -2266,6 +2266,11 @@ NativePageResponse GopherClient::PageSource() const {
     return snapshot;
 }
 
+/// Returns the sorted group list shared by all pages of this server response.
+std::shared_ptr<const std::vector<NewsGroup>> GopherClient::NewsGroups() const {
+    return newsGroups;
+}
+
 /// Keeps the original document type even when WebView receives a generated HTML preview.
 PageContent GopherClient::GetPageContent() const {
     if (documentContent != PageContent::Unknown) {
@@ -2322,9 +2327,16 @@ bool GopherClient::IsBinaryPage() const {
         || mime == L"application/pdf";
 }
 
-/// Uses the full native address including the query, excluding only the document fragment.
+/// Shares a single server listing across NNTP group pages and keeps other queries distinct.
 static std::wstring NativePageKey(const std::wstring& address) {
-    return BuildNavigationTarget(address.substr(0, address.find(L'#')));
+    std::wstring key = BuildNavigationTarget(address.substr(0, address.find(L'#')));
+    if (key.starts_with(NntpPrefix)) {
+        size_t path = key.find(L'/', ARRAYSIZE(NntpPrefix) - 1);
+        if (path != key.npos && key[path + 1] == L'?') {
+            key.resize(path + 1);
+        }
+    }
+    return key;
 }
 
 /// Returns a completed text document without starting another transfer.
@@ -2371,6 +2383,7 @@ void GopherClient::CachePage(const std::wstring& url) const {
         snapshot.stream = ftpStream;
         snapshot.document = renderedPage;
         snapshot.source = pageSource;
+        snapshot.newsGroups = newsGroups;
         snapshot.mime = streaming || convertHtml ? L"text/html; charset=utf-8" : mime;
         snapshot.ftpFile = ftpFile;
         snapshot.mailTls = mailTls;
@@ -2536,6 +2549,18 @@ HRESULT GopherClient::Show(const std::shared_ptr<GopherClient>& client, ICoreWeb
         client->arguments = arguments;
         client->environment = environment;
         if (!snapshot.mime.empty()) {
+            if (snapshot.newsGroups) {
+                NativeAddress target;
+                client->newsGroups = std::move(snapshot.newsGroups);
+                result = ParseAddress(client->address, target)
+                    ? MailClient::GroupPage(*client, target)
+                    : E_INVALIDARG;
+                if (FAILED(result)) {
+                    client->CompleteResponse(result, client->body, snapshot.mime);
+                    return S_OK;
+                }
+                snapshot.document = std::make_shared<const std::string>(std::move(client->body));
+            }
             client->ftpStorage = std::move(snapshot.storage);
             if (snapshot.stream) {
                 result = snapshot.stream->Clone(&client->ftpStream);

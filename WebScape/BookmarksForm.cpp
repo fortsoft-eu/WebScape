@@ -411,9 +411,7 @@ bool BookmarksForm::Translate(MSG& message) {
             return true;
         }
         if (message.hwnd == GetDlgItem(window, IDC_BOOKMARK_NAME) && message.wParam == VK_RETURN) {
-            if (StageEdits()) {
-                SelectionChanged();
-            }
+            StageEdits();
             return true;
         }
         if (message.hwnd == tree && message.wParam == VK_F2) {
@@ -574,6 +572,7 @@ bool BookmarksForm::Save() {
     ResetFindIndex();
     expansionChanged = false;
     SelectionChanged();
+    SendMessageW(status, SB_SETTEXTW, StatusMessagePart, reinterpret_cast<LPARAM>(T(TXT_BOOKMARKS_SAVED)));
     return true;
 }
 

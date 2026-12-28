@@ -30,14 +30,22 @@
 #include "FtpChannel.h"
 #include <map>
 
+struct NewsGroup {
+    std::string name;
+    bool empty = false;
+};
+
 struct NewsArticle;
 struct NewsListing;
 
 class MailClient {
 
 public:
+    static constexpr unsigned int PageSize = 50;
+
     MailClient(GopherClient& transfer, const NativeAddress& target, const SOCKET& connection);
     HRESULT Fetch(HANDLE file);
+    static HRESULT GroupPage(GopherClient& transfer, const NativeAddress& target);
 
 private:
     struct ImapReply {

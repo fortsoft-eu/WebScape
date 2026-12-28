@@ -57,16 +57,16 @@ inline constexpr int FtpBookmarkIconIndex = 17;
 inline constexpr int PdfIconIndex = 18;
 inline constexpr int ManageBookmarksIconIndex = 19;
 inline constexpr int AddBookmarkIconIndex = 20;
-inline constexpr int FullFolderIconIndex = 21;
-inline constexpr int OpenFolderIconIndex = 22;
-inline constexpr int EmptyFolderIconIndex = 23;
-inline constexpr int OpenEmptyFolderIconIndex = 24;
-inline constexpr int PodcastFolderIconIndex = 25;
-inline constexpr int OpenPodcastFolderIconIndex = 26;
-inline constexpr int FeedFolderIconIndex = 29;
-inline constexpr int OpenFeedFolderIconIndex = 30;
-inline constexpr int GopherFolderIconIndex = 31;
-inline constexpr int OpenGopherFolderIconIndex = 32;
+inline constexpr int FullFolderIconIndex = 23;
+inline constexpr int OpenFolderIconIndex = 24;
+inline constexpr int EmptyFolderIconIndex = 25;
+inline constexpr int OpenEmptyFolderIconIndex = 26;
+inline constexpr int PodcastFolderIconIndex = 27;
+inline constexpr int OpenPodcastFolderIconIndex = 28;
+inline constexpr int FeedFolderIconIndex = 31;
+inline constexpr int OpenFeedFolderIconIndex = 32;
+inline constexpr int GopherFolderIconIndex = 33;
+inline constexpr int OpenGopherFolderIconIndex = 34;
 
 enum class PageContent {
     Unknown,

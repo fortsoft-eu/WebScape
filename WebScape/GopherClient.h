@@ -42,6 +42,7 @@
 #include <memory>
 #include <mutex>
 #include <string_view>
+#include <vector>
 
 inline constexpr UINT GopherProgressMessage = WM_APP + 101;
 inline constexpr UINT GopherContentMessage = WM_APP + 102;
@@ -60,11 +61,14 @@ struct GopherProgress {
     std::wstring detail;
 };
 
+struct NewsGroup;
+
 struct NativePageResponse {
     Microsoft::WRL::ComPtr<IStorage> storage;
     Microsoft::WRL::ComPtr<IStream> stream;
     std::shared_ptr<const std::string> document;
     std::shared_ptr<const std::string> source;
+    std::shared_ptr<const std::vector<NewsGroup>> newsGroups;
     std::wstring mime;
     bool ftpFile = false;
     bool mailTls = false;
@@ -96,6 +100,7 @@ public:
     HRESULT DownloadStatus(std::wstring& extension) const;
     winrt::Windows::Foundation::IAsyncOperation<int32_t> ContinueDownload(HANDLE file);
     NativePageResponse PageSource() const;
+    std::shared_ptr<const std::vector<NewsGroup>> NewsGroups() const;
     PageContent GetPageContent() const;
     const wchar_t* Transport() const;
     std::wstring_view Endpoint() const;
@@ -197,6 +202,7 @@ private:
     bool sourceOverflow = false;
     std::shared_ptr<const std::string> pageSource;
     std::shared_ptr<const std::string> renderedPage;
+    std::shared_ptr<const std::vector<NewsGroup>> newsGroups;
     std::wstring mime;
     std::string readerType;
     MarkdownPreview markdown;

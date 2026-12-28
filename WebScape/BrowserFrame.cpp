@@ -2897,11 +2897,7 @@ void BrowserFrame::UpdateFindTarget(HWND dialog, UINT command) {
         return;
     }
     BrowserForm* tab = selected >= 0 ? pages[selected].Get() : nullptr;
-    if (tab && tab->HasLoadedPage()) {
-        pageFind.SetPage(window, tab->GetWebView(), tab->GetNavigationId(), command);
-    } else {
-        pageFind.SetEdit(nullptr);
-    }
+    pageFind.SetPage(window, tab, command);
 }
 
 /// Starts the saved-tree search task only after the shared Find dialog is visible for bookmarks.

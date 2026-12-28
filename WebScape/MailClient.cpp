@@ -61,10 +61,14 @@ struct NewsListing {
 static constexpr size_t MaximumMessage = 32 * 1024 * 1024;
 static constexpr size_t MaximumList = 16 * 1024 * 1024;
 static constexpr size_t MaximumHeaders = 256 * 1024;
+static constexpr size_t NewsIndent = 2;
 static constexpr size_t NewsSubjectLimit = 110;
-static constexpr unsigned int PageSize = 50;
 static constexpr HRESULT InvalidReply = HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
 static constexpr HRESULT LoginRequired = HRESULT_FROM_WIN32(ERROR_LOGON_FAILURE);
+
+static std::string MailBase(const NativeAddress& target) {
+    return Utf8(AddressPrefix(target)) + Utf8(Authority(target)) + "/";
+}
 
 /// Builds the base address and initializes the mailbox or news request.
 MailClient::MailClient(GopherClient& transfer, const NativeAddress& target, const SOCKET& connection)
@@ -72,7 +76,7 @@ MailClient::MailClient(GopherClient& transfer, const NativeAddress& target, cons
         target(target),
         channel(connection, transfer.canceled),
         pop(target.protocol == NativeProtocol::Pop3 || target.protocol == NativeProtocol::Pop3s) {
-    base = Utf8(AddressPrefix(target)) + Utf8(Authority(target)) + "/";
+    base = MailBase(target);
 }
 
 /// Parses a complete numeric field and rejects invalid or out-of-range values.
@@ -316,8 +320,7 @@ static std::string MessageLink(const std::string& address, int icon) {
 /// Appends an escaped message link and its summary to the listing.
 HRESULT MailClient::AddMessage(std::string& page, const std::string& path, const std::string& summary) const {
     size_t start = page.size();
-    bool group = target.protocol == NativeProtocol::Nntp && target.selector.empty();
-    page += MessageLink(base + path, group ? FullFolderIconIndex : DocumentIconIndex);
+    page += MessageLink(base + path, DocumentIconIndex);
     page += Escape(summary) + "</a>\n";
     if (page.size() > MaximumList) {
         return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
@@ -331,8 +334,7 @@ HRESULT MailClient::FinishList(std::string& page, unsigned int first, unsigned i
         page += "\n<a href=\"?before=" + std::to_string(first) + "\">";
         page += std::to_string(first - 1) + " … →</a>";
     }
-    bool ordered = pop || target.protocol == NativeProtocol::Nntp && target.selector.empty();
-    return transfer.FinishRows(target, page, ordered);
+    return transfer.FinishRows(target, page, pop);
 }
 
 /// Builds a page of POP3 message summaries using the available unique identifiers.
@@ -1013,7 +1015,72 @@ static bool GroupName(std::string_view value) {
             == value.npos;
 }
 
-/// Lists available newsgroups as links to their articles.
+/// Sorts a branch and its descendants before the next sibling, including names with '+' or '-'.
+static bool NewsGroupLess(std::string_view left, std::string_view right) {
+    for (size_t i = 0; i < left.size() && i < right.size(); ++i) {
+        if (left[i] != right[i]) {
+            return left[i] == '.' || right[i] != '.' && left[i] < right[i];
+        }
+    }
+    return left.size() < right.size();
+}
+
+/// Repeats only the necessary parent names when a page starts inside a branch.
+static void AppendNewsGroup(std::string& page, const std::string& base, const NewsGroup& group,
+        std::string_view previous) {
+    std::string_view name = group.name;
+    size_t indent = 0;
+    for (size_t dot = name.find('.'); dot != name.npos; dot = name.find('.', dot + 1)) {
+        std::string_view parent = name.substr(0, dot);
+        if (previous != parent && !previous.starts_with(name.substr(0, dot + 1))) {
+            page.append(indent, ' ');
+            page += parent;
+            page += '\n';
+        }
+        indent += NewsIndent;
+    }
+    page.append(indent, ' ');
+    int icon = group.empty ? EmptyFolderIconIndex : FullFolderIconIndex;
+    page += MessageLink(base + EncodeSelector(name) + "/", icon);
+    page += Escape(name) + "</a>\n";
+}
+
+/// Counts real groups only, retaining the same indentation on every page.
+HRESULT MailClient::GroupPage(GopherClient& transfer, const NativeAddress& target) {
+    const std::vector<NewsGroup>& groups = *transfer.newsGroups;
+    std::string_view query = target.query;
+    unsigned int number = 1;
+    if (!query.empty()) {
+        if (!query.starts_with("page=")
+                || !ParseNumber(query.substr(5), number)
+                || !number
+                || number > 1 && number > (groups.size() + PageSize - 1) / PageSize) {
+            return E_INVALIDARG;
+        }
+    }
+    size_t first = (number - 1) * PageSize;
+    size_t end = std::min(first + PageSize, groups.size());
+    std::string base = MailBase(target);
+    std::string page = transfer.PageHeader(target) + transfer.menuStyle + "<pre id=gopher-menu data-first="
+        + std::to_string(first) + ">";
+    std::string_view previous;
+    for (size_t i = first; i < end; ++i) {
+        AppendNewsGroup(page, base, groups[i], previous);
+        previous = groups[i].name;
+    }
+    if (first) {
+        std::string address = number == 2 ? base : "?page=" + std::to_string(number - 1);
+        page += "\n<a href=\"" + Escape(address) + "\">← … " + std::to_string(first) + "</a>";
+    }
+    if (end < groups.size()) {
+        page += first ? "  " : "\n";
+        page += "<a href=\"?page=" + std::to_string(number + 1) + "\">";
+        page += std::to_string(end + 1) + " … →</a>";
+    }
+    return transfer.FinishRows(target, page);
+}
+
+/// Reads the server's active list once and orders it before selecting a page.
 HRESULT MailClient::Groups() {
     HRESULT result = Command("LIST ACTIVE");
     if (FAILED(result)) {
@@ -1022,7 +1089,7 @@ HRESULT MailClient::Groups() {
     if (code != 215) {
         return E_ACCESSDENIED;
     }
-    std::string page = transfer.PageHeader(target) + transfer.menuStyle + "<pre id=gopher-menu>";
+    std::shared_ptr<std::vector<NewsGroup>> groups = std::make_shared<std::vector<NewsGroup>>();
     std::string line;
     size_t remaining = MaximumList;
     size_t rows = 0;
@@ -1032,19 +1099,27 @@ HRESULT MailClient::Groups() {
             return result;
         }
         if (line == ".") {
-            return FinishList(page, 0, 0);
+            std::ranges::sort(*groups, NewsGroupLess, &NewsGroup::name);
+            groups->erase(std::ranges::unique(*groups, {}, &NewsGroup::name).begin(), groups->end());
+            transfer.newsGroups = std::move(groups);
+            return GroupPage(transfer, target);
         }
         if (line.size() + 2 > remaining || ++rows > MaximumListingEntries) {
             return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
         }
         remaining -= line.size() + 2;
-        std::string group = line.substr(0, line.find_first_of(" \t"));
-        if (GroupName(group)) {
-            result = AddMessage(page, EncodeSelector(group) + "/", group);
-            if (FAILED(result)) {
-                return result;
-            }
+        std::istringstream fields(line);
+        NewsGroup group;
+        fields >> group.name;
+        if (!GroupName(group.name)
+                || group.name.ends_with('.')
+                || group.name.find("..") != std::string::npos) {
+            continue;
         }
+        unsigned int high = 0;
+        unsigned int low = 0;
+        group.empty = fields >> high >> low && (!high || high < low);
+        groups->push_back(std::move(group));
     }
     return HRESULT_FROM_WIN32(ERROR_CANCELLED);
 }
@@ -1241,7 +1316,7 @@ static void AddThread(NewsListing& listing, NewsArticle& article, size_t indent)
     article.indent = indent;
     AddNewsRow(listing, article);
     for (NewsArticle* reply : article.replies) {
-        AddThread(listing, *reply, indent + 2);
+        AddThread(listing, *reply, indent + NewsIndent);
     }
 }
 

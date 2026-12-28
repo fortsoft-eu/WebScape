@@ -32,8 +32,10 @@
 #include <wrl.h>
 #include <WebView2.h>
 #include <string>
+#include <vector>
 
 struct PrintJob;
+class BrowserForm;
 class PrintSettings;
 
 void ShowBrowserEditMenu(HWND input, LPARAM position, bool* canRedo = nullptr);
@@ -87,6 +89,7 @@ class PageFind final {
     };
 
     FindForm& form;
+    BrowserForm* tab = nullptr;
     HWND owner = nullptr;
     HWND target = nullptr;
     UINT64 navigation = 0;
@@ -94,6 +97,10 @@ class PageFind final {
     bool updating = false;
     bool hasQuery = false;
     std::wstring text;
+    std::vector<DWORD> groupStarts;
+    DWORD groupFirst = 0;
+    DWORD groupLast = 0;
+    std::wstring groupTarget;
     Microsoft::WRL::ComPtr<ICoreWebView2> webView;
     Microsoft::WRL::ComPtr<Capture> pending;
 
@@ -101,7 +108,7 @@ public:
     explicit PageFind(FindForm& dialog);
     ~PageFind();
     void SetEdit(HWND edit);
-    void SetPage(HWND parent, ICoreWebView2* view, UINT64 identifier, UINT action);
+    void SetPage(HWND parent, BrowserForm* page, UINT action);
     bool Active() const;
     bool Translate(MSG& message);
     bool AttachForm();
@@ -113,6 +120,8 @@ private:
         UINT_PTR subclass, DWORD_PTR reference);
     static LRESULT CALLBACK FormProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
         UINT_PTR subclass, DWORD_PTR reference);
+    void PrepareGroups();
+    void SelectGroup();
     void SelectMatch();
     void ReportFailure(HRESULT result) const;
 };
