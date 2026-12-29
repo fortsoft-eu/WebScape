@@ -27,6 +27,7 @@
 #include "ImageTools.h"
 #include "DownloadFormat.h"
 #include "DownloadManager.h"
+#include "DownloadsForm.h"
 #include "ImageExport.h"
 #include <wincodec.h>
 #include APPLICATION_HEADER
@@ -51,6 +52,24 @@
 
 using Microsoft::WRL::ComPtr;
 using namespace winrt::Windows::Data::Json;
+
+static constexpr wchar_t ScreenshotLayoutScript[] = LR"JS(
+    (function () {
+        const root = document.scrollingElement || document.documentElement;
+        const sheets = document.adoptedStyleSheets;
+        const style = new CSSStyleSheet();
+        style.replaceSync(":root{scrollbar-width:none!important}");
+        sheets.push(style);
+        try {
+            return {
+                width: Math.max(innerWidth, root.scrollWidth),
+                height: Math.max(innerHeight, root.scrollHeight)
+            };
+        } finally {
+            sheets.pop();
+        }
+    })()
+)JS";
 
 static constexpr wchar_t ImageDragScript[] = LR"JS(
     const host = window.chrome?.webview;
@@ -546,23 +565,22 @@ HRESULT ImageSaver::PrepareDragFile(std::wstring& path) const {
             character = L'_';
         }
     }
-    name.resize(std::min<size_t>(name.size(), 80));
     name += extension;
-    wchar_t file[MAX_PATH] = {};
-    if (!PathYetAnotherMakeUniqueName(file, directory.c_str(), nullptr, name.c_str())) {
-        return HRESULT_FROM_WIN32(ERROR_CANNOT_MAKE);
+    std::wstring file;
+    HRESULT status = BuildDownloadPath(directory, name, file);
+    if (SUCCEEDED(status)) {
+        status = SaveFile(file);
     }
-    HRESULT status = SaveFile(file);
     if (FAILED(status)) {
         return status;
     }
     bool embedded = address.starts_with(L"data:") || address.starts_with(L"blob:");
     status = CheckDownloadAttachment(file, embedded ? frameAddress : address);
     if (FAILED(status)) {
-        DeleteFileW(file);
+        DeleteFileW(file.c_str());
         return status;
     }
-    path = file;
+    path = std::move(file);
     return S_OK;
 }
 
@@ -660,7 +678,7 @@ HRESULT ImageSaver::CopyToClipboard() const {
 }
 
 /// Prompts for a path and saves the retrieved image.
-void ImageSaver::Prompt(ImageSavedHandler saved, const DownloadManager* history) {
+void ImageSaver::Prompt(ConnectionStatus* connection, const DownloadManager* history) {
     if (history && history->HasCompleted(address)) {
         return;
     }
@@ -681,8 +699,8 @@ void ImageSaver::Prompt(ImageSavedHandler saved, const DownloadManager* history)
             status = download.Publish(path, embedded ? frameAddress : address);
         }
     }
-    if (SUCCEEDED(status) && saved) {
-        status = saved(address, path, content.size());
+    if (SUCCEEDED(status)) {
+        status = RecordImageDownload(address, path, content.size());
     }
     if (FAILED(status) && status != HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
         wchar_t message[256] = {};
@@ -692,7 +710,7 @@ void ImageSaver::Prompt(ImageSavedHandler saved, const DownloadManager* history)
         } else {
             swprintf_s(message, T(TXT_THE_IMAGE_COULD_NOT_BE_SAVED), static_cast<unsigned int>(status));
         }
-        MessageBoxW(GetAncestor(owner, GA_ROOT), message, PRODUCT_NAME, MB_OK | MB_ICONERROR);
+        ShowSaveError(owner, connection, message);
     }
 }
 
@@ -1074,12 +1092,43 @@ static HRESULT ExportScreenshot(IStream* stream, const wchar_t* path, SnapshotFo
 }
 
 /// Starts an asynchronous capture of the current WebView.
-HRESULT PageScreenshot::Start(ICoreWebView2* browser, HWND window, bool fullPage) {
+HRESULT PageScreenshot::Start(ICoreWebView2Controller* controller, HWND window, bool fullPage) {
     owner = window;
-    const wchar_t* parameters = fullPage
-        ? L"{\"format\":\"png\",\"fromSurface\":true,\"captureBeyondViewport\":true}"
-        : L"{\"format\":\"png\",\"fromSurface\":true}";
-    return browser->CallDevToolsProtocolMethod(L"Page.captureScreenshot", parameters, this);
+    ComPtr<ICoreWebView2> view;
+    HRESULT status = controller->get_CoreWebView2(&view);
+    if (FAILED(status)) {
+        return status;
+    }
+    if (!fullPage) {
+        constexpr wchar_t parameters[] = LR"({"format":"png","fromSurface":true})";
+        return view->CallDevToolsProtocolMethod(L"Page.captureScreenshot", parameters, this);
+    }
+    status = controller->get_ZoomFactor(&zoom);
+    if (FAILED(status)) {
+        return status;
+    }
+    browser = view;
+    return view->ExecuteScript(ScreenshotLayoutScript, this);
+}
+
+/// Converts the scrollbar-free document dimensions from CSS pixels to WebView viewport units.
+HRESULT PageScreenshot::CaptureFullPage(LPCWSTR json) {
+    ComPtr<ICoreWebView2> view = std::move(browser);
+    JsonObject size = JsonObject::Parse(json);
+    double width = size.GetNamedNumber(L"width") * zoom;
+    double height = size.GetNamedNumber(L"height") * zoom;
+    JsonObject clip;
+    clip.SetNamedValue(L"x", JsonValue::CreateNumberValue(0));
+    clip.SetNamedValue(L"y", JsonValue::CreateNumberValue(0));
+    clip.SetNamedValue(L"width", JsonValue::CreateNumberValue(width));
+    clip.SetNamedValue(L"height", JsonValue::CreateNumberValue(height));
+    clip.SetNamedValue(L"scale", JsonValue::CreateNumberValue(1));
+    JsonObject request;
+    request.SetNamedValue(L"format", JsonValue::CreateStringValue(L"png"));
+    request.SetNamedValue(L"fromSurface", JsonValue::CreateBooleanValue(true));
+    request.SetNamedValue(L"captureBeyondViewport", JsonValue::CreateBooleanValue(true));
+    request.SetNamedValue(L"clip", clip);
+    return view->CallDevToolsProtocolMethod(L"Page.captureScreenshot", request.Stringify().c_str(), this);
 }
 
 /// Processes the result of the pending screenshot capture.
@@ -1090,7 +1139,14 @@ HRESULT STDMETHODCALLTYPE PageScreenshot::Invoke(HRESULT status, LPCWSTR json) {
     result = status;
     if (SUCCEEDED(result)) {
         try {
-            result = DecodeScreenshot(json, &image);
+            if (browser) {
+                result = CaptureFullPage(json);
+                if (SUCCEEDED(result)) {
+                    return S_OK;
+                }
+            } else {
+                result = DecodeScreenshot(json, &image);
+            }
         } catch (const winrt::hresult_error& error) {
             result = error.code();
         } catch (const std::bad_alloc&) {
@@ -1127,6 +1183,7 @@ HRESULT PageScreenshot::Save(HWND window) const {
 /// Releases the browser reference and any pending capture state.
 void PageScreenshot::Close() {
     owner = nullptr;
+    browser.Reset();
 }
 
 /// Selects the favicon image frame closest to the requested dimensions.

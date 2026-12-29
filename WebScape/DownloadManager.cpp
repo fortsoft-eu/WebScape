@@ -26,6 +26,7 @@
 
 #include "DownloadManager.h"
 #include "DownloadFormat.h"
+#include "ConnectionStatus.h"
 #include "GopherClient.h"
 #include "Localization.h"
 #include "DownloadsForm.h"
@@ -51,6 +52,24 @@ static const COREWEBVIEW2_SAVE_AS_KIND WebPageKinds[] = {
     COREWEBVIEW2_SAVE_AS_KIND_SINGLE_FILE,
     COREWEBVIEW2_SAVE_AS_KIND_HTML_ONLY
 };
+
+/// Keeps the localized save error on the tab until the dialog closes, then starts the usual notice timer.
+void ShowSaveError(HWND owner, ConnectionStatus* connection, const wchar_t* message) {
+    std::wstring caption(message);
+    size_t line = caption.find_first_of(L"\r\n");
+    if (line != std::wstring::npos) {
+        size_t next = caption.find_first_not_of(L"\r\n", line);
+        caption.replace(line, next - line, L" ");
+    }
+    if (connection) {
+        connection->SetHoveredLink(L"");
+        connection->SetMessage(caption.c_str(), true);
+    }
+    MessageBoxW(GetAncestor(owner, GA_ROOT), message, PRODUCT_NAME, MB_OK | MB_ICONERROR);
+    if (connection) {
+        connection->Acknowledge(caption.c_str());
+    }
+}
 
 /// Reports an error while resolving or remembering a save folder.
 static void DiagnoseSaveFolder(HRESULT result) {
@@ -131,17 +150,19 @@ static HRESULT ChooseDownloadDirectory(HWND owner, const std::wstring& name, Dow
         result = item->GetDisplayName(SIGDN_FILESYSPATH, &selected);
     }
     if (SUCCEEDED(result)) {
-        std::filesystem::path directory(selected);
-        record.path = (directory / AvailableDownloadName(directory, name)).native();
-        RememberSaveFolder(SaveFolder::Downloads, record.path);
+        result = BuildDownloadPath(selected, name, record.path, {}, &GetDownloadsForm());
+        if (SUCCEEDED(result)) {
+            RememberSaveFolder(SaveFolder::Downloads, record.path);
+        }
     }
     CoTaskMemFree(selected);
     return result;
 }
 
 /// Runs the native save dialog for a download or a web page.
-static HRESULT ChooseFilePath(HWND owner, const std::wstring& suggested, bool html, std::wstring& path,
-    UINT* fileType) {
+static HRESULT ChooseFilePath(HWND owner, const std::wstring& suggested, std::wstring& path,
+        const std::wstring& extension, UINT* fileType) {
+    bool html = fileType != nullptr;
     ComPtr<IFileSaveDialog> dialog;
     HRESULT result = CoCreateInstance(CLSID_FileSaveDialog, nullptr, CLSCTX_INPROC_SERVER,
         IID_PPV_ARGS(&dialog));
@@ -151,11 +172,14 @@ static HRESULT ChooseFilePath(HWND owner, const std::wstring& suggested, bool ht
     std::wstring directory;
     if (SUCCEEDED(result)) {
         directory = ResolveSaveFolder(SaveFolder::Downloads);
-        std::filesystem::path fileName(PathFindFileNameW(suggested.c_str()));
+        std::filesystem::path name(PathFindFileNameW(suggested.c_str()));
         if (html) {
-            fileName.replace_extension(L".html");
+            name.replace_extension(L".html");
         }
-        fileName = AvailableDownloadName(std::filesystem::path(directory), fileName);
+        std::filesystem::path fileName = AvailableDownloadName(directory, name, {}, &GetDownloadsForm());
+        if (fileName.empty()) {
+            fileName = AvailableDownloadName({}, name);
+        }
         if (html) {
             fileName.replace_extension();
         }
@@ -189,8 +213,14 @@ static HRESULT ChooseFilePath(HWND owner, const std::wstring& suggested, bool ht
         result = item->GetDisplayName(SIGDN_FILESYSPATH, &selected);
     }
     if (SUCCEEDED(result)) {
-        path = selected;
-        RememberSaveFolder(SaveFolder::Downloads, path);
+        std::filesystem::path destination(selected);
+        std::filesystem::path folder = destination.parent_path();
+        std::filesystem::path confirmed = destination.filename();
+        std::filesystem::path name = DownloadName(confirmed.native(), extension);
+        result = BuildDownloadPath(folder, name, path, confirmed, &GetDownloadsForm());
+        if (SUCCEEDED(result)) {
+            RememberSaveFolder(SaveFolder::Downloads, path);
+        }
     }
     CoTaskMemFree(selected);
     return result;
@@ -199,7 +229,7 @@ static HRESULT ChooseFilePath(HWND owner, const std::wstring& suggested, bool ht
 /// Shows the native download dialog for a file with a suggested name.
 HRESULT ChooseDownloadPath(HWND owner, const std::wstring& suggested, std::wstring& path,
         const std::wstring& extension) {
-    std::wstring base = PathFindFileNameW(suggested.c_str());
+    std::wstring base = AvailableDownloadName({}, PathFindFileNameW(suggested.c_str())).native();
     if (!ValidDownloadName(base)) {
         base = L"download";
     }
@@ -207,16 +237,7 @@ HRESULT ChooseDownloadPath(HWND owner, const std::wstring& suggested, std::wstri
     if (!ValidDownloadName(name)) {
         name = L"download" + extension;
     }
-    HRESULT result = ChooseFilePath(owner, name, false, path, nullptr);
-    if (SUCCEEDED(result)) {
-        std::filesystem::path destination = DownloadName(path, extension);
-        if (destination.native() != path) {
-            std::filesystem::path directory = destination.parent_path();
-            std::filesystem::path file = destination.filename();
-            path = (directory / AvailableDownloadName(directory, file)).native();
-        }
-    }
-    return result;
+    return ChooseFilePath(owner, name, path, extension, nullptr);
 }
 
 /// Discards only the temporary files belonging to this individual download.
@@ -291,6 +312,9 @@ HRESULT DownloadStage::Inspect(std::wstring& extension) const {
     if (FAILED(result)) {
         return result;
     }
+    if (bytes > 0 && bytes < static_cast<INT64>(DownloadHeaderSize) && HasFinalFile(bytes)) {
+        return ReadDownloadHeader(path, extension, true);
+    }
     if (bytes >= static_cast<INT64>(DownloadHeaderSize)) {
         result = ReadDownloadHeader(path + L".crdownload", extension, false);
         if (result == HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)) {
@@ -327,17 +351,18 @@ bool DownloadStage::HasFinalFile(INT64 size) const {
 
 /// Publishes the file under the confirmed name and applies the Windows attachment policy.
 HRESULT DownloadStage::Publish(const std::wstring& destination, const std::wstring& address) {
-    std::wstring checked = directory + L"\\" + PathFindFileNameW(destination.c_str());
-    if (!ValidDownloadName(PathFindFileNameW(destination.c_str()))) {
-        return HRESULT_FROM_WIN32(ERROR_INVALID_NAME);
+    std::wstring checked;
+    HRESULT result = BuildDownloadPath(directory, PathFindFileNameW(destination.c_str()), checked);
+    if (FAILED(result)) {
+        return result;
     }
     if (checked != path && !MoveFileExW(path.c_str(), checked.c_str(), MOVEFILE_WRITE_THROUGH)) {
         return HRESULT_FROM_WIN32(GetLastError());
     }
     path = std::move(checked);
-    HRESULT result = CheckDownloadAttachment(path, address);
+    result = CheckDownloadAttachment(path, address);
     if (FAILED(result)) {
-        return HRESULT_FROM_WIN32(ERROR_ACCESS_DISABLED_BY_POLICY);
+        return result;
     }
     DWORD flags = MOVEFILE_COPY_ALLOWED | MOVEFILE_WRITE_THROUGH | MOVEFILE_REPLACE_EXISTING;
     if (!MoveFileExW(path.c_str(), destination.c_str(), flags)) {
@@ -680,11 +705,11 @@ HRESULT DownloadManager::SavePageImage(const ImageDocument* document) {
 }
 
 /// Prompts for the pending image once and records the completed save in download history.
-void DownloadManager::PromptImage(bool deferred) {
+void DownloadManager::PromptImage(bool deferred, ConnectionStatus* connection) {
     if (savingImage) {
         ComPtr<ImageSaver> saving;
         saving.Swap(savingImage);
-        saving->Prompt(RecordImageDownload, deferred ? this : nullptr);
+        saving->Prompt(connection, deferred ? this : nullptr);
         saving->Close();
     }
 }
@@ -717,7 +742,7 @@ HRESULT DownloadManager::ChoosePagePath(ICoreWebView2SaveAsUIShowingEventArgs* a
         const wchar_t* name = suggested && *suggested ? suggested : PRODUCT_NAME;
         if (html) {
             UINT fileType = 0;
-            result = ChooseFilePath(owner, name, true, path, &fileType);
+            result = ChooseFilePath(owner, name, path, {}, &fileType);
             if (SUCCEEDED(result)) {
                 kind = WebPageKinds[fileType - 1];
             }
@@ -847,8 +872,10 @@ bool DownloadManager::Prompt(bool keepPopup, ConnectionStatus* connection) {
         }
         if (next->transfer) {
             readiness = next->transfer->DownloadStatus(next->extension);
+        } else if (next->stage) {
+            readiness = next->stage->Inspect(next->extension);
         } else {
-            readiness = next->stage ? next->stage->Inspect(next->extension) : S_OK;
+            readiness = S_OK;
         }
         if (readiness != E_PENDING) {
             break;
@@ -875,7 +902,7 @@ bool DownloadManager::Prompt(bool keepPopup, ConnectionStatus* connection) {
             wchar_t message[128] = {};
             swprintf_s(message, T(TXT_THE_DOWNLOAD_COULD_NOT_BE_PREPARED_HRESULT_0X),
                 static_cast<unsigned int>(result));
-            MessageBoxW(GetAncestor(owner, GA_ROOT), message, PRODUCT_NAME, MB_OK | MB_ICONERROR);
+            ShowSaveError(owner, connection, message);
         }
     }
     if (active.deferral) {

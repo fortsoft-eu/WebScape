@@ -1394,8 +1394,8 @@ void BrowserForm::ShowPageInfo(PageInfoForm& info) const {
         client = policy->CurrentGopher();
     }
     if (client) {
-        info.Show(owner, instance, webView.Get(), navigationTarget, GetTitle(), nullptr, client->Transport(),
-            client->Endpoint());
+        info.Show(owner, instance, webView.Get(), navigationTarget, GetTitle(), connectionStatus.Get(),
+            client->Transport(), client->Endpoint());
     } else {
         info.Show(owner, instance, webView.Get(), navigationTarget, GetTitle(), connectionStatus.Get());
     }
@@ -2370,7 +2370,12 @@ void BrowserForm::CaptureTextPage() {
     UpdateNavigation();
     SetTimer(window, TextPageTimer, TextPageTimeout, nullptr);
     ComPtr<TextPage> capture = Microsoft::WRL::Make<TextPage>(this);
-    HRESULT result = capture ? capture->Start() : E_OUTOFMEMORY;
+    HRESULT result;
+    if (capture) {
+        result = capture->Start();
+    } else {
+        result = E_OUTOFMEMORY;
+    }
     if (FAILED(result)) {
         CompleteTextPage(result);
     }
@@ -2549,7 +2554,7 @@ void BrowserForm::CaptureScreenshot(bool fullPage) {
     screenshot = Microsoft::WRL::Make<PageScreenshot>();
     HRESULT result;
     if (screenshot) {
-        result = screenshot->Start(webView.Get(), window, fullPage);
+        result = screenshot->Start(controller.Get(), window, fullPage);
     } else {
         result = E_OUTOFMEMORY;
     }
@@ -3348,15 +3353,20 @@ void BrowserForm::RequestSaveDialog(UINT message) {
 /// Processes the completed save operation on the selected tab.
 void BrowserForm::ShowSaveDialog(UINT message, bool deferred) {
     ComPtr<BrowserForm> lifetime(this);
+    ComPtr<ConnectionStatus> currentStatus;
+    if (popupOpener) {
+        currentStatus = popupOpener->connectionStatus;
+    } else {
+        currentStatus = connectionStatus;
+    }
     if (message == PAGE_SCREENSHOT_READY) {
         SaveScreenshot();
     } else if (message == WEB_IMAGE_SAVE_READY && contextMenu) {
         ComPtr<ContextMenu> menu = contextMenu;
-        menu->PromptImage(RecordImageDownload, deferred ? downloads.Get() : nullptr);
+        menu->PromptImage(currentStatus.Get(), deferred ? downloads.Get() : nullptr);
     } else if (message == PageImageReadyMessage && downloads) {
-        downloads->PromptImage(deferred);
+        downloads->PromptImage(deferred, currentStatus.Get());
     } else if (message == DownloadPromptMessage && downloads) {
-        ComPtr<ConnectionStatus> currentStatus = connectionStatus;
         if (downloads->Prompt(pendingPopup, currentStatus.Get())) {
             ResolvePopup(false);
         }
@@ -3653,7 +3663,10 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
     if (FAILED(result) || !uri) {
         arguments->put_Cancel(TRUE);
         CoTaskMemFree(uri);
-        return FAILED(result) ? result : E_UNEXPECTED;
+        if (FAILED(result)) {
+            return result;
+        }
+        return E_UNEXPECTED;
     }
     bool externalFtp = _wcsnicmp(uri, L"ftp:", 4) == 0;
     std::wstring requested = GopherClient::DisplayAddress(uri);

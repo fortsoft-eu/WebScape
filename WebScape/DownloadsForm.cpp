@@ -243,6 +243,16 @@ bool DownloadsForm::HasActiveDownloads() {
     return active;
 }
 
+/// Includes transfers that still own a temporary file outside the chosen folder.
+bool DownloadsForm::HasActivePath(const std::wstring& path) const {
+    for (const ComPtr<DownloadItem>& item : items) {
+        if (!item->CanRemove() && !_wcsicmp(item->Record().path.c_str(), path.c_str())) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// Returns the native handle of the Downloads window.
 HWND DownloadsForm::GetWindow() const {
     return window;
@@ -484,9 +494,12 @@ static LVITEMW DownloadListItem(int index, const DownloadRecord& record) {
     row.iItem = index;
     row.pszText = PathFindFileNameW(record.path.c_str());
     SHFILEINFOW file = {};
-    DWORD attributes = GopherClient::IsScpDirectory(record.address)
-        ? FILE_ATTRIBUTE_DIRECTORY
-        : FILE_ATTRIBUTE_NORMAL;
+    DWORD attributes;
+    if (GopherClient::IsScpDirectory(record.address)) {
+        attributes = FILE_ATTRIBUTE_DIRECTORY;
+    } else {
+        attributes = FILE_ATTRIBUTE_NORMAL;
+    }
     DWORD_PTR images = SHGetFileInfoW(row.pszText, attributes, &file, sizeof(file),
         SHGFI_SYSICONINDEX | SHGFI_SMALLICON | SHGFI_USEFILEATTRIBUTES);
     row.iImage = images ? file.iIcon : I_IMAGENONE;
@@ -521,8 +534,7 @@ void DownloadsForm::UpdateRow(int index) {
     const DownloadRecord& record = item.Record();
     SetCell(index, 1, FormatState(item));
     std::wstring progress = L"— %";
-    if (record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED
-            || record.total >= 0 && record.received >= record.total) {
+    if (record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED) {
         progress = L"100 %";
     } else if (record.total > 0) {
         int percent = static_cast<int>(100.0 * record.received / record.total);
@@ -614,8 +626,7 @@ void DownloadsForm::UpdateMenu(HMENU menu) {
     bool single = selection >= 0
         && selection < static_cast<int>(items.size())
         && ListView_GetSelectedCount(list) == 1;
-    bool open = single && !items[selection]->Record().path.empty();
-    bool folder = single;
+    bool open = single && items[selection]->CanOpen();
     bool pause = false;
     bool resume = false;
     bool cancel = false;
@@ -632,7 +643,7 @@ void DownloadsForm::UpdateMenu(HMENU menu) {
         }
     }
     EnableMenuItem(menu, DOWNLOAD_OPEN_FILE, MF_BYCOMMAND | (open ? MF_ENABLED : MF_GRAYED));
-    EnableMenuItem(menu, DOWNLOAD_OPEN_FOLDER, MF_BYCOMMAND | (folder ? MF_ENABLED : MF_GRAYED));
+    EnableMenuItem(menu, DOWNLOAD_OPEN_FOLDER, MF_BYCOMMAND | (open ? MF_ENABLED : MF_GRAYED));
     EnableMenuItem(menu, DOWNLOAD_PAUSE, MF_BYCOMMAND | (pause ? MF_ENABLED : MF_GRAYED));
     EnableMenuItem(menu, DOWNLOAD_RESUME, MF_BYCOMMAND | (resume ? MF_ENABLED : MF_GRAYED));
     EnableMenuItem(menu, DOWNLOAD_CANCEL, MF_BYCOMMAND | (cancel ? MF_ENABLED : MF_GRAYED));
@@ -669,7 +680,7 @@ void DownloadsForm::Execute(UINT command) {
         return;
     }
     if (command == DOWNLOAD_OPEN_FILE || command == DOWNLOAD_OPEN_FOLDER) {
-        if (ListView_GetSelectedCount(list) != 1) {
+        if (ListView_GetSelectedCount(list) != 1 || !items[selected]->CanOpen()) {
             return;
         }
         const DownloadRecord& record = items[selected]->Record();
@@ -699,10 +710,10 @@ void DownloadsForm::DragDownloadedFile(int index) {
     if (index < 0 || index >= static_cast<int>(items.size())) {
         return;
     }
-    const DownloadRecord& record = items[index]->Record();
-    if (record.state != COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED || record.path.empty()) {
+    if (!items[index]->CanOpen()) {
         return;
     }
+    const DownloadRecord& record = items[index]->Record();
     std::wstring path = record.path;
     DWORD attributes = GetFileAttributesW(path.c_str());
     if (attributes == INVALID_FILE_ATTRIBUTES || attributes & FILE_ATTRIBUTE_DIRECTORY) {

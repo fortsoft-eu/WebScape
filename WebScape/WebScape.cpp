@@ -1151,6 +1151,7 @@ static int RunBrowser(HINSTANCE instance, int showCommand, const std::vector<std
     const DWORD controlClasses = ICC_BAR_CLASSES
         | ICC_STANDARD_CLASSES
         | ICC_TAB_CLASSES
+        | ICC_UPDOWN_CLASS
         | ICC_TREEVIEW_CLASSES
         | ICC_LISTVIEW_CLASSES
         | ICC_USEREX_CLASSES;

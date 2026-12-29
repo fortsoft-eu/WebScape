@@ -870,6 +870,10 @@ BrowserSettings& GetBrowserSettings() {
         Settings.acceptLanguage = ReadBrowserHeader(ReadText(L"AcceptLanguage"));
         Settings.accept = ReadBrowserHeader(ReadText(L"Accept"));
         Settings.searchEngine = ReadText(L"SearchEngine");
+        DWORD limit = ReadNumber(L"HistoryMenuLimit", Settings.historyMenuLimit);
+        if (limit > 0 && limit <= HistoryForm::MenuMaximum) {
+            Settings.historyMenuLimit = limit;
+        }
         BrowserProfile& profile = GetBrowserProfile();
         ApplyBrowserOptions(Settings, ReadNumber(L"Options", BrowserOptions(Settings)));
         profile.restoreTabs = Settings.restoreTabs;
@@ -927,6 +931,7 @@ bool SaveBrowserSettings() {
     errors |= WriteText(L"AcceptLanguage", settings.acceptLanguage);
     errors |= WriteText(L"Accept", settings.accept);
     errors |= WriteText(L"SearchEngine", settings.searchEngine);
+    errors |= WriteNumber(L"HistoryMenuLimit", settings.historyMenuLimit);
     BrowserProfile& profile = GetBrowserProfile();
     profile.restoreTabs = settings.restoreTabs;
     profile.domainGroups = settings.domainGroups;

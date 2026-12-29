@@ -672,7 +672,12 @@ void BrowserFrame::SelectTab(int index, bool layout) {
     if (index < 0 || index >= static_cast<int>(pages.size()) || index == selected) {
         return;
     }
-    ComPtr<BrowserForm> previous = selected >= 0 ? pages[selected] : nullptr;
+    ComPtr<BrowserForm> previous;
+    if (selected >= 0) {
+        previous = pages[selected];
+    } else {
+        previous = nullptr;
+    }
     if (previous) {
         previous->ExitFullScreenElement();
     }
@@ -852,7 +857,8 @@ void BrowserFrame::RememberClosedTab(const BrowserForm& page, int index) {
 /// Lists the most recently closed tabs in the same order used for restoration.
 std::vector<HistoryEntry> BrowserFrame::ClosedTabEntries() const {
     std::vector<HistoryEntry> entries;
-    for (size_t offset = 0; offset < closedTabs.size() && offset < HistoryForm::ClosedLimit; ++offset) {
+    size_t count = std::min<size_t>(closedTabs.size(), GetBrowserSettings().historyMenuLimit);
+    for (size_t offset = 0; offset < count; ++offset) {
         const BrowserTabState& saved = closedTabs[closedTabs.size() - 1 - offset].state;
         HistoryEntry entry;
         entry.address = saved.address;
@@ -1395,8 +1401,7 @@ void BrowserFrame::Execute(UINT command) {
         return;
     }
     if (command == ID_HISTORY_OPEN
-        || command >= HistoryForm::FirstRecent
-            && command < HistoryForm::FirstRecent + HistoryForm::RecentLimit) {
+            || command >= HistoryForm::FirstRecent && command < HistoryForm::FirstClosed) {
         std::wstring target = historyForm.Address(command);
         if (selected >= 0 && !target.empty()) {
             pages[selected]->Navigate(target);
@@ -1408,7 +1413,8 @@ void BrowserFrame::Execute(UINT command) {
         return;
     }
     if (command == HistoryForm::RestoreAll) {
-        for (UINT index = 0; index < HistoryForm::ClosedLimit; ++index) {
+        UINT limit = GetBrowserSettings().historyMenuLimit;
+        for (UINT index = 0; index < limit; ++index) {
             if (!ReopenTab()) {
                 break;
             }
@@ -1426,6 +1432,8 @@ void BrowserFrame::Execute(UINT command) {
         if (!SaveBrowserSettings()) {
             settings.searchEngine = std::move(previous);
             MessageBoxW(window, T(TXT_PREFERENCES_COULD_NOT_BE_SAVED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
+        } else {
+            preferencesForm.RefreshSearchEngine();
         }
         return;
     }

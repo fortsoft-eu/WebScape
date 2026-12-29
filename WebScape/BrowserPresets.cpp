@@ -203,7 +203,7 @@ static bool CompareSearchEngines(const SearchEngine& first, const SearchEngine& 
 }
 
 /// Finds the saved engine identifier or uses the first entry from the XML file.
-static UINT SearchEngineIndex(const std::wstring& selection) {
+UINT SearchEngineIndex(const std::wstring& selection) {
     for (UINT index = 0; index < SearchEngines.size(); ++index) {
         if (selection == SearchEngines[index].id) {
             return index;
@@ -273,6 +273,14 @@ static bool LoadSearchEngines() {
         OutputDebugStringW(message);
         return false;
     }
+}
+
+/// Returns the same alphabetically sorted engines for the menu and preferences.
+std::span<const SearchEngine> GetSearchEngines() {
+    if (!LoadSearchEngines()) {
+        return {};
+    }
+    return SearchEngines;
 }
 
 /// Builds the search engine submenu in alphabetical order.

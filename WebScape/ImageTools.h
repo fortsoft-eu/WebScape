@@ -40,8 +40,6 @@ inline constexpr UINT WEB_IMAGE_SAVE_READY = WM_APP + 73;
 inline constexpr UINT ImageDragReadyMessage = WM_APP + 95;
 inline constexpr UINT ImageDragStartMessage = WM_APP + 96;
 
-using ImageSavedHandler = HRESULT(*)(const std::wstring& address, const std::wstring& path, size_t size);
-
 enum class SaveFolder {
     Downloads,
     Screenshots
@@ -59,6 +57,7 @@ HBITMAP DecodeFavicon(IStream* stream, int size, bool premultiply = false);
 std::wstring ImagePageStyle();
 void ApplyImagePageStyle(ICoreWebView2* view);
 
+class ConnectionStatus;
 class DownloadManager;
 
 struct ImageDocument {
@@ -81,7 +80,7 @@ public:
         UINT completed);
     std::span<const BYTE> Content() const;
     HRESULT CopyToClipboard() const;
-    void Prompt(ImageSavedHandler saved = nullptr, const DownloadManager* history = nullptr);
+    void Prompt(ConnectionStatus* connection, const DownloadManager* history = nullptr);
     bool CanDrag() const;
     HRESULT PrepareDragFile(std::wstring& path) const;
     void Close();
@@ -142,17 +141,22 @@ private:
 /// Delivers a captured page image to the native Save dialog on the window's message loop.
 class PageScreenshot final
         : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
+        ICoreWebView2ExecuteScriptCompletedHandler,
         ICoreWebView2CallDevToolsProtocolMethodCompletedHandler> {
 
 public:
-    HRESULT Start(ICoreWebView2* browser, HWND window, bool fullPage);
+    HRESULT Start(ICoreWebView2Controller* controller, HWND window, bool fullPage);
     HRESULT Save(HWND window) const;
     void Close();
     HRESULT STDMETHODCALLTYPE Invoke(HRESULT status, LPCWSTR json) override;
 
 private:
+    HRESULT CaptureFullPage(LPCWSTR json);
+
     HWND owner = nullptr;
+    double zoom = 1;
     HRESULT result = E_PENDING;
+    Microsoft::WRL::ComPtr<ICoreWebView2> browser;
     Microsoft::WRL::ComPtr<IStream> image;
 };
 

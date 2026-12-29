@@ -240,6 +240,9 @@ void DownloadsForm::DownloadItem::UpdateDownloadStatus() {
 /// Restores a previously recorded download without an active WebView operation.
 void DownloadsForm::DownloadItem::Restore(const DownloadRecord& saved) {
     record = saved;
+    if (record.total <= 0 && record.received > 0) {
+        record.total = record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED ? record.received : -1;
+    }
     if (record.state == COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS) {
         record.state = COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED;
         record.reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_SHUTDOWN;
@@ -265,6 +268,11 @@ void DownloadsForm::DownloadItem::Restore(const DownloadRecord& saved) {
 /// Returns the current record displayed by the Downloads window.
 const DownloadRecord& DownloadsForm::DownloadItem::Record() const {
     return record;
+}
+
+/// Enables access to the destination only after a successful transfer.
+bool DownloadsForm::DownloadItem::CanOpen() const {
+    return record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED && !record.path.empty();
 }
 
 /// Reports whether the active download can be paused.
@@ -358,9 +366,9 @@ HRESULT DownloadsForm::DownloadItem::ReadOperation(bool checkFile) {
             && record.state == COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS
             && SUCCEEDED(received)
             && SUCCEEDED(total)
-            && record.total > 0
-            && record.received == record.total
-            && stage->HasFinalFile(record.total)) {
+            && record.received > 0
+            && (record.total <= 0 || record.received == record.total)
+            && stage->HasFinalFile(record.received)) {
         record.state = COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED;
     }
     record.reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE;
@@ -392,6 +400,9 @@ HRESULT DownloadsForm::DownloadItem::ReadOperation(bool checkFile) {
         HRESULT resumeResult = operation->get_CanResume(&canResume);
         Diagnose(L"Determine whether the download can resume", resumeResult);
         resumable = SUCCEEDED(resumeResult) && canResume;
+    }
+    if (record.total <= 0) {
+        record.total = record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED ? record.received : -1;
     }
     SampleSpeed();
     return S_OK;
@@ -511,7 +522,12 @@ void DownloadsForm::DownloadItem::Close() {
 /// Opens and measures the download's own file alongside the selected destination.
 HRESULT DownloadsForm::DownloadItem::OpenPartial(DWORD disposition) {
     std::wstring path = record.path + DOWNLOAD_PART_SUFFIX;
-    DWORD access = gopher ? GENERIC_WRITE | DELETE : GENERIC_WRITE;
+    DWORD access;
+    if (gopher) {
+        access = GENERIC_WRITE | DELETE;
+    } else {
+        access = GENERIC_WRITE;
+    }
     HANDLE file = CreateFileW(path.c_str(), access, FILE_SHARE_READ, nullptr, disposition,
         FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
     if (file == INVALID_HANDLE_VALUE) {

@@ -616,13 +616,15 @@ bool PreferencesForm::InitializePage(int index) {
             return InitializeGroupsPage();
         case HistoryPage:
             RefreshHistoryLanguage();
-            CheckDlgButton(pages[HistoryPage], IDC_ENABLE_FORM_AUTOFILL, settings.formAutofill
-                ? BST_CHECKED
-                : BST_UNCHECKED);
-            CheckDlgButton(pages[HistoryPage], IDC_ENABLE_AUTOCOMPLETE, settings.autoComplete
-                ? BST_CHECKED
-                : BST_UNCHECKED);
-            return true;
+            SendDlgItemMessageW(pages[HistoryPage], IDC_HISTORY_MENU_SPIN, UDM_SETRANGE32, 1,
+                HistoryForm::MenuMaximum);
+            SendDlgItemMessageW(pages[HistoryPage], IDC_HISTORY_MENU_SPIN, UDM_SETPOS32, 0,
+                settings.historyMenuLimit);
+            CheckDlgButton(pages[HistoryPage], IDC_ENABLE_FORM_AUTOFILL,
+                settings.formAutofill ? BST_CHECKED : BST_UNCHECKED);
+            CheckDlgButton(pages[HistoryPage], IDC_ENABLE_AUTOCOMPLETE,
+                settings.autoComplete ? BST_CHECKED : BST_UNCHECKED);
+            return InstallBrowserEditHandler(GetDlgItem(pages[HistoryPage], IDC_HISTORY_MENU_LIMIT));
     }
     return false;
 }
@@ -643,6 +645,18 @@ bool PreferencesForm::InitializeGeneralPage() const {
     }
     SendMessageW(language, CB_SETCURSEL, settings.language, 0);
     SetDlgItemTextW(page, IDC_HOME_PAGE, settings.homePage.c_str());
+    HWND search = GetDlgItem(page, IDC_SEARCH_ENGINE);
+    for (const SearchEngine& engine : GetSearchEngines()) {
+        LRESULT index = SendMessageW(search, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(engine.name.c_str()));
+        if (index < 0) {
+            return false;
+        }
+    }
+    if (SendMessageW(search, CB_SETCURSEL, SearchEngineIndex(settings.searchEngine), 0) == CB_ERR) {
+        return false;
+    }
+    SetWindowPos(GetDlgItem(page, IDC_SEARCH_ENGINE_LABEL), HWND_BOTTOM, 0, 0, 0, 0,
+        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     SetBrowserHeaderLabels(page);
     PopulateBrowserHeader(GetDlgItem(page, IDC_USER_AGENT), BrowserUserAgents, settings.userAgent);
     PopulateBrowserHeader(GetDlgItem(page, IDC_ACCEPT_LANGUAGE), BrowserAcceptLanguages,
@@ -723,6 +737,20 @@ bool PreferencesForm::InitializeProxyPage() {
     }
     UpdateProxyControls();
     return true;
+}
+
+/// Reflects a saved menu selection without changing other pending preferences.
+void PreferencesForm::RefreshSearchEngine() {
+    if (!initialized) {
+        return;
+    }
+    original.searchEngine = GetBrowserSettings().searchEngine;
+    settings.searchEngine = original.searchEngine;
+    if (pages[GeneralPage]) {
+        UINT index = SearchEngineIndex(settings.searchEngine);
+        SendDlgItemMessageW(pages[GeneralPage], IDC_SEARCH_ENGINE, CB_SETCURSEL, index, 0);
+    }
+    UpdateActions();
 }
 
 /// Merges a menu change into the open editor without discarding unrelated edits.
@@ -829,6 +857,7 @@ void PreferencesForm::RefreshGeneralLanguage() const {
     SetDlgItemTextW(general, IDC_STORAGE_XML, T(TXT_XML_IN_THE_ROAMING_USER_PROFILE));
     SetDlgItemTextW(general, IDC_INTERFACE_LANGUAGE_LABEL, T(TXT_INTERFACE_LANGUAGE));
     SetDlgItemTextW(general, IDC_HOME_PAGE_LABEL, T(TXT_HOME_PAGE));
+    SetDlgItemTextW(general, IDC_SEARCH_ENGINE_LABEL, T(TXT_SEARCH_ENGINE));
     SetDlgItemTextW(general, IDC_REGISTER_BROWSER, T(TXT_REGISTER_AS_DEFAULT_BROWSER));
 }
 
@@ -854,6 +883,7 @@ void PreferencesForm::RefreshProxyLanguage() const {
 void PreferencesForm::RefreshHistoryLanguage() const {
     SetDlgItemTextW(pages[HistoryPage], IDC_ENABLE_FORM_AUTOFILL, T(TXT_ENABLE_FORM_AUTOFILL));
     SetDlgItemTextW(pages[HistoryPage], IDC_ENABLE_AUTOCOMPLETE, T(TXT_ENABLE_AUTOCOMPLETE));
+    SetDlgItemTextW(pages[HistoryPage], IDC_HISTORY_MENU_LIMIT_LABEL, T(TXT_HISTORY_MENU_LIMIT));
     for (const HistoryControl& row : HistoryControls) {
         SetDlgItemTextW(pages[HistoryPage], row.label, T(row.text));
         SetDlgItemTextW(pages[HistoryPage], row.button, T(TXT_CLEAR_DATA_BUTTON));
@@ -863,7 +893,7 @@ void PreferencesForm::RefreshHistoryLanguage() const {
 /// Sizes and positions the tabs, their pages and the action buttons.
 void PreferencesForm::Layout() {
     HFONT layoutFont = reinterpret_cast<HFONT>(SendMessageW(window, WM_GETFONT, 0, 0));
-    SIZE pageSize = InformationDialogUnits(layoutFont, 416, 306);
+    SIZE pageSize = InformationDialogUnits(layoutFont, 416, 322);
     SIZE inset = InformationDialogUnits(layoutFont, 8, 3);
     SIZE gap = InformationDialogUnits(layoutFont, 4, 2);
     SIZE button = {};
@@ -960,6 +990,14 @@ void PreferencesForm::LayoutHistoryPage(LONG gap) const {
             SWP_NOZORDER | SWP_NOACTIVATE);
         AlignControlBaseline(label, clear);
     }
+    HWND limit = GetDlgItem(page, IDC_HISTORY_MENU_LIMIT);
+    UpdateEditMetrics(limit, nullptr);
+    HWND spin = GetDlgItem(page, IDC_HISTORY_MENU_SPIN);
+    RECT field = ControlRect(limit, page);
+    RECT arrows = ControlRect(spin, page);
+    SetWindowPos(spin, nullptr, arrows.left, field.top, arrows.right - arrows.left, field.bottom - field.top,
+        SWP_NOZORDER | SWP_NOACTIVATE);
+    AlignSettingsControl(GetDlgItem(page, IDC_HISTORY_MENU_LIMIT_LABEL), limit);
 }
 
 /// Moves focus to another control before disabling a focused history button.
@@ -1027,6 +1065,9 @@ void PreferencesForm::LayoutGeneralPage() const {
     UpdateEditMetrics(homePage, nullptr);
     AlignSettingsControl(homeLabel, homePage);
     SetWindowPos(homeLabel, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    HWND search = GetDlgItem(general, IDC_SEARCH_ENGINE);
+    AlignSettingsControl(search, GetDlgItem(general, IDC_SEARCH_ENGINE_LABEL));
+    UpdateComboBoxDropDownSize(search);
     LayoutBrowserHeader(general, IDC_USER_AGENT, IDC_USER_AGENT_LABEL);
     LayoutBrowserHeader(general, IDC_ACCEPT_LANGUAGE, IDC_ACCEPT_LANGUAGE_LABEL);
     LayoutBrowserHeader(general, IDC_ACCEPT, IDC_ACCEPT_LABEL);
@@ -1172,6 +1213,7 @@ BrowserSettings PreferencesForm::ReadControls() const {
     if (history) {
         updated.formAutofill = IsDlgButtonChecked(history, IDC_ENABLE_FORM_AUTOFILL) == BST_CHECKED;
         updated.autoComplete = IsDlgButtonChecked(history, IDC_ENABLE_AUTOCOMPLETE) == BST_CHECKED;
+        updated.historyMenuLimit = GetDlgItemInt(history, IDC_HISTORY_MENU_LIMIT, nullptr, FALSE);
     }
     HWND extensions = pages[ExtensionPage];
     if (extensions) {
@@ -1210,6 +1252,11 @@ void PreferencesForm::ReadGeneralPage(BrowserSettings& updated) const {
     updated.useSystemPrintDialog = IsDlgButtonChecked(general, IDC_SYSTEM_PRINT) == BST_CHECKED;
     updated.showNavigationButtons = IsDlgButtonChecked(general, IDC_SHOW_NAVIGATION) == BST_CHECKED;
     updated.homePage = GetControlText(GetDlgItem(general, IDC_HOME_PAGE));
+    std::span<const SearchEngine> engines = GetSearchEngines();
+    UINT search = static_cast<UINT>(SendDlgItemMessageW(general, IDC_SEARCH_ENGINE, CB_GETCURSEL, 0, 0));
+    if (search < engines.size() && search != SearchEngineIndex(updated.searchEngine)) {
+        updated.searchEngine = engines[search].id;
+    }
     updated.userAgent = GetControlText(GetDlgItem(general, IDC_USER_AGENT));
     updated.acceptLanguage = GetControlText(GetDlgItem(general, IDC_ACCEPT_LANGUAGE));
     updated.accept = GetControlText(GetDlgItem(general, IDC_ACCEPT));
@@ -1262,6 +1309,16 @@ bool PreferencesForm::Save() {
     if (updated == original && xml == originalXml) {
         return true;
     }
+    if (!updated.historyMenuLimit || updated.historyMenuLimit > HistoryForm::MenuMaximum) {
+        SelectPage(HistoryPage);
+        wchar_t message[128] = {};
+        swprintf_s(message, T(TXT_HISTORY_MENU_LIMIT_RANGE), HistoryForm::MenuMaximum);
+        MessageBoxW(window, message, PRODUCT_NAME, MB_OK | MB_ICONWARNING);
+        HWND limit = GetDlgItem(pages[HistoryPage], IDC_HISTORY_MENU_LIMIT);
+        SetFocus(limit);
+        SendMessageW(limit, EM_SETSEL, 0, -1);
+        return false;
+    }
     updated.homePage = BuildHomePageTarget(updated.homePage);
     if (updated.homePage.empty()) {
         SelectPage(GeneralPage);
@@ -1305,7 +1362,6 @@ bool PreferencesForm::Save() {
         return false;
     }
     BrowserSettings previous = GetBrowserSettings();
-    updated.searchEngine = previous.searchEngine;
     updated.clearDataSelection = previous.clearDataSelection;
     updated.logCopy = previous.logCopy;
     if (!SwitchSettingsStorage(xml)) {
@@ -1542,7 +1598,7 @@ void PreferencesForm::FinishBrowserRegistration() {
 bool PreferencesForm::HandleCommand(WPARAM command) {
     UINT control = LOWORD(command);
     UINT notification = HIWORD(command);
-    if (control == IDC_INTERFACE_LANGUAGE && notification == CBN_DROPDOWN) {
+    if (notification == CBN_DROPDOWN && (control == IDC_INTERFACE_LANGUAGE || control == IDC_SEARCH_ENGINE)) {
         UpdateComboBoxDropDownSize(GetDlgItem(pages[GeneralPage], control));
         return true;
     }

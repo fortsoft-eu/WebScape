@@ -68,6 +68,7 @@ struct BrowserSettings : ProxySettings {
     bool useSystemPrintDialog = false;
     bool formAutofill = true;
     bool autoComplete = true;
+    UINT historyMenuLimit = 40;
     DWORD clearDataSelection = 0;
     DWORD logCopy = LogCopyMask;
     bool showNavigationButtons = false;

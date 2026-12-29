@@ -1371,11 +1371,11 @@ ContextMenu::~ContextMenu() {
 }
 
 /// Starts saving the image selected by the context menu.
-void ContextMenu::PromptImage(ImageSavedHandler saved, const DownloadManager* history) {
+void ContextMenu::PromptImage(ConnectionStatus* connection, const DownloadManager* history) {
     if (imageSaver) {
         ComPtr<ImageSaver> saving;
         saving.Swap(imageSaver);
-        saving->Prompt(saved, history);
+        saving->Prompt(connection, history);
         saving->Close();
     }
 }

@@ -51,6 +51,7 @@ public:
     void InterruptTransfer(COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON reason);
     void Close();
     const DownloadRecord& Record() const;
+    bool CanOpen() const;
     bool CanPause() const;
     bool CanResume() const;
     bool CanCancel() const;

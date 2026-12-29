@@ -58,6 +58,7 @@ public:
     HWND Owner() const;
     bool Translate(MSG& message);
     void RefreshLanguage();
+    void RefreshSearchEngine();
     void RefreshBrowserOptions(const std::wstring& host, ExtensionState ExtensionRule::* option,
         ExtensionState state);
     void UpdateHistoryButtons() const;

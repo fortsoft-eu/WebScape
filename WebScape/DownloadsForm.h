@@ -86,6 +86,7 @@ public:
     void RefreshLanguage();
     void UpdateStatus() const;
     bool HasActiveDownloads();
+    bool HasActivePath(const std::wstring& path) const;
     bool HasHistory();
     bool HasCompleted(const std::wstring& address);
     bool ClearHistory();

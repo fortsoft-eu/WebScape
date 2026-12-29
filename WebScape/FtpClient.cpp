@@ -863,9 +863,12 @@ HRESULT SshClient::ReceiveScpData(INT64 remaining, HANDLE file, const std::strin
             return HRESULT_FROM_WIN32(ERROR_HANDLE_EOF);
         }
         DWORD size = static_cast<DWORD>(bytes);
-        HRESULT result = file
-            ? transfer.WriteData(file, buffer.data(), size)
-            : transfer.WriteFtpData(path, buffer.data(), size);
+        HRESULT result;
+        if (file) {
+            result = transfer.WriteData(file, buffer.data(), size);
+        } else {
+            result = transfer.WriteFtpData(path, buffer.data(), size);
+        }
         if (result != S_OK) {
             return result;
         }
@@ -958,7 +961,11 @@ HRESULT SshClient::SaveScpDirectory(const std::wstring& directory, unsigned int 
         if (++scpEntries > NativeText::MaximumListingEntries) {
             return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
         }
-        std::wstring child = directory + L"\\" + entry.name;
+        std::wstring child;
+        result = BuildDownloadPath(directory, entry.name, child);
+        if (FAILED(result)) {
+            return result;
+        }
         if (entry.type == 'D') {
             result = SaveScpDirectory(child, depth + 1);
         } else {

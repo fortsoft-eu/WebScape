@@ -117,6 +117,8 @@ std::wstring ResolveBrowserUserAgent(const std::wstring& selection, const std::w
 HRESULT SetBrowserUserAgent(ICoreWebView2Settings* settings, const std::wstring& value,
     std::wstring& original);
 
+std::span<const SearchEngine> GetSearchEngines();
+UINT SearchEngineIndex(const std::wstring& selection);
 bool AppendSearchEngineMenu(HMENU navigation, const wchar_t* caption);
 bool UpdateSearchEngineMenu(HMENU popup, const std::wstring& selection);
 const wchar_t* SearchEngineCommand(UINT command);

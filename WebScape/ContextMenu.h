@@ -68,7 +68,7 @@ class ContextMenu final
 public:
     ~ContextMenu();
     void CopyImage();
-    void PromptImage(ImageSavedHandler saved, const DownloadManager* history);
+    void PromptImage(ConnectionStatus* connection, const DownloadManager* history);
     HRESULT Initialize(ICoreWebView2* browser, ICoreWebView2Controller* controller, HWND owner,
         ContextMenuState state, ContextMenuOpen open, ContextMenuSaveTarget saveTarget = nullptr);
     void Show();

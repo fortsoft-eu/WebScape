@@ -26,7 +26,6 @@
 
 #include "PageInfoForm.h"
 #include "BrowserDialogs.h"
-#include "DownloadsForm.h"
 #include "ConnectionStatus.h"
 #include "Localization.h"
 #include "SystemDialogTemplate.h"
@@ -257,7 +256,7 @@ void PageInfoForm::Disconnect(ICoreWebView2* view) {
 
 /// Opens one modeless information window for the current document.
 void PageInfoForm::Show(HWND owner, HINSTANCE module, ICoreWebView2* view, const std::wstring& uri,
-        const std::wstring& name, const ConnectionStatus* connection, std::wstring_view channel,
+        const std::wstring& name, ConnectionStatus* connection, std::wstring_view channel,
         std::wstring_view remote) {
     for (const ComPtr<PageInfoForm>& form : informationWindows) {
         if (form->connected && form->browser.Get() == view) {
@@ -276,6 +275,7 @@ void PageInfoForm::Show(HWND owner, HINSTANCE module, ICoreWebView2* view, const
         return;
     }
     browser = view;
+    connectionStatus = connection;
     address = uri;
     title = name;
     transport = channel;
@@ -909,6 +909,7 @@ void PageInfoForm::Detach(const std::wstring& id) const {
 /// Stops live inspection when the original document is replaced or its tab is closed.
 void PageInfoForm::ReleaseDocument() {
     connected = false;
+    connectionStatus.Reset();
     if (saving) {
         saving->Close();
         saving.Reset();
@@ -1085,7 +1086,8 @@ INT_PTR PageInfoForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
             if (saving) {
                 ComPtr<ImageSaver> download;
                 download.Swap(saving);
-                download->Prompt(RecordImageDownload);
+                ComPtr<ConnectionStatus> currentStatus = connectionStatus;
+                download->Prompt(currentStatus.Get());
                 download->Close();
                 if (window) {
                     UpdateMediaDetails();

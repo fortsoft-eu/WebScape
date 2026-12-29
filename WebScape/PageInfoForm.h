@@ -46,7 +46,7 @@ class PageInfoForm final
 
 public:
     void Show(HWND owner, HINSTANCE module, ICoreWebView2* view, const std::wstring& uri,
-        const std::wstring& name, const ConnectionStatus* connection, std::wstring_view transport = {},
+        const std::wstring& name, ConnectionStatus* connection, std::wstring_view transport = {},
         std::wstring_view endpoint = {});
     static bool Translate(MSG& message);
     static void Disconnect(ICoreWebView2* view);
@@ -139,6 +139,7 @@ private:
     winrt::Windows::Data::Json::JsonObject document{ nullptr };
     winrt::Windows::Data::Json::JsonObject response{ nullptr };
     winrt::Windows::Data::Json::JsonObject security{ nullptr };
+    Microsoft::WRL::ComPtr<ConnectionStatus> connectionStatus;
     Microsoft::WRL::ComPtr<ImageSaver> saving;
     Microsoft::WRL::ComPtr<ImageSaver> previewing;
     Microsoft::WRL::ComPtr<ICoreWebView2> browser;

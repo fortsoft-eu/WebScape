@@ -140,10 +140,9 @@ class HistoryForm {
 
 public:
     static constexpr UINT FirstRecent = 41000;
-    static constexpr UINT RecentLimit = 20;
-    static constexpr UINT FirstClosed = FirstRecent + RecentLimit;
-    static constexpr UINT ClosedLimit = 20;
-    static constexpr UINT RestoreAll = FirstClosed + ClosedLimit;
+    static constexpr UINT MenuMaximum = 499;
+    static constexpr UINT FirstClosed = FirstRecent + MenuMaximum;
+    static constexpr UINT RestoreAll = FirstClosed + MenuMaximum;
 
     ~HistoryForm();
     void Show(HWND owner, HINSTANCE instance, BrowsingHistory& source);

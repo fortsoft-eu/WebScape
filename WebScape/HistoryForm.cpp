@@ -30,6 +30,7 @@
 #include "Localization.h"
 #include APPLICATION_HEADER
 #include "HistoryForm.h"
+#include "SettingsStorage.h"
 #include "ImageTools.h"
 #include "NetworkLog.h"
 #include "NetworkRules.h"
@@ -61,7 +62,7 @@ static constexpr TextId HistoryColumns[] = { TXT_PAGE_TITLE, TXT_ADDRESS_ADRESA,
 
 /// Copies only the most recent closures into the saved session.
 std::vector<ClosedTab> RecentClosedTabs(const std::vector<ClosedTab>& tabs) {
-    size_t count = std::min<size_t>(tabs.size(), HistoryForm::ClosedLimit);
+    size_t count = std::min<size_t>(tabs.size(), GetBrowserSettings().historyMenuLimit);
     return std::vector<ClosedTab>(tabs.end() - count, tabs.end());
 }
 
@@ -122,7 +123,7 @@ std::vector<ClosedTab> ReadClosedTabs(const XmlElement& parent) {
     std::vector<ClosedTab> tabs;
     XmlNodeList nodes = parent.SelectNodes(L"./ClosedTab");
     UINT count = nodes.Length();
-    UINT first = count - std::min(count, HistoryForm::ClosedLimit);
+    UINT first = count - std::min(count, GetBrowserSettings().historyMenuLimit);
     for (UINT index = first; index < count; ++index) {
         XmlElement element = nodes.Item(index).as<XmlElement>();
         ClosedTab tab;
@@ -491,9 +492,12 @@ static bool StoreVisit(const std::wstring& address) {
 /// Stores a completed navigation or updates the title of that particular visit.
 static bool WriteVisit(sqlite3* database, const std::wstring& address, const std::wstring& title,
         INT64 visit) {
-    const char* sql = visit
-        ? "UPDATE visits SET title=?2 WHERE id=?3 AND address=?1"
-        : "INSERT INTO visits(address,title,visited) VALUES(?1,?2,?3)";
+    const char* sql;
+    if (visit) {
+        sql = "UPDATE visits SET title=?2 WHERE id=?3 AND address=?1";
+    } else {
+        sql = "INSERT INTO visits(address,title,visited) VALUES(?1,?2,?3)";
+    }
     sqlite3_stmt* statement = nullptr;
     int result = sqlite3_prepare_v2(database, sql, -1, &statement, nullptr);
     if (result == SQLITE_OK) {
@@ -638,6 +642,7 @@ bool BrowsingHistory::Read(std::vector<HistoryEntry>& entries, bool recent) {
     if (result != SQLITE_OK) {
         return HistoryError(L"Prepare browsing history", result);
     }
+    UINT limit = recent ? GetBrowserSettings().historyMenuLimit : 0;
     std::set<std::wstring> addresses;
     while ((result = sqlite3_step(statement)) == SQLITE_ROW) {
         const wchar_t* address = static_cast<const wchar_t*>(sqlite3_column_text16(statement, 0));
@@ -657,7 +662,7 @@ bool BrowsingHistory::Read(std::vector<HistoryEntry>& entries, bool recent) {
             ReadVisitTime(sqlite3_column_int64(statement, 2), entry);
         }
         entries.push_back(std::move(entry));
-        if (recent && entries.size() == HistoryForm::RecentLimit) {
+        if (recent && entries.size() == limit) {
             break;
         }
     }

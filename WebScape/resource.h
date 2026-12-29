@@ -277,6 +277,11 @@
 #define IDC_HOME_PAGE                           1342
 #define IDC_BOOKMARK_REFRESH                    1343
 #define IDC_BOOKMARK_NEW                        1344
+#define IDC_SEARCH_ENGINE_LABEL                 1345
+#define IDC_SEARCH_ENGINE                       1346
+#define IDC_HISTORY_MENU_LIMIT_LABEL            1347
+#define IDC_HISTORY_MENU_LIMIT                  1348
+#define IDC_HISTORY_MENU_SPIN                   1349
 #define IDD_CLEAR_DATA                          230
 #define IDR_MEDIA_PAGE_SCRIPT                   231
 #define ID_CLEAR_DATA                           2061
@@ -306,7 +311,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE                233
 #define _APS_NEXT_COMMAND_VALUE                 2083
-#define _APS_NEXT_CONTROL_VALUE                 1345
+#define _APS_NEXT_CONTROL_VALUE                 1350
 #define _APS_NEXT_SYMED_VALUE                   108
 #endif
 #endif

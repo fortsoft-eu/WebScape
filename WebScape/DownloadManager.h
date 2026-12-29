@@ -39,7 +39,7 @@
 inline constexpr UINT DownloadPromptMessage = WM_APP + 32;
 inline constexpr UINT PageImageReadyMessage = WM_APP + 33;
 
-class ConnectionStatus;
+void ShowSaveError(HWND owner, ConnectionStatus* connection, const wchar_t* message);
 
 struct DownloadSource {
     std::wstring address;
@@ -102,7 +102,7 @@ public:
     bool HasPendingPrompt() const;
     bool CanClosePopup() const;
     bool Prompt(bool keepPopup, ConnectionStatus* connection);
-    void PromptImage(bool deferred);
+    void PromptImage(bool deferred, ConnectionStatus* connection);
     void FinishPopupDownload();
     void Close();
     HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender,

@@ -44,6 +44,8 @@ struct DownloadType {
     const wchar_t* extension;
 };
 
+static constexpr size_t DownloadNameLimit = 110;
+
 static constexpr DownloadSignature Signatures[] = {
     DownloadSignature{ "%PDF-", L".pdf" },
     DownloadSignature{ "{\\rtf", L".rtf" },
@@ -378,7 +380,10 @@ std::wstring DownloadExtension(std::wstring_view mime, std::span<const BYTE> con
     size_t length = std::min(content.size(), DownloadHeaderSize);
     std::string_view bytes(reinterpret_cast<const char*>(content.data()), length);
     const wchar_t* detected = SignatureExtension(bytes);
-    return detected ? detected : L"";
+    if (detected) {
+        return detected;
+    }
+    return L"";
 }
 
 /// Recognizes the image suffixes supported by the MIME and signature checks.
@@ -403,32 +408,94 @@ std::wstring DownloadName(const std::wstring& name, const std::wstring& extensio
     return name + extension;
 }
 
-/// Checks both the final name and the part file used by a pending download.
-static bool DownloadNameAvailable(const std::filesystem::path& path) {
+/// Reserves active destinations even before WebView moves the file out of its temporary directory.
+static bool DownloadNameAvailable(const std::filesystem::path& path, bool confirmed,
+        const DownloadsForm* downloads) {
+    if (downloads && downloads->HasActivePath(path.native())) {
+        return false;
+    }
+    if (confirmed) {
+        return true;
+    }
     std::wstring partial = path.native() + DOWNLOAD_PART_SUFFIX;
     return GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES
         && GetFileAttributesW(partial.c_str()) == INVALID_FILE_ATTRIBUTES;
 }
 
-/// Suggests the first available name in the initial save folder, with the index before the extension.
-std::filesystem::path AvailableDownloadName(const std::filesystem::path& directory,
-        const std::filesystem::path& name) {
-    if (directory.empty()
-            || name.empty()
-            || DownloadNameAvailable(directory / name)) {
-        return name;
+/// Increments the bracketed decimal suffix without losing leading zeros or overflowing an integer.
+static void IncrementDownloadNumber(std::wstring& number) {
+    if (number.empty()) {
+        number = L"[1]";
+        return;
     }
+    for (size_t digit = number.size() - 2; digit > 0; --digit) {
+        if (number[digit] != L'9') {
+            ++number[digit];
+            return;
+        }
+        number[digit] = L'0';
+    }
+    number.insert(1, 1, L'1');
+}
+
+/// Keeps the extension and collision number within the filename and attachment path limits.
+std::filesystem::path AvailableDownloadName(const std::filesystem::path& directory,
+        const std::filesystem::path& name, const std::filesystem::path& confirmed,
+        const DownloadsForm* downloads) {
+    size_t prefix = (directory / L"").native().size();
+    if (prefix >= MAX_PATH - 1) {
+        return {};
+    }
+    size_t limit = std::min<size_t>(DownloadNameLimit, MAX_PATH - 1 - prefix);
     std::wstring stem = name.stem().native();
     std::wstring extension = name.extension().native();
-    size_t index = 1;
-    while (true) {
-        std::wstring number = L"[" + std::to_wstring(index) + L"]";
+    std::wstring number;
+    size_t bracket = stem.rfind(L'[');
+    if (bracket != std::wstring::npos
+            && stem.ends_with(L']')
+            && bracket + 2 < stem.size()
+            && stem.find_first_not_of(L"0123456789", bracket + 1) == stem.size() - 1) {
+        number = stem.substr(bracket);
+        stem.resize(bracket);
+    }
+    while(true) {
+        size_t suffix = number.size() + extension.size();
+        if (suffix > limit) {
+            return {};
+        }
+        if (stem.size() > limit - suffix) {
+            stem.resize(limit - suffix);
+            if (!stem.empty() && IS_HIGH_SURROGATE(stem.back())) {
+                stem.pop_back();
+            }
+            while (stem.ends_with(L' ') || stem.ends_with(L'.')) {
+                stem.pop_back();
+            }
+        }
+        if (stem.empty() && number.empty()) {
+            return {};
+        }
         std::filesystem::path candidate(stem + number + extension);
-        if (DownloadNameAvailable(directory / candidate)) {
+        if (directory.empty()
+                || DownloadNameAvailable(directory / candidate, candidate == confirmed, downloads)) {
             return candidate;
         }
-        ++index;
+        IncrementDownloadNumber(number);
     }
+}
+
+/// Validates the final name after accounting for the selected folder and any existing files.
+HRESULT BuildDownloadPath(const std::filesystem::path& directory, const std::filesystem::path& name,
+        std::wstring& path, const std::filesystem::path& confirmed, const DownloadsForm* downloads) {
+    std::filesystem::path file = AvailableDownloadName(directory, name, confirmed, downloads);
+    if (file.empty()) {
+        return HRESULT_FROM_WIN32(ERROR_FILENAME_EXCED_RANGE);
+    }
+    if (!ValidDownloadName(file.native())) {
+        return HRESULT_FROM_WIN32(ERROR_INVALID_NAME);
+    }
+    path = (directory / file).native();
+    return S_OK;
 }
 
 /// Reads the leading bytes of a download while allowing the transfer to continue.
@@ -527,7 +594,13 @@ HRESULT CompleteDownloadFile(std::wstring& path, bool replace) {
         if (FAILED(result)) {
             return result;
         }
-        destination = DownloadName(path, extension);
+        std::filesystem::path original(path);
+        std::filesystem::path file = original.filename();
+        std::filesystem::path name = DownloadName(file.native(), extension);
+        result = BuildDownloadPath(original.parent_path(), name, destination, file);
+        if (FAILED(result)) {
+            return result;
+        }
     }
     if (!MoveFileExW(source.c_str(), destination.c_str(), flags)) {
         return HRESULT_FROM_WIN32(GetLastError());
