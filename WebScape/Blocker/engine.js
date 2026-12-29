@@ -106,7 +106,7 @@ async function fetchList(url, force, source, visited, allowExpired) {
     } else {
         try {
             const response = await fetch(url, {
-                cache: "no-cache", signal: AbortSignal.timeout(30000),
+                cache: "no-cache",
                 headers: { [source.filterListHeader]: "1" }
             });
             if (!response.ok) {

@@ -651,14 +651,7 @@ bool BrowserFrame::StartTab(int index) {
     if (index < 0 || index >= static_cast<int>(pages.size())) {
         return false;
     }
-    ICoreWebView2Environment* environment = nullptr;
-    for (const ComPtr<BrowserForm>& page : pages) {
-        if (page->GetEnvironment()) {
-            environment = page->GetEnvironment();
-            break;
-        }
-    }
-    return pages[index]->Start(environment);
+    return pages[index]->Start(SharedEnvironment(window));
 }
 
 /// Starts the browser controls for the tabs restored from the saved session.
@@ -1133,7 +1126,8 @@ void BrowserFrame::UpdateIcons() {
         OutputDebugStringW(PRODUCT_NAME L": creating the tab icon list failed.\n");
         return;
     }
-    const int iconIndices[] = { PendingTabIconIndex, APPLICATION_ICON_INDEX };
+    const int pendingIcon = UsesDarkAppTheme() ? DarkGrayGlobeIconIndex : WhiteGlobeIconIndex;
+    const int iconIndices[] = { pendingIcon, APPLICATION_ICON_INDEX };
     for (int index = 0; index < ARRAYSIZE(iconIndices); ++index) {
         HICON icon = LoadApplicationIcon(instance, iconIndices[index], size, size);
         int added;
@@ -1873,6 +1867,7 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
             return 0;
         case WM_SETTINGCHANGE:
         case WM_THEMECHANGED:
+        case WM_SYSCOLORCHANGE:
             UpdateMetrics();
             return 0;
         case SessionCookiesSavedMessage:
@@ -2434,7 +2429,7 @@ bool BrowserFrame::AppendBookmarkItems(HMENU menu, unsigned int folder) {
     UINT position = static_cast<UINT>(GetMenuItemCount(menu));
     for (size_t index = 0; index < count; ++index) {
         const Bookmark& item = *items[index];
-        std::wstring caption = BookmarkMenuTitle(item.title);
+        std::wstring caption = BookmarkMenuTitle(item.Label());
         MENUITEMINFOW entry = {};
         entry.cbSize = sizeof(entry);
         entry.fMask = MIIM_STRING | MIIM_ID | MIIM_DATA | MIIM_BITMAP;
@@ -2442,7 +2437,7 @@ bool BrowserFrame::AppendBookmarkItems(HMENU menu, unsigned int folder) {
         entry.dwTypeData = caption.data();
         entry.dwItemData = item.id;
         entry.hbmpItem = bookmarkImages[item.Icon(populatedFolders)];
-        if (item.url.empty()) {
+        if (item.folder) {
             bool hasChildren = bookmarkMenuChildren.contains(item.id);
             if (!InsertBookmarkPopup(menu, position, entry, hasChildren)) {
                 return false;
@@ -2632,6 +2627,18 @@ const wchar_t* BrowserFrame::PrepareBookmarkMenu() {
     }
     bookmarkMenuRevision = bookmarks.Revision();
     bookmarkMenuReady = true;
+    return nullptr;
+}
+
+ICoreWebView2Environment* BrowserFrame::SharedEnvironment(HWND owner) {
+    BrowserFrame* frame = reinterpret_cast<BrowserFrame*>(GetWindowLongPtrW(owner, GWLP_USERDATA));
+    if (frame) {
+        for (const ComPtr<BrowserForm>& page : frame->pages) {
+            if (page->GetEnvironment()) {
+                return page->GetEnvironment();
+            }
+        }
+    }
     return nullptr;
 }
 

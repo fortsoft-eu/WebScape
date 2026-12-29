@@ -63,6 +63,7 @@ class DownloadManager;
 
 struct ImageDocument {
     Microsoft::WRL::ComPtr<ICoreWebView2WebResourceResponseView> response;
+    std::wstring address;
     std::wstring mime;
 };
 
@@ -105,9 +106,11 @@ private:
     std::wstring address;
     std::wstring frameAddress;
     std::wstring mime;
+    std::wstring extension;
     std::wstring sessionId;
     std::vector<BYTE> content;
     Microsoft::WRL::ComPtr<ICoreWebView2> browser;
+    Microsoft::WRL::ComPtr<ICoreWebView2WebResourceResponseView> documentResponse;
 };
 
 class ImageDrag {
@@ -115,6 +118,7 @@ class ImageDrag {
 public:
     void Initialize(ICoreWebView2* view, HWND window);
     void Navigate(const std::wstring& target);
+    const ImageDocument& GetDocument() const;
     bool HandleMessage(std::wstring_view message, const wchar_t* source);
     void Ready();
     void Start();
@@ -128,7 +132,6 @@ private:
     Microsoft::WRL::ComPtr<ICoreWebView2_2> browser;
     ImageDocument document;
     EventRegistrationToken responseToken = {};
-    std::wstring documentAddress;
     Microsoft::WRL::ComPtr<ImageSaver> pending;
     Microsoft::WRL::ComPtr<ImageSaver> dragging;
     std::wstring prefix;

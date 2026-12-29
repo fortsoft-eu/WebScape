@@ -36,6 +36,7 @@ inline constexpr size_t DownloadHeaderSize = 8192;
 
 const wchar_t* ImageMime(std::string_view bytes);
 const wchar_t* ImageExtension(std::wstring_view mime);
+bool IsImageExtension(const wchar_t* extension);
 std::wstring DownloadExtension(std::wstring_view mime, std::span<const BYTE> content = {});
 std::wstring DownloadName(const std::wstring& name, const std::wstring& extension);
 std::filesystem::path AvailableDownloadName(const std::filesystem::path& directory,

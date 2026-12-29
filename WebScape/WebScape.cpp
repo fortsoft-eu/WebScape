@@ -551,6 +551,16 @@ bool CopyTextToClipboard(HWND owner, const std::wstring& text) {
     return CopyTextToClipboard(owner, text.c_str());
 }
 
+/// Reports whether Windows is set to use the dark theme for applications.
+bool UsesDarkAppTheme() {
+    DWORD light = 1;
+    DWORD size = sizeof(light);
+    LSTATUS result = RegGetValueW(HKEY_CURRENT_USER,
+        L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"AppsUseLightTheme",
+        RRF_RT_REG_DWORD, nullptr, &light, &size);
+    return result == ERROR_SUCCESS && light == 0;
+}
+
 /// Reports whether the browser requests that Windows inhibit its screen saver.
 bool ShouldInhibitScreenSaver() {
     return false;

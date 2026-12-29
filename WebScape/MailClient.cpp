@@ -36,6 +36,14 @@
 
 using namespace NativeText;
 
+struct NewsRange {
+    unsigned int count = 0;
+    unsigned int first = 0;
+    unsigned int high = 0;
+    unsigned int low = 0;
+    unsigned int last = 0;
+};
+
 struct NewsArticle {
     std::string id;
     std::string references;
@@ -1016,7 +1024,7 @@ static bool GroupName(std::string_view value) {
 }
 
 /// Sorts a branch and its descendants before the next sibling, including names with '+' or '-'.
-static bool NewsGroupLess(std::string_view left, std::string_view right) {
+bool NewsGroup::Less(std::string_view left, std::string_view right) {
     for (size_t i = 0; i < left.size() && i < right.size(); ++i) {
         if (left[i] != right[i]) {
             return left[i] == '.' || right[i] != '.' && left[i] < right[i];
@@ -1025,63 +1033,246 @@ static bool NewsGroupLess(std::string_view left, std::string_view right) {
     return left.size() < right.size();
 }
 
-/// Repeats only the necessary parent names when a page starts inside a branch.
-static void AppendNewsGroup(std::string& page, const std::string& base, const NewsGroup& group,
-        std::string_view previous) {
-    std::string_view name = group.name;
-    size_t indent = 0;
-    for (size_t dot = name.find('.'); dot != name.npos; dot = name.find('.', dot + 1)) {
-        std::string_view parent = name.substr(0, dot);
-        if (previous != parent && !previous.starts_with(name.substr(0, dot + 1))) {
-            page.append(indent, ' ');
-            page += parent;
-            page += '\n';
-        }
-        indent += NewsIndent;
+/// Shares the verified status with other pages and tabs displaying this server.
+void NewsGroup::SetAvailable(bool found) const {
+    NewsStatus empty;
+    if (high) {
+        empty = NewsStatus::NoArticles;
+    } else {
+        empty = NewsStatus::ReportedEmpty;
     }
-    page.append(indent, ' ');
-    int icon = group.empty ? EmptyFolderIconIndex : FullFolderIconIndex;
+    std::atomic_ref(status).store(found ? NewsStatus::Full : empty);
+}
+
+static unsigned int ArticleLow(unsigned int first, unsigned int last) {
+    if (last > MailClient::PageSize) {
+        return std::max(first, last - MailClient::PageSize + 1);
+    }
+    return first;
+}
+
+static HRESULT ArticleRange(const std::string& response, std::string_view query, NewsRange& range) {
+    std::istringstream fields(response);
+    unsigned int status = 0;
+    if (!(fields >> status >> range.count >> range.first >> range.high)) {
+        return InvalidReply;
+    }
+    range.last = range.high;
+    if (!SelectPage(query, range.first, range.last)) {
+        return InvalidReply;
+    }
+    range.first = std::max(range.first, 1U);
+    if (!range.count || range.first > range.last) {
+        return S_FALSE;
+    }
+    range.low = ArticleLow(range.first, range.last);
+    return S_OK;
+}
+
+/// Includes generated parents and the repeated path at the start of a page in the row numbers.
+static void IndexNewsGroups(std::vector<NewsGroup>& groups) {
+    size_t row = 0;
+    std::string_view previous;
+    for (NewsGroup& group : groups) {
+        if (row % MailClient::PageSize == 0) {
+            previous = {};
+        }
+        std::string_view name = group.name;
+        for (size_t dot = name.find('.'); dot != name.npos; dot = name.find('.', dot + 1)) {
+            if (previous != name.substr(0, dot) && !previous.starts_with(name.substr(0, dot + 1))) {
+                ++row;
+            }
+        }
+        group.row = row++;
+        previous = name;
+    }
+}
+
+/// Emits only the part of the parent path and group link that belongs to this page.
+static void AppendNewsGroup(std::string& page, const std::string& base, const NewsGroup& group,
+        size_t row, size_t limit) {
+    std::string_view name = group.name;
+    size_t depth = std::ranges::count(name, '.');
+    size_t level = 0;
+    for (size_t dot = name.find('.'); dot != name.npos; dot = name.find('.', dot + 1)) {
+        if (depth - level <= group.row - row && row < limit) {
+            page.append(level * NewsIndent, ' ');
+            page += "<span class=i" + std::to_string(EmptyFolderIconIndex) + ">";
+            page += name.substr(0, dot);
+            page += "</span>\n";
+            ++row;
+        }
+        ++level;
+    }
+    if (group.row >= limit) {
+        return;
+    }
+    page.append(depth * NewsIndent, ' ');
+    NewsStatus status = std::atomic_ref(group.status).load();
+    int icon = EmptyFolderIconIndex;
+    if (status == NewsStatus::Full) {
+        icon = FullFolderIconIndex;
+    } else if (status == NewsStatus::NoArticles) {
+        icon = WhiteFolderIconIndex;
+    }
     page += MessageLink(base + EncodeSelector(name) + "/", icon);
     page += Escape(name) + "</a>\n";
 }
 
-/// Counts real groups only, retaining the same indentation on every page.
-HRESULT MailClient::GroupPage(GopherClient& transfer, const NativeAddress& target) {
+/// Sends the checks for visible candidates together, keeping each write within 4 KB.
+HRESULT MailClient::SendGroupChecks(size_t first, size_t end, std::deque<size_t>& pending) {
+    std::string commands;
+    for (size_t i = first; i < end; ++i) {
+        const NewsGroup& group = transfer.newsGroups->at(i);
+        if (std::atomic_ref(group.status).load() != NewsStatus::Unchecked) {
+            continue;
+        }
+        std::string request = "GROUP " + group.name + "\r\nOVER " + std::to_string(group.low) + "-"
+            + std::to_string(group.high) + "\r\n";
+        if (commands.size() + request.size() > 4096) {
+            break;
+        }
+        commands += request;
+        pending.push_back(i);
+    }
+    if (commands.empty()) {
+        return S_OK;
+    }
+    return channel.Send(commands);
+}
+
+/// Checks a pipelined overview against the actual range returned by GROUP.
+HRESULT MailClient::CheckGroup(const NewsGroup& group) {
+    HRESULT result = Command({});
+    if (FAILED(result) && result != LoginRequired) {
+        return result;
+    }
+    NewsRange range;
+    bool available = code == 211 && ArticleRange(response, {}, range) == S_OK;
+    result = Command({});
+    if (FAILED(result) && result != LoginRequired) {
+        return result;
+    }
+    bool found = false;
+    if (code == 224) {
+        result = ReadOverview(group.name, range);
+        if (FAILED(result)) {
+            return result;
+        }
+        found = result == S_OK;
+    }
+    if (available
+        && !found
+        && (code == 500 || code == 501 || range.low < group.low || range.last > group.high)) {
+        return S_FALSE;
+    }
+    group.SetAvailable(available && found);
+    return S_OK;
+}
+
+/// Rechecks changed article ranges and servers that require XOVER or HEAD after draining the batch.
+HRESULT MailClient::VerifyGroup(const NewsGroup& group) {
+    HRESULT result = Command("GROUP " + group.name);
+    if (FAILED(result)) {
+        return result;
+    }
+    NewsRange range;
+    bool available = code == 211 && ArticleRange(response, {}, range) == S_OK;
+    if (available) {
+        result = ReadArticles(group.name, range);
+        if (FAILED(result)) {
+            return result;
+        }
+    }
+    group.SetAvailable(available && result == S_OK);
+    return S_OK;
+}
+
+/// Uses text rows for pagination and real link indices for full-list search.
+HRESULT MailClient::GroupPage(GopherClient& transfer, const NativeAddress& target, MailClient* mail) {
     const std::vector<NewsGroup>& groups = *transfer.newsGroups;
     std::string_view query = target.query;
     unsigned int number = 1;
-    if (!query.empty()) {
-        if (!query.starts_with("page=")
-                || !ParseNumber(query.substr(5), number)
-                || !number
-                || number > 1 && number > (groups.size() + PageSize - 1) / PageSize) {
-            return E_INVALIDARG;
+    if (!query.empty()
+        && (!query.starts_with("page=")
+            || !ParseNumber(query.substr(5), number)
+            || !number
+            || number > 1 && (groups.empty() || number - 1 > groups.back().row / PageSize))) {
+        return E_INVALIDARG;
+    }
+    size_t row = (number - 1) * PageSize;
+    size_t limit = row + PageSize;
+    size_t first = std::ranges::lower_bound(groups, row, {}, &NewsGroup::row) - groups.begin();
+    size_t end = std::ranges::lower_bound(groups, limit, {}, &NewsGroup::row) - groups.begin();
+    std::string base = MailBase(target);
+    transfer.listingStart = "<style>#gopher-menu{white-space:pre}</style><body><pre id=gopher-menu "
+        "data-first=" + std::to_string(first) + ">";
+    std::string page = transfer.PageHeader(target) + transfer.menuStyle + transfer.listingStart;
+    std::deque<size_t> pending;
+    size_t sent = first;
+    size_t current = row;
+    for (size_t i = first; i < end; ++i) {
+        const NewsGroup& group = groups[i];
+        if (i >= sent && std::atomic_ref(group.status).load() == NewsStatus::Unchecked) {
+            if (!mail) {
+                return E_PENDING;
+            }
+            HRESULT result = mail->SendGroupChecks(i, end, pending);
+            if (FAILED(result)) {
+                return result;
+            }
+            sent = pending.empty() ? end : pending.back() + 1;
+        }
+        if (!pending.empty() && pending.front() == i) {
+            HRESULT result = mail->CheckGroup(group);
+            pending.pop_front();
+            if (FAILED(result)) {
+                return result;
+            }
+            if (result == S_FALSE) {
+                while (!pending.empty()) {
+                    result = mail->CheckGroup(groups[pending.front()]);
+                    pending.pop_front();
+                    if (FAILED(result)) {
+                        return result;
+                    }
+                }
+            }
+        }
+        if (std::atomic_ref(group.status).load() == NewsStatus::Unchecked) {
+            HRESULT result = mail->VerifyGroup(group);
+            if (FAILED(result)) {
+                return result;
+            }
+        }
+        size_t start = page.size();
+        AppendNewsGroup(page, base, group, current, limit);
+        current = group.row + 1;
+        HRESULT result = transfer.PublishRows(target, std::string_view(page).substr(start));
+        if (FAILED(result)) {
+            return result;
         }
     }
-    size_t first = (number - 1) * PageSize;
-    size_t end = std::min(first + PageSize, groups.size());
-    std::string base = MailBase(target);
-    std::string page = transfer.PageHeader(target) + transfer.menuStyle + "<pre id=gopher-menu data-first="
-        + std::to_string(first) + ">";
-    std::string_view previous;
-    for (size_t i = first; i < end; ++i) {
-        AppendNewsGroup(page, base, groups[i], previous);
-        previous = groups[i].name;
+    if (end < groups.size()) {
+        AppendNewsGroup(page, base, groups[end], current, limit);
     }
-    if (first) {
+    if (number > 1) {
         std::string address = number == 2 ? base : "?page=" + std::to_string(number - 1);
-        page += "\n<a href=\"" + Escape(address) + "\">← … " + std::to_string(first) + "</a>";
+        page += "\n<a href=\"" + Escape(address) + "\">← … " + std::to_string(row) + "</a>";
     }
     if (end < groups.size()) {
-        page += first ? "  " : "\n";
+        page += number > 1 ? "  " : "\n";
         page += "<a href=\"?page=" + std::to_string(number + 1) + "\">";
-        page += std::to_string(end + 1) + " … →</a>";
+        page += std::to_string(limit + 1) + " … →</a>";
     }
-    return transfer.FinishRows(target, page);
+    return transfer.FinishRows(target, page, true);
 }
 
 /// Reads the server's active list once and orders it before selecting a page.
 HRESULT MailClient::Groups() {
+    if (transfer.newsGroups) {
+        return GroupPage(transfer, target, this);
+    }
     HRESULT result = Command("LIST ACTIVE");
     if (FAILED(result)) {
         return result;
@@ -1099,10 +1290,12 @@ HRESULT MailClient::Groups() {
             return result;
         }
         if (line == ".") {
-            std::ranges::sort(*groups, NewsGroupLess, &NewsGroup::name);
+            std::ranges::sort(*groups, NewsGroup::Less, &NewsGroup::name);
             groups->erase(std::ranges::unique(*groups, {}, &NewsGroup::name).begin(), groups->end());
+            IndexNewsGroups(*groups);
+            transfer.FinishSource();
             transfer.newsGroups = std::move(groups);
-            return GroupPage(transfer, target);
+            return GroupPage(transfer, target, this);
         }
         if (line.size() + 2 > remaining || ++rows > MaximumListingEntries) {
             return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
@@ -1118,7 +1311,11 @@ HRESULT MailClient::Groups() {
         }
         unsigned int high = 0;
         unsigned int low = 0;
-        group.empty = fields >> high >> low && (!high || high < low);
+        if (fields >> high >> low && high && high >= low) {
+            group.low = ArticleLow(std::max(low, 1U), high);
+            group.high = high;
+            group.status = NewsStatus::Unchecked;
+        }
         groups->push_back(std::move(group));
     }
     return HRESULT_FROM_WIN32(ERROR_CANCELLED);
@@ -1320,22 +1517,59 @@ static void AddThread(NewsListing& listing, NewsArticle& article, size_t indent)
     }
 }
 
-/// Reads a range of article summaries for the selected newsgroup.
-HRESULT MailClient::Articles(const std::string& group) {
-    std::istringstream range(response);
-    unsigned int status = 0;
-    unsigned int count = 0;
-    unsigned int first = 0;
-    unsigned int last = 0;
-    if (!(range >> status >> count >> first >> last) || !SelectPage(target.query, first, last)) {
-        return InvalidReply;
+/// Checks the same article numbers for a folder icon and for the opened group.
+HRESULT MailClient::ReadOverview(const std::string& group, const NewsRange& range,
+        std::map<unsigned int, NewsArticle>* articles) {
+    NewsListing preview;
+    bool found = false;
+    size_t remaining = MaximumList;
+    std::string line;
+    while (true) {
+        HRESULT result = channel.ReadLine(line, 1024 * 1024);
+        if (FAILED(result)) {
+            return result;
+        }
+        if (line == ".") {
+            break;
+        }
+        if (line.size() + 2 > remaining) {
+            return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+        }
+        remaining -= line.size() + 2;
+        std::string_view row(line);
+        unsigned int index = 0;
+        if (!ParseNumber(NextField(row, '\t'), index) || index < range.low || index > range.last) {
+            continue;
+        }
+        found = true;
+        if (!articles) {
+            continue;
+        }
+        if (articles->contains(index)) {
+            return InvalidReply;
+        }
+        NewsArticle& article = (*articles)[index];
+        article.subject = MimeMessage::DecodeWords(NextField(row, '\t'));
+        article.author = NewsAuthor(NextField(row, '\t'));
+        article.date = NextField(row, '\t');
+        article.id = NextField(row, '\t');
+        article.references = NextField(row, '\t');
+        std::string path = group + "/" + std::to_string(index);
+        result = PublishArticle(preview, article, path);
+        if (FAILED(result)) {
+            return result;
+        }
     }
-    std::string page = transfer.PageHeader(target) + transfer.menuStyle + "<pre id=gopher-menu>";
-    if (!count || !last || first > last) {
-        return FinishList(page, 0, 0);
+    if (found) {
+        return S_OK;
     }
-    unsigned int low = last > PageSize ? std::max(first, last - PageSize + 1) : std::max(first, 1U);
-    std::string selection = std::to_string(low) + "-" + std::to_string(last);
+    return S_FALSE;
+}
+
+/// Uses the legacy overview or individual headers when OVER is unavailable.
+HRESULT MailClient::ReadArticles(const std::string& group, const NewsRange& range,
+        std::map<unsigned int, NewsArticle>* articles) {
+    std::string selection = std::to_string(range.low) + "-" + std::to_string(range.last);
     HRESULT result = Command("OVER " + selection);
     if (SUCCEEDED(result) && code == 500) {
         result = Command("XOVER " + selection);
@@ -1343,73 +1577,125 @@ HRESULT MailClient::Articles(const std::string& group) {
     if (FAILED(result)) {
         return result;
     }
-    std::map<unsigned int, NewsArticle> articles;
-    NewsListing preview;
     if (code == 224) {
-        size_t remaining = MaximumList;
-        std::string line;
-        while (true) {
-            result = channel.ReadLine(line, 1024 * 1024);
+        return ReadOverview(group, range, articles);
+    }
+    if (code == 423 || code == 420) {
+        return S_FALSE;
+    }
+    if (code != 500 && code != 501) {
+        return InvalidReply;
+    }
+    NewsListing preview;
+    for (unsigned int index = range.last; index >= range.low; --index) {
+        result = Command("HEAD " + std::to_string(index));
+        if (FAILED(result)) {
+            return result;
+        }
+        if (code == 221) {
+            std::string headers;
+            result = Block(headers, MaximumHeaders);
             if (FAILED(result)) {
                 return result;
             }
-            if (line == ".") {
-                break;
+            if (!articles) {
+                return S_OK;
             }
-            if (line.size() + 2 > remaining) {
-                return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
+            NewsArticle& article = (*articles)[index];
+            article.subject = MimeMessage::DecodeWords(MimeMessage::Field(headers, "Subject"));
+            article.author = NewsAuthor(MimeMessage::Field(headers, "From"));
+            article.date = MimeMessage::Field(headers, "Date");
+            article.id = MimeMessage::Field(headers, "Message-ID");
+            article.references = MimeMessage::Field(headers, "References");
+            if (article.references.empty()) {
+                article.references = MimeMessage::Field(headers, "In-Reply-To");
             }
-            remaining -= line.size() + 2;
-            std::string_view row(line);
-            unsigned int index = 0;
-            if (!ParseNumber(NextField(row, '\t'), index) || index < low || index > last) {
-                continue;
-            }
-            if (articles.contains(index)) {
-                return InvalidReply;
-            }
-            NewsArticle& article = articles[index];
-            article.subject = MimeMessage::DecodeWords(NextField(row, '\t'));
-            article.author = NewsAuthor(NextField(row, '\t'));
-            article.date = NextField(row, '\t');
-            article.id = NextField(row, '\t');
-            article.references = NextField(row, '\t');
             std::string path = group + "/" + std::to_string(index);
             result = PublishArticle(preview, article, path);
             if (FAILED(result)) {
                 return result;
             }
         }
-    } else if (code == 500 || code == 501) {
-        for (unsigned int index = last; index >= low; --index) {
-            result = Command("HEAD " + std::to_string(index));
-            if (FAILED(result)) {
-                return result;
-            }
-            if (code == 221) {
-                std::string headers;
-                result = Block(headers, MaximumHeaders);
-                if (FAILED(result)) {
-                    return result;
-                }
-                NewsArticle& article = articles[index];
-                article.subject = MimeMessage::DecodeWords(MimeMessage::Field(headers, "Subject"));
-                article.author = NewsAuthor(MimeMessage::Field(headers, "From"));
-                article.date = MimeMessage::Field(headers, "Date");
-                article.id = MimeMessage::Field(headers, "Message-ID");
-                article.references = MimeMessage::Field(headers, "References");
-                if (article.references.empty()) {
-                    article.references = MimeMessage::Field(headers, "In-Reply-To");
-                }
-                std::string path = group + "/" + std::to_string(index);
-                result = PublishArticle(preview, article, path);
-                if (FAILED(result)) {
-                    return result;
-                }
-            }
+    }
+    if (articles && !articles->empty()) {
+        return S_OK;
+    }
+    return S_FALSE;
+}
+
+static void StartNewsHeader(std::string& page) {
+    page += "<style>#news-header{border-collapse:collapse;max-width:100%}#news-header th,#news-header td{"
+        "padding:0;vertical-align:baseline}#news-header th{text-align:start;white-space:nowrap;padding-"
+        "inline-end:2ch}#news-header td{overflow-wrap:anywhere}</style><table id=news-header>";
+}
+
+static void AppendNewsField(std::string& page, std::string_view name, std::string_view value) {
+    page += "<tr><th scope=row>";
+    page += name;
+    page += ":</th><td>" + Escape(value) + "</td></tr>";
+}
+
+/// Shows the group's own description and server estimates above the first and all subsequent pages.
+HRESULT MailClient::GroupHeader(const std::string& group, const NewsRange& range) {
+    std::string& header = transfer.listingStart;
+    header = "<body>";
+    StartNewsHeader(header);
+    AppendNewsField(header, "Newsgroup", group);
+    HRESULT result = Command("LIST NEWSGROUPS " + group);
+    if (FAILED(result) && result != LoginRequired) {
+        return result;
+    }
+    if (code == 215) {
+        std::string descriptions;
+        result = Block(descriptions, MaximumList);
+        if (FAILED(result)) {
+            return result;
         }
-    } else if (code != 423 && code != 420) {
-        return InvalidReply;
+        std::string_view data(descriptions);
+        std::string_view line;
+        while (NextLine(data, line)) {
+            size_t end = line.find_first_of(" \t");
+            if (line.substr(0, end) != group) {
+                continue;
+            }
+            size_t start = line.find_first_not_of(" \t", end);
+            if (start != line.npos && line.substr(start) != "?") {
+                AppendNewsField(header, "Description", MimeMessage::DecodeWords(line.substr(start)));
+            }
+            break;
+        }
+    }
+    AppendNewsField(header, "Articles (server)", std::to_string(range.count));
+    if (range.count && range.first <= range.high) {
+        std::string numbers = std::to_string(range.first) + "—" + std::to_string(range.high);
+        AppendNewsField(header, "Article numbers", numbers);
+    }
+    header += "</table><hr><pre id=gopher-menu>";
+    return S_OK;
+}
+
+/// Reads a range of article summaries for the selected newsgroup.
+HRESULT MailClient::Articles(const std::string& group) {
+    NewsRange range;
+    HRESULT result = ArticleRange(response, target.query, range);
+    if (FAILED(result)) {
+        return result;
+    }
+    bool empty = result == S_FALSE;
+    result = GroupHeader(group, range);
+    if (FAILED(result)) {
+        return result;
+    }
+    std::string page = transfer.PageHeader(target) + transfer.menuStyle + transfer.listingStart;
+    std::map<unsigned int, NewsArticle> articles;
+    if (!empty) {
+        result = ReadArticles(group, range, &articles);
+        if (FAILED(result)) {
+            return result;
+        }
+    }
+    if (target.query.empty()) {
+        transfer.newsStatus = articles.empty() ? NewsStatus::NoArticles : NewsStatus::Full;
     }
     LinkArticles(articles);
     NewsListing listing;
@@ -1424,7 +1710,7 @@ HRESULT MailClient::Articles(const std::string& group) {
     if (FAILED(result)) {
         return result;
     }
-    return FinishList(page, low, std::max(first, 1U));
+    return FinishList(page, range.low, range.first);
 }
 
 /// Routes a news address to the group list, an article list or a specific article.
@@ -1475,18 +1761,18 @@ HRESULT MailClient::ShowMessage(HANDLE file) {
 }
 
 static void AppendNewsHeader(std::string& page, std::string_view raw) {
-    page += "<style>#news-header{border-collapse:collapse;max-width:100%}#news-header th,#news-header td{"
-        "padding:0;vertical-align:baseline}#news-header th{text-align:start;white-space:nowrap;padding-"
-        "inline-end:2ch}#news-header td{overflow-wrap:anywhere}</style><table id=news-header>";
+    StartNewsHeader(page);
     for (std::string_view name : { "From", "Organization", "Date", "Newsgroups", "Followup-To", "Subject" }) {
         std::string value = MimeMessage::Field(raw, name);
         if (value.empty()) {
             continue;
         }
-        value = name == "From" ? NewsAuthor(value) : MimeMessage::DecodeWords(value);
-        page += "<tr><th scope=row>";
-        page += name;
-        page += ":</th><td>" + Escape(value) + "</td></tr>";
+        if (name == "From") {
+            value = NewsAuthor(value);
+        } else {
+            value = MimeMessage::DecodeWords(value);
+        }
+        AppendNewsField(page, name, value);
     }
     page += "</table>";
 }

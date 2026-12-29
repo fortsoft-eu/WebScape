@@ -299,7 +299,11 @@ winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::RunDownload(
         result = E_OUTOFMEMORY;
     }
     if (client->downloadStatus == E_PENDING) {
-        client->downloadStatus = FAILED(result) ? result : HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+        if (FAILED(result)) {
+            client->downloadStatus = result;
+        } else {
+            client->downloadStatus = HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+        }
         if (!client->canceled) {
             PostMessageW(client->downloadWindow, DownloadPromptMessage, TRUE, 0);
         }
@@ -450,9 +454,7 @@ std::wstring GopherClient::FileName(const std::wstring& address, std::wstring& e
             ch = L'_';
         }
     }
-    if (!IsScpDirectory(address)
-        && PathMatchSpecW(name.c_str(),
-            L"*.jpg;*.jpeg;*.jpe;*.jfif;*.gif;*.png;*.apng;*.bmp;*.webp;*.avif;*.ico;*.tif;*.tiff;*.svg")) {
+    if (!IsScpDirectory(address) && IsImageExtension(PathFindExtensionW(name.c_str()))) {
         if (extension.empty()) {
             extension = L".bin";
         }
@@ -601,9 +603,10 @@ static HRESULT ResolveProxy(const NativeAddress& target, ProxySettings& proxy) {
     return S_OK;
 }
 
-/// Waits for socket readiness while checking cancellation and the transfer deadline.
-HRESULT NativeSocket::WaitSocket(SOCKET connection, bool write, const std::atomic_bool& canceled) {
-    ULONGLONG deadline = GetTickCount64() + TransferTimeout;
+/// Waits for socket readiness while checking cancellation and any transfer deadline.
+HRESULT NativeSocket::WaitSocket(SOCKET connection, bool write, const std::atomic_bool& canceled,
+        DWORD timeout) {
+    ULONGLONG deadline = GetTickCount64() + timeout;
     while (!canceled) {
         WSAPOLLFD request = {};
         request.fd = connection;
@@ -615,7 +618,7 @@ HRESULT NativeSocket::WaitSocket(SOCKET connection, bool write, const std::atomi
         if (ready) {
             return S_OK;
         }
-        if (GetTickCount64() >= deadline) {
+        if (timeout != INFINITE && GetTickCount64() >= deadline) {
             return HRESULT_FROM_WIN32(WSAETIMEDOUT);
         }
     }
@@ -684,7 +687,7 @@ HRESULT GopherClient::ConnectServer(const std::wstring& host, unsigned short por
         }
         result = HRESULT_FROM_WIN32(error);
         if (error == WSAEWOULDBLOCK) {
-            result = WaitSocket(candidate, true, canceled);
+            result = WaitSocket(candidate, true, canceled, INFINITE);
             if (SUCCEEDED(result)) {
                 int length = sizeof(error);
                 int read = getsockopt(candidate, SOL_SOCKET, SO_ERROR,
@@ -982,15 +985,21 @@ static std::string MenuImage(int index) {
 /// Builds the directory stylesheet with embedded icons that remain available when printing.
 static std::string MenuStyle() {
     std::string style = "<style>body{margin:calc(16px / var(--gopher-scale,1))}#gopher-menu{margin:0;padding-"
-        "inline-start:calc(24px / var(--gopher-scale,1))}a[class]::before{content:'';display:inline-block;"
-        "zoom:calc(1 / var(--gopher-scale,1));width:16px;height:16px;margin-inline:-24px 8px;vertical-align:"
-        "middle;background:var(--gopher-icon) no-repeat}@media print{body{--gopher-scale:1}a[class]::before{"
-        "background:none;content:var(--gopher-icon);line-height:0}}";
-    constexpr int indices[] = { FullFolderIconIndex, EmptyFolderIconIndex, DocumentIconIndex, PdfIconIndex };
+        "inline-start:calc(24px / var(--gopher-scale,1))}#gopher-menu [class]::before{content:'';display:"
+        "inline-block;zoom:calc(1 / var(--gopher-scale,1));width:16px;height:16px;margin-inline:-24px 8px;"
+        "vertical-align:middle;background:var(--gopher-icon) no-repeat}@media print{body{--gopher-scale:1}"
+        "#gopher-menu [class]::before{background:none;content:var(--gopher-icon);line-height:0}}";
+    constexpr int indices[] = {
+        FullFolderIconIndex,
+        EmptyFolderIconIndex,
+        WhiteFolderIconIndex,
+        DocumentIconIndex,
+        PdfIconIndex
+    };
     for (int index : indices) {
         std::string image = MenuImage(index);
         if (!image.empty()) {
-            style += "a.i" + std::to_string(index) + "::before{--gopher-icon:url(data:image/png;base64,"
+            style += ".i" + std::to_string(index) + "::before{--gopher-icon:url(data:image/png;base64,"
                 + image + ")}";
         }
     }
@@ -1543,7 +1552,8 @@ HRESULT GopherClient::PublishRows(const NativeAddress& target, std::string_view 
         if (IsCapsule(target.protocol)) {
             opening += "<style>h1,h2,h3{display:inline;font:inherit}</style><body><pre id=gopher-content>";
         } else {
-            opening += menuStyle + "<body><pre id=gopher-menu>";
+            opening += menuStyle;
+            opening += listingStart.empty() ? "<body><pre id=gopher-menu>" : listingStart;
         }
         opening += rows;
         opening += "</pre>";
@@ -2088,7 +2098,10 @@ void GopherClient::CompleteResponse(HRESULT result, const std::string& content,
             OutputDebugStringW(PRODUCT_NAME L": could not deliver the native response.\n");
         }
     }
-    if (!canceled && SUCCEEDED(result) && (pageResult == S_OK || pageResult == E_PENDING)) {
+    if (progressWindow
+            && !canceled
+            && SUCCEEDED(result)
+            && (pageResult == S_OK || pageResult == E_PENDING)) {
         SendMessageW(progressWindow, NativeDocumentMessage, reinterpret_cast<WPARAM>(this), 0);
     }
     if (FAILED(deferral->Complete())) {
@@ -2220,7 +2233,7 @@ void GopherClient::Deliver(ICoreWebView2* browser, bool ready) {
 
 /// Retains the response before the protocol parser changes any lines or builds a preview.
 void GopherClient::AppendSource(std::string_view bytes) {
-    if (sourceOverflow || ftpStream || IsBinaryPage()) {
+    if (pageSource || sourceOverflow || ftpStream || IsBinaryPage()) {
         return;
     }
     if (bytes.size() > 2 * MaximumPageSize - sourceBytes.size()) {
@@ -2339,6 +2352,30 @@ static std::wstring NativePageKey(const std::wstring& address) {
     return key;
 }
 
+/// Looks up the first article page in the server's sorted group list.
+static const NewsGroup* CachedNewsGroup(const std::wstring& key) {
+    size_t path = key.find(L'/', ARRAYSIZE(NntpPrefix) - 1);
+    std::wstring server = key.substr(0, path + 1);
+    std::map<std::wstring, NativePageResponse>::const_iterator page = nativePages.find(server);
+    if (page == nativePages.end() || !page->second.newsGroups) {
+        return nullptr;
+    }
+    NativeAddress target;
+    if (!ParseAddress(key, target)) {
+        return nullptr;
+    }
+    if (target.selector.ends_with('/')) {
+        target.selector.pop_back();
+    }
+    const std::vector<NewsGroup>& groups = *page->second.newsGroups;
+    std::vector<NewsGroup>::const_iterator group = std::ranges::lower_bound(groups, target.selector,
+        NewsGroup::Less, &NewsGroup::name);
+    if (group != groups.end() && group->name == target.selector) {
+        return &*group;
+    }
+    return nullptr;
+}
+
 /// Returns a completed text document without starting another transfer.
 NativePageResponse GopherClient::CachedPage(const std::wstring& url) {
     bool source = IsNativeSource(url);
@@ -2348,6 +2385,17 @@ NativePageResponse GopherClient::CachedPage(const std::wstring& url) {
         return {};
     }
     if (!source) {
+        if (page->second.newsStatus != NewsStatus::Unchecked) {
+            const NewsGroup* group = CachedNewsGroup(key);
+            if (group) {
+                NewsStatus status = std::atomic_ref(group->status).load();
+                bool full = status == NewsStatus::Full;
+                bool cachedFull = page->second.newsStatus == NewsStatus::Full;
+                if (status != NewsStatus::Unchecked && full != cachedFull) {
+                    return {};
+                }
+            }
+        }
         return page->second;
     }
     NativePageResponse snapshot;
@@ -2384,6 +2432,13 @@ void GopherClient::CachePage(const std::wstring& url) const {
         snapshot.document = renderedPage;
         snapshot.source = pageSource;
         snapshot.newsGroups = newsGroups;
+        snapshot.newsStatus = newsStatus;
+        if (newsStatus != NewsStatus::Unchecked) {
+            const NewsGroup* group = CachedNewsGroup(key);
+            if (group) {
+                group->SetAvailable(newsStatus == NewsStatus::Full);
+            }
+        }
         snapshot.mime = streaming || convertHtml ? L"text/html; charset=utf-8" : mime;
         snapshot.ftpFile = ftpFile;
         snapshot.mailTls = mailTls;
@@ -2459,7 +2514,7 @@ winrt::fire_and_forget GopherClient::LoadPage(std::shared_ptr<GopherClient> clie
     HRESULT result = E_FAIL;
     try {
         result = co_await client->FetchAsync();
-        if (result == S_OK) {
+        if (result == S_OK && !client->pageSource) {
             client->FinishSource();
         }
         if (result == S_OK && source) {
@@ -2535,7 +2590,25 @@ HRESULT GopherClient::Show(const std::shared_ptr<GopherClient>& client, ICoreWeb
     client->menuStyle = style;
     client->pageStyle = Utf8(PageStyle());
     client->progressWindow = owner;
-    if (snapshot.mime.empty() && !source) {
+    if (snapshot.newsGroups) {
+        client->newsGroups = std::move(snapshot.newsGroups);
+        NativeAddress target;
+        HRESULT result;
+        if (ParseAddress(client->address, target)) {
+            result = MailClient::GroupPage(*client, target);
+        } else {
+            result = E_INVALIDARG;
+        }
+        if (result == E_PENDING) {
+            client->pageSource = std::move(snapshot.source);
+            snapshot.mime.clear();
+        } else if (FAILED(result)) {
+            return result;
+        } else {
+            snapshot.document = std::make_shared<const std::string>(std::move(client->body));
+        }
+    }
+    if (owner && snapshot.mime.empty() && !source) {
         std::weak_ptr<GopherClient> current = client;
         client->callback = Microsoft::WRL::Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
             std::bind_front(&GopherClient::ScriptCompleted, current));
@@ -2549,18 +2622,6 @@ HRESULT GopherClient::Show(const std::shared_ptr<GopherClient>& client, ICoreWeb
         client->arguments = arguments;
         client->environment = environment;
         if (!snapshot.mime.empty()) {
-            if (snapshot.newsGroups) {
-                NativeAddress target;
-                client->newsGroups = std::move(snapshot.newsGroups);
-                result = ParseAddress(client->address, target)
-                    ? MailClient::GroupPage(*client, target)
-                    : E_INVALIDARG;
-                if (FAILED(result)) {
-                    client->CompleteResponse(result, client->body, snapshot.mime);
-                    return S_OK;
-                }
-                snapshot.document = std::make_shared<const std::string>(std::move(client->body));
-            }
             client->ftpStorage = std::move(snapshot.storage);
             if (snapshot.stream) {
                 result = snapshot.stream->Clone(&client->ftpStream);

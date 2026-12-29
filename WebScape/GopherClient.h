@@ -50,15 +50,23 @@ inline constexpr UINT NativeDocumentMessage = WM_APP + 103;
 
 namespace NativeSocket {
 
-    inline constexpr DWORD TransferTimeout = 30000;
+    inline constexpr DWORD TransferTimeout = 120000;
 
-    HRESULT WaitSocket(SOCKET connection, bool write, const std::atomic_bool& canceled);
+    HRESULT WaitSocket(SOCKET connection, bool write, const std::atomic_bool& canceled,
+        DWORD timeout = TransferTimeout);
     HRESULT SendAll(SOCKET connection, std::string_view bytes, const std::atomic_bool& canceled);
 }
 
 struct GopherProgress {
     TextId text;
     std::wstring detail;
+};
+
+enum class NewsStatus {
+    ReportedEmpty,
+    Unchecked,
+    NoArticles,
+    Full
 };
 
 struct NewsGroup;
@@ -69,6 +77,7 @@ struct NativePageResponse {
     std::shared_ptr<const std::string> document;
     std::shared_ptr<const std::string> source;
     std::shared_ptr<const std::vector<NewsGroup>> newsGroups;
+    NewsStatus newsStatus = NewsStatus::Unchecked;
     std::wstring mime;
     bool ftpFile = false;
     bool mailTls = false;
@@ -203,11 +212,13 @@ private:
     std::shared_ptr<const std::string> pageSource;
     std::shared_ptr<const std::string> renderedPage;
     std::shared_ptr<const std::vector<NewsGroup>> newsGroups;
+    NewsStatus newsStatus = NewsStatus::Unchecked;
     std::wstring mime;
     std::string readerType;
     MarkdownPreview markdown;
     PageContent documentContent = PageContent::Unknown;
     std::string header;
+    std::string listingStart;
     std::string pendingRows;
     std::string streamedDocument;
     bool finalRows = false;

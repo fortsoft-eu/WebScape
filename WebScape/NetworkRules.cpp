@@ -420,7 +420,9 @@ bool IsHtmlFile(const std::wstring& path) {
     const wchar_t* suffix = path.c_str() + extension;
     return _wcsicmp(suffix, L".htm") == 0
         || _wcsicmp(suffix, L".html") == 0
-        || _wcsicmp(suffix, L".xhtml") == 0;
+        || _wcsicmp(suffix, L".xhtml") == 0
+        || _wcsicmp(suffix, L".mht") == 0
+        || _wcsicmp(suffix, L".mhtml") == 0;
 }
 
 /// Converts an absolute or relative local path to a file URI.

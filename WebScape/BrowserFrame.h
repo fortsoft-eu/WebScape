@@ -78,6 +78,7 @@ public:
     static bool CreateInitial(HINSTANCE instance, const std::wstring& target, int showCommand);
     static bool Translate(MSG& message);
     static bool ClosingTabs(HWND owner);
+    static ICoreWebView2Environment* SharedEnvironment(HWND owner);
     static void UpdateIdleStatus();
     static void BrowsingDataChanged();
     static void UpdateBookmarkContent(HWND owner, const std::wstring& address, PageContent content);

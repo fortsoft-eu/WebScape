@@ -32,9 +32,16 @@
 
 struct NewsGroup {
     std::string name;
-    bool empty = false;
+    size_t row = 0;
+    unsigned int low = 0;
+    unsigned int high = 0;
+    mutable NewsStatus status = NewsStatus::ReportedEmpty;
+
+    static bool Less(std::string_view left, std::string_view right);
+    void SetAvailable(bool found) const;
 };
 
+struct NewsRange;
 struct NewsArticle;
 struct NewsListing;
 
@@ -45,7 +52,7 @@ public:
 
     MailClient(GopherClient& transfer, const NativeAddress& target, const SOCKET& connection);
     HRESULT Fetch(HANDLE file);
-    static HRESULT GroupPage(GopherClient& transfer, const NativeAddress& target);
+    static HRESULT GroupPage(GopherClient& transfer, const NativeAddress& target, MailClient* mail = nullptr);
 
 private:
     struct ImapReply {
@@ -87,7 +94,15 @@ private:
     HRESULT Pop(HANDLE file);
     HRESULT PopList(const std::map<unsigned int, std::string>& identifiers);
     HRESULT Groups();
+    HRESULT SendGroupChecks(size_t first, size_t end, std::deque<size_t>& pending);
+    HRESULT CheckGroup(const NewsGroup& group);
+    HRESULT VerifyGroup(const NewsGroup& group);
+    HRESULT ReadOverview(const std::string& group, const NewsRange& range,
+        std::map<unsigned int, NewsArticle>* articles = nullptr);
+    HRESULT ReadArticles(const std::string& group, const NewsRange& range,
+        std::map<unsigned int, NewsArticle>* articles = nullptr);
     HRESULT News(HANDLE file);
+    HRESULT GroupHeader(const std::string& group, const NewsRange& range);
     HRESULT Articles(const std::string& group);
     HRESULT PublishArticle(NewsListing& listing, NewsArticle& article, const std::string& path);
     HRESULT ShowMessage(HANDLE file);

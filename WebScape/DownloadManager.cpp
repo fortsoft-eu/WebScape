@@ -399,8 +399,12 @@ HRESULT DownloadManager::Initialize(ICoreWebView2* webView, HWND parent, Request
     return result;
 }
 
-/// Starts the page's Save As operation with the application's callback.
-HRESULT DownloadManager::ShowPageSave(ICoreWebView2ShowSaveAsUICompletedHandler* callback) {
+/// Saves standalone images from the loaded response and delegates other pages to WebView.
+HRESULT DownloadManager::ShowPageSave(ICoreWebView2ShowSaveAsUICompletedHandler* callback,
+        const ImageDocument& document) {
+    if (document.response) {
+        return SavePageImage(&document);
+    }
     if (!pageBrowser) {
         HRESULT result = browser.As(&pageBrowser);
         if (SUCCEEDED(result)) {
@@ -656,18 +660,17 @@ HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*,
 }
 
 /// Saves an image document directly, without starting a second WebView download.
-HRESULT DownloadManager::SavePageImage(ICoreWebView2SaveAsUIShowingEventArgs* arguments) {
-    HRESULT result = arguments->put_Cancel(TRUE);
-    if (FAILED(result) || savingImage) {
-        return result;
+HRESULT DownloadManager::SavePageImage(const ImageDocument* document) {
+    if (savingImage) {
+        return S_OK;
     }
     PWSTR source = nullptr;
-    result = browser->get_Source(&source);
+    HRESULT result = browser->get_Source(&source);
     if (SUCCEEDED(result)) {
         savingImage = Microsoft::WRL::Make<ImageSaver>();
         if (savingImage) {
             std::wstring address(source);
-            savingImage->Start(browser.Get(), owner, address, address, PageImageReadyMessage, true);
+            savingImage->Start(browser.Get(), owner, address, address, PageImageReadyMessage, true, document);
         } else {
             result = E_OUTOFMEMORY;
         }
@@ -692,7 +695,11 @@ HRESULT DownloadManager::ChoosePagePath(ICoreWebView2SaveAsUIShowingEventArgs* a
     HRESULT result = arguments->get_ContentMimeType(&mime);
     if (SUCCEEDED(result) && mime && !_wcsnicmp(mime, L"image/", 6)) {
         CoTaskMemFree(mime);
-        return SavePageImage(arguments);
+        result = arguments->put_Cancel(TRUE);
+        if (SUCCEEDED(result)) {
+            return SavePageImage(nullptr);
+        }
+        return result;
     }
     bool html = mime && (!_wcsicmp(mime, L"text/html") || !_wcsicmp(mime, L"application/xhtml+xml"));
     std::wstring extension;

@@ -44,7 +44,8 @@ class RequestPolicy final
         ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler> {
 
 public:
-    HRESULT Initialize(ICoreWebView2* browser, ICoreWebView2Environment* environment, HWND owner);
+    HRESULT Initialize(ICoreWebView2* browser, ICoreWebView2Environment* environment, HWND owner,
+        const std::wstring& bookmarkAddress = {});
     void StopGopher();
     std::shared_ptr<GopherClient> CurrentGopher() const;
     bool NextGopherProgress(GopherProgress& update) const;
@@ -103,12 +104,14 @@ private:
     int pending = 0;
     UINT_PTR revision = 0;
     bool ready = false;
+    bool refreshingBookmark = false;
     bool viewSource = false;
     bool textMode = false;
     bool bypassServiceWorker = false;
     HRESULT failure = S_OK;
     std::wstring site;
     std::wstring pageAddress;
+    std::wstring nativeBookmark;
     std::wstring pageHost;
     std::wstring originalUserAgent;
     std::wstring backspaceMessage;

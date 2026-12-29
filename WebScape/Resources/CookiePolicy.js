@@ -447,8 +447,7 @@ async function initializeCookiePolicy() {
             cache: "no-cache",
             credentials: "omit",
             referrerPolicy: "no-referrer",
-            redirect: "error",
-            signal: AbortSignal.timeout(6000)
+            redirect: "error"
         });
         if (!response.ok) {
             throw new Error("HTTP " + response.status);

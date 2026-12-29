@@ -328,9 +328,12 @@ static LRESULT CALLBACK FlatStatusBarProc(HWND window, UINT message, WPARAM wPar
 }
 
 /// Creates the status bar and size grip for windows that display lists.
-HWND CreateListStatusBar(HWND window) {
-    HWND status = CreateWindowExW(0, STATUSCLASSNAMEW, L"",
-        WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | CCS_NODIVIDER,
+HWND CreateListStatusBar(HWND window, bool tooltips) {
+    DWORD style = WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | CCS_NODIVIDER;
+    if (tooltips) {
+        style |= SBARS_TOOLTIPS;
+    }
+    HWND status = CreateWindowExW(0, STATUSCLASSNAMEW, L"", style,
         0, 0, 0, 0, window, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (!status || !InstallFlatStatusBarHandler(status, false)) {
         return nullptr;
@@ -491,7 +494,12 @@ void UpdateStatusIndicators(HWND status) {
     }
     std::wstring padding = IndicatorCenterPadding(status);
     for (int index = 0; index < KeyboardIndicatorCount; ++index) {
-        std::wstring caption = GetKeyState(IndicatorKeys[index]) & 1 ? IndicatorLabels[index] + padding : L"";
+        std::wstring caption;
+        if (GetKeyState(IndicatorKeys[index]) & 1) {
+            caption = IndicatorLabels[index] + padding;
+        } else {
+            caption = L"";
+        }
         SetStatusIndicator(status, firstKeyPart + index, caption);
     }
 }
@@ -518,7 +526,12 @@ void SetStatusBookmark(HWND status, bool saved) {
 void SetStatusPageFeatures(HWND status, unsigned int features) {
     std::wstring padding = IndicatorCenterPadding(status);
     for (int index = 0; index < ARRAYSIZE(PageFeatureLabels); ++index) {
-        std::wstring caption = features & PageFeatureFlags[index] ? PageFeatureLabels[index] + padding : L"";
+        std::wstring caption;
+        if (features & PageFeatureFlags[index]) {
+            caption = PageFeatureLabels[index] + padding;
+        } else {
+            caption = L"";
+        }
         SetStatusIndicator(status, StatusCssPart + index, caption);
     }
 }

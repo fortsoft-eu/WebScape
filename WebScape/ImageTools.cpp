@@ -151,15 +151,15 @@ std::wstring ImagePageStyle() {
 /// Applies the image style only to a top-level image document.
 void ApplyImagePageStyle(ICoreWebView2* view) {
     std::wstring script = LR"JS(if (document.contentType.startsWith("image/")) {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(")JS" + ImagePageStyle() + LR"JS(");
-    document.adoptedStyleSheets.push(sheet);
-    document.addEventListener("click", function (event) {
-        if (event.target instanceof HTMLImageElement && event.target.parentNode === document.body) {
-            event.stopPropagation();
-        }
-    }, true);
-})JS";
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(")JS" + ImagePageStyle() + LR"JS(");
+        document.adoptedStyleSheets.push(sheet);
+        document.addEventListener("click", function (event) {
+            if (event.target instanceof HTMLImageElement && event.target.parentNode === document.body) {
+                event.stopPropagation();
+            }
+        }, true);
+    })JS";
     HRESULT result = view->ExecuteScript(script.c_str(), nullptr);
     if (FAILED(result)) {
         LogNetworkDiagnostic(L"Could not apply the image page style. HRESULT " + std::to_wstring(result));
@@ -233,9 +233,10 @@ void ImageSaver::Start(ICoreWebView2* view, HWND window, const std::wstring& ima
     address = image;
     frameAddress = frame;
     requestedInMainFrame = mainFrame;
-    if (document && document->response) {
+    if (document && document->response && document->address == AddressWithoutFragment(image)) {
         mime = document->mime;
-        if (ImageExtension(mime) && SUCCEEDED(document->response->GetContent(this))) {
+        documentResponse = document->response;
+        if (SUCCEEDED(documentResponse->GetContent(this))) {
             return;
         }
     }
@@ -258,7 +259,10 @@ HRESULT STDMETHODCALLTYPE ImageSaver::Invoke(HRESULT status, IStream* stream) {
     }
     ULARGE_INTEGER size = {};
     if (SUCCEEDED(status) && stream) {
-        status = IStream_Size(stream, &size);
+        status = stream->Seek(LARGE_INTEGER{}, STREAM_SEEK_SET, nullptr);
+        if (SUCCEEDED(status)) {
+            status = IStream_Size(stream, &size);
+        }
     }
     if (SUCCEEDED(status) && size.QuadPart > content.max_size()) {
         Finish(HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE));
@@ -323,6 +327,12 @@ HRESULT STDMETHODCALLTYPE ImageSaver::Invoke(HRESULT status, LPCWSTR json) {
     }
     if (stage < 0) {
         stage = 0;
+        if (documentResponse) {
+            ComPtr<ICoreWebView2WebResourceResponseView> original = std::move(documentResponse);
+            if (SUCCEEDED(original->GetContent(this))) {
+                return S_OK;
+            }
+        }
         status = Call(L"Page.getResourceTree", L"{}");
         if (FAILED(status)) {
             Finish(status);
@@ -340,7 +350,9 @@ HRESULT STDMETHODCALLTYPE ImageSaver::Invoke(HRESULT status, LPCWSTR json) {
                 frame = FindImageFrame(tree, AddressWithoutFragment(frameAddress));
             }
             std::wstring resourceAddress(AddressWithoutFragment(address));
-            mime = FindImageMime(tree, resourceAddress);
+            if (mime.empty()) {
+                mime = FindImageMime(tree, resourceAddress);
+            }
             if (frame.empty()) {
                 if (!sessionId.empty()) {
                     Finish(HRESULT_FROM_WIN32(ERROR_NOT_FOUND));
@@ -432,11 +444,15 @@ HRESULT ImageSaver::Decode(const std::wstring& body, bool base64) {
 /// Records the result and notifies the owner that retrieval has finished.
 void ImageSaver::Finish(HRESULT status) {
     result = status;
-    if (SUCCEEDED(status) && !content.empty() && DownloadExtension(mime).empty()) {
-        std::string_view bytes(reinterpret_cast<const char*>(content.data()), content.size());
-        const wchar_t* image = ImageMime(bytes);
-        if (image) {
-            mime = image;
+    if (SUCCEEDED(status) && !content.empty()) {
+        extension = DownloadExtension(mime, content);
+        if (extension.empty()) {
+            std::wstring name = SuggestedName();
+            const wchar_t* suffix = PathFindExtensionW(name.c_str());
+            if (IsImageExtension(suffix)) {
+                extension = suffix;
+                CharLowerBuffW(extension.data(), static_cast<DWORD>(extension.size()));
+            }
         }
     }
     if (FAILED(status)) {
@@ -485,7 +501,7 @@ HRESULT ImageSaver::SaveFile(const std::wstring& path) const {
 
 /// Reports whether the retrieved image can be offered as a local drag file.
 bool ImageSaver::CanDrag() const {
-    return SUCCEEDED(result) && !content.empty() && ImageExtension(mime);
+    return SUCCEEDED(result) && !content.empty() && IsImageExtension(extension.c_str());
 }
 
 /// Creates the temporary local image file used for dragging.
@@ -523,7 +539,7 @@ HRESULT ImageSaver::PrepareDragFile(std::wstring& path) const {
             std::filesystem::remove(entry->path(), fileError);
         }
     }
-    std::wstring name = DownloadName(SuggestedName(), ImageExtension(mime));
+    std::wstring name = DownloadName(SuggestedName(), extension);
     name.resize(PathFindExtensionW(name.c_str()) - name.c_str());
     for (wchar_t& character : name) {
         if (character < L' ' || wcschr(L"<>:\"/\\|?*", character)) {
@@ -531,7 +547,7 @@ HRESULT ImageSaver::PrepareDragFile(std::wstring& path) const {
         }
     }
     name.resize(std::min<size_t>(name.size(), 80));
-    name += ImageExtension(mime);
+    name += extension;
     wchar_t file[MAX_PATH] = {};
     if (!PathYetAnotherMakeUniqueName(file, directory.c_str(), nullptr, name.c_str())) {
         return HRESULT_FROM_WIN32(ERROR_CANNOT_MAKE);
@@ -651,7 +667,6 @@ void ImageSaver::Prompt(ImageSavedHandler saved, const DownloadManager* history)
     HRESULT status = result;
     std::wstring path;
     if (SUCCEEDED(status)) {
-        std::wstring extension = DownloadExtension(mime, content);
         status = ChooseDownloadPath(owner, SuggestedName(), path, extension);
     }
     if (SUCCEEDED(status)) {
@@ -694,10 +709,10 @@ void ImageSaver::Close() {
         }
         sessionId.clear();
     }
+    documentResponse.Reset();
     browser.Reset();
     content.clear();
 }
-
 
 /// Sends a DevTools command for the current image retrieval stage.
 HRESULT ImageSaver::Call(const wchar_t* method, const wchar_t* arguments) {
@@ -809,13 +824,18 @@ void ImageDrag::Initialize(ICoreWebView2* view, HWND window) {
 void ImageDrag::Navigate(const std::wstring& target) {
     Reset();
     document = ImageDocument{};
-    documentAddress = AddressWithoutFragment(target);
+    document.address = AddressWithoutFragment(target);
+}
+
+/// Returns the current main document for image saves and dragging.
+const ImageDocument& ImageDrag::GetDocument() const {
+    return document;
 }
 
 /// Checks the main document response for an image that can be dragged directly from its tab.
 HRESULT ImageDrag::ResponseReceived(ICoreWebView2*,
         ICoreWebView2WebResourceResponseReceivedEventArgs* args) {
-    if (documentAddress.empty()) {
+    if (document.address.empty() || document.response) {
         return S_OK;
     }
     ComPtr<ICoreWebView2WebResourceRequest> request;
@@ -824,10 +844,9 @@ HRESULT ImageDrag::ResponseReceived(ICoreWebView2*,
     if (SUCCEEDED(result)) {
         result = request->get_Uri(&uri);
     }
-    bool matches = SUCCEEDED(result) && uri && AddressWithoutFragment(uri) == documentAddress;
+    bool matches = SUCCEEDED(result) && uri && AddressWithoutFragment(uri) == document.address;
     CoTaskMemFree(uri);
     if (matches) {
-        documentAddress.clear();
         ComPtr<ICoreWebView2WebResourceResponseView> response;
         ComPtr<ICoreWebView2HttpResponseHeaders> headers;
         PWSTR type = nullptr;
@@ -842,6 +861,8 @@ HRESULT ImageDrag::ResponseReceived(ICoreWebView2*,
             document.response = response;
             document.mime.assign(type, wcscspn(type, L"; "));
             CharLowerBuffW(document.mime.data(), static_cast<DWORD>(document.mime.size()));
+        } else {
+            document.address.clear();
         }
         CoTaskMemFree(type);
     }
@@ -940,7 +961,6 @@ void ImageDrag::Close() {
         responseToken = {};
     }
     document = ImageDocument{};
-    documentAddress.clear();
     owner = nullptr;
     browser.Reset();
 }

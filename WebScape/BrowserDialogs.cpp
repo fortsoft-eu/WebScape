@@ -57,6 +57,7 @@ static const wchar_t CaptureGroupSelection[] = LR"JS(
     return {row: first, start: 0, end: 0};
 })()
 )JS";
+
 static const wchar_t SelectGroupText[] = LR"JS(
 ((row, first, last) => {
     const link = document.querySelectorAll('#gopher-menu a[class]')[row];
@@ -70,6 +71,7 @@ static const wchar_t SelectGroupText[] = LR"JS(
     link.scrollIntoView({block: 'center', inline: 'nearest'});
 })
 )JS";
+
 static const wchar_t CapturePageText[] = LR"JS(
 (() => {
     const entries = [];
@@ -701,7 +703,12 @@ void PageFind::SelectGroup() {
     std::vector<DWORD>::const_iterator next = std::upper_bound(groupStarts.cbegin(), groupStarts.cend(),
         groupFirst);
     size_t index = next - groupStarts.cbegin() - 1;
-    size_t number = index / MailClient::PageSize + 1;
+    std::shared_ptr<const std::vector<NewsGroup>> groups = tab->GetNewsGroups();
+    if (!groups || index >= groups->size()) {
+        ReportFailure(E_UNEXPECTED);
+        return;
+    }
+    size_t number = groups->at(index).row / MailClient::PageSize + 1;
     std::wstring address = tab->GetAddress();
     std::wstring destination = address.substr(0, address.find_first_of(L"?#"));
     if (number > 1) {
@@ -712,8 +719,10 @@ void PageFind::SelectGroup() {
         tab->Navigate(groupTarget);
         return;
     }
+    size_t row = (number - 1) * MailClient::PageSize;
+    size_t first = std::ranges::lower_bound(*groups, row, {}, &NewsGroup::row) - groups->begin();
     std::wstring script = SelectGroupText;
-    script += L"(" + std::to_wstring(index % MailClient::PageSize) + L","
+    script += L"(" + std::to_wstring(index - first) + L","
         + std::to_wstring(groupFirst - groupStarts[index]) + L","
         + std::to_wstring(groupLast - groupStarts[index]) + L")";
     HRESULT result = webView->ExecuteScript(script.c_str(), nullptr);

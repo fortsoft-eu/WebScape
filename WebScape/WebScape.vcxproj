@@ -84,6 +84,7 @@
   <ItemGroup>
     <ClCompile Include="AboutForm.cpp" />
     <ClCompile Include="BookmarkManager.cpp" />
+    <ClCompile Include="BookmarkRequest.cpp" />
     <ClCompile Include="BookmarksForm.cpp" />
     <ClCompile Include="BrowserDialogs.cpp" />
     <ClCompile Include="PackedResource.cpp" />
@@ -148,6 +149,7 @@
   <ItemGroup>
     <ClInclude Include="AboutForm.h" />
     <ClInclude Include="BookmarkManager.h" />
+    <ClInclude Include="BookmarkRequest.h" />
     <ClInclude Include="BookmarksForm.h" />
     <ClInclude Include="BrowserDialogs.h" />
     <ClInclude Include="PackedResource.h" />

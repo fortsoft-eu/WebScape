@@ -221,6 +221,7 @@
     </ItemGroup>
     <ItemGroup>
         <ClCompile Include="AboutForm.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="BookmarkRequest.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="BookmarksForm.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="BrowserDialogs.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="BookmarkManager.cpp"><Filter>Source Files</Filter></ClCompile>
@@ -279,6 +280,7 @@
     </ItemGroup>
     <ItemGroup>
         <ClInclude Include="AboutForm.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="BookmarkRequest.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="BookmarksForm.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="BrowserDialogs.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="BookmarkManager.h"><Filter>Header Files</Filter></ClInclude>
@@ -324,7 +326,7 @@
         <ClInclude Include="PreferencesForm.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="ProgramIcons.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="RequestPolicy.h"><Filter>Header Files</Filter></ClInclude>
-        <ClInclude Include="resource.h"><Filter>Resource Files</Filter></ClInclude>
+        <ClInclude Include="resource.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="SettingsStorage.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="AutoComplete.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="InputHistory.h"><Filter>Header Files</Filter></ClInclude>

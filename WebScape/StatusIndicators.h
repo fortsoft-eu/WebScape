@@ -75,7 +75,7 @@ enum StatusPart : int {
     StatusPartCount
 };
 
-HWND CreateListStatusBar(HWND window);
+HWND CreateListStatusBar(HWND window, bool tooltips = false);
 bool InstallFlatStatusBarHandler(HWND status, bool watchCache = true);
 void LayoutStatusIndicators(HWND status, bool browserParts = true);
 void SetStatusLink(HWND status, const std::wstring& link);

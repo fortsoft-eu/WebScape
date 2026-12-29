@@ -32,6 +32,7 @@
 #include "SettingsStorage.h"
 #include <shlobj.h>
 #include <wincrypt.h>
+#include <winhttp.h>
 #include <winrt/Windows.Data.Json.h>
 
 using Microsoft::WRL::ComPtr;
@@ -93,6 +94,7 @@ static COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON NativeDownloadError(HRESULT result
         case ERROR_INVALID_NAME:
         case ERROR_BAD_NET_RESP:
             return COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_BAD_CONTENT;
+        case ERROR_WINHTTP_TIMEOUT:
         case WSAETIMEDOUT:
             return COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_TIMEOUT;
         case ERROR_ACCESS_DISABLED_BY_POLICY:

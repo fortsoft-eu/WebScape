@@ -27,11 +27,13 @@
 #pragma once
 
 #include "BookmarkManager.h"
+#include "BookmarkRequest.h"
 #include "PersistWindowState.h"
 #include "SiblingTreeView.h"
 #include <windows.h>
 #include <commctrl.h>
 #include <atomic>
+#include <deque>
 #include <future>
 #include <memory>
 #include <unordered_set>
@@ -72,6 +74,7 @@ private:
         size_t moved = 0;
         bool folderFull = false;
         bool succeeded = false;
+        bool saveRequested = false;
         std::atomic<bool> finished = false;
     };
 
@@ -97,6 +100,7 @@ private:
     bool destination = false;
     bool populating = false;
     bool expansionChanged = false;
+    bool savePending = false;
     bool labelEditRejected = false;
     SiblingTreeView selection;
     std::vector<unsigned int> excluded;
@@ -110,6 +114,15 @@ private:
     std::vector<TreeLevel> treeLevels;
     FindIndex findIndex;
     std::future<FindIndex> pendingFind;
+    std::wstring displayedName;
+    std::wstring displayedAddress;
+    std::deque<Bookmark> refreshQueue;
+    std::unordered_set<unsigned int> refreshIds;
+    std::unordered_set<unsigned int> refreshErrors;
+    Microsoft::WRL::ComPtr<BookmarkRequest> request;
+    size_t refreshCount = 0;
+    size_t failedRefreshes = 0;
+    bool pendingFields = false;
     std::shared_ptr<EditJob> editJob;
     std::unordered_map<std::wstring, PageContent> pendingContent;
 
@@ -152,17 +165,26 @@ private:
     void Initialize();
     void SetFonts();
     void UpdateImages();
+    BookmarkIcon TreeIcon(const Bookmark& item) const;
+    void UpdateBookmarkIcon(HWND tree, HTREEITEM node, const Bookmark& item) const;
     void UpdateFolderIcon(HWND tree, HTREEITEM folder) const;
     void UpdateFolderBranch(HWND tree, HTREEITEM folder) const;
     void Layout();
     void BeginEdit();
     bool ConfirmChanges();
     void Reload();
-    bool HasChanges() const;
+    void RefreshSelected();
+    void AdvanceRefresh();
+    void FinishRefresh(const Bookmark* result);
+    void ApplyRefresh(const Bookmark& previous, const Bookmark& result);
+    void UpdateRefreshFields();
+    void DiscardRefreshes();
+    void CloseRequest();
+    void StopRefresh();
     bool StageEdits();
     bool ConfirmLabelEdit(HWND tree);
     bool Save();
-    void UpdateActions() const;
+    void UpdateActions(HWND changed = nullptr);
     void Populate(unsigned int selected);
     void RecordExpansion(HWND tree, HTREEITEM node);
     void BeginPopulation(unsigned int selected);
@@ -176,7 +198,7 @@ private:
     HTREEITEM SelectedItem() const;
     unsigned int SelectedId() const;
     void SelectionChanged();
-    void CreateFolder();
+    void CreateItem(bool folder);
     void Rename();
     void Move();
     void Remove();

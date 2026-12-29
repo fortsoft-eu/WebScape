@@ -292,9 +292,8 @@ void ConnectionStatus::StartLookup(const std::wstring& host) {
     ADDRINFOEXW hints = {};
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
-    timeval timeout = { 2, 0 };
     int result = GetAddrInfoExW(host.c_str(), nullptr, NS_DNS, nullptr, &hints, &addresses,
-        &timeout, &lookup, nullptr, &lookupCancellation);
+        nullptr, &lookup, nullptr, &lookupCancellation);
     lookupResult = result;
     if (result == WSA_IO_PENDING) {
         lookupPending = true;

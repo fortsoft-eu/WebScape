@@ -54,6 +54,7 @@
 #include <winrt/Windows.Data.Json.h>
 #include "SystemDialogTemplate.h"
 #include <wincodec.h>
+#include <winhttp.h>
 
 using Microsoft::WRL::ComPtr;
 
@@ -73,7 +74,7 @@ static constexpr UINT WebDialogMessage = WM_APP + 78;
 static constexpr UINT_PTR TextPageTimer = 4;
 static constexpr UINT_PTR NativePaintTimer = 5;
 static constexpr UINT NativePaintTimeout = 3000;
-static constexpr UINT TextPageTimeout = 15000;
+static constexpr UINT TextPageTimeout = 60000;
 
 /// Decodes a bundled navigation image at the requested size.
 static HBITMAP LoadNavigationImage(IWICImagingFactory* factory, HINSTANCE instance, UINT resource, int size) {
@@ -230,6 +231,9 @@ static const wchar_t* WebErrorDescription(COREWEBVIEW2_WEB_ERROR_STATUS error) {
 static std::wstring NavigationResultDescription(HRESULT result) {
     if (result == E_INVALIDARG) {
         return T(TXT_THE_ADDRESS_IS_INVALID_OR_USES_AN_UNSUPPORTED);
+    }
+    if (result == HRESULT_FROM_WIN32(ERROR_WINHTTP_TIMEOUT) || result == HRESULT_FROM_WIN32(WSAETIMEDOUT)) {
+        return T(TXT_THE_REQUEST_TIMED_OUT);
     }
     PWSTR text = nullptr;
     DWORD flags = FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS;
@@ -567,16 +571,7 @@ void BrowserForm::UpdateMetrics() {
     SendMessageW(toolbar, TB_AUTOSIZE, 0, 0);
     Layout();
     UpdateNativeIconScale();
-    DWORD light = 1;
-    DWORD size = sizeof(light);
-    LSTATUS result = RegGetValueW(HKEY_CURRENT_USER,
-        L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"AppsUseLightTheme",
-        RRF_RT_REG_DWORD, nullptr, &light, &size);
-    if (result == ERROR_SUCCESS) {
-        blankBackground = RGB(18, 18, 18);
-    } else {
-        blankBackground = GetSysColor(COLOR_BTNFACE);
-    }
+    blankBackground = UsesDarkAppTheme() ? RGB(18, 18, 18) : GetSysColor(COLOR_BTNFACE);
     if (IsBlankPage(navigationTarget)) {
         UpdatePageBackground();
     }
@@ -1415,7 +1410,7 @@ void BrowserForm::SavePage() {
     if (IsGopherAddress(navigationTarget) || client && client->IsFtpFile()) {
         Check(downloads->QueueGopher(navigationTarget), T(TXT_SAVE_THE_PAGE));
     } else {
-        Check(downloads->ShowPageSave(this), T(TXT_SAVE_THE_PAGE));
+        Check(downloads->ShowPageSave(this, imageDrag.GetDocument()), T(TXT_SAVE_THE_PAGE));
     }
 }
 
@@ -1719,7 +1714,7 @@ void BrowserForm::OpenFile() {
         IID_PPV_ARGS(&dialog));
     if (SUCCEEDED(result)) {
         const COMDLG_FILTERSPEC types[] = {
-            { T(TXT_WEB_PAGES_HTM_HTML), L"*.htm;*.html;*.xhtml" },
+            { T(TXT_WEB_PAGES_HTM_HTML), L"*.htm;*.html;*.xhtml;*.mht;*.mhtml" },
             { T(TXT_ALL_FILES), L"*.*" }
         };
         result = dialog->SetFileTypes(ARRAYSIZE(types), types);
@@ -3989,7 +3984,8 @@ void BrowserForm::FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWE
         UpdateNavigation();
         return;
     }
-    if (policy && policy->GetNavigationError(error)) {
+    bool mediaLoaded = pageLoaded && mediaState == MediaState::Ready;
+    if (policy && !mediaLoaded && policy->GetNavigationError(error)) {
         FailNavigation(true, WebErrorDescription(error));
         return;
     }

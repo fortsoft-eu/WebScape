@@ -71,7 +71,11 @@ HRESULT WebDavClient::Authenticate(HINTERNET request) {
     }
     BOOL set = WinHttpSetCredentials(request, endpoint, scheme, transfer.ftpLogin->userName.c_str(),
         text.data(), nullptr);
-    result = set ? S_OK : HRESULT_FROM_WIN32(GetLastError());
+    if (set) {
+        result = S_OK;
+    } else {
+        result = HRESULT_FROM_WIN32(GetLastError());
+    }
     SecureZeroMemory(text.data(), text.size() * sizeof(wchar_t));
     return result;
 }
@@ -108,7 +112,10 @@ HRESULT STDMETHODCALLTYPE WebDavStream::Read(void* data, ULONG count, ULONG* rea
     if (read) {
         *read = bytes;
     }
-    return bytes || !count ? S_OK : S_FALSE;
+    if (bytes || !count) {
+        return S_OK;
+    }
+    return S_FALSE;
 }
 
 /// Keeps the response stream read-only.
@@ -300,9 +307,12 @@ HRESULT WebDavClient::ReadBody(HINTERNET request, const NativeAddress& target, b
             }
             return transfer.DescribeFtpFile(target.selector);
         }
-        HRESULT result = file
-            ? transfer.WriteData(file, buffer.data(), bytes)
-            : transfer.WriteFtpData(target.selector, buffer.data(), bytes);
+        HRESULT result;
+        if (file) {
+            result = transfer.WriteData(file, buffer.data(), bytes);
+        } else {
+            result = transfer.WriteFtpData(target.selector, buffer.data(), bytes);
+        }
         if (result != S_OK) {
             return result;
         }
@@ -414,7 +424,7 @@ HRESULT WebDavClient::Fetch(const NativeAddress& target, HANDLE file) {
     }
     HINTERNET handle = WinHttpOpen(PRODUCT_NAME, access, proxy.empty() ? nullptr : proxy.c_str(), nullptr, 0);
     HttpHandle session(handle, WinHttpCloseHandle);
-    if (!handle || !WinHttpSetTimeouts(handle, 30000, 30000, 30000, 30000)) {
+    if (!handle) {
         return HRESULT_FROM_WIN32(GetLastError());
     }
     transfer.ReportProgress(TXT_CONNECTING_TO_SERVER, target.host);

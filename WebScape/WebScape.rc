@@ -32,6 +32,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "Dokument XHTML"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "Dokument MHTML"
+END
+
 #endif    // Maltese (Malta) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -53,6 +58,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "Cáipéis XHTML"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "Cáipéis MHTML"
+END
+
 #endif    // Unknown language: 0x3C, 0x1 resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -72,6 +82,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "HTML Document"
     IDS_XHTML_DOCUMENT_TYPE "XHTML Document"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML Document"
 END
 
 #endif    // Neutral resources
@@ -375,12 +390,14 @@ EXSTYLE WS_EX_APPWINDOW
 BEGIN
     CONTROL         "",IDC_BOOKMARK_TREE,"SysTreeView32",TVS_HASBUTTONS | TVS_HASLINES | TVS_LINESATROOT | TVS_EDITLABELS | TVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP,8,8,276,188
     PUSHBUTTON      "",IDC_BOOKMARK_OPEN,292,8,80,12
-    PUSHBUTTON      "",IDC_BOOKMARK_NEWFOLDER,292,26,80,12
-    PUSHBUTTON      "",IDC_BOOKMARK_RENAME,292,44,80,12
-    PUSHBUTTON      "",IDC_BOOKMARK_MOVE,292,62,80,12
-    PUSHBUTTON      "",IDC_BOOKMARK_DELETE,292,80,80,12
-    PUSHBUTTON      "",IDC_BOOKMARK_IMPORT,292,98,80,12
-    PUSHBUTTON      "",IDC_BOOKMARK_DEDUPLICATE,292,116,80,12
+    PUSHBUTTON      "",IDC_BOOKMARK_REFRESH,292,26,80,12
+    PUSHBUTTON      "",IDC_BOOKMARK_NEW,292,44,80,12
+    PUSHBUTTON      "",IDC_BOOKMARK_NEWFOLDER,292,62,80,12
+    PUSHBUTTON      "",IDC_BOOKMARK_RENAME,292,80,80,12
+    PUSHBUTTON      "",IDC_BOOKMARK_MOVE,292,98,80,12
+    PUSHBUTTON      "",IDC_BOOKMARK_DELETE,292,116,80,12
+    PUSHBUTTON      "",IDC_BOOKMARK_IMPORT,292,134,80,12
+    PUSHBUTTON      "",IDC_BOOKMARK_DEDUPLICATE,292,152,80,12
     LTEXT           "",IDC_BOOKMARK_NAME_LABEL,8,202,44,10
     EDITTEXT        IDC_BOOKMARK_NAME,60,202,312,10,ES_AUTOHSCROLL | NOT WS_BORDER,WS_EX_CLIENTEDGE
     LTEXT           "",IDC_BOOKMARK_URL_LABEL,8,218,44,10
@@ -525,6 +542,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "XHTML dokument"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML dokument"
+END
+
 #endif    // Czech (Czech Republic) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -544,6 +566,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "HTML-dokumentum"
     IDS_XHTML_DOCUMENT_TYPE "XHTML-dokumentum"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML-dokumentum"
 END
 
 #endif    // Hungarian (Hungary) resources
@@ -567,6 +594,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "Dokument XHTML"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "Dokument MHTML"
+END
+
 #endif    // Polish (Poland) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -586,6 +618,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "Document HTML"
     IDS_XHTML_DOCUMENT_TYPE "Document XHTML"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "Document MHTML"
 END
 
 #endif    // Romanian (Romania) resources
@@ -609,6 +646,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "XHTML dokument"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML dokument"
+END
+
 #endif    // Croatian (Croatia) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -628,6 +670,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "Dokument HTML"
     IDS_XHTML_DOCUMENT_TYPE "Dokument XHTML"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "Dokument MHTML"
 END
 
 #endif    // Slovak (Slovakia) resources
@@ -651,6 +698,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "Dokument XHTML"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "Dokument MHTML"
+END
+
 #endif    // Slovenian (Slovenia) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -670,6 +722,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "HTML dokument"
     IDS_XHTML_DOCUMENT_TYPE "XHTML dokument"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML dokument"
 END
 
 #endif    // Bosnian (Latin, Bosnia & Herzegovina) resources
@@ -693,6 +750,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "XHTML dokument"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML dokument"
+END
+
 #endif    // Serbian (Latin, Montenegro) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -712,6 +774,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "HTML документ"
     IDS_XHTML_DOCUMENT_TYPE "XHTML документ"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML документ"
 END
 
 #endif    // Bulgarian (Bulgaria) resources
@@ -735,6 +802,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "Документ XHTML"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "Документ MHTML"
+END
+
 #endif    // Russian (Russia) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -754,6 +826,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "Документ HTML"
     IDS_XHTML_DOCUMENT_TYPE "Документ XHTML"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "Документ MHTML"
 END
 
 #endif    // Ukrainian (Ukraine) resources
@@ -777,6 +854,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "Дакумент XHTML"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "Дакумент MHTML"
+END
+
 #endif    // Belarusian (Belarus) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -796,6 +878,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "HTML документ"
     IDS_XHTML_DOCUMENT_TYPE "XHTML документ"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML документ"
 END
 
 #endif    // Macedonian (North Macedonia) resources
@@ -819,6 +906,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "XHTML документ"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML документ"
+END
+
 #endif    // Serbian (Cyrillic, Serbia) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -838,6 +930,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "HTML-dokument"
     IDS_XHTML_DOCUMENT_TYPE "XHTML-dokument"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML-dokument"
 END
 
 #endif    // Danish (Denmark) resources
@@ -861,6 +958,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "XHTML-Dokument"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML-Dokument"
+END
+
 #endif    // German (Germany) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -880,6 +982,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "HTML Document"
     IDS_XHTML_DOCUMENT_TYPE "XHTML Document"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML Document"
 END
 
 #endif    // English (United States) resources
@@ -903,6 +1010,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "XHTML-tiedosto"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML-tiedosto"
+END
+
 #endif    // Finnish (Finland) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -922,6 +1034,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "Document HTML"
     IDS_XHTML_DOCUMENT_TYPE "Document XHTML"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "Document MHTML"
 END
 
 #endif    // French (France) resources
@@ -945,6 +1062,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "XHTML-skjal"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML-skjal"
+END
+
 #endif    // Icelandic (Iceland) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -964,6 +1086,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "Documento HTML"
     IDS_XHTML_DOCUMENT_TYPE "Documento XHTML"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "Documento MHTML"
 END
 
 #endif    // Italian (Italy) resources
@@ -987,6 +1114,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "XHTML-document"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML-document"
+END
+
 #endif    // Dutch (Netherlands) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -1006,6 +1138,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "HTML-dokument"
     IDS_XHTML_DOCUMENT_TYPE "XHTML-dokument"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML-dokument"
 END
 
 #endif    // Norwegian Bokmål (Norway) resources
@@ -1029,6 +1166,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "XHTML-dokument"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML-dokument"
+END
+
 #endif    // Swedish (Sweden) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -1048,6 +1190,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "HTML Document"
     IDS_XHTML_DOCUMENT_TYPE "XHTML Document"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML Document"
 END
 
 #endif    // English (United Kingdom) resources
@@ -1071,6 +1218,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "Documento XHTML"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "Documento MHTML"
+END
+
 #endif    // Portuguese (Portugal) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -1090,6 +1242,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "HTML Document"
     IDS_XHTML_DOCUMENT_TYPE "XHTML Document"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML Document"
 END
 
 #endif    // English (Australia) resources
@@ -1113,6 +1270,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "Documento XHTML"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "Documento MHTML"
+END
+
 #endif    // Spanish (Spain, International Sort) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -1132,6 +1294,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "Έγγραφο HTML"
     IDS_XHTML_DOCUMENT_TYPE "Έγγραφο XHTML"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "Έγγραφο MHTML"
 END
 
 #endif    // Greek (Greece) resources
@@ -1155,6 +1322,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "XHTML belgesi"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML belgesi"
+END
+
 #endif    // Turkish (Türkiye) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -1174,6 +1346,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "HTML-dokument"
     IDS_XHTML_DOCUMENT_TYPE "XHTML-dokument"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML-dokument"
 END
 
 #endif    // Estonian (Estonia) resources
@@ -1197,6 +1374,11 @@ BEGIN
     IDS_XHTML_DOCUMENT_TYPE "XHTML dokuments"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML dokuments"
+END
+
 #endif    // Latvian (Latvia) resources
 /////////////////////////////////////////////////////////////////////////////
 
@@ -1216,6 +1398,11 @@ STRINGTABLE
 BEGIN
     IDS_HTML_DOCUMENT_TYPE  "HTML dokumentas"
     IDS_XHTML_DOCUMENT_TYPE "XHTML dokumentas"
+END
+
+STRINGTABLE
+BEGIN
+    IDS_MHTML_DOCUMENT_TYPE "MHTML dokumentas"
 END
 
 #endif    // Lithuanian (Lithuania) resources

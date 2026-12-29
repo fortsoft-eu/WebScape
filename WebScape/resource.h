@@ -210,6 +210,7 @@
 
 #define IDS_HTML_DOCUMENT_TYPE                  221
 #define IDS_XHTML_DOCUMENT_TYPE                 222
+#define IDS_MHTML_DOCUMENT_TYPE                 232
 #define IDC_USER_AGENT_LABEL                    1287
 #define IDC_USER_AGENT                          1288
 #define IDC_ACCEPT_LANGUAGE_LABEL               1289
@@ -274,6 +275,8 @@
 #define IDC_SITE_TEXT_ONLY                      1340
 #define IDC_HOME_PAGE_LABEL                     1341
 #define IDC_HOME_PAGE                           1342
+#define IDC_BOOKMARK_REFRESH                    1343
+#define IDC_BOOKMARK_NEW                        1344
 #define IDD_CLEAR_DATA                          230
 #define IDR_MEDIA_PAGE_SCRIPT                   231
 #define ID_CLEAR_DATA                           2061
@@ -301,9 +304,9 @@
 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE                232
+#define _APS_NEXT_RESOURCE_VALUE                233
 #define _APS_NEXT_COMMAND_VALUE                 2083
-#define _APS_NEXT_CONTROL_VALUE                 1343
+#define _APS_NEXT_CONTROL_VALUE                 1345
 #define _APS_NEXT_SYMED_VALUE                   108
 #endif
 #endif

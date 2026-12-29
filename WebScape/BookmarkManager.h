@@ -44,16 +44,19 @@ enum BookmarkIcon {
     BookmarkFeed,
     BookmarkImage,
     BookmarkDocument,
-    BookmarkFtp,
+    BookmarkTextDocument,
     BookmarkPdf,
     BookmarkPodcastFolder,
     BookmarkFeedFolder,
     BookmarkGopherFolder,
+    BookmarkNntpFolder,
     BookmarkOpenFolder,
     BookmarkOpenEmptyFolder,
     BookmarkOpenPodcastFolder,
     BookmarkOpenFeedFolder,
-    BookmarkOpenGopherFolder
+    BookmarkOpenGopherFolder,
+    BookmarkOpenNntpFolder,
+    BookmarkRefreshError
 };
 
 inline constexpr int BookmarkIconIndices[] = {
@@ -65,16 +68,19 @@ inline constexpr int BookmarkIconIndices[] = {
     FeedBookmarkIconIndex,
     ImageBookmarkIconIndex,
     DocumentIconIndex,
-    FtpBookmarkIconIndex,
+    TextDocumentIconIndex,
     PdfIconIndex,
     PodcastFolderIconIndex,
     FeedFolderIconIndex,
     GopherFolderIconIndex,
+    BlueFolderIconIndex,
     OpenFolderIconIndex,
     OpenEmptyFolderIconIndex,
     OpenPodcastFolderIconIndex,
     OpenFeedFolderIconIndex,
-    OpenGopherFolderIconIndex
+    OpenGopherFolderIconIndex,
+    OpenBlueFolderIconIndex,
+    BookmarkRefreshErrorIconIndex
 };
 
 inline constexpr std::span<const int> BookmarkMenuIconIndices{ BookmarkIconIndices, BookmarkOpenFolder };
@@ -94,8 +100,10 @@ struct Bookmark {
     std::wstring title;
     unsigned int id = 0;
     unsigned int parent = 0;
-    bool expanded = true;
+    bool folder = false;
     PageContent content = PageContent::Unknown;
+    bool expanded = true;
+    const wchar_t* Label() const;
     BookmarkIcon Icon(const BookmarkFolders& populated) const;
 };
 
@@ -113,16 +121,15 @@ public:
     bool Remove(const std::wstring& url);
     bool Contains(const std::wstring& url) const;
     bool HasRoom(unsigned int parent) const;
-    bool CreateFolder(const std::wstring& title, unsigned int parent, unsigned int& created);
+    bool CreateItem(bool folder, const std::wstring& title, unsigned int parent, unsigned int& created);
     bool Rename(unsigned int id, const std::wstring& title);
-    bool SetAddress(unsigned int id, const std::wstring& address);
+    bool SetAddress(unsigned int id, const std::wstring& address, PageContent content = PageContent::Unknown);
     void BeginEdit();
     bool Apply(const BookmarkManager& original, BookmarkManager edited);
     void UpdateExpansion(const BookmarkExpansion& expansion);
     bool SaveExpansion(const BookmarkManager& edited) const;
     bool RootExpanded() const;
     bool SetExpanded(unsigned int id, bool expanded);
-    bool Equals(const BookmarkManager& other) const;
     bool Move(unsigned int id, unsigned int parent);
     bool Move(std::span<const unsigned int> ids, unsigned int parent, bool* folderFull = nullptr);
     bool RemoveItems(std::span<const unsigned int> ids);

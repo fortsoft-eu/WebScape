@@ -94,7 +94,7 @@ class DownloadManager final
 
 public:
     HRESULT Initialize(ICoreWebView2* browser, HWND owner, RequestPolicy* policy);
-    HRESULT ShowPageSave(ICoreWebView2ShowSaveAsUICompletedHandler* callback);
+    HRESULT ShowPageSave(ICoreWebView2ShowSaveAsUICompletedHandler* callback, const ImageDocument& document);
     HRESULT QueueGopher(const std::wstring& address);
     void SetRestoredAddress(const std::wstring& address);
     void DeferPrompts();
@@ -117,7 +117,7 @@ public:
 
 private:
     HRESULT ChoosePagePath(ICoreWebView2SaveAsUIShowingEventArgs* arguments);
-    HRESULT SavePageImage(ICoreWebView2SaveAsUIShowingEventArgs* arguments);
+    HRESULT SavePageImage(const ImageDocument* document);
     HRESULT QueuePrompt(const DownloadRequest& request);
     HRESULT PromptDownload(bool keepPopup, ConnectionStatus* connection);
 

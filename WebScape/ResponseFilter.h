@@ -54,7 +54,7 @@ public:
     HRESULT RefreshMainFrame();
     HRESULT PrepareTextPage(TextPageResponse& response);
     bool FinishTextPage();
-    PageContent PreviewContent() const;
+    PageContent PreviewContent(bool includeMime) const;
     bool GetNavigationError(COREWEBVIEW2_WEB_ERROR_STATUS& error) const;
     HRESULT Apply(ICoreWebView2CallDevToolsProtocolMethodCompletedHandler* callback, bool textMode);
     void UpdateOfflineMode();
@@ -81,6 +81,7 @@ private:
     UINT64 navigation = 0;
     bool viewSource = false;
     PageContent previewContent = PageContent::Unknown;
+    PageContent responseContent = PageContent::Unknown;
     bool textSent = false;
     bool enabled = false;
     bool offlineReady = false;

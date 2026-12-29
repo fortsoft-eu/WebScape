@@ -364,11 +364,16 @@ HRESULT RequestPolicy::LoadDocumentScript(UINT identifier, std::wstring& source)
 }
 
 /// Attaches resource filtering and the content blocker to the current WebView.
-HRESULT RequestPolicy::Initialize(ICoreWebView2* webView, ICoreWebView2Environment* context, HWND parent) {
+HRESULT RequestPolicy::Initialize(ICoreWebView2* webView, ICoreWebView2Environment* context, HWND parent,
+        const std::wstring& bookmarkAddress) {
     if (!LoadPublicSuffixRules()) {
         return E_FAIL;
     }
     owner = parent;
+    refreshingBookmark = !bookmarkAddress.empty();
+    if (IsNativeAddress(bookmarkAddress)) {
+        nativeBookmark = bookmarkAddress.substr(0, bookmarkAddress.find(L'#'));
+    }
     environment = context;
     HRESULT result = webView->QueryInterface(IID_PPV_ARGS(&browser));
     if (SUCCEEDED(result)) {
@@ -450,7 +455,7 @@ HRESULT RequestPolicy::SetPageScript(const std::wstring& address) {
     bool scripts = preferences.SiteEnabled(host, &ExtensionRule::javaScript, preferences.javaScript);
     bool web = address.starts_with(L"https://") || address.starts_with(L"http://");
     bool text = web && preferences.SiteEnabled(host, &ExtensionRule::textOnly, preferences.textOnly);
-    bool bypass = BypassServiceWorker(address, text);
+    bool bypass = refreshingBookmark || BypassServiceWorker(address, text);
     if (bypassServiceWorker != bypass) {
         const wchar_t* parameters = bypass ? L"{\"bypass\":true}" : L"{\"bypass\":false}";
         result = browser->CallDevToolsProtocolMethod(L"Network.setBypassServiceWorker", parameters, nullptr);
@@ -495,7 +500,7 @@ bool RequestPolicy::FinishTextPage() {
 /// Identifies a preview that needs no second conversion in text mode.
 PageContent RequestPolicy::PreviewContent() const {
     if (responses) {
-        return responses->PreviewContent();
+        return responses->PreviewContent(refreshingBookmark);
     }
     return PageContent::Unknown;
 }
@@ -614,7 +619,11 @@ void RequestPolicy::Apply() {
             failure = result;
         }
     }
-    bypassServiceWorker = BypassServiceWorker(pageAddress, textMode);
+    if (refreshingBookmark) {
+        Call(L"Network.enable", L"{}");
+        Call(L"Network.setCacheDisabled", L"{\"cacheDisabled\":true}");
+    }
+    bypassServiceWorker = refreshingBookmark || BypassServiceWorker(pageAddress, textMode);
     const wchar_t* parameters = bypassServiceWorker ? L"{\"bypass\":true}" : L"{\"bypass\":false}";
     Call(L"Network.setBypassServiceWorker", parameters);
     Microsoft::WRL::ComPtr<BlockerCallback> callback = Microsoft::WRL::Make<BlockerCallback>(this,
@@ -705,7 +714,10 @@ HRESULT STDMETHODCALLTYPE RequestPolicy::Invoke(HRESULT result, LPCWSTR) {
 
 /// Applies the active policy to a WebView resource request.
 HRESULT STDMETHODCALLTYPE RequestPolicy::Invoke(ICoreWebView2*,
-    ICoreWebView2WebResourceRequestedEventArgs* arguments) {
+        ICoreWebView2WebResourceRequestedEventArgs* arguments) {
+    if (!owner) {
+        return S_OK;
+    }
     Microsoft::WRL::ComPtr<ICoreWebView2WebResourceRequest> request;
     HRESULT result = arguments->get_Request(&request);
     PWSTR uri = nullptr;
@@ -741,8 +753,10 @@ HRESULT STDMETHODCALLTYPE RequestPolicy::Invoke(ICoreWebView2*,
                 && page == resource.substr(0, resource.find(L'#'))) {
             StopGopher();
             try {
-                gopher = std::make_shared<GopherClient>(page, owner);
-                result = GopherClient::Show(gopher, environment.Get(), arguments, owner, source,
+                HWND target = nativeBookmark.empty() ? owner : nullptr;
+                const std::wstring& url = nativeBookmark.empty() ? page : nativeBookmark;
+                gopher = std::make_shared<GopherClient>(url, target);
+                result = GopherClient::Show(gopher, environment.Get(), arguments, target, source,
                     nativeResponse);
             } catch (const winrt::hresult_error& error) {
                 result = error.code();

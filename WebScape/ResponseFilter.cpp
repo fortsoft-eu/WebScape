@@ -116,7 +116,7 @@ bool ResponseFilter::IsFeedAddress(const std::wstring& address, bool includeXml)
 
 /// Selects top-level feeds and Markdown documents without intercepting explicit downloads.
 static bool CanPreviewDocument(const JsonArray& headers, const std::wstring& address,
-        std::string& markdownType) {
+        std::string& markdownType, PageContent& content) {
     std::wstring type;
     for (const IJsonValue& value : headers) {
         JsonObject header = value.GetObject();
@@ -135,6 +135,9 @@ static bool CanPreviewDocument(const JsonArray& headers, const std::wstring& add
             type = field;
             type.erase(0, type.find_first_not_of(L" \t"));
             type = type.substr(0, type.find_first_of(L"; \t"));
+            if (!type.empty()) {
+                content = PageContentFromMime(type);
+            }
             if (MarkdownPreview::IsType(type)
                     || _wcsicmp(type.c_str(), L"text/plain") == 0 && MarkdownPreview::IsFile(address)) {
                 markdownType = winrt::to_string(field);
@@ -275,7 +278,8 @@ HRESULT ResponseFilter::ResponseRequest::Start(ResponseFilter* filter, const std
                 && !filter->viewSource
                 && type == L"Document"
                 && event.GetNamedNumber(L"responseStatusCode") == 200
-                && CanPreviewDocument(request.GetNamedArray(L"headers"), address, markdownType)) {
+                && CanPreviewDocument(request.GetNamedArray(L"headers"), address, markdownType,
+                    filter->responseContent)) {
             previewOwner = filter;
             navigation = filter->navigation;
         }
@@ -498,6 +502,7 @@ void ResponseFilter::SetPage(const std::wstring& address, bool direct, bool redi
     ++navigation;
     navigationError.clear();
     previewContent = PageContent::Unknown;
+    responseContent = PageContent::Unknown;
     viewSource = source;
     activeTextMode = textMode;
     if (direct) {
@@ -696,7 +701,10 @@ HRESULT ResponseFilter::PrepareTextPage(TextPageResponse& response) {
 }
 
 /// Identifies the input of a completed preview independently of its generated HTML.
-PageContent ResponseFilter::PreviewContent() const {
+PageContent ResponseFilter::PreviewContent(bool includeMime) const {
+    if (includeMime && previewContent == PageContent::Unknown) {
+        return responseContent;
+    }
     return previewContent;
 }
 

@@ -51,25 +51,27 @@ struct AssociationBackup {
 static const wchar_t BrowserProgram[] = PRODUCT_NAME L".URL";
 static const wchar_t HtmlProgram[] = PRODUCT_NAME L".HTML";
 static const wchar_t XhtmlProgram[] = PRODUCT_NAME L".XHTML";
+static const wchar_t MhtmlProgram[] = PRODUCT_NAME L".MHTML";
+static const wchar_t* const MhtmlExtensions[] = { L".mht", L".mhtml" };
 static const wchar_t BrowserClient[] = L"Software\\Clients\\StartMenuInternet\\" PRODUCT_NAME L".exe";
 static const BrowserAssociation Associations[] = {
-    BrowserAssociation {
+    BrowserAssociation{
         L"http",
         BrowserProgram,
         L"Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\"
-    }, BrowserAssociation {
+    }, BrowserAssociation{
         L"https",
         BrowserProgram,
         L"Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\"
-    }, BrowserAssociation {
+    }, BrowserAssociation{
         L".htm",
         HtmlProgram,
         L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\"
-    }, BrowserAssociation {
+    }, BrowserAssociation{
         L".html",
         HtmlProgram,
         L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\"
-    }, BrowserAssociation {
+    }, BrowserAssociation{
         L".xhtml",
         XhtmlProgram,
         L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\"
@@ -193,7 +195,7 @@ static DWORD WriteRegistrationString(HKEY root, const std::wstring& path, const 
     return result;
 }
 
-/// Selects the localized name for an HTML or XHTML document type.
+/// Selects the localized name for a registered web document type.
 static std::wstring BrowserDocumentTypeName(const std::wstring& executable, UINT typeResource) {
     return L"@" + executable + L",-" + std::to_wstring(typeResource);
 }
@@ -259,6 +261,10 @@ static DWORD RegisterCapabilities(const std::wstring& executable, const std::wst
         error = RegisterProgram(XhtmlProgram, executable, documentIcon, L"XHTML Document",
             IDS_XHTML_DOCUMENT_TYPE);
     }
+    if (error == ERROR_SUCCESS) {
+        error = RegisterProgram(MhtmlProgram, executable, documentIcon, L"MHTML Document",
+            IDS_MHTML_DOCUMENT_TYPE);
+    }
     std::wstring capabilities = std::wstring(BrowserClient) + L"\\Capabilities";
     if (error == ERROR_SUCCESS) {
         error = WriteRegistrationString(HKEY_LOCAL_MACHINE, BrowserClient, nullptr, PRODUCT_NAME);
@@ -285,6 +291,13 @@ static DWORD RegisterCapabilities(const std::wstring& executable, const std::wst
         std::wstring branch = association.name[0] == L'.' ? L"\\FileAssociations" : L"\\URLAssociations";
         error = WriteRegistrationString(HKEY_LOCAL_MACHINE, capabilities + branch,
             association.name, association.program);
+    }
+    for (const wchar_t* extension : MhtmlExtensions) {
+        if (error != ERROR_SUCCESS) {
+            break;
+        }
+        error = WriteRegistrationString(HKEY_LOCAL_MACHINE, capabilities + L"\\FileAssociations",
+            extension, MhtmlProgram);
     }
     if (error == ERROR_SUCCESS) {
         error = WriteRegistrationString(HKEY_LOCAL_MACHINE, capabilities + L"\\URLAssociations",
@@ -657,7 +670,12 @@ static DWORD QueryDocumentRegistration(const std::wstring& iconLibrary, bool& re
     std::wstring icon = BrowserDocumentIcon(iconLibrary);
     registered = error == ERROR_SUCCESS
         && DocumentRegistrationMatches(HtmlProgram, executable, icon, IDS_HTML_DOCUMENT_TYPE)
-        && DocumentRegistrationMatches(XhtmlProgram, executable, icon, IDS_XHTML_DOCUMENT_TYPE);
+        && DocumentRegistrationMatches(XhtmlProgram, executable, icon, IDS_XHTML_DOCUMENT_TYPE)
+        && DocumentRegistrationMatches(MhtmlProgram, executable, icon, IDS_MHTML_DOCUMENT_TYPE);
+    std::wstring path = std::wstring(BrowserClient) + L"\\Capabilities\\FileAssociations";
+    for (const wchar_t* extension : MhtmlExtensions) {
+        registered = registered && RegistrationValueMatches(path, extension, MhtmlProgram);
+    }
     return error;
 }
 

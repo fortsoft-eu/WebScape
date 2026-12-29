@@ -381,7 +381,13 @@ std::wstring DownloadExtension(std::wstring_view mime, std::span<const BYTE> con
     return detected ? detected : L"";
 }
 
-/// Appends the detected extension unless the suggested name already has a matching suffix.
+/// Recognizes the image suffixes supported by the MIME and signature checks.
+bool IsImageExtension(const wchar_t* extension) {
+    return PathMatchSpecW(extension,
+        L".jpg;.jpeg;.jpe;.jfif;.gif;.png;.apng;.bmp;.webp;.avif;.ico;.tif;.tiff;.svg;.heic;.heif;.jxl");
+}
+
+/// Replaces a conflicting image suffix while preserving other parts of the suggested name.
 std::wstring DownloadName(const std::wstring& name, const std::wstring& extension) {
     if (extension.empty()) {
         return name;
@@ -390,6 +396,9 @@ std::wstring DownloadName(const std::wstring& name, const std::wstring& extensio
     CharLowerBuffW(current.data(), static_cast<DWORD>(current.size()));
     if (MatchesExtension(current, extension)) {
         return name;
+    }
+    if (IsImageExtension(current.c_str()) && IsImageExtension(extension.c_str())) {
+        return name.substr(0, name.size() - current.size()) + extension;
     }
     return name + extension;
 }
