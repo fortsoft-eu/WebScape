@@ -1212,7 +1212,7 @@ void BookmarksForm::RefreshLanguage() {
     SetDlgItemTextW(window, IDC_BOOKMARK_NEWFOLDER, T(TXT_NEW_FOLDER));
     SetDlgItemTextW(window, IDC_BOOKMARK_RENAME, T(TXT_RENAME));
     SetDlgItemTextW(window, IDC_BOOKMARK_MOVE, T(TXT_MOVE));
-    SetDlgItemTextW(window, IDC_BOOKMARK_DELETE, T(TXT_DELETE));
+    SetDlgItemTextW(window, IDC_BOOKMARK_DELETE, T(TXT_BOOKMARK_DELETE));
     SetDlgItemTextW(window, IDC_BOOKMARK_IMPORT, T(TXT_IMPORT));
     SetDlgItemTextW(window, IDC_BOOKMARK_DEDUPLICATE, T(TXT_BOOKMARK_DEDUPLICATE));
     std::wstring name = T(TXT_NAME);

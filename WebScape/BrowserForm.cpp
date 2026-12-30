@@ -1381,7 +1381,8 @@ void BrowserForm::Execute(UINT command) {
             break;
         case ID_TOOLS_SCREENSHOT:
         case ID_TOOLS_FULL_SCREENSHOT:
-            CaptureScreenshot(command == ID_TOOLS_FULL_SCREENSHOT);
+        case ID_TOOLS_WINDOW_SCREENSHOT:
+            CaptureScreenshot(command);
             break;
         case ID_VIEW_ZOOMIN:
         case ID_VIEW_ZOOMOUT:
@@ -2562,17 +2563,29 @@ void BrowserForm::UpdateScreenshotMenu(HMENU menu) const {
     UINT state = !screenshot && HasLoadedPage() ? MF_ENABLED : MF_GRAYED;
     EnableMenuItem(menu, ID_TOOLS_SCREENSHOT, MF_BYCOMMAND | state);
     EnableMenuItem(menu, ID_TOOLS_FULL_SCREENSHOT, MF_BYCOMMAND | state);
+    EnableMenuItem(menu, ID_TOOLS_WINDOW_SCREENSHOT, MF_BYCOMMAND | (screenshot ? MF_GRAYED : MF_ENABLED));
 }
 
-/// Captures the visible browser page.
-void BrowserForm::CaptureScreenshot(bool fullPage) {
-    if (screenshot || !HasLoadedPage()) {
+/// Captures the entire browser window independently of the current page's loading state.
+void BrowserForm::CaptureScreenshot(UINT command) {
+    if (screenshot) {
+        return;
+    }
+    if (command == ID_TOOLS_WINDOW_SCREENSHOT) {
+        ComPtr<BrowserForm> lifetime(this);
+        HRESULT result = SaveWindowScreenshot(GetAncestor(window, GA_ROOT));
+        if (!closing && result != HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
+            Check(result, T(TXT_SAVE_THE_SCREENSHOT));
+        }
+        return;
+    }
+    if (!HasLoadedPage()) {
         return;
     }
     screenshot = Microsoft::WRL::Make<PageScreenshot>();
     HRESULT result;
     if (screenshot) {
-        result = screenshot->Start(controller.Get(), window, fullPage);
+        result = screenshot->Start(controller.Get(), window, command == ID_TOOLS_FULL_SCREENSHOT);
     } else {
         result = E_OUTOFMEMORY;
     }

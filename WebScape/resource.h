@@ -48,6 +48,7 @@
 #define ID_EDIT_DELETE                          2054
 #define ID_TOOLS_SCREENSHOT                     2055
 #define ID_TOOLS_FULL_SCREENSHOT                2056
+#define ID_TOOLS_WINDOW_SCREENSHOT              2086
 #define ID_TOOLS_JAVASCRIPT                     2032
 #define ID_TOOLS_COOKIES                        2033
 #define ID_TOOLS_TEXT_ONLY                      2060
@@ -313,7 +314,7 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE                233
-#define _APS_NEXT_COMMAND_VALUE                 2086
+#define _APS_NEXT_COMMAND_VALUE                 2087
 #define _APS_NEXT_CONTROL_VALUE                 1351
 #define _APS_NEXT_SYMED_VALUE                   108
 #endif

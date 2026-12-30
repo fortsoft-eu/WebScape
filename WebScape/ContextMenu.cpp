@@ -466,8 +466,15 @@ void ContextMenu::AddNative(HMENU menu, ICoreWebView2ContextMenuItemCollection* 
         return;
     }
     PWSTR label = nullptr;
+    std::wstring saveLabel;
     if (!caption && SUCCEEDED(item->get_Label(&label))) {
         caption = label;
+        if (label && *label && !wcscmp(name, L"saveMediaAs")) {
+            saveLabel = label;
+            saveLabel.erase(saveLabel.find_last_not_of(L" .…") + 1);
+            saveLabel += L'…';
+            caption = saveLabel.c_str();
+        }
     }
     if (caption && *caption) {
         AddItem(menu, caption, item.Get());
@@ -870,7 +877,11 @@ void ContextMenu::AddImages(HMENU menu, ICoreWebView2ContextMenuItemCollection* 
         if (!items) {
             continue;
         }
-        const wchar_t* label = T(ImageCommands[action]);
+        std::wstring label = T(ImageCommands[action]);
+        bool prompt = multiple && label.ends_with(L'…');
+        if (prompt) {
+            label.pop_back();
+        }
         bool applicable = false;
         for (UINT index = 0; index < hitImages.size(); ++index) {
             const HitImage& image = hitImages[index];
@@ -900,12 +911,18 @@ void ContextMenu::AddImages(HMENU menu, ICoreWebView2ContextMenuItemCollection* 
             applicable = applicable || show;
             if (multiple || show) {
                 UINT id = FirstImageCommand + index * static_cast<UINT>(ARRAYSIZE(ImageCommands)) + action;
-                AddItem(items, multiple ? captions[index].c_str() : label, native, id, enabled);
+                if (prompt) {
+                    std::wstring caption = captions[index];
+                    caption.insert(caption.find(L'\t'), 1, L'…');
+                    AddItem(items, caption.c_str(), native, id, enabled);
+                } else {
+                    AddItem(items, multiple ? captions[index].c_str() : label.c_str(), native, id, enabled);
+                }
             }
         }
         if (multiple) {
             UINT_PTR handle = reinterpret_cast<UINT_PTR>(items);
-            if (!applicable || !AppendMenuW(menu, MF_POPUP, handle, label)) {
+            if (!applicable || !AppendMenuW(menu, MF_POPUP, handle, label.c_str())) {
                 DestroyMenu(items);
             }
         }
@@ -1230,7 +1247,7 @@ std::wstring ContextMenu::ImageCaption(const HitImage& image, size_t index) {
     std::wstring caption = std::to_wstring(index + 1) + L". ";
     std::wstring name = ImageMenuName(address);
     if (name.empty()) {
-        caption += T(TXT_SAVE_IMAGE_AS);
+        caption += T(TXT_UNTITLED);
     } else {
         wchar_t shortened[IMAGE_MENU_NAME_LIMIT + 1] = {};
         size_t dot = name.find_last_of(L'.');

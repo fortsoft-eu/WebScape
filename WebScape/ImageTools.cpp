@@ -30,6 +30,7 @@
 #include "DownloadsForm.h"
 #include "ImageExport.h"
 #include <wincodec.h>
+#include <dwmapi.h>
 #include APPLICATION_HEADER
 #include "Localization.h"
 #include "NetworkLog.h"
@@ -51,6 +52,7 @@
 #include <utility>
 
 #pragma comment(lib, "Crypt32.lib")
+#pragma comment(lib, "Dwmapi.lib")
 
 using Microsoft::WRL::ComPtr;
 using namespace winrt::Windows::Data::Json;
@@ -1275,33 +1277,21 @@ static HRESULT QuantizeScreenshot(IWICImagingFactory* factory, IWICBitmapSource*
 }
 
 /// Transfers a captured image to the shared encoder as top-down BGRA pixel data.
-static HRESULT ExportScreenshot(IStream* stream, const wchar_t* path, SnapshotFormat format) {
-    ComPtr<IWICImagingFactory> factory;
-    HRESULT result = CoCreateInstance(CLSID_WICImagingFactory1, nullptr, CLSCTX_INPROC_SERVER,
-        IID_PPV_ARGS(&factory));
-    ComPtr<IWICBitmapDecoder> decoder;
-    if (SUCCEEDED(result)) {
-        result = factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnDemand, &decoder);
-    }
-    ComPtr<IWICBitmapFrameDecode> frame;
-    if (SUCCEEDED(result)) {
-        result = decoder->GetFrame(0, &frame);
-    }
+static HRESULT ExportScreenshot(IWICImagingFactory* factory, IWICBitmapSource* frame, const wchar_t* path,
+        SnapshotFormat format) {
     UINT width = 0;
     UINT height = 0;
-    if (SUCCEEDED(result)) {
-        result = frame->GetSize(&width, &height);
-    }
+    HRESULT result = frame->GetSize(&width, &height);
     if (FAILED(result)) {
         return result;
     }
     if (!width || !height || width > MAXUINT / 4 || height > MAXUINT / (width * 4)) {
         return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
     }
-    ComPtr<IWICBitmapSource> source(frame.Get());
+    ComPtr<IWICBitmapSource> source(frame);
     ComPtr<IWICFormatConverter> indexed;
     if (format == SnapshotFormat::Gif) {
-        result = QuantizeScreenshot(factory.Get(), frame.Get(), &indexed);
+        result = QuantizeScreenshot(factory, frame, &indexed);
         if (SUCCEEDED(result)) {
             source = indexed;
         }
@@ -1395,25 +1385,113 @@ HRESULT STDMETHODCALLTYPE PageScreenshot::Invoke(HRESULT status, LPCWSTR json) {
     return S_OK;
 }
 
-/// Prompts for a screenshot path and writes the captured image.
+/// Uses the same destination, format list and encoder for page and window screenshots.
+static HRESULT SaveScreenshot(HWND window, IWICImagingFactory* factory, IWICBitmapSource* source) {
+    try {
+        wchar_t path[MAX_PATH]{};
+        wcscpy_s(path, TimestampedFileName(L"png").c_str());
+        std::wstring initialDirectory = ResolveSaveFolder(SaveFolder::Screenshots);
+        SnapshotFormat format = SnapshotFormat::Png;
+        HRESULT status = ImageExport::ChoosePath(window, initialDirectory.c_str(), path, format);
+        if (FAILED(status)) {
+            return status;
+        }
+        RememberSaveFolder(SaveFolder::Screenshots, path);
+        return ExportScreenshot(factory, source, path, format);
+    } catch (const std::bad_alloc&) {
+        return E_OUTOFMEMORY;
+    }
+}
+
+/// Decodes the captured WebView image before offering the save dialog.
 HRESULT PageScreenshot::Save(HWND window) const {
     if (FAILED(result)) {
         return result;
     }
-    wchar_t path[MAX_PATH]{};
-    wcscpy_s(path, TimestampedFileName(L"png").c_str());
-    std::wstring initialDirectory = ResolveSaveFolder(SaveFolder::Screenshots);
-    SnapshotFormat format = SnapshotFormat::Png;
-    HRESULT status = ImageExport::ChoosePath(window, initialDirectory.c_str(), path, format);
+    ComPtr<IWICImagingFactory> factory;
+    HRESULT status = CoCreateInstance(CLSID_WICImagingFactory1, nullptr, CLSCTX_INPROC_SERVER,
+        IID_PPV_ARGS(&factory));
+    ComPtr<IWICBitmapDecoder> decoder;
+    if (SUCCEEDED(status)) {
+        status = factory->CreateDecoderFromStream(image.Get(), nullptr, WICDecodeMetadataCacheOnDemand,
+            &decoder);
+    }
+    ComPtr<IWICBitmapFrameDecode> frame;
+    if (SUCCEEDED(status)) {
+        status = decoder->GetFrame(0, &frame);
+    }
     if (FAILED(status)) {
         return status;
     }
-    try {
-        RememberSaveFolder(SaveFolder::Screenshots, path);
-        return ExportScreenshot(image.Get(), path, format);
-    } catch (const std::bad_alloc&) {
-        return E_OUTOFMEMORY;
+    return SaveScreenshot(window, factory.Get(), frame.Get());
+}
+
+/// Prints the nonclient frame and the composited child windows into a private bitmap.
+static HRESULT CaptureWindowBitmap(HWND window, IWICImagingFactory* factory, IWICBitmap** image,
+        WICRect& visible) {
+    RECT bounds = {};
+    if (!GetWindowRect(window, &bounds)) {
+        return HRESULT_FROM_WIN32(GetLastError());
     }
+    RECT frame = {};
+    RECT area = bounds;
+    HRESULT status = DwmGetWindowAttribute(window, DWMWA_EXTENDED_FRAME_BOUNDS, &frame, sizeof(frame));
+    if (SUCCEEDED(status) && !IntersectRect(&area, &bounds, &frame)) {
+        return E_FAIL;
+    }
+    visible.X = area.left - bounds.left;
+    visible.Y = area.top - bounds.top;
+    visible.Width = area.right - area.left;
+    visible.Height = area.bottom - area.top;
+    HDC screen = GetDC(window);
+    if (!screen) {
+        return E_FAIL;
+    }
+    HDC dc = CreateCompatibleDC(screen);
+    HBITMAP bitmap = CreateCompatibleBitmap(screen, bounds.right - bounds.left, bounds.bottom - bounds.top);
+    ReleaseDC(window, screen);
+    status = E_OUTOFMEMORY;
+    if (dc && bitmap) {
+        HGDIOBJ original = SelectObject(dc, bitmap);
+        status = E_FAIL;
+        if (original) {
+            BOOL printed = PrintWindow(window, dc, PW_RENDERFULLCONTENT);
+            SelectObject(dc, original);
+            if (printed) {
+                status = factory->CreateBitmapFromHBITMAP(bitmap, nullptr, WICBitmapIgnoreAlpha, image);
+            }
+        }
+    }
+    if (dc) {
+        DeleteDC(dc);
+    }
+    if (bitmap) {
+        DeleteObject(bitmap);
+    }
+    return status;
+}
+
+/// Captures the visible frame, excluding the invisible resize margins and any overlapping applications.
+HRESULT SaveWindowScreenshot(HWND window) {
+    ComPtr<IWICImagingFactory> factory;
+    HRESULT status = CoCreateInstance(CLSID_WICImagingFactory1, nullptr, CLSCTX_INPROC_SERVER,
+        IID_PPV_ARGS(&factory));
+    WICRect visible = {};
+    ComPtr<IWICBitmap> image;
+    if (SUCCEEDED(status)) {
+        status = CaptureWindowBitmap(window, factory.Get(), &image, visible);
+    }
+    ComPtr<IWICBitmapClipper> clipper;
+    if (SUCCEEDED(status)) {
+        status = factory->CreateBitmapClipper(&clipper);
+    }
+    if (SUCCEEDED(status)) {
+        status = clipper->Initialize(image.Get(), &visible);
+    }
+    if (FAILED(status)) {
+        return status;
+    }
+    return SaveScreenshot(window, factory.Get(), clipper.Get());
 }
 
 /// Releases the browser reference and any pending capture state.

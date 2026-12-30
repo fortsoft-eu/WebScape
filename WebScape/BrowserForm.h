@@ -285,7 +285,7 @@ private:
     void ResolvePopup(bool show);
     void OpenFile();
     void Print();
-    void CaptureScreenshot(bool fullPage);
+    void CaptureScreenshot(UINT command);
     void SaveScreenshot();
     HWND GetFocusedInput() const;
     void UndoInput(HWND input, bool redo);

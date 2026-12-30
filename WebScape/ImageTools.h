@@ -56,6 +56,8 @@ HRESULT DragFile(HWND owner, const wchar_t* path, DWORD allowedEffects, std::wst
 
 HBITMAP DecodeFavicon(IStream* stream, int size, bool premultiply = false);
 
+HRESULT SaveWindowScreenshot(HWND window);
+
 std::wstring ImagePageStyle();
 void ApplyImagePageStyle(ICoreWebView2* view);
 

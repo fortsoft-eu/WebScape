@@ -135,7 +135,7 @@ static consteval std::array<LocalizedLanguage, LANG_COUNT> DefineLocalization(
 constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     DefineLanguage(LANG_CS, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Informace o stránce" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informace o stránce...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informace o stránce\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"Vývojářské &nástroje\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Otevření vývojářských nástrojů" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Média" },
@@ -156,11 +156,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Médium se nepodařilo uložit." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Toto médium není dostupné jako samostatný soubor." },
         LocalizedText{ TXT_PRINT_FAILED, L"Tisk se nepodařilo dokončit." },
-        LocalizedText{ TXT_PRINT, L"&Tisk...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Tisk…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Vz&hled stránky…" },
         LocalizedText{ TXT_COPY, L"&Kopírovat\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"Vybr&at vše\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Najít...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Najít…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"Najít &další\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"Najít &předchozí\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"O programu" },
@@ -264,22 +264,23 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"její název v adrese ukončíte lomítkem. Soubory na serveru nelze měnit.\r\n\r\nU IMAP a IMAPS "
             L"nejprve vyberte složku. Otevřením zprávy ji na serveru neoznačíte jako přečtenou. Zprávu POP3 "
             L"nebo POP3S či příspěvek v diskusní skupině NNTP otevřete přímo ze seznamu. Zpět na seznam se "
-            L"vrátíte pomocí Alt+Left. Přílohu stáhnete kliknutím na její odkaz.\r\n\r\nSNÍMEK STRÁNKY\r\nV "
-            L"nabídce Nástroje zvolte snímek viditelné části stránky (Ctrl+Shift+S) nebo celé stránky. Při "
-            L"ukládání vyberte formát a umístění souboru.\r\n\r\nSÍŤOVÁ OCHRANA\r\nStavový řádek ukazuje "
-            L"průběh načítání a při najetí na odkaz jeho cílovou adresu. Pokud se část stránky nenačte, v "
-            L"nabídce Nástroje otevřete Síťový log. V Síťových výjimkách můžete potřebnou doménu pro "
-            L"aktuální web povolit nebo dřívější povolení odebrat.\r\n\r\nVe výchozím nastavení jsou "
-            L"požadavky na jiné domény blokované. Chcete-li povolit spojení mezi několika weby, otevřete v "
-            L"Předvolbách Skupiny domén. Vytvořte skupinu a postupně do ní přidejte příslušné domény. V "
-            L"nabídce Možnosti můžete povolit nebo zakázat JavaScript a cookies.\r\n\r\nPŘEDVOLBY\r\n"
-            L"Předvolby otevřete pomocí Ctrl+G. Na kartě Obecné můžete zvýraznit záhlaví aktivního panelu "
-            L"tučným písmem. V nastavení rozšíření zvolte, které filtry se mají používat pro všechny weby a "
-            L"které jen pro určité domény.\r\n\r\nPo změně nastavení proxy zavřete všechna okna WebScape a "
-            L"spusťte program znovu.\r\n\r\nNa kartě Historie můžete samostatně vymazat historii adres, "
-            L"vyhledávání, stahování a prohlížení, mezipaměť, cookies i uložené údaje formulářů. Po "
-            L"odstranění cookies může být nutné se na některých webech znovu přihlásit.\r\n\r\nAutomatické "
-            L"doplňování adres a dotazů i našeptávání ve formulářích můžete vypnout každé zvlášť. Hesla se v "
+            L"vrátíte pomocí Alt+Left. Přílohu stáhnete kliknutím na její odkaz.\r\n\r\nSNÍMKY "
+            L"OBRAZOVKY\r\nV nabídce Nástroje zvolte snímek viditelné části stránky (Ctrl+Shift+S), celé "
+            L"stránky nebo celého hlavního okna. Při ukládání vyberte formát a umístění "
+            L"souboru.\r\n\r\nSÍŤOVÁ OCHRANA\r\nStavový řádek ukazuje průběh načítání a při najetí na odkaz "
+            L"jeho cílovou adresu. Pokud se část stránky nenačte, v nabídce Nástroje otevřete Síťový log. V "
+            L"Síťových výjimkách můžete potřebnou doménu pro aktuální web povolit nebo dřívější povolení "
+            L"odebrat.\r\n\r\nVe výchozím nastavení jsou požadavky na jiné domény blokované. Chcete-li "
+            L"povolit spojení mezi několika weby, otevřete v Předvolbách Skupiny domén. Vytvořte skupinu a "
+            L"postupně do ní přidejte příslušné domény. V nabídce Možnosti můžete povolit nebo zakázat "
+            L"JavaScript a cookies.\r\n\r\nPŘEDVOLBY\r\nPředvolby otevřete pomocí Ctrl+G. Na kartě Obecné "
+            L"můžete zvýraznit záhlaví aktivního panelu tučným písmem. V nastavení rozšíření zvolte, které "
+            L"filtry se mají používat pro všechny weby a které jen pro určité domény.\r\n\r\nPo změně "
+            L"nastavení proxy zavřete všechna okna WebScape a spusťte program znovu.\r\n\r\nNa kartě "
+            L"Historie můžete samostatně vymazat historii adres, vyhledávání, stahování a prohlížení, "
+            L"mezipaměť, cookies i uložené údaje formulářů. Po odstranění cookies může být nutné se na "
+            L"některých webech znovu přihlásit.\r\n\r\nAutomatické doplňování adres a dotazů i našeptávání "
+            L"ve formulářích můžete vypnout každé zvlášť. Hesla se v "
             L"návrzích nezobrazují." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Nový panel" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Hotovo" },
@@ -307,12 +308,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"Nový &panel\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"Obnovit zavřený p&anel\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Nové okno\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Otevřít soubor...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Otevřít soubor…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"Zavřít pane&l\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Kopírovat &titulek stránky" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Kopírovat &adresu stránky" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Zavřít panel" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"Uložit &jako...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"Uložit &jako…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Uložit stránku &jako…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"O&deslat odkaz…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Pracovat o&ffline" },
@@ -336,8 +337,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Zobrazovat pouze jako text" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Ztl&umit zvuk\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Zap&nout zvuk\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"Snímek &viditelné části stránky...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"Snímek &celé stránky..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"Snímek &viditelné části stránky…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"Snímek &celé stránky…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Snímek &okna…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Zpět\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Vpřed\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Př&ejít zpět\tAlt+Left" },
@@ -347,7 +349,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"Za&stavit\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Domů\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"O úroveň &výš\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Otevřít &adresu…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Otevřít &adresu\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Hledat\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Zvolit vyhledávač" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Historie" },
@@ -360,8 +362,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Přidat záložku\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"Přidat &všechny panely do záložek\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Přidat &kanál do záložek" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Odebrat záložku" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Spravovat záložky...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Odebrat záložku…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Spravovat záložky\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Možnosti" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Předvolby\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"Nás&troje" },
@@ -370,10 +372,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Povolit &cookies" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Zakázat &cookies" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Stahování\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"Síťový &log..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"Síťové &výjimky..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"Síťový &log" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"Síťové &výjimky" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"Aktualizovat seznamy &pravidel nyní" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"Nastavení &Enhanceru pro YouTube..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"Nastavení &Enhanceru pro YouTube" },
         LocalizedText{ TXT_MENU_HELP, L"Nápo&věda" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Nápověda\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&O programu" },
@@ -428,7 +430,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Smazat" },
         LocalizedText{ TXT_CLEAR_DATA, L"Vymazání dat" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Přejmenovat" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Skupiny domén..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Skupiny domén" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Výjimky platí jen mezi doménami stejné skupiny." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Zavírat panely dvojklikem" },
@@ -458,8 +460,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Registr Windows" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML v uživatelském profilu Roaming" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Používat vlastní seznam pravidel:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registrovat jako výchozí prohlížeč..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Rozšíření..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registrovat jako výchozí prohlížeč" },
+        LocalizedText{ TXT_EXTENSIONS, L"Rozšíření" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Storno" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Síťové výjimky" },
@@ -486,9 +488,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Otevřít" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Nová složka" },
         LocalizedText{ TXT_RENAME, L"&Přejmenovat" },
-        LocalizedText{ TXT_MOVE, L"Pře&sunout..." },
+        LocalizedText{ TXT_MOVE, L"Pře&sunout…" },
         LocalizedText{ TXT_DELETE, L"O&dstranit" },
-        LocalizedText{ TXT_IMPORT, L"&Importovat..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"O&dstranit…" },
+        LocalizedText{ TXT_IMPORT, L"&Importovat…" },
         LocalizedText{ TXT_ADDRESS, L"Adresa:" },
         LocalizedText{ TXT_SAVE, L"Uložit" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Zrušit" },
@@ -573,9 +576,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Odstranit složku „" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"“ včetně všech položek a podsložek?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportovat..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importovat složku..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exportovat do složky..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportovat…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importovat složku…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exportovat do složky…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Zachovat strukturu složek" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Zástupci" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Pouze výběr" },
@@ -698,7 +701,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_EDIT_THE_PAGE, L"Úpravy stránky" },
         LocalizedText{ TXT_FIND_IN_THE_PAGE, L"Hledání na stránce" },
         LocalizedText{ TXT_CAPTURE_THE_PAGE, L"Pořízení snímku stránky" },
-        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Uložení snímku stránky" },
+        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Uložení snímku" },
         LocalizedText{ TXT_PRINT_THE_WEB_PAGE, L"Tisk webové stránky" },
         LocalizedText{ TXT_THE_INVALID_ADDRESS_COULD_NOT_BE_REMOVED_FROM,
             L"Chybnou adresu se nepodařilo odstranit z XML historie." },
@@ -841,9 +844,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Hlasitost" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopírovat &e-mailovou adresu" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopírovat &telefonní číslo" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Uložit &cíl jako..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Uložit &cíl jako…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"Kopírovat &adresu odkazu" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"Uložit &obrázek jako..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"Uložit &obrázek jako…" },
         LocalizedText{ TXT_COPY_IMAGE, L"Kopírovat ob&rázek" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"Kopírovat a&dresu obrázku" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -858,7 +861,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_EN_US, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Page Info" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Page Info...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Page Info\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"Developer &Tools\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Open Developer Tools" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Media" },
@@ -879,11 +882,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"The media could not be saved." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"This media is not available as a separate file." },
         LocalizedText{ TXT_PRINT_FAILED, L"The document could not be printed." },
-        LocalizedText{ TXT_PRINT, L"&Print...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Print…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Page Set&up…" },
         LocalizedText{ TXT_COPY, L"&Copy\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"Select &All\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Find...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Find…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"Find &Next\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"Find &Previous\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"About" },
@@ -985,21 +988,22 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"slash. You cannot change files on the server.\r\n\r\nWith IMAP or IMAPS, choose a folder "
             L"first. Opening a message leaves its read status unchanged on the server. Select a POP3 or "
             L"POP3S message or an NNTP article directly from the list. Press Alt+Left to return to the list. "
-            L"Click an attachment link to download the file.\r\n\r\nPAGE CAPTURE\r\nUse the Tools menu to "
-            L"capture the visible area (Ctrl+Shift+S) or the full page. Choose the file format and location "
-            L"when saving the image.\r\n\r\nNETWORK PROTECTION\r\nThe status bar shows loading progress. "
-            L"Move the pointer over a link to see its destination. If part of a page is missing, choose "
-            L"Tools → Network Log to check for blocked requests. Open Network Exceptions to allow a domain "
-            L"for the current site or revoke an exception.\r\n\r\nRequests to other domains are blocked by "
-            L"default. To allow connections between sites, open Domain Groups in Preferences. Create a group "
-            L"and add the domains to it. Use the Options menu to turn JavaScript and cookies on or off.\r\n"
-            L"\r\nPREFERENCES\r\nPress Ctrl+G to open Preferences. On the General tab, you can display the "
-            L"active tab title in bold. Use the extension settings to choose default filters and change them "
-            L"for individual domains.\r\n\r\nAfter changing the proxy settings, close all WebScape windows "
-            L"and restart the browser.\r\n\r\nOn the History tab, you can clear the address, search, "
-            L"download and browsing histories separately. You can also clear the cache, cookies and saved "
-            L"form entries. Clearing cookies may sign you out of websites.\r\n\r\nYou can turn off form "
-            L"suggestions independently of automatic completion for addresses and searches. Passwords are "
+            L"Click an attachment link to download the file.\r\n\r\nSCREENSHOTS\r\nUse the Tools menu to "
+            L"capture the visible area (Ctrl+Shift+S), the full page, or the entire browser window. Choose "
+            L"the file format and location when saving the image.\r\n\r\nNETWORK PROTECTION\r\nThe status "
+            L"bar shows loading progress. Move the pointer over a link to see its destination. If part of a "
+            L"page is missing, choose Tools → Network Log to check for blocked requests. Open Network "
+            L"Exceptions to allow a domain for the current site or revoke an exception.\r\n\r\nRequests to "
+            L"other domains are blocked by default. To allow connections between sites, open Domain Groups "
+            L"in Preferences. Create a group and add the domains to it. Use the Options menu to turn "
+            L"JavaScript and cookies on or off.\r\n\r\nPREFERENCES\r\nPress Ctrl+G to open Preferences. On "
+            L"the General tab, you can display the active tab title in bold. Use the extension settings to "
+            L"choose default filters and change them for individual domains.\r\n\r\nAfter changing the proxy "
+            L"settings, close all WebScape windows and restart the browser.\r\n\r\nOn the History tab, you "
+            L"can clear the address, search, download and browsing histories separately. You can also clear "
+            L"the cache, cookies and saved form entries. Clearing cookies may sign you out of "
+            L"websites.\r\n\r\nYou can turn off form suggestions independently of automatic completion for "
+            L"addresses and searches. Passwords are "
             L"excluded from suggestions." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"New Tab" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Done" },
@@ -1028,12 +1032,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"New &Tab\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"Reopen Closed Ta&b\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&New Window\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Open File...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Open File…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"Close Ta&b\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Copy Page &Title" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Copy Page &Address" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Close Tab" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"Save &As...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"Save &As…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Save Page &As…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Sen&d Link…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"&Work Offline" },
@@ -1057,8 +1061,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Display as Text Only" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"&Mute Audio\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Un&mute Audio\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Capture Visible Area...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Capture Full Page..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Capture Visible Area…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Capture Full Page…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Capture &Window…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Back\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Forward\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Go &Back\tAlt+Left" },
@@ -1068,7 +1073,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Stop\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Home\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Up One Level\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Open &Location…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Open &Location\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"S&earch\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Choose Search Engine" },
         LocalizedText{ TXT_MENU_HISTORY, L"&History" },
@@ -1081,8 +1086,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Add Bookmark\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"Bookmark All &Tabs\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Bookmark a &Feed" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Remove Bookmark" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Manage Bookmarks...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Remove Bookmark…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Manage Bookmarks\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Options" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Preferences\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Tools" },
@@ -1091,10 +1096,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Enable &Cookies" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Disable &Cookies" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Downloads\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"Network &Log..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"Network &Exceptions..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"Network &Log" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"Network &Exceptions" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"Update &Filter Lists Now" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Settings..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Settings" },
         LocalizedText{ TXT_MENU_HELP, L"&Help" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Help\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&About" },
@@ -1148,7 +1153,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Delete" },
         LocalizedText{ TXT_CLEAR_DATA, L"Clearing data" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Rename" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domain Groups..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domain Groups" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Exceptions apply only between domains in the same group." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Close tabs on double-click" },
@@ -1178,8 +1183,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows Registry" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML in the roaming user profile" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Use personal filter list:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Register as default browser..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Extensions..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Register as default browser" },
+        LocalizedText{ TXT_EXTENSIONS, L"Extensions" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Cancel" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Network Exceptions" },
@@ -1207,9 +1212,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Open" },
         LocalizedText{ TXT_NEW_FOLDER, L"&New Folder" },
         LocalizedText{ TXT_RENAME, L"&Rename" },
-        LocalizedText{ TXT_MOVE, L"&Move..." },
+        LocalizedText{ TXT_MOVE, L"&Move…" },
         LocalizedText{ TXT_DELETE, L"&Delete" },
-        LocalizedText{ TXT_IMPORT, L"&Import..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Delete…" },
+        LocalizedText{ TXT_IMPORT, L"&Import…" },
         LocalizedText{ TXT_ADDRESS, L"Address:" },
         LocalizedText{ TXT_SAVE, L"Save" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Cancel" },
@@ -1296,9 +1302,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"E&xport..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Import Folder..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Export to Folder..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"E&xport…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Import Folder…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Export to Folder…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Preserve folder structure" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Shortcuts" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Selection only" },
@@ -1568,9 +1574,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Volume" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copy &Email Address" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copy &Phone Number" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Save &Target As..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Save &Target As…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"Copy &Link Address" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"Save &Image As..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"Save &Image As…" },
         LocalizedText{ TXT_COPY_IMAGE, L"Copy I&mage" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"Copy Image &Address" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -1586,7 +1592,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_EN_GB, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Page Info" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Page Info...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Page Info\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"Developer &Tools\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Open Developer Tools" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Media" },
@@ -1607,11 +1613,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"The media could not be saved." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"This media is not available as a separate file." },
         LocalizedText{ TXT_PRINT_FAILED, L"The document could not be printed." },
-        LocalizedText{ TXT_PRINT, L"&Print...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Print…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Page Set&up…" },
         LocalizedText{ TXT_COPY, L"&Copy\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"Select &All\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Find...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Find…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"Find &Next\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"Find &Previous\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"About" },
@@ -1713,21 +1719,22 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"slash. You cannot change files on the server.\r\n\r\nWith IMAP or IMAPS, choose a folder "
             L"first. Opening a message leaves its read status unchanged on the server. Select a POP3 or "
             L"POP3S message or an NNTP article directly from the list. Press Alt+Left to return to the list. "
-            L"Click an attachment link to download the file.\r\n\r\nPAGE CAPTURE\r\nUse the Tools menu to "
-            L"capture the visible area (Ctrl+Shift+S) or the full page. Choose the file format and location "
-            L"when saving the image.\r\n\r\nNETWORK PROTECTION\r\nThe status bar shows loading progress. "
-            L"Move the pointer over a link to see its destination. If part of a page is missing, choose "
-            L"Tools → Network Log to check for blocked requests. Open Network Exceptions to allow a domain "
-            L"for the current site or revoke an exception.\r\n\r\nRequests to other domains are blocked by "
-            L"default. To allow connections between sites, open Domain Groups in Preferences. Create a group "
-            L"and add the domains to it. Use the Options menu to turn JavaScript and cookies on or off.\r\n"
-            L"\r\nPREFERENCES\r\nPress Ctrl+G to open Preferences. On the General tab, you can display the "
-            L"active tab title in bold. Use the extension settings to choose default filters and change them "
-            L"for individual domains.\r\n\r\nAfter changing the proxy settings, close all WebScape windows "
-            L"and restart the browser.\r\n\r\nOn the History tab, you can clear the address, search, "
-            L"download and browsing histories separately. You can also clear the cache, cookies and saved "
-            L"form entries. Clearing cookies may sign you out of websites.\r\n\r\nYou can turn off form "
-            L"suggestions independently of automatic completion for addresses and searches. Passwords are "
+            L"Click an attachment link to download the file.\r\n\r\nSCREENSHOTS\r\nUse the Tools menu to "
+            L"capture the visible area (Ctrl+Shift+S), the full page or the entire browser window. Choose "
+            L"the file format and location when saving the image.\r\n\r\nNETWORK PROTECTION\r\nThe status "
+            L"bar shows loading progress. Move the pointer over a link to see its destination. If part of a "
+            L"page is missing, choose Tools → Network Log to check for blocked requests. Open Network "
+            L"Exceptions to allow a domain for the current site or revoke an exception.\r\n\r\nRequests to "
+            L"other domains are blocked by default. To allow connections between sites, open Domain Groups "
+            L"in Preferences. Create a group and add the domains to it. Use the Options menu to turn "
+            L"JavaScript and cookies on or off.\r\n\r\nPREFERENCES\r\nPress Ctrl+G to open Preferences. On "
+            L"the General tab, you can display the active tab title in bold. Use the extension settings to "
+            L"choose default filters and change them for individual domains.\r\n\r\nAfter changing the proxy "
+            L"settings, close all WebScape windows and restart the browser.\r\n\r\nOn the History tab, you "
+            L"can clear the address, search, download and browsing histories separately. You can also clear "
+            L"the cache, cookies and saved form entries. Clearing cookies may sign you out of "
+            L"websites.\r\n\r\nYou can turn off form suggestions independently of automatic completion for "
+            L"addresses and searches. Passwords are "
             L"excluded from suggestions." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"New Tab" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Done" },
@@ -1756,12 +1763,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"New &Tab\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"Reopen Closed Ta&b\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&New Window\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Open File...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Open File…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"Close Ta&b\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Copy Page &Title" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Copy Page &Address" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Close Tab" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"Save &As...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"Save &As…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Save Page &As…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Sen&d Link…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"&Work Offline" },
@@ -1785,8 +1792,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Display as Text Only" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"&Mute Audio\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Un&mute Audio\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Capture Visible Area...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Capture Full Page..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Capture Visible Area…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Capture Full Page…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Capture &Window…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Back\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Forward\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Go &Back\tAlt+Left" },
@@ -1796,7 +1804,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Stop\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Home\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Up One Level\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Open &Location…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Open &Location\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"S&earch\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Choose Search Engine" },
         LocalizedText{ TXT_MENU_HISTORY, L"&History" },
@@ -1809,8 +1817,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Add Bookmark\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"Bookmark All &Tabs\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Bookmark a &Feed" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Remove Bookmark" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Manage Bookmarks...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Remove Bookmark…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Manage Bookmarks\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Options" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Preferences\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Tools" },
@@ -1819,10 +1827,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Enable &Cookies" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Disable &Cookies" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Downloads\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"Network &Log..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"Network &Exceptions..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"Network &Log" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"Network &Exceptions" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"Update &Filter Lists Now" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Settings..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Settings" },
         LocalizedText{ TXT_MENU_HELP, L"&Help" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Help\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&About" },
@@ -1876,7 +1884,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Delete" },
         LocalizedText{ TXT_CLEAR_DATA, L"Clearing data" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Rename" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domain Groups..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domain Groups" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Exceptions apply only between domains in the same group." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Close tabs on double-click" },
@@ -1906,8 +1914,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows Registry" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML in the roaming user profile" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Use personal filter list:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Register as default browser..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Extensions..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Register as default browser" },
+        LocalizedText{ TXT_EXTENSIONS, L"Extensions" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Cancel" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Network Exceptions" },
@@ -1935,9 +1943,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Open" },
         LocalizedText{ TXT_NEW_FOLDER, L"&New Folder" },
         LocalizedText{ TXT_RENAME, L"&Rename" },
-        LocalizedText{ TXT_MOVE, L"&Move..." },
+        LocalizedText{ TXT_MOVE, L"&Move…" },
         LocalizedText{ TXT_DELETE, L"&Delete" },
-        LocalizedText{ TXT_IMPORT, L"&Import..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Delete…" },
+        LocalizedText{ TXT_IMPORT, L"&Import…" },
         LocalizedText{ TXT_ADDRESS, L"Address:" },
         LocalizedText{ TXT_SAVE, L"Save" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Cancel" },
@@ -2024,9 +2033,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"E&xport..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Import Folder..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Export to Folder..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"E&xport…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Import Folder…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Export to Folder…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Preserve folder structure" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Shortcuts" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Selection only" },
@@ -2296,9 +2305,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Volume" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copy &Email Address" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copy &Phone Number" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Save &Target As..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Save &Target As…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"Copy &Link Address" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"Save &Image As..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"Save &Image As…" },
         LocalizedText{ TXT_COPY_IMAGE, L"Copy I&mage" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"Copy Image &Address" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -2314,7 +2323,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_EN_AU, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Page Info" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Page Info...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Page Info\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"Developer &Tools\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Open Developer Tools" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Media" },
@@ -2335,11 +2344,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"The media could not be saved." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"This media is not available as a separate file." },
         LocalizedText{ TXT_PRINT_FAILED, L"The document could not be printed." },
-        LocalizedText{ TXT_PRINT, L"&Print...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Print…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Page Set&up…" },
         LocalizedText{ TXT_COPY, L"&Copy\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"Select &All\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Find...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Find…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"Find &Next\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"Find &Previous\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"About" },
@@ -2441,21 +2450,22 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"slash. You cannot change files on the server.\r\n\r\nWith IMAP or IMAPS, choose a folder "
             L"first. Opening a message leaves its read status unchanged on the server. Select a POP3 or "
             L"POP3S message or an NNTP article directly from the list. Press Alt+Left to return to the list. "
-            L"Click an attachment link to download the file.\r\n\r\nPAGE CAPTURE\r\nUse the Tools menu to "
-            L"capture the visible area (Ctrl+Shift+S) or the full page. Choose the file format and location "
-            L"when saving the image.\r\n\r\nNETWORK PROTECTION\r\nThe status bar shows loading progress. "
-            L"Move the pointer over a link to see its destination. If part of a page is missing, choose "
-            L"Tools → Network Log to check for blocked requests. Open Network Exceptions to allow a domain "
-            L"for the current site or revoke an exception.\r\n\r\nRequests to other domains are blocked by "
-            L"default. To allow connections between sites, open Domain Groups in Preferences. Create a group "
-            L"and add the domains to it. Use the Options menu to turn JavaScript and cookies on or off.\r\n"
-            L"\r\nPREFERENCES\r\nPress Ctrl+G to open Preferences. On the General tab, you can display the "
-            L"active tab title in bold. Use the extension settings to choose default filters and change them "
-            L"for individual domains.\r\n\r\nAfter changing the proxy settings, close all WebScape windows "
-            L"and restart the browser.\r\n\r\nOn the History tab, you can clear the address, search, "
-            L"download and browsing histories separately. You can also clear the cache, cookies and saved "
-            L"form entries. Clearing cookies may sign you out of websites.\r\n\r\nYou can turn off form "
-            L"suggestions independently of automatic completion for addresses and searches. Passwords are "
+            L"Click an attachment link to download the file.\r\n\r\nSCREENSHOTS\r\nUse the Tools menu to "
+            L"capture the visible area (Ctrl+Shift+S), the full page or the entire browser window. Choose "
+            L"the file format and location when saving the image.\r\n\r\nNETWORK PROTECTION\r\nThe status "
+            L"bar shows loading progress. Move the pointer over a link to see its destination. If part of a "
+            L"page is missing, choose Tools → Network Log to check for blocked requests. Open Network "
+            L"Exceptions to allow a domain for the current site or revoke an exception.\r\n\r\nRequests to "
+            L"other domains are blocked by default. To allow connections between sites, open Domain Groups "
+            L"in Preferences. Create a group and add the domains to it. Use the Options menu to turn "
+            L"JavaScript and cookies on or off.\r\n\r\nPREFERENCES\r\nPress Ctrl+G to open Preferences. On "
+            L"the General tab, you can display the active tab title in bold. Use the extension settings to "
+            L"choose default filters and change them for individual domains.\r\n\r\nAfter changing the proxy "
+            L"settings, close all WebScape windows and restart the browser.\r\n\r\nOn the History tab, you "
+            L"can clear the address, search, download and browsing histories separately. You can also clear "
+            L"the cache, cookies and saved form entries. Clearing cookies may sign you out of "
+            L"websites.\r\n\r\nYou can turn off form suggestions independently of automatic completion for "
+            L"addresses and searches. Passwords are "
             L"excluded from suggestions." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"New Tab" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Done" },
@@ -2484,12 +2494,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"New &Tab\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"Reopen Closed Ta&b\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&New Window\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Open File...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Open File…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"Close Ta&b\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Copy Page &Title" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Copy Page &Address" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Close Tab" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"Save &As...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"Save &As…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Save Page &As…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Sen&d Link…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"&Work Offline" },
@@ -2513,8 +2523,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Display as Text Only" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"&Mute Audio\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Un&mute Audio\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Capture Visible Area...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Capture Full Page..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Capture Visible Area…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Capture Full Page…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Capture &Window…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Back\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Forward\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Go &Back\tAlt+Left" },
@@ -2524,7 +2535,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Stop\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Home\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Up One Level\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Open &Location…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Open &Location\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"S&earch\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Choose Search Engine" },
         LocalizedText{ TXT_MENU_HISTORY, L"&History" },
@@ -2537,8 +2548,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Add Bookmark\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"Bookmark All &Tabs\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Bookmark a &Feed" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Remove Bookmark" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Manage Bookmarks...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Remove Bookmark…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Manage Bookmarks\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Options" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Preferences\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Tools" },
@@ -2547,10 +2558,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Enable &Cookies" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Disable &Cookies" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Downloads\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"Network &Log..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"Network &Exceptions..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"Network &Log" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"Network &Exceptions" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"Update &Filter Lists Now" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Settings..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Settings" },
         LocalizedText{ TXT_MENU_HELP, L"&Help" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Help\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&About" },
@@ -2604,7 +2615,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Delete" },
         LocalizedText{ TXT_CLEAR_DATA, L"Clearing data" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Rename" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domain Groups..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domain Groups" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Exceptions apply only between domains in the same group." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Close tabs on double-click" },
@@ -2634,8 +2645,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows Registry" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML in the roaming user profile" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Use personal filter list:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Register as default browser..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Extensions..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Register as default browser" },
+        LocalizedText{ TXT_EXTENSIONS, L"Extensions" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Cancel" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Network Exceptions" },
@@ -2663,9 +2674,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Open" },
         LocalizedText{ TXT_NEW_FOLDER, L"&New Folder" },
         LocalizedText{ TXT_RENAME, L"&Rename" },
-        LocalizedText{ TXT_MOVE, L"&Move..." },
+        LocalizedText{ TXT_MOVE, L"&Move…" },
         LocalizedText{ TXT_DELETE, L"&Delete" },
-        LocalizedText{ TXT_IMPORT, L"&Import..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Delete…" },
+        LocalizedText{ TXT_IMPORT, L"&Import…" },
         LocalizedText{ TXT_ADDRESS, L"Address:" },
         LocalizedText{ TXT_SAVE, L"Save" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Cancel" },
@@ -2752,9 +2764,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"E&xport..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Import Folder..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Export to Folder..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"E&xport…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Import Folder…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Export to Folder…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Preserve folder structure" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Shortcuts" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Selection only" },
@@ -3024,9 +3036,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Volume" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copy &Email Address" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copy &Phone Number" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Save &Target As..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Save &Target As…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"Copy &Link Address" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"Save &Image As..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"Save &Image As…" },
         LocalizedText{ TXT_COPY_IMAGE, L"Copy I&mage" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"Copy Image &Address" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -3042,7 +3054,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_DE, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Seiteninformationen" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Seiteninformationen...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Seiteninformationen\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Entwicklertools\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Entwicklertools öffnen" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Medien" },
@@ -3064,11 +3076,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Die Mediendatei konnte nicht gespeichert werden." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Dieses Medium ist nicht als separate Datei verfügbar." },
         LocalizedText{ TXT_PRINT_FAILED, L"Drucken ist fehlgeschlagen." },
-        LocalizedText{ TXT_PRINT, L"&Drucken...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Drucken…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Seite ei&nrichten…" },
         LocalizedText{ TXT_COPY, L"&Kopieren\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Alles auswählen\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Suchen...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Suchen…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Weitersuchen\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Rückwärts weitersuchen\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Info" },
@@ -3165,23 +3177,24 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Wechsel zum betreffenden Tab. Ist die Datei in der Download-Chronik bereits als gespeichert "
             L"vermerkt, entfällt der Dialog.\r\n\r\nE-MAIL\r\nWählen Sie bei IMAP oder IMAPS zuerst einen "
             L"Ordner. Ungelesene Nachrichten bleiben auf dem Server ungelesen. Öffnen Sie die Nachricht wie "
-            L"bei POP3 oder POP3S mit einem Klick.\r\n\r\nSEITENAUFNAHME\r\nIm Menü Extras können Sie den "
-            L"sichtbaren Bereich (Ctrl+Shift+S) oder die gesamte Seite aufnehmen. Wählen Sie Format und "
-            L"Speicherort im Windows-Dialog.\r\n\r\nNETZWERKSCHUTZ UND EINSTELLUNGEN\r\nDie Statusleiste "
-            L"zeigt den Ladevorgang, die verfügbare IP-Adresse des Servers und das Ziel des Links unter dem "
-            L"Mauszeiger. Das Netzwerkprotokoll listet blockierte Anfragen auf. In den Netzwerkausnahmen "
-            L"können Sie für die aktuelle Website Domains zulassen oder eine Ausnahme entfernen. Lassen Sie "
-            L"Verbindungen zwischen Websites zu, indem Sie deren Domains derselben Gruppe hinzufügen.\r\n\r\n"
-            L"Mit Ctrl+G öffnen Sie die Einstellungen. Unter Allgemein können Sie den Titel des aktiven Tabs "
-            L"fett anzeigen und statt der Druckvorschau den Druckdialog von Windows verwenden.\r\n\r\n"
-            L"Ansicht → Nur als Text anzeigen\r\nDer Befehl gilt für die aktuelle Domain. Den Standard legen "
-            L"Sie in den Einstellungen fest. Formulare ohne JavaScript lassen sich ausfüllen und absenden. "
-            L"Der Ton ist ausgeschaltet. Im Textmodus erscheinen Bilder als Links.\r\n\r\nVerwenden Sie "
-            L"gopher:// für Gopher oder gophers:// für eine mit TLS verschlüsselte Verbindung.\r\n\r\n"
-            L"Starten Sie WebScape nach einer Änderung der Proxy-Einstellungen neu.\r\n\r\nIm Bereich "
-            L"Verlauf können Sie den Verlauf, Cookies und gespeicherte Formulareinträge getrennt löschen. "
-            L"Vorschläge für Formulare und die automatische Vervollständigung von Adressen und Suchanfragen "
-            L"lassen sich getrennt ausschalten. Die Vorschläge in Formularen enthalten keine Passwörter. "
+            L"bei POP3 oder POP3S mit einem Klick.\r\n\r\nBILDSCHIRMFOTOS\r\nIm Menü Extras können Sie den "
+            L"sichtbaren Bereich (Ctrl+Shift+S), die gesamte Seite oder das ganze Browserfenster aufnehmen. "
+            L"Wählen Sie Format und Speicherort im Windows-Dialog.\r\n\r\nNETZWERKSCHUTZ UND "
+            L"EINSTELLUNGEN\r\nDie Statusleiste zeigt den Ladevorgang, die verfügbare IP-Adresse des Servers "
+            L"und das Ziel des Links unter dem Mauszeiger. Das Netzwerkprotokoll listet blockierte Anfragen "
+            L"auf. In den Netzwerkausnahmen können Sie für die aktuelle Website Domains zulassen oder eine "
+            L"Ausnahme entfernen. Lassen Sie Verbindungen zwischen Websites zu, indem Sie deren Domains "
+            L"derselben Gruppe hinzufügen.\r\n\r\nMit Ctrl+G öffnen Sie die Einstellungen. Unter Allgemein "
+            L"können Sie den Titel des aktiven Tabs fett anzeigen und statt der Druckvorschau den "
+            L"Druckdialog von Windows verwenden.\r\n\r\nAnsicht → Nur als Text anzeigen\r\nDer Befehl gilt "
+            L"für die aktuelle Domain. Den Standard legen Sie in den Einstellungen fest. Formulare ohne "
+            L"JavaScript lassen sich ausfüllen und absenden. Der Ton ist ausgeschaltet. Im Textmodus "
+            L"erscheinen Bilder als Links.\r\n\r\nVerwenden Sie gopher:// für Gopher oder gophers:// für "
+            L"eine mit TLS verschlüsselte Verbindung.\r\n\r\nStarten Sie WebScape nach einer Änderung der "
+            L"Proxy-Einstellungen neu.\r\n\r\nIm Bereich Verlauf können Sie den Verlauf, Cookies und "
+            L"gespeicherte Formulareinträge getrennt löschen. Vorschläge für Formulare und die automatische "
+            L"Vervollständigung von Adressen und Suchanfragen lassen sich getrennt ausschalten. Die "
+            L"Vorschläge in Formularen enthalten keine Passwörter. "
             L"Wenn Sie Cookies löschen, müssen Sie sich auf manchen Websites erneut anmelden." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Neuer Tab" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Fertig" },
@@ -3210,12 +3223,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Neuer Tab\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Geschlossenen Tab wieder öffnen\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Neues Fenster\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Datei öffnen...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Datei öffnen…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Tab schließen\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Seitentitel &kopieren" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Seiten&adresse kopieren" },
         LocalizedText{ TXT_TAB_CLOSE, L"Tab &schließen" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Seite speichern unter...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Seite speichern unter…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Seite speichern &unter…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"&Link senden…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"&Offline arbeiten" },
@@ -3239,8 +3252,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Nur als Text anzeigen" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Ton stu&mmschalten\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Ton &einschalten\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Sichtbaren Bereich aufnehmen...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Ganze Seite aufnehmen..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Sichtbaren Bereich aufnehmen…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Ganze Seite aufnehmen…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"&Fenster aufnehmen…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Zurück\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Vor\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"&Zurück navigieren\tAlt+Left" },
@@ -3250,7 +3264,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Stopp\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Startseite\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Eine Ebene nach oben\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"&Adresse öffnen…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"&Adresse öffnen\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Suchen\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Suchmaschine auswählen" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Verlauf" },
@@ -3263,8 +3277,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Aktuellen Tab als Lesezeichen hinzufügen\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Lesezeichen für alle Tabs hinzufügen\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"&Feed als Lesezeichen hinzufügen" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Lesezeichen entfernen" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Lesezeichen verwalten...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Lesezeichen entfernen…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Lesezeichen verwalten\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Optionen" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Einstellungen\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Extras" },
@@ -3273,10 +3287,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"&Cookies aktivieren" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"&Cookies deaktivieren" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Downloads\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Netzwerkprotokoll..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Netzwerkausnahmen..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Netzwerkprotokoll" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Netzwerkausnahmen" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Filterlisten jetzt aktualisieren" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Einstellungen..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Einstellungen" },
         LocalizedText{ TXT_MENU_HELP, L"&Hilfe" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Hilfe\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Über WebScape" },
@@ -3331,7 +3345,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Löschen" },
         LocalizedText{ TXT_CLEAR_DATA, L"Löschen der Daten" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Umbenennen" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domänengruppen..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domänengruppen" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Die Ausnahmen gelten nur für Domains derselben Gruppe." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Tabs per Doppelklick schließen" },
@@ -3361,8 +3375,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows-Register" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML in the roaming user profile" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Verwenden Sie eine persönliche Filterliste:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Als Standardbrowser registrieren..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Erweiterungen..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Als Standardbrowser registrieren" },
+        LocalizedText{ TXT_EXTENSIONS, L"Erweiterungen" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Abbrechen" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Netzwerkausnahmen" },
@@ -3390,9 +3404,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Öffnen" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Neuer Ordner" },
         LocalizedText{ TXT_RENAME, L"&Umbenennen" },
-        LocalizedText{ TXT_MOVE, L"&Verschieben..." },
+        LocalizedText{ TXT_MOVE, L"&Verschieben…" },
         LocalizedText{ TXT_DELETE, L"&Löschen" },
-        LocalizedText{ TXT_IMPORT, L"&Importieren..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Löschen…" },
+        LocalizedText{ TXT_IMPORT, L"&Importieren…" },
         LocalizedText{ TXT_ADDRESS, L"Adresse:" },
         LocalizedText{ TXT_SAVE, L"Speichern" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Abbrechen" },
@@ -3480,9 +3495,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportieren..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Ordner importieren..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"In Ordner exportieren..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportieren…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Ordner importieren…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"In Ordner exportieren…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Ordnerstruktur beibehalten" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Verknüpfungen" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Nur Auswahl" },
@@ -3774,9 +3789,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Lautstärke" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"&E-Mail-Adresse kopieren" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"&Telefonnummer kopieren" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"&Ziel speichern unter..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"&Ziel speichern unter…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Link-Adresse kopieren" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Speichern Sie Bild als..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Speichern Sie Bild als…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Kopiebild" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Kopie-Adressen" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -3792,7 +3807,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_FR, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Informations sur la page" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informations sur la page...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informations sur la page\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Outils de développement\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Ouvrir les outils de développement" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Médias" },
@@ -3813,11 +3828,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Impossible d’enregistrer le média." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Ce média n’est pas disponible sous forme de fichier distinct." },
         LocalizedText{ TXT_PRINT_FAILED, L"Échec de l’impression." },
-        LocalizedText{ TXT_PRINT, L"&Imprimer...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Imprimer…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Mise en &page…" },
         LocalizedText{ TXT_COPY, L"&Copier\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Tout sélectionner\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Rechercher...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Rechercher…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Suivant\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Précédent\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"À propos" },
@@ -3912,24 +3927,25 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"s’ouvre pas si l’historique indique que le fichier a déjà été téléchargé.\r\n\r\nCOURRIER\r\n"
             L"Avec IMAP ou IMAPS, choisissez d’abord un dossier. Les messages non lus restent marqués comme "
             L"non lus sur le serveur. Comme avec POP3 ou POP3S, cliquez sur le message pour le lire.\r\n\r\n"
-            L"CAPTURE DE LA PAGE\r\nDans le menu Outils, capturez la zone visible (Ctrl+Shift+S) ou la page "
-            L"entière. Choisissez le format et l’emplacement dans la boîte de dialogue Windows.\r\n\r\n"
-            L"PROTECTION RÉSEAU ET PRÉFÉRENCES\r\nLa barre d’état indique la progression et, selon les "
-            L"données disponibles, l’adresse IP du serveur ou la destination du lien pointé. Le journal "
-            L"réseau répertorie les requêtes bloquées. Dans les exceptions réseau, vous pouvez autoriser un "
-            L"domaine pour le site courant ou révoquer une autorisation. Pour autoriser les connexions entre "
-            L"plusieurs sites, ajoutez leurs domaines au même groupe.\r\n\r\nCtrl+G ouvre les préférences. "
-            L"Dans Général, vous pouvez afficher le titre de l’onglet actif en gras et remplacer l’aperçu "
-            L"avant impression par la boîte de dialogue d’impression de Windows.\r\n\r\nAffichage → Afficher "
-            L"en texte seul\r\nCette commande s’applique au domaine actuel. Choisissez le mode par défaut "
-            L"dans les préférences. Vous pouvez remplir et envoyer les formulaires qui ne nécessitent pas "
-            L"JavaScript. Le son est coupé. En mode texte, les images sont remplacées par des "
-            L"liens.\r\n\r\nUtilisez gopher:// pour Gopher ou gophers:// pour une connexion "
-            L"chiffrée avec TLS.\r\n\r\nAprès avoir modifié les paramètres du proxy, redémarrez WebScape.\r\n"
-            L"\r\nDans Historique, vous pouvez effacer séparément l’historique, les cookies et les données "
-            L"de formulaire. Vous pouvez aussi désactiver séparément les suggestions de formulaire et la "
-            L"saisie automatique des adresses et des recherches. Les mots de passe ne figurent pas dans les "
-            L"suggestions. Si vous supprimez les cookies, certains sites vous demanderont de vous "
+            L"CAPTURES D’ÉCRAN\r\nDans le menu Outils, capturez la zone visible (Ctrl+Shift+S), la page "
+            L"entière ou toute la fenêtre du navigateur. Choisissez le format et l’emplacement dans la boîte "
+            L"de dialogue Windows.\r\n\r\nPROTECTION RÉSEAU ET PRÉFÉRENCES\r\nLa barre d’état indique la "
+            L"progression et, selon les données disponibles, l’adresse IP du serveur ou la destination du "
+            L"lien pointé. Le journal réseau répertorie les requêtes bloquées. Dans les exceptions réseau, "
+            L"vous pouvez autoriser un domaine pour le site courant ou révoquer une autorisation. Pour "
+            L"autoriser les connexions entre plusieurs sites, ajoutez leurs domaines au même "
+            L"groupe.\r\n\r\nCtrl+G ouvre les préférences. Dans Général, vous pouvez afficher le titre de "
+            L"l’onglet actif en gras et remplacer l’aperçu avant impression par la boîte de dialogue "
+            L"d’impression de Windows.\r\n\r\nAffichage → Afficher en texte seul\r\nCette commande "
+            L"s’applique au domaine actuel. Choisissez le mode par défaut dans les préférences. Vous pouvez "
+            L"remplir et envoyer les formulaires qui ne nécessitent pas JavaScript. Le son est coupé. En "
+            L"mode texte, les images sont remplacées par des liens.\r\n\r\nUtilisez gopher:// pour Gopher ou "
+            L"gophers:// pour une connexion chiffrée avec TLS.\r\n\r\nAprès avoir modifié les paramètres du "
+            L"proxy, redémarrez WebScape.\r\n\r\nDans Historique, vous pouvez effacer séparément "
+            L"l’historique, les cookies et les données de formulaire. Vous pouvez aussi désactiver "
+            L"séparément les suggestions de formulaire et la saisie automatique des adresses et des "
+            L"recherches. Les mots de passe ne figurent pas dans les suggestions. Si vous supprimez les "
+            L"cookies, certains sites vous demanderont de vous "
             L"reconnecter." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Nouvel onglet" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Terminé" },
@@ -3958,12 +3974,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Nouvel onglet\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Rouvrir l’onglet fermé\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Nouvelle fenêtre\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Ouvrir un fichier...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Ouvrir un fichier…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Fermer l’onglet\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Copier le &titre de la page" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Copier l’&adresse de la page" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Fermer l’onglet" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Enregistrer sous...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Enregistrer sous…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"&Enregistrer sous…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"E&nvoyer le lien…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Travailler hors conne&xion" },
@@ -3987,8 +4003,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Afficher en texte seul" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Couper le &son\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Rétablir le &son\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Capturer la zone visible...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Capturer la page entière..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Capturer la zone visible…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Capturer la page entière…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Capturer la &fenêtre…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Page précédente\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Page suivante\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Revenir à la &page précédente\tAlt+Left" },
@@ -3998,7 +4015,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Arrêter\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Accueil\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Remonter d’un niveau\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Ouvrir une &adresse…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Ouvrir une &adresse\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Rechercher\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Choisir le moteur de recherche" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Historique" },
@@ -4011,8 +4028,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Ajouter un marque-page\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Marquer tous les onglets\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Ajouter un &flux aux marque-pages" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Supprimer le marque-page" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Organiser les marque-pages...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Supprimer le marque-page…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Organiser les marque-pages\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Options" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Préférences\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Outils" },
@@ -4021,10 +4038,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Autoriser les &cookies" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Bloquer les &cookies" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Téléchargements\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Journal réseau..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Exceptions réseau..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Journal réseau" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Exceptions réseau" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Actualiser les listes de filtres maintenant" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Paramètres..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Paramètres" },
         LocalizedText{ TXT_MENU_HELP, L"&Aide" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Aide\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&À propos de WebScape" },
@@ -4081,7 +4098,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Supprimer" },
         LocalizedText{ TXT_CLEAR_DATA, L"Effacement des données" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Renommé" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Groupe de domaine..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Groupe de domaine" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Les exceptions ne s'appliquent qu'entre les domaines du même groupe." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Fermer les onglets par double-clic" },
@@ -4114,8 +4131,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE,
             L"XML dans le profil d'utilisateur d'itinérance" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Utilisez une liste de filtres personnels:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Enregistrer comme navigateur par défaut..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Extensions..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Enregistrer comme navigateur par défaut" },
+        LocalizedText{ TXT_EXTENSIONS, L"Extensions" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Annuler" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Exceptions réseau" },
@@ -4143,9 +4160,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Ouvrir" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Nouveau dossier" },
         LocalizedText{ TXT_RENAME, L"&Renommer" },
-        LocalizedText{ TXT_MOVE, L"&Déplacer..." },
+        LocalizedText{ TXT_MOVE, L"&Déplacer…" },
         LocalizedText{ TXT_DELETE, L"&Supprimer" },
-        LocalizedText{ TXT_IMPORT, L"&Importer..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Supprimer…" },
+        LocalizedText{ TXT_IMPORT, L"&Importer…" },
         LocalizedText{ TXT_ADDRESS, L"Adresse :" },
         LocalizedText{ TXT_SAVE, L"Enregistrer" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Annuler" },
@@ -4234,9 +4252,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exporter..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importer un dossier..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exporter vers un dossier..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exporter…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importer un dossier…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exporter vers un dossier…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Conserver l’arborescence des dossiers" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Raccourcis" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Sélection uniquement" },
@@ -4523,9 +4541,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Volume" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copier l’adresse é&lectronique" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copier le numéro de &téléphone" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Enregistrer la &cible sous..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Enregistrer la &cible sous…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Copier le lien" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Enregistrer l'image en tant que..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Enregistrer l'image en tant que…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Image de copie" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Adresse de copie" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -4541,7 +4559,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_ES, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Información de la página" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Información de la página...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Información de la página\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Herramientas de desarrollo\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Abrir las herramientas de desarrollo" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Multimedia" },
@@ -4562,11 +4580,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"No se pudo guardar el archivo multimedia." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Este contenido no está disponible como archivo independiente." },
         LocalizedText{ TXT_PRINT_FAILED, L"La impresión falló." },
-        LocalizedText{ TXT_PRINT, L"&Imprimir...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Imprimir…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Config&urar página…" },
         LocalizedText{ TXT_COPY, L"&Copiar\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Seleccionar todo\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Buscar...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Buscar…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Buscar siguiente\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Buscar anterior\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Acerca de" },
@@ -4659,23 +4677,23 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"la pestaña correspondiente. No se abre si el historial indica que el archivo ya se ha "
             L"descargado.\r\n\r\nCORREO\r\nCon IMAP o IMAPS, elija primero una carpeta. Los mensajes sin "
             L"leer conservan ese estado en el servidor. Haga clic en el mensaje para leerlo, igual que con "
-            L"POP3 o POP3S.\r\n\r\nCAPTURA DE LA PÁGINA\r\nEn el menú Herramientas puede capturar la zona "
-            L"visible (Ctrl+Shift+S) o la página completa. Elija el formato y la ubicación en el cuadro de "
-            L"diálogo de Windows.\r\n\r\nPROTECCIÓN DE RED Y PREFERENCIAS\r\nLa barra de estado muestra "
-            L"el progreso, la IP del servidor cuando está disponible y el destino del enlace señalado. "
-            L"Consulte las solicitudes bloqueadas en el registro de red. En las excepciones de red puede "
-            L"permitir dominios para el sitio actual o retirar permisos. Para permitir conexiones entre "
-            L"varios sitios, añada sus dominios al mismo grupo.\r\n\r\nCtrl+G abre las preferencias. En "
-            L"General puede mostrar el título de la pestaña activa en negrita y usar el cuadro de impresión "
-            L"de Windows en lugar de la vista previa.\r\n\r\nVer → Mostrar solo como texto\r\nEsta opción "
-            L"se aplica al dominio actual. El modo predeterminado se elige en las preferencias. Puede "
-            L"rellenar y enviar formularios que no requieran JavaScript. El sonido está desactivado. En el "
-            L"modo de texto, las imágenes aparecen como enlaces.\r\n\r\nUse gopher:// para Gopher o "
-            L"gophers:// para una "
-            L"conexión cifrada con TLS.\r\n\r\nReinicie WebScape después de cambiar la "
-            L"configuración del proxy.\r\n\r\nEn Historial puede borrar por separado el historial, las "
-            L"cookies y los datos de formularios. También puede desactivar por separado las sugerencias de "
-            L"formularios y el autocompletado de direcciones y búsquedas. No se sugieren contraseñas. Si "
+            L"POP3 o POP3S.\r\n\r\nCAPTURAS DE PANTALLA\r\nEn el menú Herramientas puede capturar la zona "
+            L"visible (Ctrl+Shift+S), la página completa o toda la ventana del navegador. Elija el formato y "
+            L"la ubicación en el cuadro de diálogo de Windows.\r\n\r\nPROTECCIÓN DE RED Y PREFERENCIAS\r\nLa "
+            L"barra de estado muestra el progreso, la IP del servidor cuando está disponible y el destino "
+            L"del enlace señalado. Consulte las solicitudes bloqueadas en el registro de red. En las "
+            L"excepciones de red puede permitir dominios para el sitio actual o retirar permisos. Para "
+            L"permitir conexiones entre varios sitios, añada sus dominios al mismo grupo.\r\n\r\nCtrl+G abre "
+            L"las preferencias. En General puede mostrar el título de la pestaña activa en negrita y usar el "
+            L"cuadro de impresión de Windows en lugar de la vista previa.\r\n\r\nVer → Mostrar solo como "
+            L"texto\r\nEsta opción se aplica al dominio actual. El modo predeterminado se elige en las "
+            L"preferencias. Puede rellenar y enviar formularios que no requieran JavaScript. El sonido está "
+            L"desactivado. En el modo de texto, las imágenes aparecen como enlaces.\r\n\r\nUse gopher:// "
+            L"para Gopher o gophers:// para una conexión cifrada con TLS.\r\n\r\nReinicie WebScape después "
+            L"de cambiar la configuración del proxy.\r\n\r\nEn Historial puede borrar por separado el "
+            L"historial, las cookies y los datos de formularios. También puede desactivar por separado las "
+            L"sugerencias de formularios y el autocompletado de direcciones y búsquedas. No se sugieren "
+            L"contraseñas. Si "
             L"borra las cookies, es posible que tenga que volver a iniciar sesión en algunos sitios." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Nueva pestaña" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Terminado" },
@@ -4704,12 +4722,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Nueva pestaña\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Reabrir pestaña cerrada\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Nueva ventana\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Abrir archivo...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Abrir archivo…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Cerrar pestaña\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Copiar el &título de la página" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Copiar la &dirección de la página" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Cerrar pestaña" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Guardar como...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Guardar como…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Guar&dar como…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Enviar en&lace…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Trabajar sin cone&xión" },
@@ -4733,8 +4751,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Mostrar solo como texto" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Silenciar el &audio\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Activar el &audio\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Capturar zona visible...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Capturar página completa..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Capturar zona visible…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Capturar página completa…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Capturar &ventana…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Anterior\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Siguiente\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Ir &atrás\tAlt+Left" },
@@ -4744,7 +4763,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Detener\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Inicio\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Subir un nivel\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Abrir &dirección…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Abrir &dirección\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Buscar\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Elegir buscador" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Historial" },
@@ -4758,8 +4777,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL,
             L"&Añadir todas las pestañas abiertas a marcadores\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Añadir un &canal a marcadores" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Eliminar marcador" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Administrar marcadores...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Eliminar marcador…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Administrar marcadores\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Opciones" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Preferencias\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Herramientas" },
@@ -4768,10 +4787,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Permitir &cookies" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Bloquear &cookies" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Descargas\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Registro de red..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Excepciones de red..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Registro de red" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Excepciones de red" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Actualizar las listas de filtros ahora" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Configuración..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Configuración" },
         LocalizedText{ TXT_MENU_HELP, L"&Ayuda" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Ayuda\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Acerca de WebScape" },
@@ -4826,7 +4845,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Eliminar" },
         LocalizedText{ TXT_CLEAR_DATA, L"Borrado de datos" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Renombrado" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Grupos de dominio..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Grupos de dominio" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Las excepciones se aplican sólo entre dominios del mismo grupo." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Cerrar pestañas con doble clic" },
@@ -4856,8 +4875,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Registro de las ventanas" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML en el perfil de usuario de roaming" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Utilice la lista de filtros personales:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registrar como navegador predeterminado..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Extensiones..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registrar como navegador predeterminado" },
+        LocalizedText{ TXT_EXTENSIONS, L"Extensiones" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Cancelar" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Excepciones de red" },
@@ -4885,9 +4904,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Abrir" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Nueva carpeta" },
         LocalizedText{ TXT_RENAME, L"&Cambiar nombre" },
-        LocalizedText{ TXT_MOVE, L"&Mover..." },
+        LocalizedText{ TXT_MOVE, L"&Mover…" },
         LocalizedText{ TXT_DELETE, L"&Eliminar" },
-        LocalizedText{ TXT_IMPORT, L"&Importar..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Eliminar…" },
+        LocalizedText{ TXT_IMPORT, L"&Importar…" },
         LocalizedText{ TXT_ADDRESS, L"Dirección:" },
         LocalizedText{ TXT_SAVE, L"Guardar" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Cancelar" },
@@ -4976,9 +4996,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"”¿Y todo lo que contiene, incluyendo subcarpetas?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportar..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importar carpeta..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exportar a una carpeta..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportar…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importar carpeta…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exportar a una carpeta…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Conservar la estructura de carpetas" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Accesos directos" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Solo la selección" },
@@ -5260,9 +5280,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Volumen" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copiar dirección de &correo" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copiar número de &teléfono" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Guardar &destino como..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Guardar &destino como…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Copiar enlace" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Guardar la imagen como..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Guardar la imagen como…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Imagen de copia" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Copia de la dirección de imagen" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -5278,7 +5298,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_IT, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Informazioni sulla pagina" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informazioni sulla pagina...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informazioni sulla pagina\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Strumenti di sviluppo\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Apertura degli strumenti di sviluppo" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Media" },
@@ -5299,11 +5319,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Impossibile salvare il file multimediale." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Questo contenuto non è disponibile come file separato." },
         LocalizedText{ TXT_PRINT_FAILED, L"Stampa non riuscita." },
-        LocalizedText{ TXT_PRINT, L"&Stampa...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Stampa…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"&Imposta pagina…" },
         LocalizedText{ TXT_COPY, L"&Copia\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Seleziona tutto\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Trova...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Trova…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Trova successivo\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Trova precedente\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Informazioni" },
@@ -5395,23 +5415,24 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"selezioni la scheda interessata. Non si apre se nella cronologia il download risulta già "
             L"completato.\r\n\r\nPOSTA\r\nCon IMAP o IMAPS, selezionare prima una cartella. Sul server i "
             L"messaggi non letti rimangono tali. Come con POP3 o POP3S, fare clic sul messaggio per "
-            L"leggerlo.\r\n\r\nCATTURA DELLA PAGINA\r\nNel menu Strumenti puoi catturare l’area visibile "
-            L"(Ctrl+Shift+S) o l’intera pagina. Scegli il formato e la destinazione nella finestra di "
-            L"dialogo di Windows.\r\n\r\nPROTEZIONE DI RETE E PREFERENZE\r\nLa barra di stato mostra il "
-            L"caricamento, l’IP del server quando disponibile e la destinazione del collegamento sotto il "
-            L"puntatore. Il registro di rete elenca le richieste bloccate. Nelle eccezioni di rete puoi "
-            L"autorizzare domini per il sito corrente o rimuovere un’autorizzazione. Per consentire le "
-            L"connessioni tra più siti, aggiungi i loro domini allo stesso gruppo.\r\n\r\nCtrl+G apre le "
-            L"preferenze. In Generale puoi mostrare in grassetto il titolo della scheda attiva e usare la "
-            L"finestra di stampa di Windows al posto dell’anteprima.\r\n\r\nVisualizza → Mostra solo come "
-            L"testo\r\nQuesto comando si applica al dominio corrente. Il modo predefinito si sceglie nelle "
-            L"preferenze. È possibile compilare e inviare i moduli che non richiedono JavaScript. L’audio "
-            L"è disattivato. In modalità testo le immagini appaiono come collegamenti.\r\n\r\nUsare "
-            L"gopher:// per Gopher o gophers:// per una connessione cifrata con TLS.\r\n\r\nRiavvia WebScape "
-            L"dopo aver cambiato le impostazioni del proxy.\r\n\r\nIn Cronologia puoi cancellare "
-            L"separatamente cronologia, cookie e dati dei moduli. Puoi anche disattivare separatamente i "
-            L"suggerimenti nei moduli e il completamento automatico di indirizzi e ricerche. I suggerimenti "
-            L"non includono le password. Se elimini i cookie, potrebbe essere necessario accedere di nuovo "
+            L"leggerlo.\r\n\r\nSCHERMATE\r\nNel menu Strumenti puoi catturare l’area visibile "
+            L"(Ctrl+Shift+S), l’intera pagina o l’intera finestra del browser. Scegli il formato e la "
+            L"destinazione nella finestra di dialogo di Windows.\r\n\r\nPROTEZIONE DI RETE E "
+            L"PREFERENZE\r\nLa barra di stato mostra il caricamento, l’IP del server quando disponibile e la "
+            L"destinazione del collegamento sotto il puntatore. Il registro di rete elenca le richieste "
+            L"bloccate. Nelle eccezioni di rete puoi autorizzare domini per il sito corrente o rimuovere "
+            L"un’autorizzazione. Per consentire le connessioni tra più siti, aggiungi i loro domini allo "
+            L"stesso gruppo.\r\n\r\nCtrl+G apre le preferenze. In Generale puoi mostrare in grassetto il "
+            L"titolo della scheda attiva e usare la finestra di stampa di Windows al posto "
+            L"dell’anteprima.\r\n\r\nVisualizza → Mostra solo come testo\r\nQuesto comando si applica al "
+            L"dominio corrente. Il modo predefinito si sceglie nelle preferenze. È possibile compilare e "
+            L"inviare i moduli che non richiedono JavaScript. L’audio è disattivato. In modalità testo le "
+            L"immagini appaiono come collegamenti.\r\n\r\nUsare gopher:// per Gopher o gophers:// per una "
+            L"connessione cifrata con TLS.\r\n\r\nRiavvia WebScape dopo aver cambiato le impostazioni del "
+            L"proxy.\r\n\r\nIn Cronologia puoi cancellare separatamente cronologia, cookie e dati dei "
+            L"moduli. Puoi anche disattivare separatamente i suggerimenti nei moduli e il completamento "
+            L"automatico di indirizzi e ricerche. I suggerimenti non includono le password. Se elimini i "
+            L"cookie, potrebbe essere necessario accedere di nuovo "
             L"ad alcuni siti." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Nuova scheda" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Completato" },
@@ -5441,12 +5462,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Nuova scheda\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Riapri scheda chiusa\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Nuova finestra\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Apri file...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Apri file…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Chiudi scheda\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Copia il &titolo della pagina" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Copia l’&indirizzo della pagina" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Chiudi scheda" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Salva pagina con nome...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Salva pagina con nome…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Salva pa&gina con nome…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"&Invia link…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"&Lavora non in linea" },
@@ -5470,8 +5491,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Mostra solo come testo" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Disattiva &audio\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Attiva &audio\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Cattura area visibile...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Cattura pagina intera..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Cattura area visibile…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Cattura pagina intera…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Cattura &finestra…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Indietro\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Avanti\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Vai i&ndietro\tAlt+Left" },
@@ -5481,7 +5503,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Stop\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Home\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Sali di un livello\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Ap&ri indirizzo…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Ap&ri indirizzo\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Cerca\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Scegli motore di ricerca" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Cronologia" },
@@ -5494,8 +5516,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Aggiungi scheda corrente ai segnalibri\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Aggiungi tutte le schede ai segnalibri\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Aggiungi un &feed ai segnalibri" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Rimuovi segnalibro" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Gestisci segnalibri...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Rimuovi segnalibro…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Gestisci segnalibri\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Opzioni" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Preferenze\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Strumenti" },
@@ -5504,10 +5526,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Consenti i &cookie" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Blocca i &cookie" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Download\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Registro di rete..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Eccezioni di rete..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Registro di rete" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Eccezioni di rete" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Aggiorna ora gli elenchi dei filtri" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Impostazioni..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Impostazioni" },
         LocalizedText{ TXT_MENU_HELP, L"&Aiuto" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Aiuto\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Informazioni su WebScape" },
@@ -5564,7 +5586,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Elimina" },
         LocalizedText{ TXT_CLEAR_DATA, L"Cancellazione dei dati" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Rinasimi" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Gruppi di domini..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Gruppi di domini" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Le eccezioni si applicano solo tra domini dello stesso gruppo." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Chiudi le schede con doppio clic" },
@@ -5594,8 +5616,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Registro delle Windows" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML nel profilo utente di roaming" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Utilizzare la lista dei filtri personali:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registra come browser predefinito..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Estensioni..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registra come browser predefinito" },
+        LocalizedText{ TXT_EXTENSIONS, L"Estensioni" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Annulla" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Eccezioni di rete" },
@@ -5623,9 +5645,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Apri" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Nuova cartella" },
         LocalizedText{ TXT_RENAME, L"&Rinomina" },
-        LocalizedText{ TXT_MOVE, L"&Sposta..." },
+        LocalizedText{ TXT_MOVE, L"&Sposta…" },
         LocalizedText{ TXT_DELETE, L"&Elimina" },
-        LocalizedText{ TXT_IMPORT, L"&Importa..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Elimina…" },
+        LocalizedText{ TXT_IMPORT, L"&Importa…" },
         LocalizedText{ TXT_ADDRESS, L"Indirizzo:" },
         LocalizedText{ TXT_SAVE, L"Salva" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Annulla" },
@@ -5713,9 +5736,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Esporta..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importa cartella..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Esporta in una cartella..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Esporta…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importa cartella…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Esporta in una cartella…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Mantieni la struttura delle cartelle" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Collegamenti" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Solo selezione" },
@@ -6000,9 +6023,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Volume" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copia indirizzo &email" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copia numero di &telefono" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Salva &destinazione con nome..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Salva &destinazione con nome…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Copia link" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Salvare immagine come..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Salvare immagine come…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Foto di copia" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Copia indirizzo immagine" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -6018,7 +6041,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_PT, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Informação da página" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informação da página...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informação da página\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Ferramentas de programador\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Abrir as ferramentas de programador" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Multimédia" },
@@ -6040,11 +6063,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Não foi possível guardar o ficheiro multimédia." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Este conteúdo não está disponível como ficheiro separado." },
         LocalizedText{ TXT_PRINT_FAILED, L"A impressão falhou." },
-        LocalizedText{ TXT_PRINT, L"&Imprimir...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Imprimir…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"&Configurar página…" },
         LocalizedText{ TXT_COPY, L"&Copiar\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Selecionar tudo\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Localizar...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Localizar…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Localizar seguinte\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Localizar anterior\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Acerca de" },
@@ -6136,22 +6159,23 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"selecionar o separador. Não aparece se o histórico indicar que a transferência já foi "
             L"concluída.\r\n\r\nCORREIO\r\nCom IMAP ou IMAPS, escolha primeiro uma pasta. As mensagens não "
             L"lidas mantêm esse estado no servidor. Clique na mensagem para a ler, tal como com POP3 ou "
-            L"POP3S.\r\n\r\nCAPTURA DA PÁGINA\r\nNo menu Ferramentas pode capturar a área visível "
-            L"(Ctrl+Shift+S) ou a página inteira. Escolha o formato e a localização na caixa de diálogo do "
-            L"Windows.\r\n\r\nPROTEÇÃO DE REDE E PREFERÊNCIAS\r\nA barra de estado mostra o carregamento, o "
-            L"IP do servidor quando disponível e o destino da ligação apontada. O registo de rede lista os "
-            L"pedidos bloqueados. Nas exceções de rede pode autorizar domínios para o sítio atual ou revogar "
-            L"uma permissão. Para permitir ligações entre vários sites, adicione os respetivos domínios ao "
-            L"mesmo grupo.\r\n\r\nCtrl+G abre as preferências. Em Geral pode apresentar o título do "
-            L"separador ativo a negrito e usar a janela de impressão do Windows em vez da "
-            L"pré-visualização.\r\n\r\nVer → Mostrar apenas como texto\r\nEste comando aplica-se ao domínio "
-            L"atual. Escolha o modo predefinido nas preferências. Pode preencher e enviar formulários que "
-            L"não exijam JavaScript. O som está desligado. No modo de texto, as imagens aparecem como "
-            L"ligações.\r\n\r\nUtilize gopher:// para Gopher ou gophers:// para uma ligação "
-            L"cifrada com TLS.\r\n\r\nReinicie o WebScape depois de alterar as definições do proxy.\r\n\r\n"
-            L"Em Histórico pode apagar separadamente o histórico, os cookies e os dados de formulários. Pode "
-            L"desativar em separado as sugestões nos formulários e o preenchimento automático de endereços e "
-            L"pesquisas. As sugestões não incluem palavras-passe. Se apagar os cookies, poderá ter de voltar "
+            L"POP3S.\r\n\r\nCAPTURAS DE ECRÃ\r\nNo menu Ferramentas pode capturar a área visível "
+            L"(Ctrl+Shift+S), a página inteira ou toda a janela do navegador. Escolha o formato e a "
+            L"localização na caixa de diálogo do Windows.\r\n\r\nPROTEÇÃO DE REDE E PREFERÊNCIAS\r\nA barra "
+            L"de estado mostra o carregamento, o IP do servidor quando disponível e o destino da ligação "
+            L"apontada. O registo de rede lista os pedidos bloqueados. Nas exceções de rede pode autorizar "
+            L"domínios para o sítio atual ou revogar uma permissão. Para permitir ligações entre vários "
+            L"sites, adicione os respetivos domínios ao mesmo grupo.\r\n\r\nCtrl+G abre as preferências. Em "
+            L"Geral pode apresentar o título do separador ativo a negrito e usar a janela de impressão do "
+            L"Windows em vez da pré-visualização.\r\n\r\nVer → Mostrar apenas como texto\r\nEste comando "
+            L"aplica-se ao domínio atual. Escolha o modo predefinido nas preferências. Pode preencher e "
+            L"enviar formulários que não exijam JavaScript. O som está desligado. No modo de texto, as "
+            L"imagens aparecem como ligações.\r\n\r\nUtilize gopher:// para Gopher ou gophers:// para uma "
+            L"ligação cifrada com TLS.\r\n\r\nReinicie o WebScape depois de alterar as definições do "
+            L"proxy.\r\n\r\nEm Histórico pode apagar separadamente o histórico, os cookies e os dados de "
+            L"formulários. Pode desativar em separado as sugestões nos formulários e o preenchimento "
+            L"automático de endereços e pesquisas. As sugestões não incluem palavras-passe. Se apagar os "
+            L"cookies, poderá ter de voltar "
             L"a iniciar sessão em alguns sites." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Novo separador" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Concluído" },
@@ -6180,14 +6204,14 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Novo separador\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Reabrir separador fechado\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Nova janela\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Abrir ficheiro...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Abrir ficheiro…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Fechar separador\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Copiar o &título da página" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Copiar o &endereço da página" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Fechar separador" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Guardar página como...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Guardar &página como...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"En&viar ligação..." },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Guardar página como…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Guardar &página como…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"En&viar ligação…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Trabalhar em mo&do desligado" },
         LocalizedText{ TXT_MENU_FILE_EXIT, L"&Sair\tAlt+F4" },
         LocalizedText{ TXT_MENU_EDIT, L"&Editar" },
@@ -6209,8 +6233,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Mostrar apenas como texto" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Silenciar o &som\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Ativar o &som\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Capturar área visível...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Capturar página inteira..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Capturar área visível…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Capturar página inteira…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Capturar &janela…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Anterior\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Seguinte\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Voltar à &página anterior\tAlt+Left" },
@@ -6220,7 +6245,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Parar\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Início\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Subir um nível\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"A&brir endereço...\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"A&brir endereço\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Pesquisar\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Escolher motor de pesquisa" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Histórico" },
@@ -6234,8 +6259,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL,
             L"&Adicionar todos os separadores aos marcadores\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Adicionar um &canal aos marcadores" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Remover marcador" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Gerir marcadores...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Remover marcador…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Gerir marcadores\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Opções" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Preferências\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Ferramentas" },
@@ -6244,10 +6269,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Permitir &cookies" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Bloquear &cookies" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Transferências\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Registo de rede..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Exceções de rede..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Registo de rede" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Exceções de rede" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Atualizar as listas de filtros agora" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Configurações..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Configurações" },
         LocalizedText{ TXT_MENU_HELP, L"&Ajuda" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Ajuda\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Acerca do WebScape" },
@@ -6302,7 +6327,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Apagar" },
         LocalizedText{ TXT_CLEAR_DATA, L"Eliminação de dados" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Renomeamento" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Grupos de domínio..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Grupos de domínio" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"As exceções só se aplicam entre domínios do mesmo grupo." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Fechar separadores com duplo clique" },
@@ -6332,8 +6357,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Registo de Windows" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML no perfil de utilizador de roaming" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Use a lista de filtros pessoais:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registar como navegador predefinido..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Extensões..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registar como navegador predefinido" },
+        LocalizedText{ TXT_EXTENSIONS, L"Extensões" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Cancelar" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Exceções de rede" },
@@ -6361,9 +6386,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Abrir" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Nova pasta" },
         LocalizedText{ TXT_RENAME, L"&Mudar o nome" },
-        LocalizedText{ TXT_MOVE, L"&Mover..." },
+        LocalizedText{ TXT_MOVE, L"&Mover…" },
         LocalizedText{ TXT_DELETE, L"&Apagar" },
-        LocalizedText{ TXT_IMPORT, L"&Importar..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Apagar…" },
+        LocalizedText{ TXT_IMPORT, L"&Importar…" },
         LocalizedText{ TXT_ADDRESS, L"Endereço:" },
         LocalizedText{ TXT_SAVE, L"Guardar" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Cancelar" },
@@ -6451,9 +6477,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportar..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importar pasta..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exportar para pasta..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportar…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importar pasta…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exportar para pasta…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Preservar a estrutura de pastas" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Atalhos" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Apenas seleção" },
@@ -6727,9 +6753,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Volume" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copiar endereço de &email" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copiar número de &telefone" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Guardar &destino como..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Guardar &destino como…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Copiar ligação" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Salvar imagem como..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Salvar imagem como…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Imagem de cópia" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Copiar o endereço da imagem" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -6745,7 +6771,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_PL, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Informacje o stronie" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informacje o stronie...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informacje o stronie\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Narzędzia dla programistów\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Otwieranie narzędzi dla programistów" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Media" },
@@ -6766,11 +6792,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Nie udało się zapisać pliku multimedialnego." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"To medium nie jest dostępne jako osobny plik." },
         LocalizedText{ TXT_PRINT_FAILED, L"Drukowanie nie powiodło się." },
-        LocalizedText{ TXT_PRINT, L"&Drukuj...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Drukuj…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Ustawienia &strony…" },
         LocalizedText{ TXT_COPY, L"&Kopiuj\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Zaznacz wszystko\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Znajdź...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Znajdź…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Znajdź następny\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Znajdź poprzedni\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"O programie" },
@@ -6861,16 +6887,16 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"gdy historia pobierania wskazuje, że plik został już pobrany.\r\n\r\nPOCZTA\r\nW przypadku "
             L"IMAP lub IMAPS najpierw wybierz folder. Nieprzeczytane wiadomości zachowają ten stan na "
             L"serwerze. Kliknij wiadomość, aby ją przeczytać, tak jak w przypadku POP3 lub POP3S.\r\n\r\n"
-            L"PRZECHWYTYWANIE STRONY\r\nW menu Narzędzia możesz zapisać widoczny obszar (Ctrl+Shift+S) lub "
-            L"całą stronę. Wybierz format i miejsce zapisu w oknie dialogowym systemu Windows.\r\n\r\n"
-            L"OCHRONA SIECI I PREFERENCJE\r\nPasek stanu pokazuje postęp wczytywania, dostępny adres IP "
-            L"serwera i cel wskazanego odnośnika. Dziennik sieciowy zawiera zablokowane żądania. W oknie "
-            L"wyjątków można zezwolić na domenę dla bieżącej witryny lub cofnąć zgodę. Aby zezwolić na "
-            L"połączenia między witrynami, dodaj ich domeny do tej samej grupy.\r\n\r\nCtrl+G otwiera "
-            L"ustawienia. Na karcie Ogólne możesz włączyć pogrubienie tytułu aktywnej karty i zastąpić "
-            L"podgląd wydruku oknem drukowania systemu Windows.\r\n\r\nWidok → Wyświetlaj tylko jako "
-            L"tekst\r\nPolecenie dotyczy bieżącej domeny. Tryb domyślny można ustawić w preferencjach. Można "
-            L"wypełniać i wysyłać formularze, które nie wymagają JavaScriptu. Dźwięk jest wyłączony. W "
+            L"ZRZUTY EKRANU\r\nW menu Narzędzia możesz zapisać widoczny obszar (Ctrl+Shift+S), całą stronę "
+            L"lub całe okno przeglądarki. Wybierz format i miejsce zapisu w oknie dialogowym systemu "
+            L"Windows.\r\n\r\nOCHRONA SIECI I PREFERENCJE\r\nPasek stanu pokazuje postęp wczytywania, "
+            L"dostępny adres IP serwera i cel wskazanego odnośnika. Dziennik sieciowy zawiera zablokowane "
+            L"żądania. W oknie wyjątków można zezwolić na domenę dla bieżącej witryny lub cofnąć zgodę. Aby "
+            L"zezwolić na połączenia między witrynami, dodaj ich domeny do tej samej grupy.\r\n\r\nCtrl+G "
+            L"otwiera ustawienia. Na karcie Ogólne możesz włączyć pogrubienie tytułu aktywnej karty i "
+            L"zastąpić podgląd wydruku oknem drukowania systemu Windows.\r\n\r\nWidok → Wyświetlaj tylko "
+            L"jako tekst\r\nPolecenie dotyczy bieżącej domeny. Tryb domyślny można ustawić w preferencjach. "
+            L"Można wypełniać i wysyłać formularze, które nie wymagają JavaScriptu. Dźwięk jest wyłączony. W "
             L"trybie tekstowym obrazy mają postać odnośników.\r\n\r\nWpisz gopher:// dla protokołu Gopher "
             L"lub gophers:// dla połączenia szyfrowanego przy użyciu TLS.\r\n\r\nPo zmianie ustawień serwera "
             L"proxy uruchom WebScape ponownie.\r\n\r\nNa karcie Historia możesz osobno usunąć historię, "
@@ -6904,12 +6930,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Nowa karta\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Otwórz ponownie zamkniętą kartę\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Nowe okno\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Otwórz plik...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Otwórz plik…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Zamknij kartę\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Kopiuj &tytuł strony" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Kopiuj &adres strony" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Zamknij kartę" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Zapisz stronę jako...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Zapisz stronę jako…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Zapi&sz stronę jako…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Wyślij o&dnośnik…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Pra&cuj w trybie offline" },
@@ -6933,8 +6959,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Wyświetlaj tylko jako tekst" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"&Wycisz dźwięk\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Włącz &dźwięk\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Zapisz widoczny obszar...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Zapisz całą stronę..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Zapisz widoczny obszar…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Zapisz całą stronę…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Zrzut &okna…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Wstecz\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Do przodu\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Przejdź &wstecz\tAlt+Left" },
@@ -6944,7 +6971,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Zatrzymaj\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Strona domowa\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Przejdź o poziom wyżej\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Otwórz &adres…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Otwórz &adres\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Szukaj\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Wybierz wyszukiwarkę" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Historia" },
@@ -6957,8 +6984,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Dodaj zakładkę do tej karty\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Dodaj zakładki do wszystkich kart\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Dodaj &kanał do zakładek" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Usuń zakładkę" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Zarządzaj zakładkami...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Usuń zakładkę…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Zarządzaj zakładkami\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Opcje" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Preferencje\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Narzędzia" },
@@ -6967,10 +6994,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Zezwól na pliki &cookie" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Blokuj pliki &cookie" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Pobieranie plików\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Dziennik sieciowy..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Wyjątki sieciowe..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Dziennik sieciowy" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Wyjątki sieciowe" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Aktualizuj listy filtrów teraz" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Ustawienia..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Ustawienia" },
         LocalizedText{ TXT_MENU_HELP, L"&Pomoc" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Pomoc\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&O programie" },
@@ -7025,7 +7052,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Usuń" },
         LocalizedText{ TXT_CLEAR_DATA, L"Czyszczenie danych" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Przekonane nazwy" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Grupa domen..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Grupa domen" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Wyjątki mają zastosowanie tylko między domenami w tej samej grupie." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Zamykaj karty dwuklikiem" },
@@ -7055,8 +7082,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Rejestr Windows" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML w profilu użytkownika roamingu" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Użyj listy filtrów osobistych:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Zarejestruj jako domyślną przeglądarkę..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Rozszerzenia..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Zarejestruj jako domyślną przeglądarkę" },
+        LocalizedText{ TXT_EXTENSIONS, L"Rozszerzenia" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Anuluj" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Wyjątki sieciowe" },
@@ -7084,9 +7111,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Otwórz" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Nowy folder" },
         LocalizedText{ TXT_RENAME, L"&Zmień nazwę" },
-        LocalizedText{ TXT_MOVE, L"&Przenieś..." },
+        LocalizedText{ TXT_MOVE, L"&Przenieś…" },
         LocalizedText{ TXT_DELETE, L"&Usuń" },
-        LocalizedText{ TXT_IMPORT, L"&Importuj..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Usuń…" },
+        LocalizedText{ TXT_IMPORT, L"&Importuj…" },
         LocalizedText{ TXT_ADDRESS, L"Adres:" },
         LocalizedText{ TXT_SAVE, L"Zapisz" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Anuluj" },
@@ -7174,9 +7202,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Eksportuj..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importuj folder..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Eksportuj do folderu..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Eksportuj…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importuj folder…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Eksportuj do folderu…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Zachowaj strukturę folderów" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Skróty" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Tylko zaznaczenie" },
@@ -7304,7 +7332,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_EDIT_THE_PAGE, L"Edytorz stronę" },
         LocalizedText{ TXT_FIND_IN_THE_PAGE, L"Znajdź na stronie" },
         LocalizedText{ TXT_CAPTURE_THE_PAGE, L"Przechwytywanie strony" },
-        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Zapisywanie zrzutu strony" },
+        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Zapisywanie zrzutu ekranu" },
         LocalizedText{ TXT_PRINT_THE_WEB_PAGE, L"Drukuj stronę" },
         LocalizedText{ TXT_THE_INVALID_ADDRESS_COULD_NOT_BE_REMOVED_FROM,
             L"Nieważny adres nie mógł zostać usunięty z historii XML." },
@@ -7455,9 +7483,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Głośność" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopiuj adres &e-mail" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopiuj numer &telefonu" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Zapisz &element docelowy jako..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Zapisz &element docelowy jako…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Kopiuj odnośnik" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Zapisz obraz jako..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Zapisz obraz jako…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Zdjęcie kopiowane" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"/&Pokopij adres obrazu" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -7473,7 +7501,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_SK, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Informácie o stránke" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informácie o stránke...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informácie o stránke\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"Vývojárske &nástroje\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Otvorenie vývojárskych nástrojov" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Médiá" },
@@ -7494,11 +7522,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Médium sa nepodarilo uložiť." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Toto médium nie je dostupné ako samostatný súbor." },
         LocalizedText{ TXT_PRINT_FAILED, L"Dokument sa nepodarilo vytlačiť." },
-        LocalizedText{ TXT_PRINT, L"&Tlačiť...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Tlačiť…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Vz&hľad strany…" },
         LocalizedText{ TXT_COPY, L"&Kopírovať\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Vybrať všetko\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Hľadať...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Hľadať…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"Hľadať ď&alej\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"Hľadať &predchádzajúce\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"O programe" },
@@ -7585,16 +7613,16 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"sťahovanie začne na karte na pozadí, dialóg na uloženie sa zobrazí až po prepnutí na túto "
             L"kartu. Ak je v histórii súbor už označený ako stiahnutý, dialóg sa neotvorí.\r\n\r\nPOŠTA\r\n"
             L"Pri IMAP a IMAPS najprv vyberte priečinok. Neprečítané správy zostanú na serveri neprečítané. "
-            L"Správu otvoríte kliknutím rovnako ako pri POP3 a POP3S.\r\n\r\nVYTVORENIE SNÍMKY STRÁNKY\r\nV "
-            L"ponuke Nástroje môžete uložiť viditeľnú časť stránky (Ctrl+Shift+S) alebo celú stránku. Formát "
-            L"a umiestnenie vyberiete v systémovom dialógu.\r\n\r\nOCHRANA SIETE A PREDVOĽBY\r\nStavový "
-            L"riadok zobrazuje stav načítania, dostupnú IP adresu servera a cieľ odkazu pod kurzorom. "
-            L"Zablokované požiadavky nájdete v sieťovom denníku. V okne sieťových výnimiek môžete povoliť "
-            L"doménu pre aktuálnu stránku alebo výnimku odobrať. Ak chcete povoliť spojenia medzi webmi, "
-            L"pridajte ich domény do rovnakej skupiny.\r\n\r\nCtrl+G otvorí predvoľby. Na karte Všeobecné "
-            L"môžete zvýrazniť názov aktívnej karty tučným písmom a namiesto ukážky tlače použiť dialóg "
-            L"tlače systému Windows.\r\n\r\nZobraziť → Zobrazovať iba ako text\r\nTáto voľba platí pre "
-            L"aktuálnu doménu. Predvolený režim nastavíte v predvoľbách. Formuláre, ktoré nevyžadujú "
+            L"Správu otvoríte kliknutím rovnako ako pri POP3 a POP3S.\r\n\r\nSNÍMKY OBRAZOVKY\r\nV ponuke "
+            L"Nástroje môžete uložiť viditeľnú časť stránky (Ctrl+Shift+S), celú stránku alebo celé hlavné "
+            L"okno. Formát a umiestnenie vyberiete v systémovom dialógu.\r\n\r\nOCHRANA SIETE A "
+            L"PREDVOĽBY\r\nStavový riadok zobrazuje stav načítania, dostupnú IP adresu servera a cieľ odkazu "
+            L"pod kurzorom. Zablokované požiadavky nájdete v sieťovom denníku. V okne sieťových výnimiek "
+            L"môžete povoliť doménu pre aktuálnu stránku alebo výnimku odobrať. Ak chcete povoliť spojenia "
+            L"medzi webmi, pridajte ich domény do rovnakej skupiny.\r\n\r\nCtrl+G otvorí predvoľby. Na karte "
+            L"Všeobecné môžete zvýrazniť názov aktívnej karty tučným písmom a namiesto ukážky tlače použiť "
+            L"dialóg tlače systému Windows.\r\n\r\nZobraziť → Zobrazovať iba ako text\r\nTáto voľba platí "
+            L"pre aktuálnu doménu. Predvolený režim nastavíte v predvoľbách. Formuláre, ktoré nevyžadujú "
             L"JavaScript, môžete vyplniť a odoslať. Zvuk je vypnutý. V textovom režime sa obrázky zobrazujú "
             L"ako odkazy.\r\n\r\nPre Gopher zadajte gopher://, pre šifrované spojenie cez TLS zadajte "
             L"gophers://.\r\n\r\nPo "
@@ -7629,12 +7657,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Nová karta\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Znovu otvoriť zatvorenú kartu\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Nové okno\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Otvoriť súbor...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Otvoriť súbor…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Zavrieť kartu\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Kopírovať &titulok stránky" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Kopírovať &adresu stránky" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Zavrieť kartu" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Uložiť stránku ako...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Uložiť stránku ako…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"&Uložiť stránku ako…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Odo&slať odkaz…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Pracovať o&ffline" },
@@ -7658,8 +7686,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Zobrazovať iba ako text" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Stl&miť zvuk\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Zap&núť zvuk\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Snímka viditeľnej časti stránky...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Snímka celej stránky..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Snímka viditeľnej časti stránky…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Snímka celej stránky…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Snímka &okna…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Naspäť\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Dopredu\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Pr&ejsť späť\tAlt+Left" },
@@ -7669,7 +7698,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Zastaviť\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Domov\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Nahor o úroveň\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Otvoriť adres&u…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Otvoriť adres&u\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Hľadať\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Vybrať vyhľadávač" },
         LocalizedText{ TXT_MENU_HISTORY, L"&História" },
@@ -7682,8 +7711,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Pridať túto kartu medzi záložky\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Pridať všetky karty medzi záložky\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Pridať &kanál do záložiek" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Odstrániť záložku" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Spravovať záložky...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Odstrániť záložku…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Spravovať záložky\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Možnosti" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Predvoľby\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Nástroje" },
@@ -7692,10 +7721,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Povoliť súbory &cookie" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Zakázať súbory &cookie" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Správca sťahovania súborov\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Sieťový denník..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Sieťové výnimky..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Sieťový denník" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Sieťové výnimky" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Aktualizovať zoznamy filtrov teraz" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Nastavenia..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Nastavenia" },
         LocalizedText{ TXT_MENU_HELP, L"&Pomocník" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Pomocník\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&O programe" },
@@ -7750,7 +7779,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Odstrániť" },
         LocalizedText{ TXT_CLEAR_DATA, L"Vymazanie údajov" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Premenovanie mena" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Skupiny domén..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Skupiny domén" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Výnimky sa uplatňujú len medzi doménami z tej istej skupiny." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Zatvárať karty dvojklikom" },
@@ -7780,8 +7809,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Režiséri Windows" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML v roamingovom profilu používateľa" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Použite zoznam osobných filtrov:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registrovať ako predvolený prehliadač..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Rozšírenia..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registrovať ako predvolený prehliadač" },
+        LocalizedText{ TXT_EXTENSIONS, L"Rozšírenia" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Zrušiť" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Sieťové výnimky" },
@@ -7809,9 +7838,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Otvoriť" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Nový priečinok" },
         LocalizedText{ TXT_RENAME, L"&Premenovať" },
-        LocalizedText{ TXT_MOVE, L"&Presunúť..." },
+        LocalizedText{ TXT_MOVE, L"&Presunúť…" },
         LocalizedText{ TXT_DELETE, L"&Odstrániť" },
-        LocalizedText{ TXT_IMPORT, L"&Importovať..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Odstrániť…" },
+        LocalizedText{ TXT_IMPORT, L"&Importovať…" },
         LocalizedText{ TXT_ADDRESS, L"Adresa:" },
         LocalizedText{ TXT_SAVE, L"Uložiť" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Zrušiť" },
@@ -7897,9 +7927,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportovať..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importovať priečinok..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exportovať do priečinka..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportovať…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importovať priečinok…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exportovať do priečinka…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Zachovať štruktúru priečinkov" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Odkazy" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Iba výber" },
@@ -8024,7 +8054,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_EDIT_THE_PAGE, L"Vymenúť stránku" },
         LocalizedText{ TXT_FIND_IN_THE_PAGE, L"Nájdite na stránke" },
         LocalizedText{ TXT_CAPTURE_THE_PAGE, L"Vytvorenie snímky stránky" },
-        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Uloženie snímky stránky" },
+        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Uloženie snímky" },
         LocalizedText{ TXT_PRINT_THE_WEB_PAGE, L"Tlačte webovú stránku" },
         LocalizedText{ TXT_THE_INVALID_ADDRESS_COULD_NOT_BE_REMOVED_FROM,
             L"Neplatná adresa nebola odstránená z histórie XML." },
@@ -8168,9 +8198,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Hlasitosť" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopírovať &e-mailovú adresu" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopírovať &telefónne číslo" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Uložiť &cieľ ako..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Uložiť &cieľ ako…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Kopírovať odkaz" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Uložte obrázok ako..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Uložte obrázok ako…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Kopírovanie" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Kopírovanie obrázkového adresu" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -8185,7 +8215,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_DA, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Sideoplysninger" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Sideoplysninger...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Sideoplysninger\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Udviklerværktøjer\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Åbn udviklerværktøjer" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Medier" },
@@ -8206,11 +8236,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Mediefilen kunne ikke gemmes." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Dette medie er ikke tilgængeligt som en separat fil." },
         LocalizedText{ TXT_PRINT_FAILED, L"Udskrivning mislykkedes." },
-        LocalizedText{ TXT_PRINT, L"&Udskriv...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Udskriv…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"&Sideopsætning…" },
         LocalizedText{ TXT_COPY, L"&Kopier\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Marker alt\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Find...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Find…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Find næste\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Find forrige\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Om" },
@@ -8294,20 +8324,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"vises dialogboksen til lagring først, når du vælger fanebladet. Den vises ikke, hvis filen "
             L"allerede står som hentet i historikken.\r\n\r\nE-MAIL\r\nVælg først en mappe, hvis du bruger "
             L"IMAP eller IMAPS. Ulæste beskeder forbliver ulæste på serveren. Klik på en besked for at læse "
-            L"den som med POP3 eller POP3S.\r\n\r\nOPTAGELSE AF SIDEN\r\nBrug menuen Funktioner til at tage "
-            L"et billede af det synlige område (Ctrl+Shift+S) eller hele siden. Vælg format og placering i "
-            L"Windows-dialogen.\r\n\r\nNETVÆRK OG INDSTILLINGER\r\nStatuslinjen viser indlæsning og linkets "
-            L"adresse under markøren. Netværksloggen viser blokerede anmodninger. I netværksundtagelser kan "
-            L"du tillade domæner for det aktuelle websted. Føj webstedernes domæner til samme gruppe for at "
-            L"tillade forbindelser mellem dem.\r\n\r\nCtrl+G åbner indstillingerne. Under Generelt kan du "
-            L"vise det aktive faneblads titel med fed skrift og bruge Windows’ udskriftsdialog i stedet for "
-            L"en forhåndsvisning.\r\n\r\nVis → Vis kun som tekst\r\nValget gælder det aktuelle domæne. Vælg "
-            L"standardtilstanden i indstillingerne. Du kan udfylde og sende formularer, der ikke kræver "
-            L"JavaScript. Lyden er slået fra. I teksttilstand vises billeder som links.\r\n\r\nBrug "
-            L"gopher:// til Gopher eller gophers:// til en forbindelse krypteret med TLS.\r\n\r\nGenstart "
-            L"WebScape, når du har ændret proxyindstillingerne.\r\n\r\nUnder Historik kan du slette "
-            L"historik, cookies og gemte formulardata hver for sig. Du kan slå formularforslag og automatisk "
-            L"fuldførelse af adresser og søgninger fra uafhængigt af hinanden. Forslagene indeholder ikke "
+            L"den som med POP3 eller POP3S.\r\n\r\nSKÆRMBILLEDER\r\nBrug menuen Funktioner til at tage et "
+            L"billede af det synlige område (Ctrl+Shift+S), hele siden eller hele browservinduet. Vælg "
+            L"format og placering i Windows-dialogen.\r\n\r\nNETVÆRK OG INDSTILLINGER\r\nStatuslinjen viser "
+            L"indlæsning og linkets adresse under markøren. Netværksloggen viser blokerede anmodninger. I "
+            L"netværksundtagelser kan du tillade domæner for det aktuelle websted. Føj webstedernes domæner "
+            L"til samme gruppe for at tillade forbindelser mellem dem.\r\n\r\nCtrl+G åbner indstillingerne. "
+            L"Under Generelt kan du vise det aktive faneblads titel med fed skrift og bruge Windows’ "
+            L"udskriftsdialog i stedet for en forhåndsvisning.\r\n\r\nVis → Vis kun som tekst\r\nValget "
+            L"gælder det aktuelle domæne. Vælg standardtilstanden i indstillingerne. Du kan udfylde og sende "
+            L"formularer, der ikke kræver JavaScript. Lyden er slået fra. I teksttilstand vises billeder som "
+            L"links.\r\n\r\nBrug gopher:// til Gopher eller gophers:// til en forbindelse krypteret med "
+            L"TLS.\r\n\r\nGenstart WebScape, når du har ændret proxyindstillingerne.\r\n\r\nUnder Historik "
+            L"kan du slette historik, cookies og gemte formulardata hver for sig. Du kan slå formularforslag "
+            L"og automatisk fuldførelse af adresser og søgninger fra uafhængigt af hinanden. Forslagene "
+            L"indeholder ikke "
             L"adgangskoder. Når du sletter cookies, skal du muligvis logge ind på nogle websteder igen." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Nyt faneblad" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Færdig" },
@@ -8336,12 +8367,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Nyt faneblad\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Genåbn lukket faneblad\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Nyt vindue\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Åbn fil...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Åbn fil…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Luk faneblad\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Kopiér sidens &titel" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Kopiér sidens &adresse" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Luk faneblad" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Gem side som...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Gem side som…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Ge&m side som…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"&Send link…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Arbejd &offline" },
@@ -8365,8 +8396,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Vis kun som tekst" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Slå &lyden fra\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Slå &lyden til\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Tag billede af det synlige område...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Tag billede af hele siden..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Tag billede af det synlige område…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Tag billede af hele siden…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Tag billede af &vinduet…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Tilbage\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Fremad\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Gå til&bage\tAlt+Left" },
@@ -8376,7 +8408,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Stop\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Hjem\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Et niveau op\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Åbn &adresse…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Åbn &adresse\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Søg\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Vælg søgemaskine" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Historik" },
@@ -8389,8 +8421,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Bogmærk dette faneblad\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Bogmærk alle faneblade\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Føj et &feed til bogmærker" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Fjern bogmærke" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Håndter bogmærker...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Fjern bogmærke…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Håndter bogmærker\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Valgmuligheder" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Indstillinger\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Funktioner" },
@@ -8399,10 +8431,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Tillad &cookies" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Bloker &cookies" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Downloads\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Netværkslog..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Netværksundtagelser..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Netværkslog" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Netværksundtagelser" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Opdater filterlister nu" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Indstillinger..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Indstillinger" },
         LocalizedText{ TXT_MENU_HELP, L"&Hjælp" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Hjælp\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Om WebScape" },
@@ -8456,7 +8488,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Slet" },
         LocalizedText{ TXT_CLEAR_DATA, L"Rydning af data" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Omdøbt" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domænegrupper..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domænegrupper" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Undtagelser gælder kun mellem domæner i samme gruppe." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Luk faner ved dobbeltklik" },
@@ -8486,8 +8518,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows-register" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML i roamingbrugerprofilen" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Brug personlig filterliste:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registrer som standardbrowser..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Udvidelser..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registrer som standardbrowser" },
+        LocalizedText{ TXT_EXTENSIONS, L"Udvidelser" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Annuller" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Netværksundtagelser" },
@@ -8515,9 +8547,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Åbn" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Ny mappe" },
         LocalizedText{ TXT_RENAME, L"&Omdøb" },
-        LocalizedText{ TXT_MOVE, L"&Flyt..." },
+        LocalizedText{ TXT_MOVE, L"&Flyt…" },
         LocalizedText{ TXT_DELETE, L"&Slet" },
-        LocalizedText{ TXT_IMPORT, L"&Importér..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Slet…" },
+        LocalizedText{ TXT_IMPORT, L"&Importér…" },
         LocalizedText{ TXT_ADDRESS, L"Adresse:" },
         LocalizedText{ TXT_SAVE, L"Gem" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Annuller" },
@@ -8604,9 +8637,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Eksportér..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importér mappe..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Eksportér til mappe..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Eksportér…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importér mappe…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Eksportér til mappe…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Bevar mappestrukturen" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Genveje" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Kun markering" },
@@ -8876,9 +8909,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Lydstyrke" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopiér &mailadresse" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopiér &telefonnummer" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Gem &destination som..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Gem &destination som…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Kopier link" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Gem Billedet som..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Gem Billedet som…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Kopierbillede" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Kopier Billed Adresse" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -8894,7 +8927,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_FI, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Sivun tiedot" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Sivun tiedot...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Sivun tiedot\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Kehittäjätyökalut\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Kehittäjätyökalujen avaaminen" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Media" },
@@ -8915,11 +8948,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Mediatiedostoa ei voitu tallentaa." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Tämä media ei ole saatavilla erillisenä tiedostona." },
         LocalizedText{ TXT_PRINT_FAILED, L"Tulostus epäonnistui." },
-        LocalizedText{ TXT_PRINT, L"&Tulosta...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Tulosta…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Siv&un asetukset…" },
         LocalizedText{ TXT_COPY, L"&Kopioi\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Valitse kaikki\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Etsi...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Etsi…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Etsi seuraava\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Etsi edellinen\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Tietoja" },
@@ -9007,21 +9040,22 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"kyseisen välilehden. Se ei avaudu, jos tiedosto on lataushistorian mukaan jo ladattu.\r\n\r\n"
             L"SÄHKÖPOSTI\r\nJos käytät IMAP- tai IMAPS-yhteyttä, valitse ensin kansio. Lukemattomat viestit "
             L"säilyvät palvelimella lukemattomina. Avaa viesti napsauttamalla sitä kuten POP3- tai "
-            L"POP3S-yhteydessä.\r\n\r\nSIVUN KUVAKAAPPAUS\r\nVoit ottaa kuvan näkyvästä alueesta "
-            L"(Ctrl+Shift+S) tai koko sivusta Työkalut-valikossa. Valitse muoto ja tallennuspaikka Windowsin "
-            L"valintaikkunassa.\r\n\r\nVERKKOSUOJAUS JA ASETUKSET\r\nTilarivi näyttää latauksen etenemisen "
-            L"sekä osoittimen alla olevan linkin osoitteen. Verkkoloki näyttää estetyt pyynnöt. "
-            L"Verkkopoikkeuksissa voit sallia verkkotunnuksia nykyiselle sivustolle. Voit sallia sivustojen "
-            L"väliset yhteydet lisäämällä niiden verkkotunnukset samaan ryhmään.\r\n\r\nCtrl+G avaa "
-            L"asetukset. Yleisissä asetuksissa voit lihavoida aktiivisen välilehden otsikon ja käyttää "
-            L"Windowsin tulostusikkunaa esikatselun sijaan.\r\n\r\nNäytä → Näytä pelkkänä tekstinä\r\n"
-            L"Valinta koskee nykyistä verkkotunnusta. Oletustilan voi valita asetuksissa. Voit täyttää ja "
-            L"lähettää lomakkeita, jotka eivät vaadi JavaScriptiä. Ääni on pois käytöstä. Tekstitilassa "
-            L"kuvat näkyvät linkkeinä.\r\n\r\nKäytä Gopherille osoitteen alkua gopher:// tai TLS-salatulle "
-            L"yhteydelle alkua gophers://.\r\n\r\nKäynnistä WebScape uudelleen, kun olet "
-            L"muuttanut välityspalvelimen asetuksia.\r\n\r\nHistoria-välilehdellä voit poistaa historian, "
-            L"evästeet ja lomaketiedot erikseen. Lomake-ehdotukset sekä osoitteiden ja hakujen automaattisen "
-            L"täydennyksen voi poistaa käytöstä toisistaan riippumatta. Salasanoja ei ehdoteta. Evästeiden "
+            L"POP3S-yhteydessä.\r\n\r\nKUVAKAAPPAUKSET\r\nVoit ottaa kuvan näkyvästä alueesta "
+            L"(Ctrl+Shift+S), koko sivusta tai koko selainikkunasta Työkalut-valikossa. Valitse muoto ja "
+            L"tallennuspaikka Windowsin valintaikkunassa.\r\n\r\nVERKKOSUOJAUS JA ASETUKSET\r\nTilarivi "
+            L"näyttää latauksen etenemisen sekä osoittimen alla olevan linkin osoitteen. Verkkoloki näyttää "
+            L"estetyt pyynnöt. Verkkopoikkeuksissa voit sallia verkkotunnuksia nykyiselle sivustolle. Voit "
+            L"sallia sivustojen väliset yhteydet lisäämällä niiden verkkotunnukset samaan "
+            L"ryhmään.\r\n\r\nCtrl+G avaa asetukset. Yleisissä asetuksissa voit lihavoida aktiivisen "
+            L"välilehden otsikon ja käyttää Windowsin tulostusikkunaa esikatselun sijaan.\r\n\r\nNäytä → "
+            L"Näytä pelkkänä tekstinä\r\nValinta koskee nykyistä verkkotunnusta. Oletustilan voi valita "
+            L"asetuksissa. Voit täyttää ja lähettää lomakkeita, jotka eivät vaadi JavaScriptiä. Ääni on pois "
+            L"käytöstä. Tekstitilassa kuvat näkyvät linkkeinä.\r\n\r\nKäytä Gopherille osoitteen alkua "
+            L"gopher:// tai TLS-salatulle yhteydelle alkua gophers://.\r\n\r\nKäynnistä WebScape uudelleen, "
+            L"kun olet muuttanut välityspalvelimen asetuksia.\r\n\r\nHistoria-välilehdellä voit poistaa "
+            L"historian, evästeet ja lomaketiedot erikseen. Lomake-ehdotukset sekä osoitteiden ja hakujen "
+            L"automaattisen täydennyksen voi poistaa käytöstä toisistaan riippumatta. Salasanoja ei "
+            L"ehdoteta. Evästeiden "
             L"poistamisen jälkeen joillekin sivustoille on ehkä kirjauduttava uudelleen." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Uusi välilehti" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Valmis" },
@@ -9049,12 +9083,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Uusi välilehti\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Avaa suljettu välilehti uudelleen\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Uusi ikkuna\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Avaa tiedosto...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Avaa tiedosto…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Sulje välilehti\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Kopioi sivun &otsikko" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Kopioi sivun osoi&te" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Sulje välilehti" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Tallenna sivu nimellä...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Tallenna sivu nimellä…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Tallenna &sivu nimellä…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"&Lähetä linkki…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"T&yöskentele yhteydettömässä tilassa" },
@@ -9078,8 +9112,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Näytä pelkkänä tekstinä" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"&Mykistä ääni\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Palauta &ääni\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Tallenna näkyvä alue...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Tallenna koko sivu..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Tallenna näkyvä alue…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Tallenna koko sivu…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Tallenna &ikkunakuva…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Edellinen\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Seuraava\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Siirry &edelliselle sivulle\tAlt+Left" },
@@ -9089,7 +9124,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Pysäytä\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Kotisivu\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Taso ylöspäin\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Avaa &sijainti…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Avaa &sijainti\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Hae\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Valitse hakukone" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Historia" },
@@ -9103,8 +9138,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL,
             L"&Lisää kaikki välilehdet kirjanmerkkeihin\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Lisää &syöte kirjanmerkkeihin" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Poista kirjanmerkki" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Järjestele kirjanmerkkejä...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Poista kirjanmerkki…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Järjestele kirjanmerkkejä\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Valinnat" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Asetukset\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Työkalut" },
@@ -9113,10 +9148,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Salli &evästeet" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Estä &evästeet" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Lataukset\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Verkkoloki..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Verkkopoikkeukset..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Verkkoloki" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Verkkopoikkeukset" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Päivitä suodatinluettelot nyt" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Asetukset..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Asetukset" },
         LocalizedText{ TXT_MENU_HELP, L"&Ohje" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Ohje\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Tietoja WebScapesta" },
@@ -9171,7 +9206,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Poista" },
         LocalizedText{ TXT_CLEAR_DATA, L"Tietojen tyhjentäminen" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Nimi muutetaan" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domenieryhmiä..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domenieryhmiä" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Poikkeuksia sovelletaan vain saman ryhmän toimialueiden välillä." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Sulje välilehdet kaksoisnapsautuksella" },
@@ -9201,8 +9236,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows- rekisteri" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML verkkovierailijan käyttäjäprofiiliin" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Käytä henkilökohtaista suodattimekirjaa:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Rekisteröi oletusselaimeksi..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Laajennukset..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Rekisteröi oletusselaimeksi" },
+        LocalizedText{ TXT_EXTENSIONS, L"Laajennukset" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Peruuta" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Verkkopoikkeukset" },
@@ -9230,9 +9265,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Avaa" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Uusi kansio" },
         LocalizedText{ TXT_RENAME, L"&Nimeä uudelleen" },
-        LocalizedText{ TXT_MOVE, L"&Siirrä..." },
+        LocalizedText{ TXT_MOVE, L"&Siirrä…" },
         LocalizedText{ TXT_DELETE, L"&Poista" },
-        LocalizedText{ TXT_IMPORT, L"&Tuo..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Poista…" },
+        LocalizedText{ TXT_IMPORT, L"&Tuo…" },
         LocalizedText{ TXT_ADDRESS, L"Osoite:" },
         LocalizedText{ TXT_SAVE, L"Tallenna" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Peruuta" },
@@ -9320,9 +9356,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Vie..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Tuo kansio..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Vie kansioon..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Vie…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Tuo kansio…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Vie kansioon…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Säilytä kansiorakenne" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Pikakuvakkeet" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Vain valitut" },
@@ -9594,9 +9630,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Äänenvoimakkuus" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopioi &sähköpostiosoite" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopioi &puhelinnumero" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Tallenna &kohde nimellä..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Tallenna &kohde nimellä…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Kopioi linkki" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Valitse kuvaa..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Valitse kuvaa…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Kopioida kuva" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Kopioida kuva osoite" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -9611,7 +9647,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_IS, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Síðuupplýsingar" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Síðuupplýsingar...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Síðuupplýsingar\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Þróunarverkfæri\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Opna þróunarverkfæri" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Margmiðlun" },
@@ -9632,11 +9668,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Ekki tókst að vista miðilinn." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Þetta efni er ekki fáanlegt sem sérstök skrá." },
         LocalizedText{ TXT_PRINT_FAILED, L"Prentun mistókst." },
-        LocalizedText{ TXT_PRINT, L"&Prenta...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Prenta…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"&Síðuuppsetning…" },
         LocalizedText{ TXT_COPY, L"&Afrita\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Velja allt\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Finna...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Finna…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Finna næsta\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Finna fyrra\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Um" },
@@ -9720,20 +9756,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"vistunarglugginn ekki fyrr en þú velur flipann. Hann birtist ekki ef niðurhalssagan sýnir að "
             L"skráin hafi þegar verið sótt.\r\n\r\nTÖLVUPÓSTUR\r\nVeldu fyrst möppu ef þú notar IMAP eða "
             L"IMAPS. Ólesin skeyti eru áfram merkt sem ólesin á þjóninum. Smelltu á skeyti til að lesa það "
-            L"eins og með POP3 eða POP3S.\r\n\r\nSKJÁMYND AF SÍÐUNNI\r\nÍ valmyndinni Verkfæri er hægt að "
-            L"taka mynd af sýnilega svæðinu (Ctrl+Shift+S) eða allri síðunni. Veldu snið og staðsetningu í "
-            L"vistunarglugga Windows.\r\n\r\nNETVERND OG STILLINGAR\r\nStöðustikan sýnir framvindu hleðslu "
-            L"og veffang tengils undir bendlinum. Netskráin sýnir lokaðar beiðnir. Í netundanþágum er hægt "
-            L"að leyfa lén fyrir núverandi vef. Settu lén vefsvæðanna í sama hóp til að leyfa tengingar á "
-            L"milli þeirra.\r\n\r\nCtrl+G opnar stillingar. Í almennum stillingum geturðu feitletrað heiti "
-            L"virka flipans og notað prentglugga Windows í stað forskoðunar.\r\n\r\nSkoða → Sýna eingöngu "
-            L"sem texta\r\nValið gildir fyrir núverandi lén. Veldu sjálfgefna stillingu í kjörstillingunum. "
-            L"Þú getur fyllt út og sent eyðublöð sem þurfa ekki JavaScript. Slökkt er á hljóði. Í textaham "
-            L"birtast myndir sem tenglar.\r\n\r\nNotaðu gopher:// fyrir Gopher eða gophers:// fyrir tengingu "
-            L"sem er dulkóðuð með TLS.\r\n\r\nEndurræstu WebScape eftir að þú breytir stillingum "
-            L"milliþjóns.\r\n\r\nUndir Ferli geturðu eytt ferli, vefkökum og vistuðum eyðublaðagögnum hverju "
-            L"fyrir sig. Þú getur slökkt á tillögum í eyðublöðum og sjálfvirkri útfyllingu veffanga og "
-            L"leitarorða hvort í sínu lagi. Lykilorð birtast ekki í tillögum. Ef þú eyðir vefkökum gætirðu "
+            L"eins og með POP3 eða POP3S.\r\n\r\nSKJÁMYNDIR\r\nÍ valmyndinni Verkfæri er hægt að taka mynd "
+            L"af sýnilega svæðinu (Ctrl+Shift+S), allri síðunni eða öllum vafraglugganum. Veldu snið og "
+            L"staðsetningu í vistunarglugga Windows.\r\n\r\nNETVERND OG STILLINGAR\r\nStöðustikan sýnir "
+            L"framvindu hleðslu og veffang tengils undir bendlinum. Netskráin sýnir lokaðar beiðnir. Í "
+            L"netundanþágum er hægt að leyfa lén fyrir núverandi vef. Settu lén vefsvæðanna í sama hóp til "
+            L"að leyfa tengingar á milli þeirra.\r\n\r\nCtrl+G opnar stillingar. Í almennum stillingum "
+            L"geturðu feitletrað heiti virka flipans og notað prentglugga Windows í stað "
+            L"forskoðunar.\r\n\r\nSkoða → Sýna eingöngu sem texta\r\nValið gildir fyrir núverandi lén. Veldu "
+            L"sjálfgefna stillingu í kjörstillingunum. Þú getur fyllt út og sent eyðublöð sem þurfa ekki "
+            L"JavaScript. Slökkt er á hljóði. Í textaham birtast myndir sem tenglar.\r\n\r\nNotaðu gopher:// "
+            L"fyrir Gopher eða gophers:// fyrir tengingu sem er dulkóðuð með TLS.\r\n\r\nEndurræstu WebScape "
+            L"eftir að þú breytir stillingum milliþjóns.\r\n\r\nUndir Ferli geturðu eytt ferli, vefkökum og "
+            L"vistuðum eyðublaðagögnum hverju fyrir sig. Þú getur slökkt á tillögum í eyðublöðum og "
+            L"sjálfvirkri útfyllingu veffanga og leitarorða hvort í sínu lagi. Lykilorð birtast ekki í "
+            L"tillögum. Ef þú eyðir vefkökum gætirðu "
             L"þurft að skrá þig inn aftur á sumum vefsvæðum." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Nýr flipi" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Lokið" },
@@ -9762,12 +9799,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Nýr flipi\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Opna lokaðan flipa aftur\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Nýr gluggi\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Opna skrá...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Opna skrá…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Loka flipa\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Afrita &titil síðu" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Afrita &vefslóð síðu" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Loka flipa" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Vista síðu sem...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Vista síðu sem…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"&Vista síðu sem…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Sen&da tengil…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Vinna án netten&gingar" },
@@ -9791,8 +9828,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Sýna eingöngu sem texta" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Slökkva á &hljóði\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Kveikja á &hljóði\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Taka mynd af sýnilegu svæði...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Taka mynd af allri síðunni..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Taka mynd af sýnilegu svæði…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Taka mynd af allri síðunni…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Taka mynd af &glugga…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Til baka\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Áfram\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Fara til &baka\tAlt+Left" },
@@ -9802,7 +9840,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Stöðva\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Heim\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Upp um eitt stig\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Opna &tengil…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Opna &tengil\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Leita\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Velja leitarvél" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Ferill" },
@@ -9815,8 +9853,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Bókamerkja núverandi flipa\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Setja alla flipa í bókamerki\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Bæta &straumi við bókamerki" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Fjarlægja bókamerki" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Sýsla með bókamerki...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Fjarlægja bókamerki…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Sýsla með bókamerki\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Valkostir" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Stillingar\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Verkfæri" },
@@ -9825,10 +9863,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Leyfa &vafrakökur" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Banna &vafrakökur" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Niðurhal\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Netskrá..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Netundanþágur..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Netskrá" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Netundanþágur" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Uppfæra síulista núna" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Stillingar..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Stillingar" },
         LocalizedText{ TXT_MENU_HELP, L"&Hjálp" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Hjálp\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Um WebScape" },
@@ -9883,7 +9921,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Eyða" },
         LocalizedText{ TXT_CLEAR_DATA, L"Hreinsun gagna" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Nýnefning" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Áfangasamtök..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Áfangasamtök" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Undantekningar gilda aðeins milli sviða í sömu hópi." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Loka flipum með tvísmelli" },
@@ -9913,8 +9951,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Skráningur Windows" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML í notendaprófi í vegleiðslu" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Notaðu persónulega filter lista:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Skrá sem sjálfgefinn vafra..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Viðbætur..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Skrá sem sjálfgefinn vafra" },
+        LocalizedText{ TXT_EXTENSIONS, L"Viðbætur" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Hætta við" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Netundanþágur" },
@@ -9941,9 +9979,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Opna" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Ný mappa" },
         LocalizedText{ TXT_RENAME, L"&Endurnefna" },
-        LocalizedText{ TXT_MOVE, L"&Færa..." },
+        LocalizedText{ TXT_MOVE, L"&Færa…" },
         LocalizedText{ TXT_DELETE, L"&Eyða" },
-        LocalizedText{ TXT_IMPORT, L"&Flytja inn..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Eyða…" },
+        LocalizedText{ TXT_IMPORT, L"&Flytja inn…" },
         LocalizedText{ TXT_ADDRESS, L"Slóð:" },
         LocalizedText{ TXT_SAVE, L"Vista" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Hætta við" },
@@ -10027,9 +10066,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Flytja út..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Flytja inn möppu..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Flytja út í möppu..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Flytja út…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Flytja inn möppu…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Flytja út í möppu…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Halda möppuskipan" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Flýtileiðir" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Aðeins valið" },
@@ -10298,9 +10337,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Hljóðstyrkur" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Afrita &tölvupóstfang" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Afrita &símanúmer" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Vista &mark sem..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Vista &mark sem…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Afrita tengil" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Sparaðu myndina sem..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Sparaðu myndina sem…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Skýring af mynd" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Skýri myndasöluna" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -10315,7 +10354,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_NB, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Sideinformasjon" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Sideinformasjon...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Sideinformasjon\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Utviklerverktøy\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Åpne utviklerverktøy" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Medier" },
@@ -10336,11 +10375,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Mediefilen kunne ikke lagres." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Dette mediet er ikke tilgjengelig som en egen fil." },
         LocalizedText{ TXT_PRINT_FAILED, L"Utskriften mislyktes." },
-        LocalizedText{ TXT_PRINT, L"&Skriv ut ...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Skriv ut…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"&Utskriftsformat…" },
         LocalizedText{ TXT_COPY, L"&Kopier\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Merk alt\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Finn...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Finn…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Finn neste\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Finn forrige\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Om" },
@@ -10425,22 +10464,22 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Den vises ikke hvis nedlastingshistorikken viser at filen allerede er lastet ned.\r\n\r\n"
             L"E-POST\r\nVelg først en mappe hvis du bruker IMAP eller IMAPS. Uleste meldinger forblir uleste "
             L"på serveren. Klikk på en melding for å lese den, akkurat som med POP3 eller POP3S.\r\n\r\n"
-            L"OPPTAK AV SIDEN\r\nI Verktøy-menyen kan du ta bilde av det synlige området (Ctrl+Shift+S) "
-            L"eller hele siden. Velg format og plassering i Windows-dialogboksen.\r\n\r\n"
-            L"NETTVERKSBESKYTTELSE OG INNSTILLINGER\r\nStatuslinjen viser innlasting og adressen til lenken "
-            L"under pekeren. Nettverksloggen viser blokkerte forespørsler. I nettverksunntak kan du tillate "
-            L"domener for det gjeldende nettstedet. Legg domenene i samme gruppe for å tillate forbindelser "
-            L"mellom nettstedene.\r\n\r\nCtrl+G åpner innstillingene. Under Generelt kan du vise tittelen på "
-            L"den aktive fanen i fet skrift og bruke utskriftsdialogen i Windows i stedet for "
-            L"forhåndsvisning.\r\n\r\nVis → Vis bare som tekst\r\nValget gjelder det gjeldende domenet. Velg "
-            L"standardmodus i innstillingene. Du kan fylle ut og sende skjemaer som ikke krever JavaScript. "
-            L"Lyden er slått av. I tekstmodus vises bilder som lenker.\r\n\r\nBruk gopher:// for Gopher "
-            L"eller gophers:// for "
-            L"en tilkobling kryptert med TLS.\r\n\r\nStart WebScape på nytt "
-            L"etter at du har endret proxyinnstillingene.\r\n\r\nUnder Historikk kan du slette historikk, "
-            L"informasjonskapsler og lagrede skjemadata hver for seg. Du kan slå av skjemaforslag og "
-            L"automatisk fullføring av adresser og søk uavhengig av hverandre. Forslagene inneholder ikke "
-            L"passord. Hvis du sletter informasjonskapsler, må du kanskje logge inn på noen nettsteder "
+            L"SKJERMBILDER\r\nI Verktøy-menyen kan du ta bilde av det synlige området (Ctrl+Shift+S), hele "
+            L"siden eller hele nettleservinduet. Velg format og plassering i "
+            L"Windows-dialogboksen.\r\n\r\nNETTVERKSBESKYTTELSE OG INNSTILLINGER\r\nStatuslinjen viser "
+            L"innlasting og adressen til lenken under pekeren. Nettverksloggen viser blokkerte forespørsler. "
+            L"I nettverksunntak kan du tillate domener for det gjeldende nettstedet. Legg domenene i samme "
+            L"gruppe for å tillate forbindelser mellom nettstedene.\r\n\r\nCtrl+G åpner innstillingene. "
+            L"Under Generelt kan du vise tittelen på den aktive fanen i fet skrift og bruke "
+            L"utskriftsdialogen i Windows i stedet for forhåndsvisning.\r\n\r\nVis → Vis bare som "
+            L"tekst\r\nValget gjelder det gjeldende domenet. Velg standardmodus i innstillingene. Du kan "
+            L"fylle ut og sende skjemaer som ikke krever JavaScript. Lyden er slått av. I tekstmodus vises "
+            L"bilder som lenker.\r\n\r\nBruk gopher:// for Gopher eller gophers:// for en tilkobling "
+            L"kryptert med TLS.\r\n\r\nStart WebScape på nytt etter at du har endret "
+            L"proxyinnstillingene.\r\n\r\nUnder Historikk kan du slette historikk, informasjonskapsler og "
+            L"lagrede skjemadata hver for seg. Du kan slå av skjemaforslag og automatisk fullføring av "
+            L"adresser og søk uavhengig av hverandre. Forslagene inneholder ikke passord. Hvis du sletter "
+            L"informasjonskapsler, må du kanskje logge inn på noen nettsteder "
             L"igjen." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Ny fane" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Ferdig" },
@@ -10469,14 +10508,14 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Ny fane\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Gjenåpne lukket fane\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Nytt vindu\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Åpne fil ...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Åpne fil…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Lukk fane\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Kopier sidens &tittel" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Kopier sidens &adresse" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Lukk fane" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Lagre side som ...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Lag&re side som …\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"&Send lenkeadresse …" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Lagre side som…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Lag&re side som…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"&Send lenkeadresse…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"A&rbeid frakoblet" },
         LocalizedText{ TXT_MENU_FILE_EXIT, L"&Avslutt\tAlt+F4" },
         LocalizedText{ TXT_MENU_EDIT, L"&Rediger" },
@@ -10498,8 +10537,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Vis bare som tekst" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Slå av &lyden\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Slå på &lyden\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Ta bilde av synlig område...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Ta bilde av hele siden..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Ta bilde av synlig område…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Ta bilde av hele siden…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Ta bilde av &vinduet…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Tilbake\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Frem\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Gå til&bake\tAlt+Left" },
@@ -10509,7 +10549,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Stopp\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Hjem\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Ett nivå opp\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Åpne a&dresse …\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Åpne a&dresse\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Søk\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Velg søkemotor" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Historikk" },
@@ -10522,8 +10562,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Bokmerk gjeldende fane\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Bokmerk alle faner\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Legg til en &nyhetskilde i bokmerkene" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Fjern bokmerke" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Behandle bokmerker...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Fjern bokmerke…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Behandle bokmerker\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Alternativer" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Innstillinger\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Verktøy" },
@@ -10532,10 +10572,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Tillat &informasjonskapsler" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Blokker &informasjonskapsler" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Nedlastinger\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Nettverkslogg..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Nettverksunntak..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Nettverkslogg" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Nettverksunntak" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Oppdater filterlister nå" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Innstillinger..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Innstillinger" },
         LocalizedText{ TXT_MENU_HELP, L"&Hjelp" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Hjelp\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Om WebScape" },
@@ -10589,7 +10629,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Slett" },
         LocalizedText{ TXT_CLEAR_DATA, L"Sletting av data" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Omnavngivelse" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domenegrupper..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domenegrupper" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"U unntak gjelder bare mellom domener i samme gruppe." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Lukk faner med dobbeltklikk" },
@@ -10619,8 +10659,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows-register" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML i roaming-brukerprofilen" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Bruk personlig filter liste:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registrer som standard nettleser..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Utvidelser..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registrer som standard nettleser" },
+        LocalizedText{ TXT_EXTENSIONS, L"Utvidelser" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Avbryt" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Nettverksunntak" },
@@ -10648,9 +10688,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Åpne" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Ny mappe" },
         LocalizedText{ TXT_RENAME, L"&Gi nytt navn" },
-        LocalizedText{ TXT_MOVE, L"&Flytt..." },
+        LocalizedText{ TXT_MOVE, L"&Flytt…" },
         LocalizedText{ TXT_DELETE, L"&Slett" },
-        LocalizedText{ TXT_IMPORT, L"&Importer..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Slett…" },
+        LocalizedText{ TXT_IMPORT, L"&Importer…" },
         LocalizedText{ TXT_ADDRESS, L"Adresse:" },
         LocalizedText{ TXT_SAVE, L"Lagre" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Avbryt" },
@@ -10737,9 +10778,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Eksporter..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importer mappe..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Eksporter til mappe..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Eksporter…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importer mappe…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Eksporter til mappe…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Behold mappestrukturen" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Snarveier" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Bare utvalg" },
@@ -11010,9 +11051,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Volum" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopier &e-postadresse" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopier &telefonnummer" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Lagre &mål som..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Lagre &mål som…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Kopier lenke" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Lagre bilde som..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Lagre bilde som…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Kopierbilde" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Kopier bilde Adress" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -11027,7 +11068,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_SV, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Sidinformation" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Sidinformation...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Sidinformation\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"Utvecklar&verktyg\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Öppna utvecklarverktyg" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Media" },
@@ -11048,11 +11089,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Mediefilen kunde inte sparas." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Det här mediet är inte tillgängligt som en separat fil." },
         LocalizedText{ TXT_PRINT_FAILED, L"Utskriften misslyckades." },
-        LocalizedText{ TXT_PRINT, L"&Skriv ut...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Skriv ut…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Uts&kriftsformat…" },
         LocalizedText{ TXT_COPY, L"&Kopiera\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Markera allt\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Sök...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Sök…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Sök nästa\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Sök föregående\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Om" },
@@ -11136,20 +11177,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"för att spara filen först när du väljer fliken. Den visas inte om filen redan står som hämtad "
             L"i historiken.\r\n\r\nE-POST\r\nVälj först en mapp om du använder IMAP eller IMAPS. Olästa "
             L"meddelanden förblir olästa på servern. Klicka på ett meddelande för att läsa det som med POP3 "
-            L"eller POP3S.\r\n\r\nSKÄRMBILD AV SIDAN\r\nI menyn Verktyg kan du ta en bild av det synliga "
-            L"området (Ctrl+Shift+S) eller hela sidan. Välj format och plats i dialogrutan i Windows.\r\n\r\n"
-            L"NÄTVERKSSKYDD OCH INSTÄLLNINGAR\r\nStatusfältet visar inläsningen och adressen till länken "
-            L"under pekaren. Nätverksloggen visar blockerade förfrågningar. I nätverksundantagen kan du "
-            L"tillåta domäner för den aktuella webbplatsen. Lägg till webbplatsernas domäner i samma grupp "
-            L"för att tillåta anslutningar mellan dem.\r\n\r\nCtrl+G öppnar inställningarna. Under Allmänt "
-            L"kan du visa den aktiva flikens rubrik i fetstil och använda utskriftsdialogen i Windows i "
-            L"stället för förhandsgranskning.\r\n\r\nVisa → Visa enbart som text\r\nValet gäller den "
-            L"aktuella domänen. Välj standardläge i inställningarna. Du kan fylla i och skicka formulär som "
-            L"inte kräver JavaScript. Ljudet är avstängt. I textläge visas bilder som länkar.\r\n\r\nAnvänd "
-            L"gopher:// för Gopher eller gophers:// för en anslutning krypterad med TLS.\r\n\r\nStarta om "
-            L"WebScape när du har ändrat proxyinställningarna.\r\n\r\nUnder Historik kan du rensa historik, "
-            L"kakor och sparade formulärdata var för sig. Du kan stänga av formulärförslag och automatisk "
-            L"komplettering av adresser och sökningar oberoende av varandra. Lösenord ingår inte i "
+            L"eller POP3S.\r\n\r\nSKÄRMBILDER\r\nI menyn Verktyg kan du ta en bild av det synliga området "
+            L"(Ctrl+Shift+S), hela sidan eller hela webbläsarfönstret. Välj format och plats i dialogrutan i "
+            L"Windows.\r\n\r\nNÄTVERKSSKYDD OCH INSTÄLLNINGAR\r\nStatusfältet visar inläsningen och adressen "
+            L"till länken under pekaren. Nätverksloggen visar blockerade förfrågningar. I nätverksundantagen "
+            L"kan du tillåta domäner för den aktuella webbplatsen. Lägg till webbplatsernas domäner i samma "
+            L"grupp för att tillåta anslutningar mellan dem.\r\n\r\nCtrl+G öppnar inställningarna. Under "
+            L"Allmänt kan du visa den aktiva flikens rubrik i fetstil och använda utskriftsdialogen i "
+            L"Windows i stället för förhandsgranskning.\r\n\r\nVisa → Visa enbart som text\r\nValet gäller "
+            L"den aktuella domänen. Välj standardläge i inställningarna. Du kan fylla i och skicka formulär "
+            L"som inte kräver JavaScript. Ljudet är avstängt. I textläge visas bilder som "
+            L"länkar.\r\n\r\nAnvänd gopher:// för Gopher eller gophers:// för en anslutning krypterad med "
+            L"TLS.\r\n\r\nStarta om WebScape när du har ändrat proxyinställningarna.\r\n\r\nUnder Historik "
+            L"kan du rensa historik, kakor och sparade formulärdata var för sig. Du kan stänga av "
+            L"formulärförslag och automatisk komplettering av adresser och sökningar oberoende av varandra. "
+            L"Lösenord ingår inte i "
             L"förslagen. Om du tar bort kakor kan du behöva logga in på vissa webbplatser igen." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Ny flik" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Klart" },
@@ -11178,12 +11220,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Ny flik\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Öppna stängd flik igen\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Nytt fönster\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Öppna fil...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Öppna fil…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Stäng flik\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Kopiera sidans &titel" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Kopiera sidans &adress" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Stäng fliken" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Spara sida som...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Spara sida som…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Spara sida so&m…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Ski&cka länk…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Ar&beta nedkopplad" },
@@ -11207,8 +11249,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Visa enbart som text" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Stäng av &ljudet\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Slå på &ljudet\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Ta bild av synligt område...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Ta bild av hela sidan..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Ta bild av synligt område…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Ta bild av hela sidan…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Ta bild av &fönstret…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Tillbaka\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Framåt\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Gå till&baka\tAlt+Left" },
@@ -11218,7 +11261,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Stopp\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Hem\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&En nivå upp\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Öppna a&dress…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Öppna a&dress\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Sök\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Välj sökmotor" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Historik" },
@@ -11231,8 +11274,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Bokmärk aktuell flik\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Bokmärk alla flikar\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Lägg till ett &flöde som bokmärke" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Ta bort bokmärke" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Hantera bokmärken...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Ta bort bokmärke…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Hantera bokmärken\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Alternativ" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Inställningar\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Verktyg" },
@@ -11241,10 +11284,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Tillåt &kakor" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Blockera &kakor" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Hämtningar\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Nätverkslogg..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Nätverksundantag..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Nätverkslogg" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Nätverksundantag" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Uppdatera filterlistor nu" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Inställningar..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Inställningar" },
         LocalizedText{ TXT_MENU_HELP, L"&Hjälp" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Hjälp\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Om WebScape" },
@@ -11298,7 +11341,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Ta bort" },
         LocalizedText{ TXT_CLEAR_DATA, L"Rensning av data" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Förändra namn" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domängrupper..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domängrupper" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Undantag gäller endast mellan domäner i samma grupp." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Stäng flikar med dubbelklick" },
@@ -11328,8 +11371,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows-register" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML i roamingprofilen" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Använd personlig filterlista:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registrera som standardwebbläsare..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Tillägg..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registrera som standardwebbläsare" },
+        LocalizedText{ TXT_EXTENSIONS, L"Tillägg" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Avbryt" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Nätverksundantag" },
@@ -11357,9 +11400,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Öppna" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Ny mapp" },
         LocalizedText{ TXT_RENAME, L"&Byt namn" },
-        LocalizedText{ TXT_MOVE, L"&Flytta..." },
+        LocalizedText{ TXT_MOVE, L"&Flytta…" },
         LocalizedText{ TXT_DELETE, L"&Ta bort" },
-        LocalizedText{ TXT_IMPORT, L"&Importera..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Ta bort…" },
+        LocalizedText{ TXT_IMPORT, L"&Importera…" },
         LocalizedText{ TXT_ADDRESS, L"Adress:" },
         LocalizedText{ TXT_SAVE, L"Spara" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Avbryt" },
@@ -11446,9 +11490,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportera..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importera mapp..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exportera till mapp..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportera…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importera mapp…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exportera till mapp…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Behåll mappstrukturen" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Genvägar" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Endast markering" },
@@ -11715,9 +11759,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Volym" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopiera &e-postadress" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopiera &telefonnummer" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Spara &mål som..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Spara &mål som…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Kopiera länk" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Spara bilden som..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Spara bilden som…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Kopiera bilden" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Kopiera bilden Adress" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -11733,7 +11777,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_TR, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Sayfa bilgileri" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Sayfa bilgileri...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Sayfa bilgileri\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"Geliştirici A&raçları\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Geliştirici araçlarını açma" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Medya" },
@@ -11754,11 +11798,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Medya dosyası kaydedilemedi." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Bu medya ayrı bir dosya olarak kullanılamıyor." },
         LocalizedText{ TXT_PRINT_FAILED, L"Yazdırma başarısız oldu." },
-        LocalizedText{ TXT_PRINT, L"&Yazdır...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Yazdır…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"&Sayfa Yapısı…" },
         LocalizedText{ TXT_COPY, L"&Kopyala\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Tümünü seç\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Bul...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Bul…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Sonrakini bul\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Öncekini bul\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Hakkında" },
@@ -11843,21 +11887,22 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"açılır. Dosya indirme geçmişinde tamamlanmış görünüyorsa pencere açılmaz.\r\n\r\nE-POSTA\r\n"
             L"IMAP veya IMAPS kullanıyorsanız önce bir klasör seçin. Okunmamış iletiler sunucuda okunmamış "
             L"olarak kalır. POP3 veya POP3S ile olduğu gibi iletiyi okumak için üzerine tıklayın.\r\n\r\n"
-            L"SAYFAYI YAKALAMA\r\nAraçlar menüsünden görünür alanı (Ctrl+Shift+S) veya tüm sayfayı "
-            L"yakalayabilirsiniz. Biçimi ve konumu Windows iletişim kutusunda seçin.\r\n\r\nAĞ KORUMASI VE "
-            L"TERCİHLER\r\nDurum çubuğu yükleme durumunu ve işaretçinin altındaki bağlantının adresini "
-            L"gösterir. Ağ günlüğünde engellenen istekler listelenir. Ağ istisnalarında geçerli site için "
-            L"alan adlarına izin verebilirsiniz. Siteler arasında bağlantıya izin vermek için alan adlarını "
-            L"aynı gruba ekleyin.\r\n\r\nCtrl+G tercihleri açar. Genel bölümünde etkin sekmenin başlığını "
-            L"kalın gösterebilir ve baskı önizlemesi yerine Windows yazdırma iletişim kutusunu "
-            L"kullanabilirsiniz.\r\n\r\nGörünüm → Yalnızca metin olarak göster\r\nBu seçim geçerli alan adı "
-            L"için uygulanır. Varsayılan modu tercihlerden seçebilirsiniz. JavaScript gerektirmeyen formları "
-            L"doldurup gönderebilirsiniz. Ses kapalıdır. Metin modunda resimler bağlantı olarak "
-            L"görünür.\r\n\r\nGopher için gopher://, TLS ile şifrelenmiş bağlantı için gophers:// "
-            L"kullanın.\r\n\r\nVekil sunucu ayarlarını değiştirdikten sonra WebScape’i yeniden başlatın.\r\n"
-            L"\r\nGeçmiş sekmesinde geçmişi, çerezleri ve kayıtlı form verilerini ayrı ayrı silebilirsiniz. "
-            L"Form önerilerini ve adreslerle aramaların otomatik tamamlanmasını birbirinden bağımsız olarak "
-            L"kapatabilirsiniz. Parolalar önerilmez. Çerezleri silerseniz bazı sitelerde yeniden oturum "
+            L"EKRAN GÖRÜNTÜLERİ\r\nAraçlar menüsünden görünür alanı (Ctrl+Shift+S), tüm sayfayı veya "
+            L"tarayıcı penceresinin tamamını yakalayabilirsiniz. Biçimi ve konumu Windows iletişim kutusunda "
+            L"seçin.\r\n\r\nAĞ KORUMASI VE TERCİHLER\r\nDurum çubuğu yükleme durumunu ve işaretçinin "
+            L"altındaki bağlantının adresini gösterir. Ağ günlüğünde engellenen istekler listelenir. Ağ "
+            L"istisnalarında geçerli site için alan adlarına izin verebilirsiniz. Siteler arasında "
+            L"bağlantıya izin vermek için alan adlarını aynı gruba ekleyin.\r\n\r\nCtrl+G tercihleri açar. "
+            L"Genel bölümünde etkin sekmenin başlığını kalın gösterebilir ve baskı önizlemesi yerine Windows "
+            L"yazdırma iletişim kutusunu kullanabilirsiniz.\r\n\r\nGörünüm → Yalnızca metin olarak "
+            L"göster\r\nBu seçim geçerli alan adı için uygulanır. Varsayılan modu tercihlerden "
+            L"seçebilirsiniz. JavaScript gerektirmeyen formları doldurup gönderebilirsiniz. Ses kapalıdır. "
+            L"Metin modunda resimler bağlantı olarak görünür.\r\n\r\nGopher için gopher://, TLS ile "
+            L"şifrelenmiş bağlantı için gophers:// kullanın.\r\n\r\nVekil sunucu ayarlarını değiştirdikten "
+            L"sonra WebScape’i yeniden başlatın.\r\n\r\nGeçmiş sekmesinde geçmişi, çerezleri ve kayıtlı form "
+            L"verilerini ayrı ayrı silebilirsiniz. Form önerilerini ve adreslerle aramaların otomatik "
+            L"tamamlanmasını birbirinden bağımsız olarak kapatabilirsiniz. Parolalar önerilmez. Çerezleri "
+            L"silerseniz bazı sitelerde yeniden oturum "
             L"açmanız gerekebilir." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Yeni sekme" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Tamamlandı" },
@@ -11885,12 +11930,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Yeni sekme\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Kapatılan Sekmeyi Yeniden Aç\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Yeni pencere\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Dosya aç...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Dosya aç…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Sekmeyi kapat\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Sayfa &başlığını kopyala" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Sayfa &adresini kopyala" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Sekmeyi kapat" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Sayfayı farklı kaydet...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Sayfayı farklı kaydet…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Say&fayı farklı kaydet…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Bağlan&tıyı gönder…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"&Çevrim dışı çalış" },
@@ -11914,8 +11959,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Yalnızca metin olarak göster" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Sesi &kapat\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Sesi &aç\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Görünür Alanı Yakala...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Tüm Sayfayı Yakala..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Görünür Alanı Yakala…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Tüm Sayfayı Yakala…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"&Pencereyi Yakala…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Geri\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&İleri\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"&Geri git\tAlt+Left" },
@@ -11925,7 +11971,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Durdur\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Ana sayfa\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Bir Üst Düzeye Çık\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"&Konumu aç…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"&Konumu aç\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Ara\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Arama motoru seç" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Geçmiş" },
@@ -11938,8 +11984,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Bu sekmeyi yer imlerine ekle\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Tüm sekmeleri yer imlerine ekle\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"&Akışı yer imlerine ekle" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Yer imini kaldır" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Yer imlerini yönet...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Yer imini kaldır…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Yer imlerini yönet\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Seçenekler" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Tercihler\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Araçlar" },
@@ -11948,10 +11994,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"&Çerezlere izin ver" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"&Çerezleri engelle" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&İndirilenler\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Ağ Günlüğü..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Ağ İstisnaları..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Ağ Günlüğü" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Ağ İstisnaları" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Filtre listelerini şimdi güncelle" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Ayarlar..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Ayarlar" },
         LocalizedText{ TXT_MENU_HELP, L"&Yardım" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Yardım\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&WebScape hakkında" },
@@ -12005,7 +12051,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Sil" },
         LocalizedText{ TXT_CLEAR_DATA, L"Verileri temizleme" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Adını değiştir" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Alan Grupları..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Alan Grupları" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"İstisnalar sadece aynı grubun alanları arasında geçerlidir." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Sekmeleri çift tıklamayla kapat" },
@@ -12035,8 +12081,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows Kayıt Kütüphanesi" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML in the roaming user profile" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Kişisel filtre listesi kullan:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Varsayılan tarayıcı olarak kaydet..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Uzantılar..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Varsayılan tarayıcı olarak kaydet" },
+        LocalizedText{ TXT_EXTENSIONS, L"Uzantılar" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"İptal" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Ağ İstisnaları" },
@@ -12063,9 +12109,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Aç" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Yeni klasör" },
         LocalizedText{ TXT_RENAME, L"&Yeniden adlandır" },
-        LocalizedText{ TXT_MOVE, L"&Taşı..." },
+        LocalizedText{ TXT_MOVE, L"&Taşı…" },
         LocalizedText{ TXT_DELETE, L"&Sil" },
-        LocalizedText{ TXT_IMPORT, L"&İçe aktar..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Sil…" },
+        LocalizedText{ TXT_IMPORT, L"&İçe aktar…" },
         LocalizedText{ TXT_ADDRESS, L"Adres:" },
         LocalizedText{ TXT_SAVE, L"Kaydet" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"İptal" },
@@ -12151,9 +12198,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Dizini sil “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"”Alt klasörler de dahil olmak üzere?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Dışa aktar..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Klasör içe aktar..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Klasöre dışa aktar..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Dışa aktar…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Klasör içe aktar…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Klasöre dışa aktar…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Klasör yapısını koru" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Kısayollar" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Yalnızca seçim" },
@@ -12417,9 +12464,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Ses düzeyi" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"&E-posta adresini kopyala" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"&Telefon numarasını kopyala" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"&Hedefi farklı kaydet..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"&Hedefi farklı kaydet…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Bağlantıyı kopyala" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Resim Kaydet..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Resim Kaydet…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Kopya Görüntü" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Fotoğraf Adresi Kopyasını Yap" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -12435,7 +12482,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_ET, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Lehe teave" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Lehe teave...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Lehe teave\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"A&rendaja tööriistad\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Arendaja tööriistade avamine" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Meedia" },
@@ -12456,11 +12503,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Meediumifaili ei õnnestunud salvestada." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"See meedium pole eraldi failina saadaval." },
         LocalizedText{ TXT_PRINT_FAILED, L"Printimine nurjus." },
-        LocalizedText{ TXT_PRINT, L"&Prindi...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Prindi…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"&Lehekülje häälestus…" },
         LocalizedText{ TXT_COPY, L"&Kopeeri\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Vali kõik\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Otsi...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Otsi…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Otsi järgmine\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Otsi eelmine\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Teave" },
@@ -12543,13 +12590,13 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"algab taustal, ilmub salvestusaken alles vastava kaardi valimisel. Kui ajalugu näitab, et fail "
             L"on juba alla laaditud, siis aken ei avane.\r\n\r\nE-POST\r\nIMAP-i või IMAPS-i kasutamisel "
             L"valige esmalt kaust. Lugemata kirjad jäävad serveris lugemata kirjadeks. Kirja lugemiseks "
-            L"klõpsake sellel nagu POP3 või POP3S puhul.\r\n\r\nLEHE JÄÄDVUSTAMINE\r\nTööriistade menüüst "
-            L"saad jäädvustada nähtava ala (Ctrl+Shift+S) või kogu lehe. Vali vorming ja asukoht Windowsi "
-            L"salvestusdialoogis.\r\n\r\nVÕRGUKAITSE JA EELISTUSED\r\nOlekuriba näitab laadimise edenemist "
-            L"ja kursori all oleva lingi aadressi. Võrgulogis on blokeeritud päringud. Võrguerandites saab "
-            L"lubada praegusele saidile vajalikke domeene. Saitidevaheliste ühenduste lubamiseks lisa nende "
-            L"domeenid samasse rühma.\r\n\r\nCtrl+G avab eelistused. Üldsätetes saad aktiivse kaardi "
-            L"pealkirja paksus kirjas kuvada ja kasutada prindieelvaate asemel Windowsi "
+            L"klõpsake sellel nagu POP3 või POP3S puhul.\r\n\r\nEKRAANIPILDID\r\nTööriistade menüüst saad "
+            L"jäädvustada nähtava ala (Ctrl+Shift+S), kogu lehe või terve brauseriakna. Vali vorming ja "
+            L"asukoht Windowsi salvestusdialoogis.\r\n\r\nVÕRGUKAITSE JA EELISTUSED\r\nOlekuriba näitab "
+            L"laadimise edenemist ja kursori all oleva lingi aadressi. Võrgulogis on blokeeritud päringud. "
+            L"Võrguerandites saab lubada praegusele saidile vajalikke domeene. Saitidevaheliste ühenduste "
+            L"lubamiseks lisa nende domeenid samasse rühma.\r\n\r\nCtrl+G avab eelistused. Üldsätetes saad "
+            L"aktiivse kaardi pealkirja paksus kirjas kuvada ja kasutada prindieelvaate asemel Windowsi "
             L"printimisdialoogi.\r\n\r\nVaade → Kuva ainult tekstina\r\nSee valik kehtib praeguse domeeni "
             L"kohta. Vaikerežiimi saad valida eelistustes. Saad täita ja saata vorme, mis ei vaja "
             L"JavaScripti. Heli on välja lülitatud. Tekstirežiimis kuvatakse pilte linkidena.\r\n\r\nGopheri "
@@ -12586,14 +12633,14 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Uus kaart\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Ava suletud kaart uuesti\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Uus aken\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Ava fail...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Ava fail…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Sulge kaart\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Kopeeri lehe &pealkiri" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Kopeeri lehe &aadress" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Sule vahekaart" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Salvesta veebileht kui...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"S&alvesta veebileht kui...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Saa&da link..." },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Salvesta veebileht kui…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"S&alvesta veebileht kui…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Saa&da link…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"&Tööta võrguta" },
         LocalizedText{ TXT_MENU_FILE_EXIT, L"&Välju\tAlt+F4" },
         LocalizedText{ TXT_MENU_EDIT, L"&Redigeerimine" },
@@ -12615,8 +12662,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Kuva ainult tekstina" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"&Vaigista heli\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Lülita &heli sisse\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Tee ekraanipilt nähtavast alast...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Tee ekraanipilt kogu lehest..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Tee ekraanipilt nähtavast alast…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Tee ekraanipilt kogu lehest…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Tee ekraanipilt &aknast…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Tagasi\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Edasi\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Mine &tagasi\tAlt+Left" },
@@ -12626,7 +12674,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Peata\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Avaleht\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Ühe taseme võrra üles\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Ava a&sukoht...\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Ava a&sukoht\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Otsi\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Vali otsingumootor" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Ajalugu" },
@@ -12639,8 +12687,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Lisa praegune kaart järjehoidjasse\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Lisa kõik kaardid järjehoidjatesse\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Lisa &voog järjehoidjatesse" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Eemalda järjehoidja" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Halda järjehoidjaid...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Eemalda järjehoidja…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Halda järjehoidjaid\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Valikud" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Eelistused\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Tööriistad" },
@@ -12649,10 +12697,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Luba &küpsised" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Keela &küpsised" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Allalaadimised\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Võrgulogi..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Võrguerandid..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Võrgulogi" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Võrguerandid" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Uuenda filtriloendeid kohe" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Seadused..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Seadused" },
         LocalizedText{ TXT_MENU_HELP, L"&Abi" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Abi\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Teave WebScape’i kohta" },
@@ -12706,7 +12754,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Kustuta" },
         LocalizedText{ TXT_CLEAR_DATA, L"Andmete kustutamine" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Ühenda nimi" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domineerühmad..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domineerühmad" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Väljaandmeid kohaldatakse ainult samas rühmas olevate domeenide vahel." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Sule vahelehed topeltklõpsuga" },
@@ -12736,8 +12784,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows'i registris" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML roaming kasutaja profiilis" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Kasuta isiklikku filtreerite nimekirja:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registreeri vaikebrauseriks..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Laiendused..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registreeri vaikebrauseriks" },
+        LocalizedText{ TXT_EXTENSIONS, L"Laiendused" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Loobu" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Võrguerandid" },
@@ -12765,9 +12813,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Ava" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Uus kaust" },
         LocalizedText{ TXT_RENAME, L"&Nimeta ümber" },
-        LocalizedText{ TXT_MOVE, L"&Teisalda..." },
+        LocalizedText{ TXT_MOVE, L"&Teisalda…" },
         LocalizedText{ TXT_DELETE, L"&Kustuta" },
-        LocalizedText{ TXT_IMPORT, L"&Impordi..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Kustuta…" },
+        LocalizedText{ TXT_IMPORT, L"&Impordi…" },
         LocalizedText{ TXT_ADDRESS, L"Aadress:" },
         LocalizedText{ TXT_SAVE, L"Salvesta" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Loobu" },
@@ -12854,9 +12903,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Ekspordi..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Impordi kaust..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Ekspordi kausta..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Ekspordi…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Impordi kaust…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Ekspordi kausta…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Säilita kaustastruktuur" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Otseteed" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Ainult valik" },
@@ -13123,9 +13172,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Helitugevus" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopeeri &e-posti aadress" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopeeri &telefoninumber" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Salvesta &sihtkoht nimega..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Salvesta &sihtkoht nimega…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Kopeeri link" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Salvestada pilt..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Salvestada pilt…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Kopioteed" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Kopiota pildi aadress" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -13140,7 +13189,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_GA, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Eolas faoin leathanach" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Eolas faoin leathanach...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Eolas faoin leathanach\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Uirlisí forbróra\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Oscail uirlisí forbróra" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Meáin" },
@@ -13162,11 +13211,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Níorbh fhéidir an comhad meán a shábháil." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Níl an meán seo ar fáil mar chomhad ar leith." },
         LocalizedText{ TXT_PRINT_FAILED, L"Theip ar an bpriontáil." },
-        LocalizedText{ TXT_PRINT, L"&Priontáil...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Priontáil…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"So&crú Leathanaigh…" },
         LocalizedText{ TXT_COPY, L"&Cóipeáil\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Roghnaigh Uile\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Aimsigh...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Aimsigh…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Aimsigh an chéad cheann eile\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Aimsigh an ceann roimhe\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Maidir leis" },
@@ -13260,23 +13309,24 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"tú an cluaisín. Ní thaispeántar í má léiríonn an stair go bhfuil an comhad íoslódáilte "
             L"cheana.\r\n\r\nRÍOMHPHOST\r\nLe IMAP nó IMAPS, roghnaigh fillteán ar dtús. Fanann "
             L"teachtaireachtaí neamhléite marcáilte mar neamhléite ar an bhfreastalaí. Cliceáil ar "
-            L"theachtaireacht chun í a léamh mar a dhéanfá le POP3 nó POP3S.\r\n\r\nGABHÁIL DEN "
-            L"LEATHANACH\r\nÚsáid an roghchlár Uirlisí chun an limistéar infheicthe (Ctrl+Shift+S) nó an "
-            L"leathanach iomlán a ghabháil. Roghnaigh formáid agus suíomh i ndialóg sábhála Windows.\r\n\r\n"
-            L"COSAINT LÍONRA AGUS SAINROGHANNA\r\nTaispeánann an barra stádais dul chun cinn agus seoladh an "
-            L"naisc faoin bpointeoir. Liostaítear iarratais bhlocáilte sa loga líonra. Is féidir fearainn a "
-            L"cheadú don suíomh reatha sna heisceachtaí líonra. Chun naisc idir suíomhanna a cheadú, cuir a "
-            L"gcuid fearann sa ghrúpa céanna.\r\n\r\nOsclaíonn Ctrl+G na sainroghanna. Sna socruithe "
-            L"ginearálta is féidir teideal an chluaisín ghníomhaigh a thaispeáint i gcló trom agus dialóg "
-            L"phriontála Windows a úsáid in áit an réamhamhairc.\r\n\r\nAmharc → Taispeáin mar théacs "
-            L"amháin\r\nBaineann an rogha seo leis an bhfearann reatha. Roghnaigh an modh réamhshocraithe "
-            L"sna sainroghanna. Is féidir foirmeacha nach dteastaíonn JavaScript uathu a líonadh isteach "
-            L"agus a sheoladh. Tá an fhuaim múchta. Sa mhód téacs taispeántar íomhánna mar "
-            L"naisc.\r\n\r\nÚsáid gopher:// le haghaidh Gopher nó gophers:// le haghaidh "
-            L"ceangail atá criptithe le TLS.\r\n\r\nAtosaigh WebScape tar éis duit socruithe an "
-            L"tseachfhreastalaí a athrú.\r\n\r\nFaoi Stair is féidir an stair, na fianáin agus sonraí foirme "
-            L"sábháilte a ghlanadh ar leithligh. Is féidir moltaí i bhfoirmeacha agus uathchríochnú seoltaí "
-            L"agus cuardach a mhúchadh go neamhspleách ar a chéile. Ní mholtar focail faire. Má scriosann tú "
+            L"theachtaireacht chun í a léamh mar a dhéanfá le POP3 nó POP3S.\r\n\r\nGABHÁLACHA "
+            L"SCÁILEÁIN\r\nÚsáid an roghchlár Uirlisí chun an limistéar infheicthe (Ctrl+Shift+S), an "
+            L"leathanach iomlán nó fuinneog iomlán an bhrabhsálaí a ghabháil. Roghnaigh formáid agus suíomh "
+            L"i ndialóg sábhála Windows.\r\n\r\nCOSAINT LÍONRA AGUS SAINROGHANNA\r\nTaispeánann an barra "
+            L"stádais dul chun cinn agus seoladh an naisc faoin bpointeoir. Liostaítear iarratais bhlocáilte "
+            L"sa loga líonra. Is féidir fearainn a cheadú don suíomh reatha sna heisceachtaí líonra. Chun "
+            L"naisc idir suíomhanna a cheadú, cuir a gcuid fearann sa ghrúpa céanna.\r\n\r\nOsclaíonn Ctrl+G "
+            L"na sainroghanna. Sna socruithe ginearálta is féidir teideal an chluaisín ghníomhaigh a "
+            L"thaispeáint i gcló trom agus dialóg phriontála Windows a úsáid in áit an "
+            L"réamhamhairc.\r\n\r\nAmharc → Taispeáin mar théacs amháin\r\nBaineann an rogha seo leis an "
+            L"bhfearann reatha. Roghnaigh an modh réamhshocraithe sna sainroghanna. Is féidir foirmeacha "
+            L"nach dteastaíonn JavaScript uathu a líonadh isteach agus a sheoladh. Tá an fhuaim múchta. Sa "
+            L"mhód téacs taispeántar íomhánna mar naisc.\r\n\r\nÚsáid gopher:// le haghaidh Gopher nó "
+            L"gophers:// le haghaidh ceangail atá criptithe le TLS.\r\n\r\nAtosaigh WebScape tar éis duit "
+            L"socruithe an tseachfhreastalaí a athrú.\r\n\r\nFaoi Stair is féidir an stair, na fianáin agus "
+            L"sonraí foirme sábháilte a ghlanadh ar leithligh. Is féidir moltaí i bhfoirmeacha agus "
+            L"uathchríochnú seoltaí agus cuardach a mhúchadh go neamhspleách ar a chéile. Ní mholtar focail "
+            L"faire. Má scriosann tú "
             L"fianáin, seans go mbeidh ort logáil isteach arís ar roinnt suíomhanna." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Cluaisín Nua" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Críochnaithe" },
@@ -13306,12 +13356,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Cluaisín Nua\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Athoscail an cluaisín dúnta\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Fuinneog Nua\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Oscail Comhad...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Oscail Comhad…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Dún an cluaisín\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Cóipeáil &teideal an leathanaigh" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Cóipeáil &seoladh an leathanaigh" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Dún an cluaisín" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Sábháil an Leathanach Mar...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Sábháil an Leathanach Mar…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Sábháil an Leathanach Ma&r…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Seol a&n Nasc…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Oi&brigh As Líne" },
@@ -13335,8 +13385,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Taispeáin mar théacs amháin" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"&Balbhaigh an fhuaim\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Díbhalbhaigh an &fhuaim\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Gabháil den limistéar infheicthe...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Gabháil den leathanach iomlán..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Gabháil den limistéar infheicthe…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Gabháil den leathanach iomlán…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Gabháil den &fhuinneog…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Siar\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Ar Aghaidh\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Téigh &siar\tAlt+Left" },
@@ -13346,7 +13397,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Stad\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Baile\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Suas leibhéal amháin\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Oscail S&uíomh Gréasáin…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Oscail S&uíomh Gréasáin\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Cuardaigh\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Roghnaigh inneall cuardaigh" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Stair" },
@@ -13359,8 +13410,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Leabharmharcáil Cluaisín Reatha\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Leabharmharcáil Gach Cluaisín\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Cuir &fotha leis na leabharmharcanna" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Bain an leabharmharc" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Bainistigh Leabharmharcanna...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Bain an leabharmharc…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Bainistigh Leabharmharcanna\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Roghanna" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Sainroghanna\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Uirlisí" },
@@ -13369,10 +13420,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Ceadaigh &fianáin" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Cuir cosc ar &fhianáin" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Íoslódálacha\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Loga líonra..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Eisceachtaí líonra..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Loga líonra" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Eisceachtaí líonra" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Nuashonraigh liostaí scagairí anois" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Agallaithe..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Agallaithe" },
         LocalizedText{ TXT_MENU_HELP, L"&Cabhair" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Cabhair\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Maidir le WebScape" },
@@ -13426,7 +13477,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Scrios" },
         LocalizedText{ TXT_CLEAR_DATA, L"Glanadh sonraí" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Athbhreathnú" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Grúpaí Domhan..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Grúpaí Domhan" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Ní bhaineann eisceachtaí ach le domeáin sa ghrúpa céanna." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Dún cluaisíní le déchliceáil" },
@@ -13456,8 +13507,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Clár Windows" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML sa phróifíl úsáideora roaming" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Úsáid liosta filtriúin pearsanta:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Cláraigh mar bhrabhsálaí réamhshocraithe..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Eisínteachtaí..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Cláraigh mar bhrabhsálaí réamhshocraithe" },
+        LocalizedText{ TXT_EXTENSIONS, L"Eisínteachtaí" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Cealaigh" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Eisceachtaí líonra" },
@@ -13486,9 +13537,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Oscail" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Fillteán nua" },
         LocalizedText{ TXT_RENAME, L"&Athainmnigh" },
-        LocalizedText{ TXT_MOVE, L"&Bog..." },
+        LocalizedText{ TXT_MOVE, L"&Bog…" },
         LocalizedText{ TXT_DELETE, L"&Scrios" },
-        LocalizedText{ TXT_IMPORT, L"&Iompórtáil..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Scrios…" },
+        LocalizedText{ TXT_IMPORT, L"&Iompórtáil…" },
         LocalizedText{ TXT_ADDRESS, L"Seoladh:" },
         LocalizedText{ TXT_SAVE, L"Sábháil" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Cealaigh" },
@@ -13577,9 +13629,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Easpórtáil..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Iompórtáil fillteán..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Easpórtáil chuig fillteán..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Easpórtáil…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Iompórtáil fillteán…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Easpórtáil chuig fillteán…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Coinnigh struchtúr na bhfillteán" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Aicearraí" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"An roghnú amháin" },
@@ -13867,9 +13919,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Airde fuaime" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Cóipeáil an seoladh &ríomhphoist" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Cóipeáil an uimhir &theileafóin" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Sábháil an &sprioc mar..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Sábháil an &sprioc mar…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Cóipeáil an Nasc" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Cláraigh Image mar..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Cláraigh Image mar…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Copi Image" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Copi Image Airt" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -13885,7 +13937,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_LT, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Puslapio informacija" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Puslapio informacija...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Puslapio informacija\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Kūrėjo įrankiai\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Kūrėjo įrankių atidarymas" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Medija" },
@@ -13906,11 +13958,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Medijos failo išsaugoti nepavyko." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Ši medija nepasiekiama kaip atskiras failas." },
         LocalizedText{ TXT_PRINT_FAILED, L"Spausdinti nepavyko." },
-        LocalizedText{ TXT_PRINT, L"&Spausdinti...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Spausdinti…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Puslapi&o sąranka…" },
         LocalizedText{ TXT_COPY, L"&Kopijuoti\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Pažymėti viską\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Rasti...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Rasti…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Rasti kitą\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Rasti ankstesnį\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Apie" },
@@ -13998,13 +14050,13 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"neatsiveria, jei istorijoje failas jau pažymėtas kaip atsiųstas.\r\n\r\nEL. PAŠTAS\r\nJei "
             L"naudojate IMAP arba IMAPS, pirmiausia pasirinkite aplanką. Neperskaityti laiškai serveryje "
             L"lieka pažymėti kaip neperskaityti. Spustelėkite laišką, kad jį perskaitytumėte, kaip ir "
-            L"naudodami POP3 arba POP3S.\r\n\r\nPUSLAPIO FIKSAVIMAS\r\nMeniu Priemonės galite fiksuoti "
-            L"matomą sritį (Ctrl+Shift+S) arba visą puslapį. Formatą ir vietą pasirinkite „Windows“ įrašymo "
-            L"lange.\r\n\r\nTINKLO APSAUGA IR NUOSTATOS\r\nBūsenos juostoje rodoma įkėlimo eiga ir nuorodos "
-            L"po žymekliu adresas. Tinklo žurnale rodomos užblokuotos užklausos. Tinklo išimtyse galite "
-            L"leisti domenus dabartinei svetainei. Norėdami leisti ryšius tarp svetainių, įtraukite jų "
-            L"domenus į tą pačią grupę.\r\n\r\nCtrl+G atveria nuostatas. Bendrosiose nuostatose galite "
-            L"paryškinti aktyvios kortelės pavadinimą ir vietoj spaudinio peržiūros naudoti „Windows“ "
+            L"naudodami POP3 arba POP3S.\r\n\r\nEKRANO KOPIJOS\r\nMeniu Priemonės galite fiksuoti matomą "
+            L"sritį (Ctrl+Shift+S), visą puslapį arba visą naršyklės langą. Formatą ir vietą pasirinkite "
+            L"„Windows“ įrašymo lange.\r\n\r\nTINKLO APSAUGA IR NUOSTATOS\r\nBūsenos juostoje rodoma įkėlimo "
+            L"eiga ir nuorodos po žymekliu adresas. Tinklo žurnale rodomos užblokuotos užklausos. Tinklo "
+            L"išimtyse galite leisti domenus dabartinei svetainei. Norėdami leisti ryšius tarp svetainių, "
+            L"įtraukite jų domenus į tą pačią grupę.\r\n\r\nCtrl+G atveria nuostatas. Bendrosiose nuostatose "
+            L"galite paryškinti aktyvios kortelės pavadinimą ir vietoj spaudinio peržiūros naudoti „Windows“ "
             L"spausdinimo langą.\r\n\r\nRodymas → Rodyti tik kaip tekstą\r\nŠis pasirinkimas taikomas "
             L"dabartiniam domenui. Numatytąją veikseną pasirinkite nuostatose. Galite užpildyti ir išsiųsti "
             L"formas, kurioms nereikia „JavaScript“. Garsas išjungtas. Teksto režimu vietoj paveikslų "
@@ -14041,12 +14093,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Nauja kortelė\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Atverti užvertą kortelę\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Naujas langas\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Atverti failą...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Atverti failą…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Užverti kortelę\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Kopijuoti puslapio &pavadinimą" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Kopijuoti puslapio &adresą" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Užverti kortelę" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Įrašyti kaip...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Įrašyti kaip…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Įrašyti &kaip…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Išsi&ųsti saitą…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"A&tsijungti nuo tinklo" },
@@ -14070,8 +14122,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Rodyti tik kaip tekstą" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"&Nutildyti garsą\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Įjungti &garsą\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Fiksuoti matomą sritį...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Fiksuoti visą puslapį..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Fiksuoti matomą sritį…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Fiksuoti visą puslapį…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Fiksuoti &langą…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Atgal\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Pirmyn\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Eiti &atgal\tAlt+Left" },
@@ -14081,7 +14134,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Stabdyti\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Pradžia\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Vienu lygiu aukštyn\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"&Atverti adresą…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"&Atverti adresą\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Ieškoti\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Pasirinkti paieškos sistemą" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Istorija" },
@@ -14094,8 +14147,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Įrašyti šią kortelę į adresyną\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Įrašyti į adresyną visas korteles\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Įtraukti &kanalą į adresyną" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Pašalinti iš adresyno" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Tvarkyti adresyną...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Pašalinti iš adresyno…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Tvarkyti adresyną\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Parinktys" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Nuostatos\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Priemonės" },
@@ -14104,10 +14157,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Leisti &slapukus" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Blokuoti &slapukus" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Atsiuntimai\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Tinklo žurnalas..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Tinklo išimtys..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Tinklo žurnalas" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Tinklo išimtys" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Atnaujinti filtrų sąrašus dabar" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Pastabos..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Pastabos" },
         LocalizedText{ TXT_MENU_HELP, L"&Žinynas" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Žinynas\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Apie „WebScape“" },
@@ -14163,7 +14216,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Pašalinti" },
         LocalizedText{ TXT_CLEAR_DATA, L"Duomenų išvalymas" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Paskutinis pavadinimas" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domeno grupės..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domeno grupės" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Išimtys taikomos tik tarp tos pačios grupės domenų." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Uždaryti skirtukus dukart spustelėjus" },
@@ -14193,8 +14246,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows registru" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML roaminginio naudotojo profilyje" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Naudokite asmeninį filtro sąrašą:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registruoti kaip numatytąją naršyklę..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Plėtiniai..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registruoti kaip numatytąją naršyklę" },
+        LocalizedText{ TXT_EXTENSIONS, L"Plėtiniai" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Atšaukti" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Tinklo išimtys" },
@@ -14221,9 +14274,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Atverti" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Naujas aplankas" },
         LocalizedText{ TXT_RENAME, L"&Pervadinti" },
-        LocalizedText{ TXT_MOVE, L"&Perkelti..." },
+        LocalizedText{ TXT_MOVE, L"&Perkelti…" },
         LocalizedText{ TXT_DELETE, L"&Pašalinti" },
-        LocalizedText{ TXT_IMPORT, L"&Importuoti..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Pašalinti…" },
+        LocalizedText{ TXT_IMPORT, L"&Importuoti…" },
         LocalizedText{ TXT_ADDRESS, L"Adresas:" },
         LocalizedText{ TXT_SAVE, L"Įrašyti" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Atšaukti" },
@@ -14310,9 +14364,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Eksportuoti..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importuoti aplanką..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Eksportuoti į aplanką..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Eksportuoti…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importuoti aplanką…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Eksportuoti į aplanką…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Išlaikyti aplankų struktūrą" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Nuorodos" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Tik pažymėta" },
@@ -14586,9 +14640,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Garsumas" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopijuoti &el. pašto adresą" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopijuoti &telefono numerį" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Įrašyti &paskirties failą kaip..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Įrašyti &paskirties failą kaip…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Kopijuoti saitą" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Išsaugoti vaizdą kaip..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Išsaugoti vaizdą kaip…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Išskyrus vaizdą" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Išskyrus vaizdinį adresą" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -14604,7 +14658,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_LV, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Lapas informācija" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Lapas informācija...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Lapas informācija\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"Iz&strādātāja rīki\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Izstrādātāja rīku atvēršana" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Multivide" },
@@ -14625,11 +14679,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Multivides failu neizdevās saglabāt." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Šis saturs nav pieejams kā atsevišķs fails." },
         LocalizedText{ TXT_PRINT_FAILED, L"Drukāšana neizdevās." },
-        LocalizedText{ TXT_PRINT, L"&Drukāt...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Drukāt…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"&Lappuses iestatīšana…" },
         LocalizedText{ TXT_COPY, L"&Kopēt\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Iezīmēt visu\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Atrast...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Atrast…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Atrast nākamo\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Atrast iepriekšējo\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Par programmu" },
@@ -14714,21 +14768,22 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"saglabāšanas logs tiek atvērts tikai pēc attiecīgās cilnes izvēles. Tas netiek atvērts, ja "
             L"vēsturē fails jau ir atzīmēts kā lejupielādēts.\r\n\r\nE-PASTS\r\nJa izmantojat IMAP vai "
             L"IMAPS, vispirms izvēlieties mapi. Nelasītās vēstules serverī paliek atzīmētas kā nelasītas. "
-            L"Lai lasītu vēstuli, noklikšķiniet uz tās tāpat kā POP3 vai POP3S gadījumā.\r\n\r\nLAPAS ATTĒLA "
-            L"UZŅEMŠANA\r\nIzvēlnē Rīki varat uzņemt redzamo apgabalu (Ctrl+Shift+S) vai visu lapu. Formātu "
-            L"un atrašanās vietu izvēlieties Windows dialoglodziņā.\r\n\r\nTĪKLA AIZSARDZĪBA UN "
-            L"IESTATĪJUMI\r\nStatusa josla rāda ielādes norisi un saites adresi zem rādītāja. Tīkla žurnālā "
-            L"redzami bloķētie pieprasījumi. Tīkla izņēmumos varat atļaut domēnus pašreizējai vietnei. Lai "
-            L"atļautu savienojumus starp vietnēm, pievienojiet to domēnus vienai grupai.\r\n\r\nCtrl+G atver "
-            L"iestatījumus. Vispārīgajos iestatījumos varat rādīt aktīvās cilnes nosaukumu treknrakstā un "
-            L"priekšskatījuma vietā izmantot Windows drukas dialoglodziņu.\r\n\r\nSkats → Rādīt tikai kā "
-            L"tekstu\r\nIzvēle attiecas uz pašreizējo domēnu. Noklusējuma režīmu var izvēlēties "
-            L"iestatījumos. Var aizpildīt un nosūtīt veidlapas, kurām nav nepieciešams JavaScript. Skaņa ir "
-            L"izslēgta. Teksta režīmā attēli ir redzami kā saites.\r\n\r\nGopher adreses sākumā ievadiet "
-            L"gopher://, bet ar TLS šifrētam savienojumam izmantojiet gophers://.\r\n\r\nPēc "
-            L"starpniekservera iestatījumu maiņas restartējiet WebScape.\r\n\r\nCilnē Vēsture varat "
-            L"atsevišķi dzēst vēsturi, sīkdatnes un saglabātos veidlapu datus. Veidlapu ieteikumus un adrešu "
-            L"un meklējumu automātisko pabeigšanu var izslēgt atsevišķi. Paroles netiek ieteiktas. Pēc "
+            L"Lai lasītu vēstuli, noklikšķiniet uz tās tāpat kā POP3 vai POP3S "
+            L"gadījumā.\r\n\r\nEKRĀNUZŅĒMUMI\r\nIzvēlnē Rīki varat uzņemt redzamo apgabalu (Ctrl+Shift+S), "
+            L"visu lapu vai visu pārlūkprogrammas logu. Formātu un atrašanās vietu izvēlieties Windows "
+            L"dialoglodziņā.\r\n\r\nTĪKLA AIZSARDZĪBA UN IESTATĪJUMI\r\nStatusa josla rāda ielādes norisi un "
+            L"saites adresi zem rādītāja. Tīkla žurnālā redzami bloķētie pieprasījumi. Tīkla izņēmumos varat "
+            L"atļaut domēnus pašreizējai vietnei. Lai atļautu savienojumus starp vietnēm, pievienojiet to "
+            L"domēnus vienai grupai.\r\n\r\nCtrl+G atver iestatījumus. Vispārīgajos iestatījumos varat rādīt "
+            L"aktīvās cilnes nosaukumu treknrakstā un priekšskatījuma vietā izmantot Windows drukas "
+            L"dialoglodziņu.\r\n\r\nSkats → Rādīt tikai kā tekstu\r\nIzvēle attiecas uz pašreizējo domēnu. "
+            L"Noklusējuma režīmu var izvēlēties iestatījumos. Var aizpildīt un nosūtīt veidlapas, kurām nav "
+            L"nepieciešams JavaScript. Skaņa ir izslēgta. Teksta režīmā attēli ir redzami kā "
+            L"saites.\r\n\r\nGopher adreses sākumā ievadiet gopher://, bet ar TLS šifrētam savienojumam "
+            L"izmantojiet gophers://.\r\n\r\nPēc starpniekservera iestatījumu maiņas restartējiet "
+            L"WebScape.\r\n\r\nCilnē Vēsture varat atsevišķi dzēst vēsturi, sīkdatnes un saglabātos veidlapu "
+            L"datus. Veidlapu ieteikumus un adrešu un meklējumu automātisko pabeigšanu var izslēgt "
+            L"atsevišķi. Paroles netiek ieteiktas. Pēc "
             L"sīkdatņu dzēšanas dažās vietnēs var nākties pieteikties vēlreiz." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Jauna cilne" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Pabeigts" },
@@ -14757,14 +14812,14 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Jauna cilne\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Atvērt aizvērto cilni\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Jauns logs\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Atvērt datni...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Atvērt datni…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Aizvērt cilni\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Kopēt lapas &virsrakstu" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Kopēt lapas &adresi" },
         LocalizedText{ TXT_TAB_CLOSE, L"Aizvērt &cilni" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Saglabāt lapu kā...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Saglabāt la&pu kā...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Sū&tīt saiti..." },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Saglabāt lapu kā…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Saglabāt la&pu kā…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Sū&tīt saiti…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"St&rādāt nesaistē" },
         LocalizedText{ TXT_MENU_FILE_EXIT, L"&Iziet\tAlt+F4" },
         LocalizedText{ TXT_MENU_EDIT, L"&Labot" },
@@ -14786,8 +14841,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Rādīt tikai kā tekstu" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Izslēgt &skaņu\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Ieslēgt &skaņu\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Uzņemt redzamo apgabalu...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Uzņemt visu lapu..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Uzņemt redzamo apgabalu…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Uzņemt visu lapu…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Uzņemt &loga attēlu…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Atpakaļ\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Uz priekšu\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Doties &atpakaļ\tAlt+Left" },
@@ -14797,7 +14853,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Apturēt\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Sākums\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Vienu līmeni augšup\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Atvērt &vietu...\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Atvērt &vietu\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Meklēt\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Izvēlēties meklētājprogrammu" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Vēsture" },
@@ -14810,8 +14866,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Pievienot grāmatzīmēm pašreizējo cilni\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Pievienot visas cilnes grāmatzīmēm\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Pievienot &plūsmu grāmatzīmēm" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Noņemt grāmatzīmi" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Pārvaldīt grāmatzīmes...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Noņemt grāmatzīmi…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Pārvaldīt grāmatzīmes\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Iespējas" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Iestatījumi\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Rīki" },
@@ -14820,10 +14876,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Atļaut &sīkdatnes" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Bloķēt &sīkdatnes" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Lejupielādes\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Tīkla žurnāls..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Tīkla izņēmumi..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Tīkla žurnāls" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Tīkla izņēmumi" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Atjaunināt filtru sarakstus tūlīt" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Vārds..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Vārds" },
         LocalizedText{ TXT_MENU_HELP, L"&Palīdzība" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Palīdzība\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Par WebScape" },
@@ -14878,7 +14934,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Dzēst" },
         LocalizedText{ TXT_CLEAR_DATA, L"Datu dzēšana" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Pārnākums" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domēna grupas..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domēna grupas" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Izņēmumi attiecas tikai uz domēniem vienā grupā." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Aizvērt cilnes ar dubultklikšķi" },
@@ -14908,8 +14964,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows reģistrs" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML roaminga lietotāju profilu" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Izmanto personas filtru sarakstu:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Reģistrēt kā noklusējuma pārlūku..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Paplašinājumi..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Reģistrēt kā noklusējuma pārlūku" },
+        LocalizedText{ TXT_EXTENSIONS, L"Paplašinājumi" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Atcelt" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Tīkla izņēmumi" },
@@ -14937,9 +14993,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Atvērt" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Jauna mape" },
         LocalizedText{ TXT_RENAME, L"&Pārdēvēt" },
-        LocalizedText{ TXT_MOVE, L"&Pārvietot..." },
+        LocalizedText{ TXT_MOVE, L"&Pārvietot…" },
         LocalizedText{ TXT_DELETE, L"&Dzēst" },
-        LocalizedText{ TXT_IMPORT, L"&Importēt..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Dzēst…" },
+        LocalizedText{ TXT_IMPORT, L"&Importēt…" },
         LocalizedText{ TXT_ADDRESS, L"Adrese:" },
         LocalizedText{ TXT_SAVE, L"Saglabāt" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Atcelt" },
@@ -15025,9 +15082,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Eksportēt..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importēt mapi..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Eksportēt uz mapi..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Eksportēt…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importēt mapi…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Eksportēt uz mapi…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Saglabāt mapju struktūru" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Saīsnes" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Tikai atlasi" },
@@ -15294,9 +15351,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Skaļums" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopēt &e-pasta adresi" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopēt &tālruņa numuru" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Saglabāt &mērķi kā..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Saglabāt &mērķi kā…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Kopēt saiti" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Salda attēlu kā..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Salda attēlu kā…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Kopīji" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Kopījiet attēla adresi" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -15311,7 +15368,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_HU, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Oldalinformációk" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Oldalinformációk...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Oldalinformációk\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"Fe&jlesztői eszközök\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Fejlesztői eszközök megnyitása" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Média" },
@@ -15332,11 +15389,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"A médiafájl nem menthető." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Ez a médiatartalom nem érhető el külön fájlként." },
         LocalizedText{ TXT_PRINT_FAILED, L"A nyomtatás sikertelen." },
-        LocalizedText{ TXT_PRINT, L"&Nyomtatás...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Nyomtatás…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"&Oldalbeállítás…" },
         LocalizedText{ TXT_COPY, L"&Másolás\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Minden kijelölése\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Keresés...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Keresés…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Következő keresése\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Előző keresése\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Névjegy" },
@@ -15426,22 +15483,23 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"szerint a fájl letöltése már befejeződött, az ablak nem nyílik meg.\r\n\r\nLEVELEZÉS\r\nIMAP "
             L"vagy IMAPS használatakor először válasszon mappát. Az olvasatlan levelek a kiszolgálón "
             L"olvasatlanok maradnak. A levél megnyitásához kattintson rá, akárcsak POP3 vagy POP3S "
-            L"esetén.\r\n\r\nAZ OLDAL KÉPÉNEK RÖGZÍTÉSE\r\nAz Eszközök menüben képet készíthet a látható "
-            L"területről (Ctrl+Shift+S) vagy a teljes oldalról. Válasszon formátumot és helyet a Windows "
-            L"mentési ablakában.\r\n\r\nHÁLÓZATVÉDELEM ÉS BEÁLLÍTÁSOK\r\nAz állapotsor mutatja a betöltést "
-            L"és a mutató alatti hivatkozás címét. A hálózati napló felsorolja a blokkolt kéréseket. A "
-            L"hálózati kivételekben tartományokat engedélyezhet az aktuális webhely számára. A webhelyek "
-            L"közötti kapcsolatok engedélyezéséhez vegye fel a tartományneveiket ugyanabba a csoportba.\r\n"
-            L"\r\nA Ctrl+G megnyitja a beállításokat. Az Általános lapon félkövérré teheti az aktív lap "
-            L"címét, és a nyomtatási kép helyett a Windows nyomtatási ablakát választhatja.\r\n\r\nNézet → "
-            L"Megjelenítés csak szövegként\r\nEz a beállítás az aktuális tartománynévre vonatkozik. Az "
-            L"alapértelmezett mód a beállításokban választható ki. A JavaScriptet nem igénylő űrlapok "
-            L"kitölthetők és elküldhetők. A hang ki van kapcsolva. Szöveges módban a képek helyén "
-            L"hivatkozások jelennek meg.\r\n\r\nA Gopher használatához a gopher://, TLS-titkosítású "
-            L"kapcsolathoz a gophers:// előtagot írja be.\r\n\r\nA proxy beállításainak módosítása után "
-            L"indítsa újra a WebScape-et.\r\n\r\nAz Előzmények lapon külön törölheti az előzményeket, a "
-            L"sütiket és a mentett űrlapadatokat. Az űrlapjavaslatokat és a címek, illetve keresések "
-            L"automatikus kiegészítését külön is kikapcsolhatja. A javaslatok között nem jelennek meg "
+            L"esetén.\r\n\r\nKÉPERNYŐKÉPEK\r\nAz Eszközök menüben képet készíthet a látható területről "
+            L"(Ctrl+Shift+S), a teljes oldalról vagy a teljes böngészőablakról. Válasszon formátumot és "
+            L"helyet a Windows mentési ablakában.\r\n\r\nHÁLÓZATVÉDELEM ÉS BEÁLLÍTÁSOK\r\nAz állapotsor "
+            L"mutatja a betöltést és a mutató alatti hivatkozás címét. A hálózati napló felsorolja a "
+            L"blokkolt kéréseket. A hálózati kivételekben tartományokat engedélyezhet az aktuális webhely "
+            L"számára. A webhelyek közötti kapcsolatok engedélyezéséhez vegye fel a tartományneveiket "
+            L"ugyanabba a csoportba.\r\n\r\nA Ctrl+G megnyitja a beállításokat. Az Általános lapon "
+            L"félkövérré teheti az aktív lap címét, és a nyomtatási kép helyett a Windows nyomtatási ablakát "
+            L"választhatja.\r\n\r\nNézet → Megjelenítés csak szövegként\r\nEz a beállítás az aktuális "
+            L"tartománynévre vonatkozik. Az alapértelmezett mód a beállításokban választható ki. A "
+            L"JavaScriptet nem igénylő űrlapok kitölthetők és elküldhetők. A hang ki van kapcsolva. Szöveges "
+            L"módban a képek helyén hivatkozások jelennek meg.\r\n\r\nA Gopher használatához a gopher://, "
+            L"TLS-titkosítású kapcsolathoz a gophers:// előtagot írja be.\r\n\r\nA proxy beállításainak "
+            L"módosítása után indítsa újra a WebScape-et.\r\n\r\nAz Előzmények lapon külön törölheti az "
+            L"előzményeket, a sütiket és a mentett űrlapadatokat. Az űrlapjavaslatokat és a címek, illetve "
+            L"keresések automatikus kiegészítését külön is kikapcsolhatja. A javaslatok között nem jelennek "
+            L"meg "
             L"jelszavak. A sütik törlése után egyes webhelyeken újra be kell jelentkeznie." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Új lap" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Kész" },
@@ -15470,14 +15528,14 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Új lap\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Bezárt lap újranyitása\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Új ablak\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Fájl megnyitása...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Fájl megnyitása…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Lap bezárása\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Az oldal &címének másolása" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Az oldal &webcímének másolása" },
         LocalizedText{ TXT_TAB_CLOSE, L"Lap &bezárása" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Oldal mentése...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Oldal &mentése...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"&Hivatkozás küldése..." },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Oldal mentése…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Oldal &mentése…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"&Hivatkozás küldése…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Ka&pcsolat nélküli munka" },
         LocalizedText{ TXT_MENU_FILE_EXIT, L"&Kilépés\tAlt+F4" },
         LocalizedText{ TXT_MENU_EDIT, L"&Szerkesztés" },
@@ -15499,8 +15557,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Megjelenítés csak szövegként" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"&Némítás\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Hang &bekapcsolása\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&A látható terület mentése...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&A teljes oldal mentése képként..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&A látható terület mentése…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&A teljes oldal mentése képként…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Az &ablak mentése képként…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Vissza\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Előre\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Ugrás &vissza\tAlt+Left" },
@@ -15510,7 +15569,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Leállítás\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Kezdőlap\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Egy szinttel feljebb\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"&Webcím megnyitása...\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"&Webcím megnyitása\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Keresés\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Keresőmotor kiválasztása" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Előzmények" },
@@ -15523,8 +15582,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Jelenlegi lap könyvjelzőzése\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Minden lap könyvjelzőzése\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"&Hírcsatorna hozzáadása a könyvjelzőkhöz" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Könyvjelző eltávolítása" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Könyvjelzők kezelése...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Könyvjelző eltávolítása…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Könyvjelzők kezelése\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Lehetőségek" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Beállítások\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Eszközök" },
@@ -15533,10 +15592,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"&Sütik engedélyezése" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"&Sütik letiltása" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Letöltések\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Hálózati napló..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Hálózati kivételek..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Hálózati napló" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Hálózati kivételek" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Szűrőlisták frissítése most" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Beállítások..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Beállítások" },
         LocalizedText{ TXT_MENU_HELP, L"&Súgó" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Súgó\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Névjegy" },
@@ -15592,7 +15651,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Törlés" },
         LocalizedText{ TXT_CLEAR_DATA, L"Adatok törlése" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Nevet cserél" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Doménycsoportok..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Doménycsoportok" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"A kivétel csak ugyanazon csoportban lévő területek között alkalmazandó." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Lapok bezárása dupla kattintással" },
@@ -15623,8 +15682,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows Regisztráció" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML a roaming felhasználói profilban" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Használd a személyes szűrő listát:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Regisztrálás alapértelmezett böngészőként..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Kiegészítők..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Regisztrálás alapértelmezett böngészőként" },
+        LocalizedText{ TXT_EXTENSIONS, L"Kiegészítők" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Mégse" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Hálózati kivételek" },
@@ -15652,9 +15711,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Megnyitás" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Új mappa" },
         LocalizedText{ TXT_RENAME, L"&Átnevezés" },
-        LocalizedText{ TXT_MOVE, L"&Áthelyezés..." },
+        LocalizedText{ TXT_MOVE, L"&Áthelyezés…" },
         LocalizedText{ TXT_DELETE, L"&Törlés" },
-        LocalizedText{ TXT_IMPORT, L"&Importálás..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Törlés…" },
+        LocalizedText{ TXT_IMPORT, L"&Importálás…" },
         LocalizedText{ TXT_ADDRESS, L"Cím:" },
         LocalizedText{ TXT_SAVE, L"Mentés" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Mégse" },
@@ -15741,9 +15801,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportálás..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Mappa importálása..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exportálás mappába..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportálás…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Mappa importálása…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exportálás mappába…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Mappaszerkezet megőrzése" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Parancsikonok" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Csak a kijelölés" },
@@ -16023,9 +16083,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Hangerő" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"&E-mail-cím másolása" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"&Telefonszám másolása" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"&Cél mentése másként..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"&Cél mentése másként…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Hivatkozás másolása" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&A kép tárolása..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&A kép tárolása…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Képkép" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Képes kép cím" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -16041,7 +16101,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_MT, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Informazzjoni dwar il-paġna" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informazzjoni dwar il-paġna...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informazzjoni dwar il-paġna\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Għodod tal-iżviluppatur\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Iftaħ l-għodod tal-iżviluppatur" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Midja" },
@@ -16062,11 +16122,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Ma setax jiġi ssejvjat il-fajl tal-midja." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Din il-midja mhix disponibbli bħala fajl separat." },
         LocalizedText{ TXT_PRINT_FAILED, L"L-istampar falla." },
-        LocalizedText{ TXT_PRINT, L"&Tprint...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Tprint…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Issettjar tal-&Paġna…" },
         LocalizedText{ TXT_COPY, L"&Ikkopja\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Agħżel kollox\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Sib...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Sib…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Sib li jmiss\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Sib ta’ qabel\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Dwar" },
@@ -16153,22 +16213,23 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"fl-isfond, id-djalogu biex tissejvja jidher biss meta tagħżel it-tab. Ma jidhirx jekk "
             L"l-istorja turi li l-fajl diġà tniżżel.\r\n\r\nPOSTA ELETTRONIKA\r\nJekk tuża IMAP jew IMAPS, "
             L"l-ewwel agħżel fowlder. Il-messaġġi mhux moqrija jibqgħu mmarkati bħala mhux moqrija fuq "
-            L"is-server. Ikklikkja fuq messaġġ biex taqrah, bħalma tagħmel b’POP3 jew POP3S.\r\n\r\nQBID "
-            L"TAL-PAĠNA\r\nMill-menu Għodod tista’ taqbad iż-żona viżibbli (Ctrl+Shift+S) jew il-paġna "
-            L"kollha. Agħżel il-format u l-post fid-djalogu ta’ Windows.\r\n\r\nPROTEZZJONI TAN-NETWERK U "
-            L"PREFERENZI\r\nIl-bar tal-istatus juri l-progress u l-indirizz tal-ħolqa taħt il-pointer. "
-            L"Ir-reġistru tan-netwerk jelenka t-talbiet imblukkati. Fl-eċċezzjonijiet tan-netwerk tista’ "
-            L"tippermetti dominji għas-sit attwali. Biex tippermetti konnessjonijiet bejn is-siti, żid "
-            L"id-dominji tagħhom mal-istess grupp.\r\n\r\nCtrl+G jiftaħ il-preferenzi. Fis-settings ġenerali "
-            L"tista’ turi t-titlu tat-tab attiv b’tipa grassa u tuża d-djalogu tal-istampar tal-Windows "
-            L"minflok il-previżjoni.\r\n\r\nAra → Uri bħala test biss\r\nDin l-għażla tapplika għad-dominju "
-            L"attwali. Agħżel il-mod predefinit fil-preferenzi. Tista’ timla u tibgħat formoli li ma "
-            L"jeħtiġux JavaScript. Il-ħoss ikun mitfi. Fil-mod tat-test, l-immaġnijiet jidhru bħala "
-            L"ħoloq.\r\n\r\nUża gopher:// għal Gopher jew gophers:// għal konnessjoni kriptata bit-TLS.\r\n"
-            L"\r\nErġa’ ibda WebScape wara li tibdel is-settings tal-proxy.\r\n\r\nFit-tab tal-kronoloġija "
-            L"tista’ tħassar il-kronoloġija, il-cookies u d-data tal-formoli separatament. Tista’ titfi "
-            L"s-suġġerimenti fil-formoli u t-tlestija awtomatika tal-indirizzi u t-tfittxijiet separatament. "
-            L"Il-passwords ma jidhrux fis-suġġerimenti. Jekk tħassar il-cookies, jista’ jkollok terġa’ "
+            L"is-server. Ikklikkja fuq messaġġ biex taqrah, bħalma tagħmel b’POP3 jew POP3S.\r\n\r\nRITRATTI "
+            L"TAL-ISKRIN\r\nMill-menu Għodod tista’ taqbad iż-żona viżibbli (Ctrl+Shift+S), il-paġna kollha "
+            L"jew it-tieqa kollha tal-brawżer. Agħżel il-format u l-post fid-djalogu ta’ "
+            L"Windows.\r\n\r\nPROTEZZJONI TAN-NETWERK U PREFERENZI\r\nIl-bar tal-istatus juri l-progress u "
+            L"l-indirizz tal-ħolqa taħt il-pointer. Ir-reġistru tan-netwerk jelenka t-talbiet imblukkati. "
+            L"Fl-eċċezzjonijiet tan-netwerk tista’ tippermetti dominji għas-sit attwali. Biex tippermetti "
+            L"konnessjonijiet bejn is-siti, żid id-dominji tagħhom mal-istess grupp.\r\n\r\nCtrl+G jiftaħ "
+            L"il-preferenzi. Fis-settings ġenerali tista’ turi t-titlu tat-tab attiv b’tipa grassa u tuża "
+            L"d-djalogu tal-istampar tal-Windows minflok il-previżjoni.\r\n\r\nAra → Uri bħala test "
+            L"biss\r\nDin l-għażla tapplika għad-dominju attwali. Agħżel il-mod predefinit fil-preferenzi. "
+            L"Tista’ timla u tibgħat formoli li ma jeħtiġux JavaScript. Il-ħoss ikun mitfi. Fil-mod "
+            L"tat-test, l-immaġnijiet jidhru bħala ħoloq.\r\n\r\nUża gopher:// għal Gopher jew gophers:// "
+            L"għal konnessjoni kriptata bit-TLS.\r\n\r\nErġa’ ibda WebScape wara li tibdel is-settings "
+            L"tal-proxy.\r\n\r\nFit-tab tal-kronoloġija tista’ tħassar il-kronoloġija, il-cookies u d-data "
+            L"tal-formoli separatament. Tista’ titfi s-suġġerimenti fil-formoli u t-tlestija awtomatika "
+            L"tal-indirizzi u t-tfittxijiet separatament. Il-passwords ma jidhrux fis-suġġerimenti. Jekk "
+            L"tħassar il-cookies, jista’ jkollok terġa’ "
             L"tidħol f’xi siti." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Tab ġdid" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Lest" },
@@ -16197,12 +16258,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Tab ġdid\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Erġa’ iftaħ tab magħluq\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Tieqa ġdida\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Iftaħ fajl...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Iftaħ fajl…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Agħlaq it-tab\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Ikkopja t-&titlu tal-paġna" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Ikkopja l-&indirizz tal-paġna" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Agħlaq it-tab" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Issejvja bħala...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Issejvja bħala…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"I&ssejvja l-paġna bħala…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Ib&għat ħolqa…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Aħdem o&ffline" },
@@ -16226,8 +16287,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Uri bħala test biss" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Itfi l-&ħoss\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Ixgħel il-&ħoss\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Aqbad iż-żona viżibbli...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Aqbad il-paġna kollha..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Aqbad iż-żona viżibbli…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Aqbad il-paġna kollha…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Aqbad it-&tieqa…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Lura\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Quddiem\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Mur &lura\tAlt+Left" },
@@ -16237,7 +16299,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Waqqaf\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Paġna ewlenija\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Itla’ livell wieħed\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Iftaħ indi&rizz…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Iftaħ indi&rizz\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Fittex\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Agħżel magna tat-tiftix" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Kronoloġija" },
@@ -16250,8 +16312,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Żid bookmark\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Żid it-tabs kollha mal-bookmarks\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Żid &feed mal-bookmarks" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Neħħi l-bookmark" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Immaniġġja l-bookmarks...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Neħħi l-bookmark…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Immaniġġja l-bookmarks\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Għażliet" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Preferenzi\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Għodod" },
@@ -16260,10 +16322,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Ippermetti l-&cookies" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Imblokka l-&cookies" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Tniżżil\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Reġistru tan-netwerk..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Eċċezzjonijiet tan-netwerk..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Reġistru tan-netwerk" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Eċċezzjonijiet tan-netwerk" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Aġġorna l-listi tal-filtri issa" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube L- Imparaturi..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube L- Imparaturi" },
         LocalizedText{ TXT_MENU_HELP, L"&Għajnuna" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Għajnuna\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Dwar il-programm" },
@@ -16320,7 +16382,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Ħassar" },
         LocalizedText{ TXT_CLEAR_DATA, L"Tħassir tad-data" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Is-sema l-oħra" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Grupp ta' domeni..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Grupp ta' domeni" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"L-eċċezzjonijiet japplikaw biss bejn is-setturi tal-istess grupp." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Agħlaq it-tabs b’ikklikkjar doppju" },
@@ -16350,8 +16412,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows Reġistru" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML fil-profil tal-utent tar-roaming" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Uża lista ta ' filtri personali:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Irreġistra bħala l-browser predefinit..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Estensjonijiet..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Irreġistra bħala l-browser predefinit" },
+        LocalizedText{ TXT_EXTENSIONS, L"Estensjonijiet" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Ikkanċella" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Eċċezzjonijiet tan-netwerk" },
@@ -16379,9 +16441,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Iftaħ" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Folder ġdid" },
         LocalizedText{ TXT_RENAME, L"&Ibdel l-isem" },
-        LocalizedText{ TXT_MOVE, L"&Mexxi..." },
+        LocalizedText{ TXT_MOVE, L"&Mexxi…" },
         LocalizedText{ TXT_DELETE, L"&Ħassar" },
-        LocalizedText{ TXT_IMPORT, L"&Importa..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Ħassar…" },
+        LocalizedText{ TXT_IMPORT, L"&Importa…" },
         LocalizedText{ TXT_ADDRESS, L"Indirizz:" },
         LocalizedText{ TXT_SAVE, L"Issejvja" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Ikkanċella" },
@@ -16469,9 +16532,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Esporta..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importa folder..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Esporta f’folder..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Esporta…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importa folder…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Esporta f’folder…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Żomm l-istruttura tal-folders" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Shortcuts" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"L-għażla biss" },
@@ -16754,9 +16817,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Volum" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Ikkopja l-indirizz tal-&email" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Ikkopja n-numru tat-&telefon" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Issejvja d-&destinazzjoni bħala..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Issejvja d-&destinazzjoni bħala…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Kopja l- Indiress tal- Link" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Żomm l- Immaġni bħala..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Żomm l- Immaġni bħala…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Koppja tal-Immagi" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&L- Indirizz tal- Immaġni" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -16772,7 +16835,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_NL, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Pagina-informatie" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Pagina-informatie...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Pagina-informatie\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Ontwikkelhulpmiddelen\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Ontwikkelhulpmiddelen openen" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Media" },
@@ -16794,11 +16857,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Het mediabestand kon niet worden opgeslagen." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Deze media zijn niet beschikbaar als afzonderlijk bestand." },
         LocalizedText{ TXT_PRINT_FAILED, L"Afdrukken is mislukt." },
-        LocalizedText{ TXT_PRINT, L"&Afdrukken...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Afdrukken…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Pagina-&instelling…" },
         LocalizedText{ TXT_COPY, L"&Kopiëren\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Alles selecteren\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Zoeken...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Zoeken…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Volgende zoeken\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Vorige zoeken\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Info" },
@@ -16888,20 +16951,19 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"selecteert. Het verschijnt niet als het bestand volgens de downloadgeschiedenis al is "
             L"gedownload.\r\n\r\nE-MAIL\r\nKies bij IMAP of IMAPS eerst een map. Ongelezen berichten blijven "
             L"op de server als ongelezen gemarkeerd. Klik net als bij POP3 of POP3S op een bericht om het te "
-            L"lezen.\r\n\r\nDE PAGINA VASTLEGGEN\r\nGebruik het menu Extra om het zichtbare gebied "
-            L"(Ctrl+Shift+S) of de volledige pagina vast te leggen. Kies de indeling en locatie in het "
-            L"Windows-dialoogvenster.\r\n\r\nNETWERKBESCHERMING EN VOORKEUREN\r\nDe statusbalk toont de "
-            L"laadvoortgang en het doel van de koppeling onder de aanwijzer. Het netwerklogboek toont "
-            L"geblokkeerde verzoeken. In de netwerkuitzonderingen kunt u domeinen voor de huidige website "
-            L"toestaan. Voeg de domeinen van de websites aan dezelfde groep toe om verbindingen tussen die "
-            L"websites toe te staan.\r\n\r\nCtrl+G opent de voorkeuren. Onder Algemeen kunt u de titel van "
-            L"het actieve tabblad vet weergeven en het Windows-afdrukvenster gebruiken in plaats van het "
-            L"afdrukvoorbeeld.\r\n\r\nBeeld → Alleen als tekst weergeven\r\nDeze keuze geldt voor het "
-            L"huidige domein. Kies de standaardmodus in de voorkeuren. U kunt formulieren invullen en "
-            L"verzenden als er geen JavaScript voor nodig is. Het geluid staat uit. In de tekstmodus "
-            L"verschijnen afbeeldingen als koppelingen.\r\n\r\nGebruik gopher:// voor Gopher of gophers:// "
-            L"voor een met "
-            L"TLS versleutelde verbinding.\r\n\r\nStart WebScape opnieuw "
+            L"lezen.\r\n\r\nSCHERMAFBEELDINGEN\r\nGebruik het menu Extra om het zichtbare gebied "
+            L"(Ctrl+Shift+S), de volledige pagina of het hele browservenster vast te leggen. Kies de "
+            L"indeling en locatie in het Windows-dialoogvenster.\r\n\r\nNETWERKBESCHERMING EN "
+            L"VOORKEUREN\r\nDe statusbalk toont de laadvoortgang en het doel van de koppeling onder de "
+            L"aanwijzer. Het netwerklogboek toont geblokkeerde verzoeken. In de netwerkuitzonderingen kunt u "
+            L"domeinen voor de huidige website toestaan. Voeg de domeinen van de websites aan dezelfde groep "
+            L"toe om verbindingen tussen die websites toe te staan.\r\n\r\nCtrl+G opent de voorkeuren. Onder "
+            L"Algemeen kunt u de titel van het actieve tabblad vet weergeven en het Windows-afdrukvenster "
+            L"gebruiken in plaats van het afdrukvoorbeeld.\r\n\r\nBeeld → Alleen als tekst weergeven\r\nDeze "
+            L"keuze geldt voor het huidige domein. Kies de standaardmodus in de voorkeuren. U kunt "
+            L"formulieren invullen en verzenden als er geen JavaScript voor nodig is. Het geluid staat uit. "
+            L"In de tekstmodus verschijnen afbeeldingen als koppelingen.\r\n\r\nGebruik gopher:// voor "
+            L"Gopher of gophers:// voor een met TLS versleutelde verbinding.\r\n\r\nStart WebScape opnieuw "
             L"nadat u de proxyinstellingen hebt gewijzigd.\r\n\r\nOnder Geschiedenis kunt u de geschiedenis, "
             L"cookies en opgeslagen formuliergegevens afzonderlijk wissen. U kunt formuliersuggesties en het "
             L"automatisch aanvullen van adressen en zoekopdrachten afzonderlijk uitschakelen. Wachtwoorden "
@@ -16934,12 +16996,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Nieuw tabblad\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Gesloten tabblad heropenen\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Nieuw venster\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Bestand openen...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Bestand openen…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Tabblad sluiten\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Pagina&titel kopiëren" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Pagina&adres kopiëren" },
         LocalizedText{ TXT_TAB_CLOSE, L"Tabblad &sluiten" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Pagina opslaan als...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Pagina opslaan als…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"&Pagina opslaan als…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Koppeling verst&uren…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"O&ffline werken" },
@@ -16963,8 +17025,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Alleen als tekst weergeven" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"&Geluid dempen\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"&Geluid inschakelen\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Zichtbaar gebied vastleggen...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Volledige pagina vastleggen..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Zichtbaar gebied vastleggen…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Volledige pagina vastleggen…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"&Venster vastleggen…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Terug\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Vooruit\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Ga &terug\tAlt+Left" },
@@ -16974,7 +17037,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Stoppen\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Startpagina\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Eén niveau omhoog\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"&Locatie openen…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"&Locatie openen\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Zoeken\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Zoekmachine kiezen" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Geschiedenis" },
@@ -16987,8 +17050,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Bladwijzer voor huidige tabblad maken\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Bladwijzer voor alle tabbladen maken\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"&Feed aan bladwijzers toevoegen" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Bladwijzer verwijderen" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Bladwijzers beheren...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Bladwijzer verwijderen…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Bladwijzers beheren\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Opties" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Voorkeuren\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Extra" },
@@ -16997,10 +17060,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"&Cookies toestaan" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"&Cookies blokkeren" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Downloads\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Netwerklogboek..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Netwerkuitzonderingen..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Netwerklogboek" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Netwerkuitzonderingen" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Filterlijsten nu bijwerken" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Instellingen..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Instellingen" },
         LocalizedText{ TXT_MENU_HELP, L"&Help" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Help\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Over WebScape" },
@@ -17055,7 +17118,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Verwijderen" },
         LocalizedText{ TXT_CLEAR_DATA, L"Gegevens wissen" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Veranderen" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domeengroepen..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domeengroepen" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"De uitzonderingen gelden alleen tussen domeinen in dezelfde groep." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Tabbladen sluiten met dubbelklikken" },
@@ -17085,8 +17148,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows-register" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML in het roamingprofiel" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Gebruik een persoonlijke filterlijst:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Als standaardbrowser registreren..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Extensies..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Als standaardbrowser registreren" },
+        LocalizedText{ TXT_EXTENSIONS, L"Extensies" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Annuleren" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Netwerkuitzonderingen" },
@@ -17114,9 +17177,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Openen" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Nieuwe map" },
         LocalizedText{ TXT_RENAME, L"&Naam wijzigen" },
-        LocalizedText{ TXT_MOVE, L"&Verplaatsen..." },
+        LocalizedText{ TXT_MOVE, L"&Verplaatsen…" },
         LocalizedText{ TXT_DELETE, L"&Verwijderen" },
-        LocalizedText{ TXT_IMPORT, L"&Importeren..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Verwijderen…" },
+        LocalizedText{ TXT_IMPORT, L"&Importeren…" },
         LocalizedText{ TXT_ADDRESS, L"Adres:" },
         LocalizedText{ TXT_SAVE, L"Opslaan" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Annuleren" },
@@ -17204,9 +17268,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exporteren..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Map importeren..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Naar map exporteren..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exporteren…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Map importeren…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Naar map exporteren…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Mappenstructuur behouden" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Snelkoppelingen" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Alleen selectie" },
@@ -17485,9 +17549,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Volume" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"&E-mailadres kopiëren" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"&Telefoonnummer kopiëren" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"&Doel opslaan als..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"&Doel opslaan als…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Koppeling kopiëren" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Beeld bewaren als..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Beeld bewaren als…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Kopieer beeld" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Kopieer afbeeldingsadres" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -17503,7 +17567,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_RO, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Informații despre pagină" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informații despre pagină...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informații despre pagină\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"I&nstrumente pentru dezvoltatori\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Deschiderea instrumentelor pentru dezvoltatori" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Multimedia" },
@@ -17524,11 +17588,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Fișierul multimedia nu a putut fi salvat." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Acest conținut nu este disponibil ca fișier separat." },
         LocalizedText{ TXT_PRINT_FAILED, L"Imprimarea a eșuat." },
-        LocalizedText{ TXT_PRINT, L"&Printează...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Printează…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Configurare &pagină…" },
         LocalizedText{ TXT_COPY, L"&Copiază\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Selectează tot\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Căutare...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Căutare…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Găsește următorul\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Găsește precedentul\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Despre" },
@@ -17615,19 +17679,18 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"apare când selectați fila respectivă. Nu apare dacă istoricul indică faptul că fișierul a fost "
             L"deja descărcat.\r\n\r\nE-MAIL\r\nPentru IMAP sau IMAPS, alegeți mai întâi un dosar. Mesajele "
             L"necitite rămân marcate ca necitite pe server. Faceți clic pe mesaj pentru a-l citi, la fel ca "
-            L"în cazul POP3 sau POP3S.\r\n\r\nCAPTURAREA PAGINII\r\nÎn meniul Instrumente poți captura zona "
-            L"vizibilă (Ctrl+Shift+S) sau întreaga pagină. Alege formatul și destinația în dialogul "
-            L"Windows.\r\n\r\nPROTECȚIA REȚELEI ȘI PREFERINȚE\r\nBara de stare arată progresul încărcării și "
-            L"adresa linkului de sub cursor. Jurnalul de rețea listează cererile blocate. În excepțiile de "
-            L"rețea poți permite domenii pentru site-ul curent. Pentru a permite conexiuni între site-uri, "
-            L"adaugă domeniile lor în același grup.\r\n\r\nCtrl+G deschide preferințele. În secțiunea "
-            L"General poți afișa titlul filei active cu caractere aldine și poți folosi fereastra de "
-            L"imprimare Windows în locul previzualizării.\r\n\r\nVizualizare → Afișează doar ca text\r\n"
-            L"Opțiunea se aplică domeniului curent. Alegeți modul implicit în preferințe. Puteți completa și "
-            L"trimite formularele care nu necesită JavaScript. Sunetul este dezactivat. În modul text, "
-            L"imaginile apar ca linkuri.\r\n\r\nFolosiți gopher:// pentru Gopher sau gophers:// pentru o "
-            L"conexiune "
-            L"criptată cu TLS.\r\n\r\nRepornește WebScape după ce modifici "
+            L"în cazul POP3 sau POP3S.\r\n\r\nCAPTURI DE ECRAN\r\nÎn meniul Instrumente poți captura zona "
+            L"vizibilă (Ctrl+Shift+S), întreaga pagină sau întreaga fereastră a browserului. Alege formatul "
+            L"și destinația în dialogul Windows.\r\n\r\nPROTECȚIA REȚELEI ȘI PREFERINȚE\r\nBara de stare "
+            L"arată progresul încărcării și adresa linkului de sub cursor. Jurnalul de rețea listează "
+            L"cererile blocate. În excepțiile de rețea poți permite domenii pentru site-ul curent. Pentru a "
+            L"permite conexiuni între site-uri, adaugă domeniile lor în același grup.\r\n\r\nCtrl+G deschide "
+            L"preferințele. În secțiunea General poți afișa titlul filei active cu caractere aldine și poți "
+            L"folosi fereastra de imprimare Windows în locul previzualizării.\r\n\r\nVizualizare → Afișează "
+            L"doar ca text\r\nOpțiunea se aplică domeniului curent. Alegeți modul implicit în preferințe. "
+            L"Puteți completa și trimite formularele care nu necesită JavaScript. Sunetul este dezactivat. "
+            L"În modul text, imaginile apar ca linkuri.\r\n\r\nFolosiți gopher:// pentru Gopher sau "
+            L"gophers:// pentru o conexiune criptată cu TLS.\r\n\r\nRepornește WebScape după ce modifici "
             L"setările proxy.\r\n\r\nÎn fila Istoric poți șterge separat istoricul, cookie-urile și datele "
             L"salvate în formulare. Poți dezactiva separat sugestiile din formulare și completarea automată "
             L"a adreselor și a căutărilor. Parolele nu apar în sugestii. Dacă ștergi cookie-urile, poate fi "
@@ -17660,14 +17723,14 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Filă nouă\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Redeschide fila închisă\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Fereastră nouă\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Deschide un fișier...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Deschide un fișier…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Închide fila\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Copiază &titlul paginii" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Copiază &adresa paginii" },
         LocalizedText{ TXT_TAB_CLOSE, L"Î&nchide fila" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Salvează pagina ca...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Salvează &pagina ca...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Trimite &legătura..." },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Salvează pagina ca…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Salvează &pagina ca…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Trimite &legătura…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Lucrea&ză offline" },
         LocalizedText{ TXT_MENU_FILE_EXIT, L"&Ieșire\tAlt+F4" },
         LocalizedText{ TXT_MENU_EDIT, L"&Editare" },
@@ -17689,8 +17752,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Afișează doar ca text" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Dezactivează &sunetul\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Activează &sunetul\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Capturează zona vizibilă...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Capturează pagina întreagă..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Capturează zona vizibilă…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Capturează pagina întreagă…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Capturează &fereastra…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Înapoi\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Înainte\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Mergi î&napoi\tAlt+Left" },
@@ -17700,7 +17764,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Oprește\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Acasă\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Urcă un nivel\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Deschide o &adresă...\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Deschide o &adresă\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Caută\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Alege motorul de căutare" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Istoric" },
@@ -17713,8 +17777,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Marchează fila actuală\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Adaugă toate filele la marcaje\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Adaugă un &flux la marcaje" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Elimină marcajul" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Gestionează marcajele...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Elimină marcajul…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Gestionează marcajele\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Opțiuni" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Preferințe\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Instrumente" },
@@ -17723,10 +17787,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Permite &cookie-urile" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Blochează &cookie-urile" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Descărcări\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Jurnal de rețea..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Excepții de rețea..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Jurnal de rețea" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Excepții de rețea" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Actualizează listele de filtre acum" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Setări..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Setări" },
         LocalizedText{ TXT_MENU_HELP, L"&Ajutor" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Ajutor\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Despre WebScape" },
@@ -17781,7 +17845,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Șterge" },
         LocalizedText{ TXT_CLEAR_DATA, L"Ștergerea datelor" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Renume" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Grupuri de domenii..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Grupuri de domenii" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Excepțiile se aplică numai între domenii din același grup." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Închide filele prin dublu clic" },
@@ -17812,8 +17876,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Registrul Windows" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML în profilul utilizatorului roaming" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Foloseşte lista de filtre personale:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Înregistrează ca navigator implicit..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Extensii..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Înregistrează ca navigator implicit" },
+        LocalizedText{ TXT_EXTENSIONS, L"Extensii" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Anulare" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Excepții de rețea" },
@@ -17841,9 +17905,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Deschide" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Dosar nou" },
         LocalizedText{ TXT_RENAME, L"&Redenumește" },
-        LocalizedText{ TXT_MOVE, L"&Mută..." },
+        LocalizedText{ TXT_MOVE, L"&Mută…" },
         LocalizedText{ TXT_DELETE, L"&Șterge" },
-        LocalizedText{ TXT_IMPORT, L"&Importă..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Șterge…" },
+        LocalizedText{ TXT_IMPORT, L"&Importă…" },
         LocalizedText{ TXT_ADDRESS, L"Adresă:" },
         LocalizedText{ TXT_SAVE, L"Salvează" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Anulare" },
@@ -17931,9 +17996,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportă..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importă un dosar..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exportă într-un dosar..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Exportă…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Importă un dosar…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Exportă într-un dosar…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Păstrează structura dosarelor" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Comenzi rapide" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Doar selecția" },
@@ -18210,9 +18275,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Volum" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Copiază adresa de &e-mail" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Copiază numărul de &telefon" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Salvează &destinația ca..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Salvează &destinația ca…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Copiază linkul" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Salvați imaginea ca..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Salvați imaginea ca…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Imaginea copiată" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Copiează adresa imaginii" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -18228,7 +18293,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_EL, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Πληροφορίες σελίδας" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Πληροφορίες σελίδας...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Πληροφορίες σελίδας\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"Εργαλεία προ&γραμματιστή\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Άνοιγμα εργαλείων προγραμματιστή" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Πολυμέσα" },
@@ -18249,11 +18314,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Δεν ήταν δυνατή η αποθήκευση του αρχείου πολυμέσων." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Αυτό το μέσο δεν διατίθεται ως ξεχωριστό αρχείο." },
         LocalizedText{ TXT_PRINT_FAILED, L"Η εκτύπωση απέτυχε." },
-        LocalizedText{ TXT_PRINT, L"&Εκτύπωση...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Εκτύπωση…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Διαμόρφωση &σελίδας…" },
         LocalizedText{ TXT_COPY, L"&Αντιγραφή\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Επιλογή όλων\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Εύρεση...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Εύρεση…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Εύρεση επόμενου\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Εύρεση προηγούμενου\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Πληροφορίες" },
@@ -18348,25 +18413,25 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"η λήψη του αρχείου έχει ήδη καταγραφεί ως ολοκληρωμένη.\r\n\r\nΗΛΕΚΤΡΟΝΙΚΟ ΤΑΧΥΔΡΟΜΕΙΟ\r\n"
             L"Με IMAP ή IMAPS, επιλέξτε πρώτα έναν φάκελο. Τα μη αναγνωσμένα μηνύματα παραμένουν μη "
             L"αναγνωσμένα στον διακομιστή. Κάντε κλικ σε ένα μήνυμα για να το διαβάσετε, όπως με POP3 ή "
-            L"POP3S.\r\n\r\nΛΗΨΗ ΣΤΙΓΜΙΟΤΥΠΟΥ ΤΗΣ ΣΕΛΙΔΑΣ\r\nΣτο μενού Εργαλεία μπορείτε να απαθανατίσετε "
-            L"την ορατή περιοχή (Ctrl+Shift+S) ή ολόκληρη τη σελίδα. Επιλέξτε μορφή και θέση στο παράθυρο "
-            L"αποθήκευσης των Windows.\r\n\r\nΠΡΟΣΤΑΣΙΑ ΔΙΚΤΥΟΥ ΚΑΙ ΠΡΟΤΙΜΗΣΕΙΣ\r\nΗ γραμμή κατάστασης "
-            L"δείχνει την πρόοδο φόρτωσης και τη διεύθυνση του συνδέσμου κάτω από τον δείκτη. Το αρχείο "
-            L"καταγραφής δικτύου δείχνει τα αποκλεισμένα αιτήματα. Στις εξαιρέσεις δικτύου μπορείτε να "
-            L"επιτρέψετε τομείς για τον τρέχοντα ιστότοπο. Για να επιτρέψετε συνδέσεις μεταξύ ιστοτόπων, "
-            L"προσθέστε τους τομείς τους στην ίδια ομάδα.\r\n\r\nΤο Ctrl+G ανοίγει τις προτιμήσεις. Στις "
-            L"γενικές ρυθμίσεις μπορείτε να εμφανίζετε τον τίτλο της ενεργής καρτέλας με έντονη γραφή και να "
-            L"χρησιμοποιείτε το παράθυρο εκτύπωσης των Windows αντί για την προεπισκόπηση.\r\n\r\nΠροβολή → "
-            L"Εμφάνιση μόνο ως κείμενο\r\nΗ επιλογή ισχύει για τον τρέχοντα τομέα. Επιλέξτε την "
-            L"προεπιλεγμένη λειτουργία στις προτιμήσεις. Μπορείτε να συμπληρώσετε και να υποβάλετε φόρμες "
-            L"που δεν απαιτούν JavaScript. Ο ήχος είναι απενεργοποιημένος. Στη λειτουργία κειμένου οι "
-            L"εικόνες εμφανίζονται ως σύνδεσμοι.\r\n\r\nΧρησιμοποιήστε gopher:// για το Gopher ή gophers:// "
-            L"για σύνδεση με κρυπτογράφηση TLS.\r\n"
-            L"\r\nΜετά την αλλαγή των ρυθμίσεων του διακομιστή μεσολάβησης, επανεκκινήστε το WebScape.\r\n"
-            L"\r\nΣτην καρτέλα Ιστορικό μπορείτε να διαγράψετε χωριστά το ιστορικό, τα cookies και τα "
-            L"αποθηκευμένα δεδομένα φορμών. Μπορείτε να απενεργοποιήσετε ανεξάρτητα τις προτάσεις στις "
-            L"φόρμες και την αυτόματη συμπλήρωση διευθύνσεων και αναζητήσεων. Δεν προτείνονται κωδικοί "
-            L"πρόσβασης. Αν διαγράψετε τα cookies, ίσως χρειαστεί να συνδεθείτε ξανά σε ορισμένους "
+            L"POP3S.\r\n\r\nΣΤΙΓΜΙΟΤΥΠΑ ΟΘΟΝΗΣ\r\nΣτο μενού Εργαλεία μπορείτε να απαθανατίσετε την ορατή "
+            L"περιοχή (Ctrl+Shift+S), ολόκληρη τη σελίδα ή ολόκληρο το παράθυρο του προγράμματος περιήγησης. "
+            L"Επιλέξτε μορφή και θέση στο παράθυρο αποθήκευσης των Windows.\r\n\r\nΠΡΟΣΤΑΣΙΑ ΔΙΚΤΥΟΥ ΚΑΙ "
+            L"ΠΡΟΤΙΜΗΣΕΙΣ\r\nΗ γραμμή κατάστασης δείχνει την πρόοδο φόρτωσης και τη διεύθυνση του συνδέσμου "
+            L"κάτω από τον δείκτη. Το αρχείο καταγραφής δικτύου δείχνει τα αποκλεισμένα αιτήματα. Στις "
+            L"εξαιρέσεις δικτύου μπορείτε να επιτρέψετε τομείς για τον τρέχοντα ιστότοπο. Για να επιτρέψετε "
+            L"συνδέσεις μεταξύ ιστοτόπων, προσθέστε τους τομείς τους στην ίδια ομάδα.\r\n\r\nΤο Ctrl+G "
+            L"ανοίγει τις προτιμήσεις. Στις γενικές ρυθμίσεις μπορείτε να εμφανίζετε τον τίτλο της ενεργής "
+            L"καρτέλας με έντονη γραφή και να χρησιμοποιείτε το παράθυρο εκτύπωσης των Windows αντί για την "
+            L"προεπισκόπηση.\r\n\r\nΠροβολή → Εμφάνιση μόνο ως κείμενο\r\nΗ επιλογή ισχύει για τον τρέχοντα "
+            L"τομέα. Επιλέξτε την προεπιλεγμένη λειτουργία στις προτιμήσεις. Μπορείτε να συμπληρώσετε και να "
+            L"υποβάλετε φόρμες που δεν απαιτούν JavaScript. Ο ήχος είναι απενεργοποιημένος. Στη λειτουργία "
+            L"κειμένου οι εικόνες εμφανίζονται ως σύνδεσμοι.\r\n\r\nΧρησιμοποιήστε gopher:// για το Gopher ή "
+            L"gophers:// για σύνδεση με κρυπτογράφηση TLS.\r\n\r\nΜετά την αλλαγή των ρυθμίσεων του "
+            L"διακομιστή μεσολάβησης, επανεκκινήστε το WebScape.\r\n\r\nΣτην καρτέλα Ιστορικό μπορείτε να "
+            L"διαγράψετε χωριστά το ιστορικό, τα cookies και τα αποθηκευμένα δεδομένα φορμών. Μπορείτε να "
+            L"απενεργοποιήσετε ανεξάρτητα τις προτάσεις στις φόρμες και την αυτόματη συμπλήρωση διευθύνσεων "
+            L"και αναζητήσεων. Δεν προτείνονται κωδικοί πρόσβασης. Αν διαγράψετε τα cookies, ίσως χρειαστεί "
+            L"να συνδεθείτε ξανά σε ορισμένους "
             L"ιστοτόπους." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Νέα καρτέλα" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Ολοκληρώθηκε" },
@@ -18396,14 +18461,14 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Νέα καρτέλα\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Εκ νέου άνοιγμα κλειστής καρτέλας\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Νέο παράθυρο\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Άνοιγμα αρχείου...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Άνοιγμα αρχείου…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Κλείσιμο καρτέλας\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Αντιγραφή &τίτλου σελίδας" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Αντιγραφή &διεύθυνσης σελίδας" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Κλείσιμο καρτέλας" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Αποθήκευση σελίδας ως...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Αποθήκευση σε&λίδας ως...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Αποστολή &δεσμού..." },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Αποθήκευση σελίδας ως…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Αποθήκευση σε&λίδας ως…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Αποστολή &δεσμού…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Εργασία &χωρίς σύνδεση" },
         LocalizedText{ TXT_MENU_FILE_EXIT, L"&Έξοδος\tAlt+F4" },
         LocalizedText{ TXT_MENU_EDIT, L"&Επεξεργασία" },
@@ -18425,8 +18490,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Εμφάνιση μόνο ως κείμενο" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"&Σίγαση ήχου\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Ενεργοποίηση &ήχου\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Λήψη ορατής περιοχής...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Λήψη ολόκληρης της σελίδας..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Λήψη ορατής περιοχής…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Λήψη ολόκληρης της σελίδας…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Λήψη στιγμιοτύπου &παραθύρου…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Πίσω\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Μπροστά\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Μετάβαση στην &προηγούμενη σελίδα\tAlt+Left" },
@@ -18436,7 +18502,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Διακοπή\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Αρχική\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Ένα επίπεδο πάνω\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Άνοιγμα &τοποθεσίας...\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Άνοιγμα &τοποθεσίας\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Αναζήτηση\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Επιλογή μηχανής αναζήτησης" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Ιστορικό" },
@@ -18450,8 +18516,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL,
             L"&Προσθήκη όλων των καρτελών στους σελιδοδείκτες\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Προσθήκη &ροής στους σελιδοδείκτες" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Αφαίρεση σελιδοδείκτη" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Διαχείριση σελιδοδεικτών...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Αφαίρεση σελιδοδείκτη…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Διαχείριση σελιδοδεικτών\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Επιλογές" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Προτιμήσεις\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Εργαλεία" },
@@ -18460,10 +18526,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Αποδοχή &cookies" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Αποκλεισμός &cookies" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Λήψεις\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Αρχείο καταγραφής δικτύου..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Εξαιρέσεις δικτύου..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Αρχείο καταγραφής δικτύου" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Εξαιρέσεις δικτύου" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Ενημέρωση λιστών φίλτρων τώρα" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Ρυθμίσεις..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Ρυθμίσεις" },
         LocalizedText{ TXT_MENU_HELP, L"&Βοήθεια" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Βοήθεια\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Σχετικά με το WebScape" },
@@ -18520,7 +18586,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Διαγραφή" },
         LocalizedText{ TXT_CLEAR_DATA, L"Εκκαθάριση δεδομένων" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Μετανόηση" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Ομάδες τομέα..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Ομάδες τομέα" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Οι εξαιρέσεις ισχύουν μόνο μεταξύ τομέων της ίδιας ομάδας." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Κλείσιμο καρτελών με διπλό κλικ" },
@@ -18550,8 +18616,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Μητρώο Windows" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML στο προφίλ χρήστη περιαγωγής" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Χρησιμοποιήστε προσωπική λίστα φίλτρων:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Εγγραφή ως προεπιλεγμένο πρόγραμμα περιήγησης..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Επεκτάσεις..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Εγγραφή ως προεπιλεγμένο πρόγραμμα περιήγησης" },
+        LocalizedText{ TXT_EXTENSIONS, L"Επεκτάσεις" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Άκυρο" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Εξαιρέσεις δικτύου" },
@@ -18578,9 +18644,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Άνοιγμα" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Νέος φάκελος" },
         LocalizedText{ TXT_RENAME, L"&Μετονομασία" },
-        LocalizedText{ TXT_MOVE, L"&Μετακίνηση..." },
+        LocalizedText{ TXT_MOVE, L"&Μετακίνηση…" },
         LocalizedText{ TXT_DELETE, L"&Διαγραφή" },
-        LocalizedText{ TXT_IMPORT, L"&Εισαγωγή..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Διαγραφή…" },
+        LocalizedText{ TXT_IMPORT, L"&Εισαγωγή…" },
         LocalizedText{ TXT_ADDRESS, L"Διεύθυνση:" },
         LocalizedText{ TXT_SAVE, L"Αποθήκευση" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Άκυρο" },
@@ -18667,9 +18734,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Εξαγωγή..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Εισαγωγή φακέλου..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Εξαγωγή σε φάκελο..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Εξαγωγή…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Εισαγωγή φακέλου…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Εξαγωγή σε φάκελο…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Διατήρηση δομής φακέλων" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Συντομεύσεις" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Μόνο επιλογή" },
@@ -18960,9 +19027,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Ένταση ήχου" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Αντιγραφή διεύθυνσης &email" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Αντιγραφή αριθμού &τηλεφώνου" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Αποθήκευση &προορισμού ως..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Αποθήκευση &προορισμού ως…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Αντιγραφή συνδέσμου" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Αποθηκεύστε εικόνα ως..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Αποθηκεύστε εικόνα ως…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Αντιγραφή εικόνας" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Αντιγραφή διεύθυνση εικόνας" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -18978,7 +19045,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_BS, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Informacije o stranici" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informacije o stranici...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informacije o stranici\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Razvojni alati\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Otvaranje razvojnih alata" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Mediji" },
@@ -18999,11 +19066,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Medij nije bilo moguće sačuvati." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Ovaj medij nije dostupan kao zasebna datoteka." },
         LocalizedText{ TXT_PRINT_FAILED, L"Štampanje nije uspjelo." },
-        LocalizedText{ TXT_PRINT, L"&Štampaj...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Štampaj…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"&Podešavanje stranice…" },
         LocalizedText{ TXT_COPY, L"&Kopiraj\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Označi sve\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Pronađi...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Pronađi…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Pronađi sljedeće\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Pronađi prethodno\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"O programu" },
@@ -19091,17 +19158,17 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"odaberete tu karticu. Neće se prikazati ako je datoteka u historiji već označena kao "
             L"preuzeta.\r\n\r\nPOŠTA\r\nAko koristite IMAP ili IMAPS, prvo odaberite fasciklu. Nepročitane "
             L"poruke ostaju nepročitane na serveru. Kliknite na poruku da je pročitate, kao i kod POP3 ili "
-            L"POP3S.\r\n\r\nSNIMANJE STRANICE\r\nU meniju Alati možete snimiti vidljivo područje "
-            L"(Ctrl+Shift+S) ili cijelu stranicu. Odaberite format i mjesto u dijalogu Windowsa.\r\n\r\n"
-            L"MREŽNA ZAŠTITA I POSTAVKE\r\nStatusna traka prikazuje tok učitavanja i adresu poveznice ispod "
-            L"pokazivača. Mrežni dnevnik prikazuje blokirane zahtjeve. U mrežnim izuzecima možete dozvoliti "
-            L"domene za trenutno web-mjesto. Da biste dozvolili veze između web stranica, dodajte njihove "
-            L"domene u istu grupu.\r\n\r\nCtrl+G otvara postavke. U općim postavkama možete podebljati "
-            L"naslov aktivne kartice i umjesto pregleda prije štampanja koristiti Windowsov dijalog za "
-            L"štampanje.\r\n\r\nPrikaz → Prikazuj samo kao tekst\r\nOva postavka vrijedi za trenutnu domenu. "
-            L"Zadani način rada odaberite u postavkama. Možete popuniti i poslati obrasce koji ne "
-            L"zahtijevaju JavaScript. Zvuk je isključen. U tekstualnom prikazu slike se prikazuju kao "
-            L"veze.\r\n\r\nUnesite gopher:// za Gopher ili gophers:// za vezu šifriranu pomoću "
+            L"POP3S.\r\n\r\nSNIMCI EKRANA\r\nU meniju Alati možete snimiti vidljivo područje (Ctrl+Shift+S), "
+            L"cijelu stranicu ili cijeli prozor preglednika. Odaberite format i mjesto u dijalogu "
+            L"Windowsa.\r\n\r\nMREŽNA ZAŠTITA I POSTAVKE\r\nStatusna traka prikazuje tok učitavanja i adresu "
+            L"poveznice ispod pokazivača. Mrežni dnevnik prikazuje blokirane zahtjeve. U mrežnim izuzecima "
+            L"možete dozvoliti domene za trenutno web-mjesto. Da biste dozvolili veze između web stranica, "
+            L"dodajte njihove domene u istu grupu.\r\n\r\nCtrl+G otvara postavke. U općim postavkama možete "
+            L"podebljati naslov aktivne kartice i umjesto pregleda prije štampanja koristiti Windowsov "
+            L"dijalog za štampanje.\r\n\r\nPrikaz → Prikazuj samo kao tekst\r\nOva postavka vrijedi za "
+            L"trenutnu domenu. Zadani način rada odaberite u postavkama. Možete popuniti i poslati obrasce "
+            L"koji ne zahtijevaju JavaScript. Zvuk je isključen. U tekstualnom prikazu slike se prikazuju "
+            L"kao veze.\r\n\r\nUnesite gopher:// za Gopher ili gophers:// za vezu šifriranu pomoću "
             L"TLS-a.\r\n\r\nNakon promjene postavki proxyja ponovo pokrenite WebScape.\r\n\r\nU odjeljku "
             L"Historija možete odvojeno obrisati historiju, kolačiće i podatke iz obrazaca. Prijedloge u "
             L"obrascima i automatsko dovršavanje adresa i upita možete isključiti zasebno. Lozinke se ne "
@@ -19134,12 +19201,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Nova kartica\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Ponovo otvori zatvorenu karticu\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Novi prozor\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Otvori datoteku...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Otvori datoteku…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Zatvori karticu\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Kopiraj &naslov stranice" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Kopiraj &adresu stranice" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Zatvori karticu" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Spasi stranicu kao...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Spasi stranicu kao…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"S&pasi stranicu kao…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"&Pošalji link…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"&Radi offline" },
@@ -19163,8 +19230,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Prikazuj samo kao tekst" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Isključi &zvuk\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Uključi &zvuk\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Snimi vidljivo područje...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Snimi cijelu stranicu..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Snimi vidljivo područje…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Snimi cijelu stranicu…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Snimi &prozor…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Nazad\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Naprijed\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Idi &nazad\tAlt+Left" },
@@ -19174,7 +19242,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Zaustavi\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Početna\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Jedan nivo gore\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Otvori &lokaciju…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Otvori &lokaciju\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Traži\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Odaberi pretraživač" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Historija" },
@@ -19187,8 +19255,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Dodaj zabilješku\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Dodaj sve kartice u zabilješke\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Dodaj &kanal u zabilješke" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Ukloni zabilješku" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Upravljaj zabilješkama...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Ukloni zabilješku…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Upravljaj zabilješkama\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Opcije" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Postavke\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Alati" },
@@ -19197,10 +19265,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Dozvoli &kolačiće" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Blokiraj &kolačiće" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Preuzimanja\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Mrežni dnevnik..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Mrežni izuzeci..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Mrežni dnevnik" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Mrežni izuzeci" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Ažuriraj liste filtera sada" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Nastavke..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Nastavke" },
         LocalizedText{ TXT_MENU_HELP, L"&Pomoć" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Pomoć\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&O programu" },
@@ -19255,7 +19323,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Obriši" },
         LocalizedText{ TXT_CLEAR_DATA, L"Brisanje podataka" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Premeniti ime" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domene grupe..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domene grupe" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Izuzetak se primjenjuje samo između domena u istoj grupi." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Zatvaraj kartice dvoklikom" },
@@ -19285,8 +19353,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows Registry" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML u profilu korisnika roaminga" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Koristite lični filter:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registruj kao zadani preglednik..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Proširenja..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registruj kao zadani preglednik" },
+        LocalizedText{ TXT_EXTENSIONS, L"Proširenja" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Otkaži" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Mrežni izuzeci" },
@@ -19313,9 +19381,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Otvori" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Nova fascikla" },
         LocalizedText{ TXT_RENAME, L"&Preimenuj" },
-        LocalizedText{ TXT_MOVE, L"&Premjesti..." },
+        LocalizedText{ TXT_MOVE, L"&Premjesti…" },
         LocalizedText{ TXT_DELETE, L"&Obriši" },
-        LocalizedText{ TXT_IMPORT, L"&Uvezi..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Obriši…" },
+        LocalizedText{ TXT_IMPORT, L"&Uvezi…" },
         LocalizedText{ TXT_ADDRESS, L"Adresa:" },
         LocalizedText{ TXT_SAVE, L"Sačuvaj" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Otkaži" },
@@ -19402,9 +19471,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Izvezi..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Uvezi fasciklu..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Izvezi u fasciklu..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Izvezi…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Uvezi fasciklu…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Izvezi u fasciklu…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Zadrži strukturu fascikli" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Prečice" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Samo odabrano" },
@@ -19531,7 +19600,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_EDIT_THE_PAGE, L"Redigiraj stranicu" },
         LocalizedText{ TXT_FIND_IN_THE_PAGE, L"Nađi na stranici" },
         LocalizedText{ TXT_CAPTURE_THE_PAGE, L"Snimanje stranice" },
-        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Spremanje snimka stranice" },
+        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Spremanje snimka ekrana" },
         LocalizedText{ TXT_PRINT_THE_WEB_PAGE, L"Stampati web stranicu" },
         LocalizedText{ TXT_THE_INVALID_ADDRESS_COULD_NOT_BE_REMOVED_FROM,
             L"Nevaljan adres nije mogao biti uklonjen iz XML istorije." },
@@ -19675,9 +19744,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Glasnoća" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopiraj adresu &e-pošte" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopiraj broj &telefona" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Sačuvaj &cilj kao..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Sačuvaj &cilj kao…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Kopiraj link" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Sačuvanje slike kao..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Sačuvanje slike kao…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Kopiranje slike" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Kopiranje slike" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -19693,7 +19762,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_HR, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Informacije o stranici" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informacije o stranici...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informacije o stranici\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Razvojni alati\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Otvaranje razvojnih alata" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Mediji" },
@@ -19714,11 +19783,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Medij nije bilo moguće spremiti." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Ovaj medij nije dostupan kao zasebna datoteka." },
         LocalizedText{ TXT_PRINT_FAILED, L"Ispis nije uspio." },
-        LocalizedText{ TXT_PRINT, L"&Ispiši ...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Ispiši…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Pos&tavljanje stranice…" },
         LocalizedText{ TXT_COPY, L"&Kopiraj\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Odaberi sve\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Pronađi...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Pronađi…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Pronađi sljedeće\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Pronađi prethodno\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"O programu" },
@@ -19805,14 +19874,14 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"prikazuje se ako je datoteka u povijesti već označena kao preuzeta.\r\n\r\nPOŠTA\r\nAko "
             L"upotrebljavate IMAP ili IMAPS, najprije odaberite mapu. Nepročitane poruke ostaju nepročitane "
             L"na poslužitelju. Kliknite na poruku da biste je pročitali, kao i uz POP3 ili POP3S.\r\n\r\n"
-            L"SNIMANJE STRANICE\r\nU izborniku Alati možete snimiti vidljivo područje (Ctrl+Shift+S) ili "
-            L"cijelu stranicu. Odaberite format i mjesto u dijaloškom okviru sustava Windows.\r\n\r\nMREŽNA "
-            L"ZAŠTITA I POSTAVKE\r\nTraka stanja prikazuje tijek učitavanja i adresu poveznice ispod "
-            L"pokazivača. Mrežni zapisnik prikazuje blokirane zahtjeve. U mrežnim iznimkama možete dopustiti "
-            L"domene za trenutačnu stranicu. Da biste dopustili veze između web-mjesta, dodajte njihove "
-            L"domene u istu grupu.\r\n\r\nCtrl+G otvara postavke. U općim postavkama možete podebljati "
-            L"naslov aktivne kartice i umjesto pretpregleda ispisa koristiti dijaloški okvir za ispis u "
-            L"sustavu Windows.\r\n\r\nPogled → Prikaži samo kao tekst\r\nOva se postavka odnosi na "
+            L"SNIMKE ZASLONA\r\nU izborniku Alati možete snimiti vidljivo područje (Ctrl+Shift+S), cijelu "
+            L"stranicu ili cijeli prozor preglednika. Odaberite format i mjesto u dijaloškom okviru sustava "
+            L"Windows.\r\n\r\nMREŽNA ZAŠTITA I POSTAVKE\r\nTraka stanja prikazuje tijek učitavanja i adresu "
+            L"poveznice ispod pokazivača. Mrežni zapisnik prikazuje blokirane zahtjeve. U mrežnim iznimkama "
+            L"možete dopustiti domene za trenutačnu stranicu. Da biste dopustili veze između web-mjesta, "
+            L"dodajte njihove domene u istu grupu.\r\n\r\nCtrl+G otvara postavke. U općim postavkama možete "
+            L"podebljati naslov aktivne kartice i umjesto pretpregleda ispisa koristiti dijaloški okvir za "
+            L"ispis u sustavu Windows.\r\n\r\nPogled → Prikaži samo kao tekst\r\nOva se postavka odnosi na "
             L"trenutačnu domenu. Zadani način rada odaberite u postavkama. Možete ispuniti i poslati obrasce "
             L"koji ne zahtijevaju JavaScript. Zvuk je isključen. U tekstualnom prikazu slike se pojavljuju "
             L"kao poveznice.\r\n\r\nUnesite gopher:// za Gopher ili gophers:// za vezu "
@@ -19848,14 +19917,14 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Nova kartica\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Ponovno otvori zatvorenu karticu\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Novi prozor\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Otvori datoteku ...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Otvori datoteku…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Zatvori karticu\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Kopiraj &naslov stranice" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Kopiraj &adresu stranice" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Zatvori karticu" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Spremi stranicu kao...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"S&premi stranicu kao...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Poša&lji poveznicu..." },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Spremi stranicu kao…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"S&premi stranicu kao…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Poša&lji poveznicu…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Iz&vanmrežni rad" },
         LocalizedText{ TXT_MENU_FILE_EXIT, L"&Izlaz\tAlt+F4" },
         LocalizedText{ TXT_MENU_EDIT, L"&Uredi" },
@@ -19877,8 +19946,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Prikaži samo kao tekst" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Isključi &zvuk\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Uključi &zvuk\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Snimi vidljivo područje...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Snimi cijelu stranicu..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Snimi vidljivo područje…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Snimi cijelu stranicu…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Snimi &prozor…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Natrag\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Naprijed\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Idi &natrag\tAlt+Left" },
@@ -19888,7 +19958,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Zaustavi\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Početna\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Jednu razinu gore\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Otvori &lokaciju...\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Otvori &lokaciju\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Traži\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Odaberi tražilicu" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Povijest" },
@@ -19901,8 +19971,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Dodaj zabilješku\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Dodaj sve kartice u zabilješke\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Dodaj &kanal u zabilješke" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Ukloni zabilješku" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Upravljaj zabilješkama...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Ukloni zabilješku…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Upravljaj zabilješkama\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Mogućnosti" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Postavke\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Alati" },
@@ -19911,10 +19981,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Dopusti &kolačiće" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Blokiraj &kolačiće" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Preuzimanja\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Mrežni zapisnik..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Mrežne iznimke..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Mrežni zapisnik" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Mrežne iznimke" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Ažuriraj popise filtara sada" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Nastavke..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Nastavke" },
         LocalizedText{ TXT_MENU_HELP, L"&Pomoć" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Pomoć\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&O programu" },
@@ -19969,7 +20039,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Izbriši" },
         LocalizedText{ TXT_CLEAR_DATA, L"Brisanje podataka" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Premeniti ime" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Grupa domena..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Grupa domena" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Iznimke se primjenjuju samo između domena u istoj grupi." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Zatvaraj kartice dvoklikom" },
@@ -19999,8 +20069,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows Registry" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML u profilu korisnika roaminga" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Koristite popis osobnih filtera:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registriraj kao zadani preglednik..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Proširenja..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registriraj kao zadani preglednik" },
+        LocalizedText{ TXT_EXTENSIONS, L"Proširenja" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Odustani" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Mrežne iznimke" },
@@ -20027,9 +20097,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Otvori" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Nova mapa" },
         LocalizedText{ TXT_RENAME, L"&Preimenuj" },
-        LocalizedText{ TXT_MOVE, L"&Premjesti..." },
+        LocalizedText{ TXT_MOVE, L"&Premjesti…" },
         LocalizedText{ TXT_DELETE, L"&Izbriši" },
-        LocalizedText{ TXT_IMPORT, L"&Uvezi..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Izbriši…" },
+        LocalizedText{ TXT_IMPORT, L"&Uvezi…" },
         LocalizedText{ TXT_ADDRESS, L"Adresa:" },
         LocalizedText{ TXT_SAVE, L"Spremi" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Odustani" },
@@ -20117,9 +20188,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Izvezi..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Uvezi mapu..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Izvezi u mapu..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Izvezi…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Uvezi mapu…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Izvezi u mapu…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Zadrži strukturu mapa" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Prečaci" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Samo odabrano" },
@@ -20387,9 +20458,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Glasnoća" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopiraj adresu &e-pošte" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopiraj &telefonski broj" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Spremi &cilj kao..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Spremi &cilj kao…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Kopiraj poveznicu (L)" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Sačuvanje slike kao..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Sačuvanje slike kao…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Kopijska slika" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Kopiranje Adresa slike" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -20405,7 +20476,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_SL, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Podatki o strani" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Podatki o strani...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Podatki o strani\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Razvojna orodja\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Odpiranje razvojnih orodij" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Predstavnost" },
@@ -20426,11 +20497,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Predstavnostne datoteke ni bilo mogoče shraniti." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Ta vsebina ni na voljo kot ločena datoteka." },
         LocalizedText{ TXT_PRINT_FAILED, L"Tiskanje ni uspelo." },
-        LocalizedText{ TXT_PRINT, L"&Natisni ...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Natisni…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Priprava &strani…" },
         LocalizedText{ TXT_COPY, L"&Kopiraj\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Izberi vse\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Najdi...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Najdi…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Najdi naslednje\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Najdi prejšnje\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"O programu" },
@@ -20516,21 +20587,22 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"ozadju, se pogovorno okno za shranjevanje prikaže šele ob izbiri zavihka. Če je datoteka v "
             L"zgodovini že označena kot prenesena, se okno ne odpre.\r\n\r\nPOŠTA\r\nČe uporabljate IMAP ali "
             L"IMAPS, najprej izberite mapo. Neprebrana sporočila ostanejo na strežniku neprebrana. Sporočilo "
-            L"odprete s klikom, tako kot pri POP3 ali POP3S.\r\n\r\nZAJEM SLIKE STRANI\r\nV meniju Orodja "
-            L"lahko zajamete vidno območje (Ctrl+Shift+S) ali celotno stran. Izberite obliko datoteke in "
-            L"mesto v pogovornem oknu sistema Windows.\r\n\r\nOMREŽNA ZAŠČITA IN NASTAVITVE\r\nVrstica "
-            L"stanja kaže potek nalaganja in naslov povezave pod kazalcem. Omrežni dnevnik prikazuje "
-            L"blokirane zahteve. V omrežnih izjemah lahko dovolite domene za trenutno spletno mesto. Če "
-            L"želite dovoliti povezave med spletnimi mesti, dodajte njihove domene v isto skupino.\r\n\r\n"
-            L"Ctrl+G odpre nastavitve. V splošnih nastavitvah lahko odebelite naslov dejavnega zavihka in "
-            L"namesto predogleda tiskanja uporabite pogovorno okno za tiskanje sistema Windows.\r\n\r\n"
-            L"Pogled → Prikaži samo kot besedilo\r\nIzbira velja za trenutno domeno. Privzeti način izberite "
-            L"v nastavitvah. Izpolnite in pošljete lahko obrazce, ki ne zahtevajo JavaScripta. Zvok je "
-            L"izklopljen. V besedilnem načinu so slike prikazane kot povezave.\r\n\r\nZa Gopher vnesite "
-            L"gopher://, za povezavo, šifrirano s TLS, pa gophers://.\r\n\r\nPo spremembi nastavitev "
-            L"posredniškega strežnika znova zaženite WebScape.\r\n\r\nNa zavihku Zgodovina lahko ločeno "
-            L"izbrišete zgodovino, piškotke in shranjene podatke obrazcev. Predloge v obrazcih in samodejno "
-            L"dokončanje naslovov in iskanj lahko izklopite ločeno. Gesla se ne prikazujejo med predlogi. Po "
+            L"odprete s klikom, tako kot pri POP3 ali POP3S.\r\n\r\nPOSNETKI ZASLONA\r\nV meniju Orodja "
+            L"lahko zajamete vidno območje (Ctrl+Shift+S), celotno stran ali celotno okno brskalnika. "
+            L"Izberite obliko datoteke in mesto v pogovornem oknu sistema Windows.\r\n\r\nOMREŽNA ZAŠČITA IN "
+            L"NASTAVITVE\r\nVrstica stanja kaže potek nalaganja in naslov povezave pod kazalcem. Omrežni "
+            L"dnevnik prikazuje blokirane zahteve. V omrežnih izjemah lahko dovolite domene za trenutno "
+            L"spletno mesto. Če želite dovoliti povezave med spletnimi mesti, dodajte njihove domene v isto "
+            L"skupino.\r\n\r\nCtrl+G odpre nastavitve. V splošnih nastavitvah lahko odebelite naslov "
+            L"dejavnega zavihka in namesto predogleda tiskanja uporabite pogovorno okno za tiskanje sistema "
+            L"Windows.\r\n\r\nPogled → Prikaži samo kot besedilo\r\nIzbira velja za trenutno domeno. "
+            L"Privzeti način izberite v nastavitvah. Izpolnite in pošljete lahko obrazce, ki ne zahtevajo "
+            L"JavaScripta. Zvok je izklopljen. V besedilnem načinu so slike prikazane kot "
+            L"povezave.\r\n\r\nZa Gopher vnesite gopher://, za povezavo, šifrirano s TLS, pa "
+            L"gophers://.\r\n\r\nPo spremembi nastavitev posredniškega strežnika znova zaženite "
+            L"WebScape.\r\n\r\nNa zavihku Zgodovina lahko ločeno izbrišete zgodovino, piškotke in shranjene "
+            L"podatke obrazcev. Predloge v obrazcih in samodejno dokončanje naslovov in iskanj lahko "
+            L"izklopite ločeno. Gesla se ne prikazujejo med predlogi. Po "
             L"brisanju piškotkov se boste morda morali znova prijaviti na nekatera spletna mesta." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Nov zavihek" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Končano" },
@@ -20559,14 +20631,14 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Nov zavihek\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Znova odpri zaprti zavihek\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Novo okno\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Odpri datoteko ...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Odpri datoteko…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Zapri zavihek\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Kopiraj &naslov strani" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Kopiraj &spletni naslov strani" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Zapri zavihek" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Shrani stran kot ...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"&Shrani stran kot ...\tCtrl+S" },
-        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Pošlji po&vezavo ..." },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Shrani stran kot…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"&Shrani stran kot…\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Pošlji po&vezavo…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"&Nepovezan način" },
         LocalizedText{ TXT_MENU_FILE_EXIT, L"&Izhod\tAlt+F4" },
         LocalizedText{ TXT_MENU_EDIT, L"&Uredi" },
@@ -20588,8 +20660,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Prikaži samo kot besedilo" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Izklopi &zvok\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Vklopi &zvok\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Zajemi vidno območje...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Zajemi celotno stran..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Zajemi vidno območje…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Zajemi celotno stran…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Zajemi &okno…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Nazaj\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Naprej\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Pojdi &nazaj\tAlt+Left" },
@@ -20599,7 +20672,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Ustavi\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Domov\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Eno raven višje\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Odpri &mesto ...\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Odpri &mesto\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Iskanje\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Izberi iskalnik" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Zgodovina" },
@@ -20612,8 +20685,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Dodaj trenutni zavihek med zaznamke\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Dodaj vse zavihke med zaznamke\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Dodaj &vir med zaznamke" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Odstrani zaznamek" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Upravljanje zaznamkov...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Odstrani zaznamek…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Upravljanje zaznamkov\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Možnosti" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Nastavitve\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Orodja" },
@@ -20622,10 +20695,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Dovoli &piškotke" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Blokiraj &piškotke" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Prenosi\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Omrežni dnevnik..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Omrežne izjeme..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Omrežni dnevnik" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Omrežne izjeme" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Posodobi sezname filtrov zdaj" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Nastavitve..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Nastavitve" },
         LocalizedText{ TXT_MENU_HELP, L"&Pomoč" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Pomoč\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&O programu" },
@@ -20679,7 +20752,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Izbriši" },
         LocalizedText{ TXT_CLEAR_DATA, L"Brisanje podatkov" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Prenocenje" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Skupine domen..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Skupine domen" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Izjeme veljajo le med domenami v isti skupini." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Zapri zavihke z dvoklikom" },
@@ -20709,8 +20782,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Registr Windowsov" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML v uporabniškem profilu gostovanja" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Uporabite seznam osebnih filtrov:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registriraj kot privzeti brskalnik..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Razširitve..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registriraj kot privzeti brskalnik" },
+        LocalizedText{ TXT_EXTENSIONS, L"Razširitve" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Prekliči" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Omrežne izjeme" },
@@ -20737,9 +20810,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Odpri" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Nova mapa" },
         LocalizedText{ TXT_RENAME, L"&Preimenuj" },
-        LocalizedText{ TXT_MOVE, L"&Premakni..." },
+        LocalizedText{ TXT_MOVE, L"&Premakni…" },
         LocalizedText{ TXT_DELETE, L"&Izbriši" },
-        LocalizedText{ TXT_IMPORT, L"&Uvozi..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Izbriši…" },
+        LocalizedText{ TXT_IMPORT, L"&Uvozi…" },
         LocalizedText{ TXT_ADDRESS, L"Naslov:" },
         LocalizedText{ TXT_SAVE, L"Shrani" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Prekliči" },
@@ -20827,9 +20901,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Izvozi..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Uvozi mapo..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Izvozi v mapo..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Izvozi…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Uvozi mapo…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Izvozi v mapo…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Ohrani strukturo map" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Bližnjice" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Samo izbor" },
@@ -20956,7 +21030,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_EDIT_THE_PAGE, L"Izpravite stran" },
         LocalizedText{ TXT_FIND_IN_THE_PAGE, L"Najdite na strani" },
         LocalizedText{ TXT_CAPTURE_THE_PAGE, L"Zajem slike strani" },
-        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Shranjevanje posnetka strani" },
+        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Shranjevanje posnetka zaslona" },
         LocalizedText{ TXT_PRINT_THE_WEB_PAGE, L"Tiskati spletno stran" },
         LocalizedText{ TXT_THE_INVALID_ADDRESS_COULD_NOT_BE_REMOVED_FROM,
             L"Neveljavni naslov ni bil mogoče odstraniti iz zgodovine XML." },
@@ -21101,9 +21175,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Glasnost" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopiraj &e-poštni naslov" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopiraj &telefonsko številko" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Shrani &cilj kot..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Shrani &cilj kot…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Kopiraj povezavo" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Slika shranjena kot..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Slika shranjena kot…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Kopiranje slike" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Kopiranje naslov slike" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -21119,7 +21193,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_CNR, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Informacije o stranici" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informacije o stranici...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Informacije o stranici\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Razvojni alati\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Otvaranje razvojnih alata" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Mediji" },
@@ -21140,11 +21214,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Medij nije bilo moguće sačuvati." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Ovaj medij nije dostupan kao zasebna datoteka." },
         LocalizedText{ TXT_PRINT_FAILED, L"Štampanje nije uspjelo." },
-        LocalizedText{ TXT_PRINT, L"&Štampaj...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Štampaj…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"&Podešavanje stranice…" },
         LocalizedText{ TXT_COPY, L"&Kopiraj\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Izaberi sve\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Pronađi...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Pronađi…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Pronađi sljedeće\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Pronađi prethodno\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"O programu" },
@@ -21231,21 +21305,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"prikazaće se tek kad izaberete tu karticu. Neće se prikazati ako je datoteka u istoriji već "
             L"označena kao preuzeta.\r\n\r\nPOŠTA\r\nAko koristite IMAP ili IMAPS, prvo izaberite fasciklu. "
             L"Nepročitane poruke ostaju nepročitane na serveru. Kliknite na poruku da je pročitate, kao i "
-            L"kod POP3 ili POP3S.\r\n\r\nSNIMANJE STRANICE\r\nU meniju Alati možete snimiti vidljivo "
-            L"područje (Ctrl+Shift+S) ili cijelu stranicu. Izaberite format i mjesto u dijalogu Windowsa.\r\n"
-            L"\r\nMREŽNA ZAŠTITA I PODEŠAVANJA\r\nStatusna traka prikazuje učitavanje i adresu veze ispod "
-            L"pokazivača. Mrežni dnevnik prikazuje blokirane zahtjeve. U mrežnim izuzecima možete dozvoliti "
-            L"domene za tekući sajt. Da biste dozvolili veze između sajtova, dodajte njihove domene u istu "
-            L"grupu.\r\n\r\nCtrl+G otvara podešavanja. U opštim podešavanjima možete podebljati naslov "
-            L"aktivne kartice i umjesto pregleda prije štampanja koristiti Windowsov dijalog za "
-            L"štampanje.\r\n\r\nPrikaz → Prikazuj samo kao tekst\r\nIzbor važi za trenutni domen. "
-            L"Podrazumijevani režim izaberite u podešavanjima. Možete popuniti i poslati obrasce koji ne "
-            L"zahtijevaju JavaScript. Zvuk je isključen. U tekstualnom prikazu slike se prikazuju kao "
-            L"veze.\r\n\r\nUnesite gopher:// za Gopher ili gophers:// za vezu "
-            L"šifrovanu pomoću TLS-a.\r\n\r\nNakon promjene podešavanja proksija ponovo pokrenite "
-            L"WebScape.\r\n\r\nNa kartici Istorija možete zasebno obrisati istoriju, kolačiće i sačuvane "
-            L"podatke iz obrazaca. Prijedloge u obrascima i automatsko dovršavanje adresa i upita možete "
-            L"isključiti nezavisno jedno od drugog. Lozinke se ne prikazuju u prijedlozima. Nakon brisanja "
+            L"kod POP3 ili POP3S.\r\n\r\nSNIMCI EKRANA\r\nU meniju Alati možete snimiti vidljivo područje "
+            L"(Ctrl+Shift+S), cijelu stranicu ili cijeli prozor pregledača. Izaberite format i mjesto u "
+            L"dijalogu Windowsa.\r\n\r\nMREŽNA ZAŠTITA I PODEŠAVANJA\r\nStatusna traka prikazuje učitavanje "
+            L"i adresu veze ispod pokazivača. Mrežni dnevnik prikazuje blokirane zahtjeve. U mrežnim "
+            L"izuzecima možete dozvoliti domene za tekući sajt. Da biste dozvolili veze između sajtova, "
+            L"dodajte njihove domene u istu grupu.\r\n\r\nCtrl+G otvara podešavanja. U opštim podešavanjima "
+            L"možete podebljati naslov aktivne kartice i umjesto pregleda prije štampanja koristiti "
+            L"Windowsov dijalog za štampanje.\r\n\r\nPrikaz → Prikazuj samo kao tekst\r\nIzbor važi za "
+            L"trenutni domen. Podrazumijevani režim izaberite u podešavanjima. Možete popuniti i poslati "
+            L"obrasce koji ne zahtijevaju JavaScript. Zvuk je isključen. U tekstualnom prikazu slike se "
+            L"prikazuju kao veze.\r\n\r\nUnesite gopher:// za Gopher ili gophers:// za vezu šifrovanu pomoću "
+            L"TLS-a.\r\n\r\nNakon promjene podešavanja proksija ponovo pokrenite WebScape.\r\n\r\nNa kartici "
+            L"Istorija možete zasebno obrisati istoriju, kolačiće i sačuvane podatke iz obrazaca. Prijedloge "
+            L"u obrascima i automatsko dovršavanje adresa i upita možete isključiti nezavisno jedno od "
+            L"drugog. Lozinke se ne prikazuju u prijedlozima. Nakon brisanja "
             L"kolačića možda ćete se morati ponovo prijaviti na neke sajtove." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Nova kartica" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Gotovo" },
@@ -21274,12 +21348,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Nova kartica\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Ponovo otvori zatvorenu karticu\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Novi prozor\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Otvori datoteku...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Otvori datoteku…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Zatvori karticu\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Kopiraj &naslov stranice" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Kopiraj &adresu stranice" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Zatvori karticu" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Sačuvaj kao...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Sačuvaj kao…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"&Sačuvaj stranicu kao…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Pošalji &vezu…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"&Rad van mreže" },
@@ -21303,8 +21377,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Prikazuj samo kao tekst" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Isključi &zvuk\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Uključi &zvuk\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Snimi vidljivo područje...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Snimi cijelu stranicu..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Snimi vidljivo područje…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Snimi cijelu stranicu…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Snimi &prozor…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Nazad\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Naprijed\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Idi &nazad\tAlt+Left" },
@@ -21314,7 +21389,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Zaustavi\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Početna\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Jedan nivo gore\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Otvori a&dresu…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Otvori a&dresu\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Traži\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Izaberi pretraživač" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Istorija" },
@@ -21327,8 +21402,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Dodaj zabilješku\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Dodaj sve kartice u zabilješke\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"&Dodaj kanal u zabilješke" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Ukloni zabilješku" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Upravljaj zabilješkama...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Ukloni zabilješku…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Upravljaj zabilješkama\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Opcije" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Podešavanja\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Alati" },
@@ -21337,10 +21412,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Dozvoli &kolačiće" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Blokiraj &kolačiće" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Preuzimanja\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Mrežni dnevnik..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Mrežni izuzeci..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Mrežni dnevnik" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Mrežni izuzeci" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Ažuriraj liste filtera sada" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Nastavke..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Nastavke" },
         LocalizedText{ TXT_MENU_HELP, L"&Pomoć" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Pomoć\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&O programu" },
@@ -21394,7 +21469,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Izbrišite" },
         LocalizedText{ TXT_CLEAR_DATA, L"Brisanje podataka" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Premeniti ime" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domene grupe..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Domene grupe" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Izuzetak se primjenjuje samo između domena u istoj grupi." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Zatvaraj kartice dvoklikom" },
@@ -21424,8 +21499,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Windows Registry" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML u profilu korisnika roaminga" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Koristite lični filter:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registruj kao podrazumijevani pregledač..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Proširenja..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Registruj kao podrazumijevani pregledač" },
+        LocalizedText{ TXT_EXTENSIONS, L"Proširenja" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Otkaži" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Mrežni izuzeci" },
@@ -21452,9 +21527,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Otvori" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Nova fascikla" },
         LocalizedText{ TXT_RENAME, L"&Preimenuj" },
-        LocalizedText{ TXT_MOVE, L"&Premjesti..." },
+        LocalizedText{ TXT_MOVE, L"&Premjesti…" },
         LocalizedText{ TXT_DELETE, L"&Izbriši" },
-        LocalizedText{ TXT_IMPORT, L"&Uvezi..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Izbriši…" },
+        LocalizedText{ TXT_IMPORT, L"&Uvezi…" },
         LocalizedText{ TXT_ADDRESS, L"Adresa:" },
         LocalizedText{ TXT_SAVE, L"Sačuvaj" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Otkaži" },
@@ -21541,9 +21617,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Izvezi..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Uvezi fasciklu..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Izvezi u fasciklu..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Izvezi…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Uvezi fasciklu…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Izvezi u fasciklu…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Zadrži strukturu fascikli" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Prečice" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Samo izabrano" },
@@ -21669,7 +21745,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_EDIT_THE_PAGE, L"Redigiraj stranicu" },
         LocalizedText{ TXT_FIND_IN_THE_PAGE, L"Nađi na stranici" },
         LocalizedText{ TXT_CAPTURE_THE_PAGE, L"Snimanje stranice" },
-        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Čuvanje snimka stranice" },
+        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Čuvanje snimka ekrana" },
         LocalizedText{ TXT_PRINT_THE_WEB_PAGE, L"Stampati web stranicu" },
         LocalizedText{ TXT_THE_INVALID_ADDRESS_COULD_NOT_BE_REMOVED_FROM,
             L"Nevaljan adres nije mogao biti uklonjen iz XML istorije." },
@@ -21813,9 +21889,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Jačina zvuka" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Kopiraj adresu &e-pošte" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Kopiraj broj &telefona" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Sačuvaj &cilj kao..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Sačuvaj &cilj kao…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Kopiranje adrese veza" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Sačuvanje slike kao..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Sačuvanje slike kao…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Kopiranje slike" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Kopiranje slike" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -21831,7 +21907,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_BE, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Звесткі пра старонку" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Звесткі пра старонку...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Звесткі пра старонку\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"Інструменты &распрацоўшчыка\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Адкрыццё інструментаў распрацоўшчыка" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Медыя" },
@@ -21852,11 +21928,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Не ўдалося захаваць медыяфайл." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Гэта медыя недаступнае ў выглядзе асобнага файла." },
         LocalizedText{ TXT_PRINT_FAILED, L"Друк не ўдаўся." },
-        LocalizedText{ TXT_PRINT, L"&Друкаваць...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Друкаваць…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Па&раметры старонкі…" },
         LocalizedText{ TXT_COPY, L"&Капіяваць\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Вылучыць усё\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Знайсці...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Знайсці…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Знайсці далей\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Знайсці папярэдняе\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Пра праграму" },
@@ -21942,20 +22018,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"не з’явіцца, калі ў гісторыі файл ужо пазначаны як спампаваны.\r\n\r\nПОШТА\r\nКалі вы "
             L"карыстаецеся IMAP або IMAPS, спачатку выберыце папку. Непрачытаныя лісты застануцца на серверы "
             L"непрачытанымі. Каб прачытаць ліст, націсніце на яго, як і пры выкарыстанні POP3 або POP3S.\r\n"
-            L"\r\nЗАХОП ВЫЯВЫ СТАРОНКІ\r\nУ меню «Інструменты» можна зрабіць здымак бачнай вобласці "
-            L"(Ctrl+Shift+S) або ўсёй старонкі. Выберыце фармат і месца захавання ў дыялогу Windows.\r\n\r\n"
-            L"АБАРОНА СЕТКІ І НАЛАДЫ\r\nРадок стану паказвае ход загрузкі і адрас спасылкі пад "
-            L"паказальнікам. У сеткавым журнале пералічаны заблакаваныя запыты. У сеткавых выключэннях можна "
-            L"дазволіць дамены для бягучага сайта. Каб дазволіць злучэнні паміж сайтамі, дадайце іх дамены ў "
-            L"адну групу.\r\n\r\nCtrl+G адкрывае налады. У агульных наладах можна вылучыць назву актыўнай "
-            L"карткі тлустым шрыфтам і замест папярэдняга прагляду выкарыстоўваць акно друку Windows.\r\n\r\n"
-            L"Прагляд → Паказваць толькі як тэкст\r\nВыбар дзейнічае для бягучага дамена. Прадвызначаны "
-            L"рэжым выберыце ў наладах. Можна запаўняць і адпраўляць формы, для якіх не патрэбны JavaScript. "
-            L"Гук выключаны. У тэкставым рэжыме замест выяў паказваюцца спасылкі.\r\n\r\nДля Gopher увядзіце "
-            L"gopher://, а для злучэння з шыфраваннем TLS — gophers://.\r\n\r\nПасля змены налад проксі "
-            L"перазапусціце WebScape.\r\n\r\nНа ўкладцы «Гісторыя» можна асобна выдаліць гісторыю, файлы "
-            L"cookie і захаваныя даныя формаў. Падказкі ў формах і аўтадапаўненне адрасоў і запытаў можна "
-            L"выключыць незалежна адно ад аднаго. Паролі не паказваюцца ў падказках. Пасля выдалення файлаў "
+            L"\r\nЗДЫМКІ ЭКРАНА\r\nУ меню «Інструменты» можна зрабіць здымак бачнай вобласці (Ctrl+Shift+S), "
+            L"усёй старонкі або ўсяго акна браўзера. Выберыце фармат і месца захавання ў дыялогу "
+            L"Windows.\r\n\r\nАБАРОНА СЕТКІ І НАЛАДЫ\r\nРадок стану паказвае ход загрузкі і адрас спасылкі "
+            L"пад паказальнікам. У сеткавым журнале пералічаны заблакаваныя запыты. У сеткавых выключэннях "
+            L"можна дазволіць дамены для бягучага сайта. Каб дазволіць злучэнні паміж сайтамі, дадайце іх "
+            L"дамены ў адну групу.\r\n\r\nCtrl+G адкрывае налады. У агульных наладах можна вылучыць назву "
+            L"актыўнай карткі тлустым шрыфтам і замест папярэдняга прагляду выкарыстоўваць акно друку "
+            L"Windows.\r\n\r\nПрагляд → Паказваць толькі як тэкст\r\nВыбар дзейнічае для бягучага дамена. "
+            L"Прадвызначаны рэжым выберыце ў наладах. Можна запаўняць і адпраўляць формы, для якіх не "
+            L"патрэбны JavaScript. Гук выключаны. У тэкставым рэжыме замест выяў паказваюцца "
+            L"спасылкі.\r\n\r\nДля Gopher увядзіце gopher://, а для злучэння з шыфраваннем TLS — "
+            L"gophers://.\r\n\r\nПасля змены налад проксі перазапусціце WebScape.\r\n\r\nНа ўкладцы "
+            L"«Гісторыя» можна асобна выдаліць гісторыю, файлы cookie і захаваныя даныя формаў. Падказкі ў "
+            L"формах і аўтадапаўненне адрасоў і запытаў можна выключыць незалежна адно ад аднаго. Паролі не "
+            L"паказваюцца ў падказках. Пасля выдалення файлаў "
             L"cookie на некаторых сайтах можа спатрэбіцца ўвайсці зноў." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Новая картка" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Гатова" },
@@ -21984,12 +22061,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Новая картка\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Зноў адкрыць закрытую картку\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Новае акно\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Адкрыць файл...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Адкрыць файл…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Закрыць картку\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Скапіяваць &загаловак старонкі" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Скапіяваць &адрас старонкі" },
         LocalizedText{ TXT_TAB_CLOSE, L"За&крыць укладку" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Захаваць старонку як...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Захаваць старонку як…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Захаваць &старонку як…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Даслац&ь спасылку…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Праца па-&за сеткаю" },
@@ -22013,8 +22090,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Паказваць толькі як тэкст" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Выключыць &гук\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Уключыць &гук\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Зняць бачную вобласць...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Зняць усю старонку..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Зняць бачную вобласць…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Зняць усю старонку…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Здымак &акна…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Назад\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Наперад\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Перайсці на&зад\tAlt+Left" },
@@ -22024,7 +22102,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Спыніць\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Хатняя старонка\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&На ўзровень вышэй\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Адчыніць &месца…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Адчыніць &месца\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Пошук\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Выбраць пошукавую сістэму" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Гісторыя" },
@@ -22037,8 +22115,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Дадаць картку ў закладкі\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Дадаць усе карткі ў закладкі\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Дадаць &стужку ў закладкі" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Выдаліць закладку" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Кіраванне закладкамі...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Выдаліць закладку…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Кіраванне закладкамі\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Параметры" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Налады\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Інструменты" },
@@ -22047,10 +22125,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Дазволіць файлы &cookie" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Заблакіраваць файлы &cookie" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Спампоўванні\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Сеткавы журнал..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Сеткавыя выключэнні..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Сеткавы журнал" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Сеткавыя выключэнні" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Абнавіць спісы фільтраў зараз" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Налады..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Налады" },
         LocalizedText{ TXT_MENU_HELP, L"&Даведка" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Даведка\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Пра праграму" },
@@ -22105,7 +22183,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Выдаліць" },
         LocalizedText{ TXT_CLEAR_DATA, L"Ачыстка даных" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Перазвучыць" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Группы даменаў..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Группы даменаў" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Выключэнні прымяняюцца толькі паміж даменамі ў той жа групе." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Закрываць укладкі падвойнай пстрычкай" },
@@ -22135,8 +22213,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Рэгістр Windows" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML у профілі карыстальніка роумінгу" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Выкарыстоўвайце асабісты спіс фільтраў:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Зарэгістраваць як прадвызначаны браўзер..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Пашырэнні..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Зарэгістраваць як прадвызначаны браўзер" },
+        LocalizedText{ TXT_EXTENSIONS, L"Пашырэнні" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Скасаваць" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Сеткавыя выключэнні" },
@@ -22164,9 +22242,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Адкрыць" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Новая папка" },
         LocalizedText{ TXT_RENAME, L"&Перайменаваць" },
-        LocalizedText{ TXT_MOVE, L"&Перамясціць..." },
+        LocalizedText{ TXT_MOVE, L"&Перамясціць…" },
         LocalizedText{ TXT_DELETE, L"&Выдаліць" },
-        LocalizedText{ TXT_IMPORT, L"&Імпартаваць..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Выдаліць…" },
+        LocalizedText{ TXT_IMPORT, L"&Імпартаваць…" },
         LocalizedText{ TXT_ADDRESS, L"Адрас:" },
         LocalizedText{ TXT_SAVE, L"Захаваць" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Скасаваць" },
@@ -22253,9 +22332,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Экспартаваць..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Імпартаваць папку..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Экспартаваць у папку..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Экспартаваць…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Імпартаваць папку…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Экспартаваць у папку…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Захаваць структуру папак" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Цэтлікі" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Толькі выбранае" },
@@ -22382,7 +22461,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_EDIT_THE_PAGE, L"Выдаваць старонку" },
         LocalizedText{ TXT_FIND_IN_THE_PAGE, L"Знайдзіце на старонцы" },
         LocalizedText{ TXT_CAPTURE_THE_PAGE, L"Захоп выявы старонкі" },
-        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Захаванне здымка старонкі" },
+        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Захаванне здымка экрана" },
         LocalizedText{ TXT_PRINT_THE_WEB_PAGE, L"Друкуйце вэб-старонку" },
         LocalizedText{ TXT_THE_INVALID_ADDRESS_COULD_NOT_BE_REMOVED_FROM,
             L"Недаступны адрас не мог быць выдалены з гісторыі XML." },
@@ -22526,9 +22605,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Гучнасць" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Капіяваць адрас &электроннай пошты" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Капіяваць нумар &тэлефона" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Захаваць &мэту як..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Захаваць &мэту як…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Капіяваць спасылку" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Займаць малюнак як..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Займаць малюнак як…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Копійнае малюнка" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Копія адрас малюнка" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -22544,7 +22623,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_BG, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Информация за страницата" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Информация за страницата...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Информация за страницата\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"Инструменти за &разработчици\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Отваряне на инструментите за разработчици" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Медия" },
@@ -22565,11 +22644,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Медийният файл не можа да бъде запазен." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Тази медия не е достъпна като отделен файл." },
         LocalizedText{ TXT_PRINT_FAILED, L"Печатът е неуспешен." },
-        LocalizedText{ TXT_PRINT, L"&Отпечатване...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Отпечатване…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"&Настройка на страницата…" },
         LocalizedText{ TXT_COPY, L"&Копиране\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Избиране на всичко\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Намери...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Намери…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Намери следващото\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Намери предишното\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"За програмата" },
@@ -22656,16 +22735,16 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"запис се появява едва когато изберете раздела. Той не се отваря, ако файлът вече е отбелязан "
             L"като изтеглен в историята.\r\n\r\nПОЩА\r\nПри IMAP или IMAPS първо изберете папка. "
             L"Непрочетените съобщения остават непрочетени на сървъра. Щракнете върху съобщението, за да "
-            L"го прочетете, както при POP3 или POP3S.\r\n\r\nЗАСНЕМАНЕ НА СТРАНИЦАТА\r\nВ менюто "
-            L"„Инструменти“ можете да заснемете видимата област (Ctrl+Shift+S) или цялата страница. Изберете "
-            L"формат и местоположение в диалоговия прозорец на Windows.\r\n\r\nМРЕЖОВА ЗАЩИТА И НАСТРОЙКИ\r\n"
-            L"Лентата на състоянието показва зареждането и адреса на връзката под показалеца. Мрежовият "
-            L"дневник показва блокираните заявки. В мрежовите изключения можете да разрешите домейни за "
-            L"текущия сайт. За да разрешите връзките между сайтовете, добавете домейните им в една и съща "
-            L"група.\r\n\r\nCtrl+G отваря настройките. В общите настройки можете да покажете заглавието на "
-            L"текущия раздел с получер шрифт и да използвате прозореца за печат на Windows вместо "
-            L"предварителния преглед.\r\n\r\nИзглед → Показвай само като текст\r\nИзборът важи за текущия "
-            L"домейн. Изберете режима по подразбиране в настройките. Можете да попълвате и изпращате "
+            L"го прочетете, както при POP3 или POP3S.\r\n\r\nЕКРАННИ СНИМКИ\r\nВ менюто „Инструменти“ можете "
+            L"да заснемете видимата област (Ctrl+Shift+S), цялата страница или целия прозорец на браузъра. "
+            L"Изберете формат и местоположение в диалоговия прозорец на Windows.\r\n\r\nМРЕЖОВА ЗАЩИТА И "
+            L"НАСТРОЙКИ\r\nЛентата на състоянието показва зареждането и адреса на връзката под показалеца. "
+            L"Мрежовият дневник показва блокираните заявки. В мрежовите изключения можете да разрешите "
+            L"домейни за текущия сайт. За да разрешите връзките между сайтовете, добавете домейните им в "
+            L"една и съща група.\r\n\r\nCtrl+G отваря настройките. В общите настройки можете да покажете "
+            L"заглавието на текущия раздел с получер шрифт и да използвате прозореца за печат на Windows "
+            L"вместо предварителния преглед.\r\n\r\nИзглед → Показвай само като текст\r\nИзборът важи за "
+            L"текущия домейн. Изберете режима по подразбиране в настройките. Можете да попълвате и изпращате "
             L"формуляри, които не изискват JavaScript. Звукът е изключен. В текстов режим изображенията се "
             L"показват като връзки.\r\n\r\nЗа Gopher въведете gopher://, а за връзка с шифроване чрез TLS — "
             L"gophers://.\r\n"
@@ -22703,12 +22782,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Нов раздел\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Повторно отваряне на затворен раздел\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Нов прозорец\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Отваряне на файл...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Отваряне на файл…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Затваряне на раздела\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Копиране на &заглавието на страницата" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Копиране на &адреса на страницата" },
         LocalizedText{ TXT_TAB_CLOSE, L"Зат&варяне на раздела" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Запазване като...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Запазване като…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Запис на страницата &като…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Изпра&щане на връзката…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Ра&бота извън мрежата" },
@@ -22732,8 +22811,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Показвай само като текст" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Изключване на &звука\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Включване на &звука\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Заснеми видимата област...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Заснеми цялата страница..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Заснеми видимата област…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Заснеми цялата страница…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Заснеми &прозореца…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Назад\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Напред\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Отиди на&зад\tAlt+Left" },
@@ -22743,7 +22823,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Спиране\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Начало\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Едно ниво нагоре\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Отваряне на &адрес…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Отваряне на &адрес\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Търсене\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Избор на търсачка" },
         LocalizedText{ TXT_MENU_HISTORY, L"&История" },
@@ -22757,8 +22837,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL,
             L"&Добавяне на всички раздели към отметките\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Добавяне на &канал към отметките" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Премахване на отметката" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Управление на отметки...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Премахване на отметката…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Управление на отметки\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Опции" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Настройки\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Инструменти" },
@@ -22767,10 +22847,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Разрешаване на &бисквитки" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Блокиране на &бисквитки" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Изтегляния\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Мрежов дневник..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Мрежови изключения..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Мрежов дневник" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Мрежови изключения" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Актуализиране на списъците с филтри сега" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Настройки..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Настройки" },
         LocalizedText{ TXT_MENU_HELP, L"&Помощ" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Помощ\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&За програмата" },
@@ -22828,7 +22908,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Изтриване" },
         LocalizedText{ TXT_CLEAR_DATA, L"Изчистване на данните" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Преименуване" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Группи на домейни..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Группи на домейни" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Изключенията се прилагат само между домени от една и съща група." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Затваряне на разделите с двойно щракване" },
@@ -22858,8 +22938,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Регистър на Windows" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML в профила на роуминг потребителя" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Използвайте списък с лични филтри:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Регистриране като браузър по подразбиране..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Разширения..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Регистриране като браузър по подразбиране" },
+        LocalizedText{ TXT_EXTENSIONS, L"Разширения" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Отказ" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Мрежови изключения" },
@@ -22887,9 +22967,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Отваряне" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Нова папка" },
         LocalizedText{ TXT_RENAME, L"&Преименуване" },
-        LocalizedText{ TXT_MOVE, L"&Преместване..." },
+        LocalizedText{ TXT_MOVE, L"&Преместване…" },
         LocalizedText{ TXT_DELETE, L"&Изтриване" },
-        LocalizedText{ TXT_IMPORT, L"&Импортиране..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Изтриване…" },
+        LocalizedText{ TXT_IMPORT, L"&Импортиране…" },
         LocalizedText{ TXT_ADDRESS, L"Адрес:" },
         LocalizedText{ TXT_SAVE, L"Запази" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Отказ" },
@@ -22977,9 +23058,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Експортиране..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Импортиране на папка..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Експортиране в папка..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Експортиране…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Импортиране на папка…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Експортиране в папка…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Запазване на структурата на папките" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Преки пътища" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Само избраните" },
@@ -23259,9 +23340,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Сила на звука" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Копиране на &имейл адреса" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Копиране на &телефонния номер" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Запиши &целта като..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Запиши &целта като…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Копиране на препратка" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Запази изображението като..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Запази изображението като…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Копиране на изображението" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Копиране на адреса" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -23277,7 +23358,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_MK, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Информации за страницата" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Информации за страницата...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Информации за страницата\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"Алатки за &развој\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Отворање на алатките за развој" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Медиуми" },
@@ -23298,11 +23379,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Медиумската датотека не можеше да се зачува." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Овој медиум не е достапен како посебна датотека." },
         LocalizedText{ TXT_PRINT_FAILED, L"Печатењето не успеа." },
-        LocalizedText{ TXT_PRINT, L"&Печати...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Печати…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Пост&авување на страницата…" },
         LocalizedText{ TXT_COPY, L"&Копирај\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Избери сè\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Најди...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Најди…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Најди следно\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Најди претходно\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"За програмата" },
@@ -23392,23 +23473,24 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"во заднина, прозорецот за зачувување се појавува дури кога ќе го изберете јазичето. Не се "
             L"отвора ако датотеката во историјата е веќе означена како преземена.\r\n\r\nПОШТА\r\nАко "
             L"користите IMAP или IMAPS, прво изберете папка. Непрочитаните пораки остануваат непрочитани на "
-            L"серверот. Кликнете на пораката за да ја прочитате, како и со POP3 или POP3S.\r\n\r\nСНИМАЊЕ НА "
-            L"СТРАНИЦАТА\r\nВо менито „Алатки“ можете да ја снимите видливата област (Ctrl+Shift+S) или "
-            L"целата страница. Изберете формат и место во дијалогот на Windows.\r\n\r\nМРЕЖНА ЗАШТИТА И "
-            L"ПОСТАВКИ\r\nСтатусната лента го прикажува вчитувањето и адресата на врската под покажувачот. "
-            L"Мрежниот дневник ги прикажува блокираните барања. Во мрежните исклучоци може да дозволите "
-            L"домени за тековното мрежно место. За да дозволите врски меѓу веб-локации, додајте ги нивните "
-            L"домени во иста група.\r\n\r\nCtrl+G ги отвора поставките. Во општите поставки може да го "
-            L"прикажете насловот на активното јазиче со задебелени букви и да го користите прозорецот за "
-            L"печатење на Windows наместо прегледот пред печатење.\r\n\r\nПоглед → Прикажувај само како "
-            L"текст\r\nИзборот важи за тековниот домен. Изберете го стандардниот режим во поставките. Може "
-            L"да пополнувате и испраќате формулари за кои не е потребен JavaScript. Звукот е исклучен. Во "
-            L"текстуален режим сликите се прикажуваат како врски.\r\n\r\nВнесете gopher:// за Gopher или "
-            L"gophers:// за врска шифрирана со TLS.\r\n\r\nПо промена на поставките на посредничкиот сервер, "
-            L"рестартирајте го WebScape.\r\n\r\nВо јазичето „Историја“ може одделно да ги избришете "
-            L"историјата, колачињата и зачуваните податоци од обрасците. Предлозите во обрасците и "
-            L"автоматското дополнување на адреси и пребарувања може да се исклучат одделно. Лозинките не се "
-            L"прикажуваат во предлозите. По бришењето на колачињата можеби ќе треба повторно да се најавите "
+            L"серверот. Кликнете на пораката за да ја прочитате, како и со POP3 или POP3S.\r\n\r\nСНИМКИ НА "
+            L"ЕКРАНОТ\r\nВо менито „Алатки“ можете да ја снимите видливата област (Ctrl+Shift+S), целата "
+            L"страница или целиот прозорец на прелистувачот. Изберете формат и место во дијалогот на "
+            L"Windows.\r\n\r\nМРЕЖНА ЗАШТИТА И ПОСТАВКИ\r\nСтатусната лента го прикажува вчитувањето и "
+            L"адресата на врската под покажувачот. Мрежниот дневник ги прикажува блокираните барања. Во "
+            L"мрежните исклучоци може да дозволите домени за тековното мрежно место. За да дозволите врски "
+            L"меѓу веб-локации, додајте ги нивните домени во иста група.\r\n\r\nCtrl+G ги отвора поставките. "
+            L"Во општите поставки може да го прикажете насловот на активното јазиче со задебелени букви и да "
+            L"го користите прозорецот за печатење на Windows наместо прегледот пред печатење.\r\n\r\nПоглед "
+            L"→ Прикажувај само како текст\r\nИзборот важи за тековниот домен. Изберете го стандардниот "
+            L"режим во поставките. Може да пополнувате и испраќате формулари за кои не е потребен "
+            L"JavaScript. Звукот е исклучен. Во текстуален режим сликите се прикажуваат како "
+            L"врски.\r\n\r\nВнесете gopher:// за Gopher или gophers:// за врска шифрирана со TLS.\r\n\r\nПо "
+            L"промена на поставките на посредничкиот сервер, рестартирајте го WebScape.\r\n\r\nВо јазичето "
+            L"„Историја“ може одделно да ги избришете историјата, колачињата и зачуваните податоци од "
+            L"обрасците. Предлозите во обрасците и автоматското дополнување на адреси и пребарувања може да "
+            L"се исклучат одделно. Лозинките не се прикажуваат во предлозите. По бришењето на колачињата "
+            L"можеби ќе треба повторно да се најавите "
             L"на некои веб-локации." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Ново јазиче" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Готово" },
@@ -23437,12 +23519,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Ново јазиче\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Отвори го затвореното јазиче повторно\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Нов прозорец\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Отвори датотека...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Отвори датотека…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Затвори го јазичето\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Копирај го &насловот на страницата" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Копирај ја &адресата на страницата" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Затвори го јазичето" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Сними страница како...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Сними страница како…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Сними ја страницата &како…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Испра&ти ја врската…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"&Работи локално" },
@@ -23466,8 +23548,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Прикажувај само како текст" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Исклучи &звук\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Вклучи &звук\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Сними ја видливата област...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Сними ја целата страница..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Сними ја видливата област…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Сними ја целата страница…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Сними го &прозорецот…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Назад\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Напред\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Оди на&зад\tAlt+Left" },
@@ -23477,7 +23560,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Стоп\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Почетна\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Едно ниво нагоре\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Отвори &локација…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Отвори &локација\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Пребарај\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Избери пребарувач" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Историја" },
@@ -23490,8 +23573,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Додај обележувач\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Обележи ги сите јазичиња\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Додај &канал во обележувачите" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Отстрани го обележувачот" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Управувај со обележувачите...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Отстрани го обележувачот…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Управувај со обележувачите\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Опции" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Поставки\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Алатки" },
@@ -23500,10 +23583,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Дозволи &колачиња" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Блокирај &колачиња" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Преземања\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Мрежен дневник..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Мрежни исклучоци..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Мрежен дневник" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Мрежни исклучоци" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Ажурирај ги списоците со филтри сега" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Настройки..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Настройки" },
         LocalizedText{ TXT_MENU_HELP, L"&Помош" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Помош\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&За програмата" },
@@ -23560,7 +23643,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Избриши" },
         LocalizedText{ TXT_CLEAR_DATA, L"Бришење на податоците" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Преименовање" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Групи на домени..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Групи на домени" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Исклучувањата се применуваат само помеѓу домените во истата група." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Затворај картички со двоен клик" },
@@ -23590,8 +23673,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Регистар на Windows" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML во профилот на корисникот за роуминг" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Користете личен список на филтри:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Регистрирај како стандарден прелистувач..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Додатоци..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Регистрирај како стандарден прелистувач" },
+        LocalizedText{ TXT_EXTENSIONS, L"Додатоци" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Откажи" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Мрежни исклучоци" },
@@ -23619,9 +23702,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Отвори" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Нова папка" },
         LocalizedText{ TXT_RENAME, L"&Преименувај" },
-        LocalizedText{ TXT_MOVE, L"&Премести..." },
+        LocalizedText{ TXT_MOVE, L"&Премести…" },
         LocalizedText{ TXT_DELETE, L"&Избриши" },
-        LocalizedText{ TXT_IMPORT, L"&Увези..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Избриши…" },
+        LocalizedText{ TXT_IMPORT, L"&Увези…" },
         LocalizedText{ TXT_ADDRESS, L"Адреса:" },
         LocalizedText{ TXT_SAVE, L"Зачувај" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Откажи" },
@@ -23708,9 +23792,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Извези..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Увези папка..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Извези во папка..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Извези…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Увези папка…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Извези во папка…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Задржи ја структурата на папките" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Кратенки" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Само изборот" },
@@ -23988,9 +24072,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Гласност" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Копирај ја адресата за &е-пошта" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Копирај го &телефонскиот број" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Зачувај ја &целта како..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Зачувај ја &целта како…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Копирање на адреса" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Зачувајте слики како..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Зачувајте слики како…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Копирана слика" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Копирање на адреса на сликата" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -24006,7 +24090,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_SR, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Подаци о страници" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Подаци о страници...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Подаци о страници\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"&Развојни алати\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Отварање развојних алата" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Медији" },
@@ -24027,11 +24111,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Медијска датотека није могла да се сачува." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Овај медиј није доступан као засебна датотека." },
         LocalizedText{ TXT_PRINT_FAILED, L"Штампање није успело." },
-        LocalizedText{ TXT_PRINT, L"&Одштампај...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Одштампај…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"&Подешавање странице…" },
         LocalizedText{ TXT_COPY, L"&Копирај\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Изабери све\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Пронађи...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Пронађи…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Пронађи следеће\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Пронађи претходно\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"О програму" },
@@ -24118,20 +24202,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"језичак. Неће се приказати ако је датотека у историји већ означена као преузета.\r\n\r\n"
             L"ПОШТА\r\nАко користите IMAP или IMAPS, прво изаберите фасциклу. Непрочитане поруке остају "
             L"непрочитане на серверу. Кликните на поруку да бисте је прочитали, као и код POP3 или POP3S.\r\n"
-            L"\r\nСНИМАЊЕ СТРАНИЦЕ\r\nУ менију Алатке можете да снимите видљиву област (Ctrl+Shift+S) или "
-            L"целу страницу. Изаберите формат и место у дијалогу Windows-а.\r\n\r\nМРЕЖНА ЗАШТИТА И "
-            L"ПОДЕШАВАЊА\r\nСтатусна трака приказује учитавање и адресу везе испод показивача. Мрежни "
-            L"дневник приказује блокиране захтеве. У мрежним изузецима можете да дозволите домене за "
-            L"тренутни сајт. Да бисте дозволили везе између сајтова, додајте њихове домене у исту групу.\r\n"
-            L"\r\nCtrl+G отвара подешавања. У општим подешавањима можете подебљати наслов активног језичка и "
-            L"уместо прегледа пре штампања користити прозор за штампање система Windows.\r\n\r\nПриказ → "
-            L"Приказуј само као текст\r\nИзбор важи за тренутни домен. Подразумевани режим изаберите у "
-            L"подешавањима. Можете попунити и послати обрасце који не захтевају JavaScript. Звук је "
-            L"искључен. У текстуалном режиму слике се приказују као везе.\r\n\r\nУнесите gopher:// за Gopher "
-            L"или gophers:// за везу шифровану помоћу TLS-а.\r\n\r\nНакон промене подешавања посредничког "
-            L"сервера поново покрените WebScape.\r\n\r\nУ одељку „Историја“ можете засебно обрисати "
-            L"историју, колачиће и сачуване податке образаца. Предлоге у обрасцима и аутоматско довршавање "
-            L"адреса и упита можете искључити независно једно од другог. Лозинке се не приказују у "
+            L"\r\nСНИМЦИ ЕКРАНА\r\nУ менију Алатке можете да снимите видљиву област (Ctrl+Shift+S), целу "
+            L"страницу или цео прозор прегледача. Изаберите формат и место у дијалогу "
+            L"Windows-а.\r\n\r\nМРЕЖНА ЗАШТИТА И ПОДЕШАВАЊА\r\nСтатусна трака приказује учитавање и адресу "
+            L"везе испод показивача. Мрежни дневник приказује блокиране захтеве. У мрежним изузецима можете "
+            L"да дозволите домене за тренутни сајт. Да бисте дозволили везе између сајтова, додајте њихове "
+            L"домене у исту групу.\r\n\r\nCtrl+G отвара подешавања. У општим подешавањима можете подебљати "
+            L"наслов активног језичка и уместо прегледа пре штампања користити прозор за штампање система "
+            L"Windows.\r\n\r\nПриказ → Приказуј само као текст\r\nИзбор важи за тренутни домен. "
+            L"Подразумевани режим изаберите у подешавањима. Можете попунити и послати обрасце који не "
+            L"захтевају JavaScript. Звук је искључен. У текстуалном режиму слике се приказују као "
+            L"везе.\r\n\r\nУнесите gopher:// за Gopher или gophers:// за везу шифровану помоћу "
+            L"TLS-а.\r\n\r\nНакон промене подешавања посредничког сервера поново покрените "
+            L"WebScape.\r\n\r\nУ одељку „Историја“ можете засебно обрисати историју, колачиће и сачуване "
+            L"податке образаца. Предлоге у обрасцима и аутоматско довршавање адреса и упита можете искључити "
+            L"независно једно од другог. Лозинке се не приказују у "
             L"предлозима. Након брисања колачића можда ћете морати поново да се пријавите на неке сајтове." },
         LocalizedText{ TXT_NEW_TAB_TITLE, L"Нови језичак" },
         LocalizedText{ TXT_NAVIGATION_COMPLETE, L"Готово" },
@@ -24160,12 +24245,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Нови језичак\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Поново отвори затворени језичак\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Нови прозор\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Отвори датотеку...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Отвори датотеку…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Затвори језичак\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Копирај &наслов странице" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Копирај &адресу странице" },
         LocalizedText{ TXT_TAB_CLOSE, L"&Затвори картицу" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Сачувај страницу као...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Сачувај страницу као…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"&Сачувај страну као…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"По&шаљи везу…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Рад &ван мреже" },
@@ -24189,8 +24274,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Приказуј само као текст" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Искључи &звук\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Укључи &звук\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Сними видљиву област...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Сними целу страницу..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Сними видљиву област…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Сними целу страницу…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Сними &прозор…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Назад\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Напред\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Иди на&зад\tAlt+Left" },
@@ -24200,7 +24286,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Заустави\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Почетна\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&Један ниво навише\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Отвори а&дресу…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Отвори а&дресу\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Претражи\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Изабери претраживач" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Историја" },
@@ -24213,8 +24299,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Обележи тренутни језичак\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Обележи све језичке\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Додај &канал у обележиваче" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Уклони обележивач" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Управљај обележивачима...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Уклони обележивач…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Управљај обележивачима\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Опције" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Подешавања\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Алатке" },
@@ -24223,10 +24309,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Дозволи &колачиће" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Блокирај &колачиће" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Преузимања\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Мрежни дневник..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Мрежни изузеци..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Мрежни дневник" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Мрежни изузеци" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Ажурирај спискове филтера сада" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Постављања..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Постављања" },
         LocalizedText{ TXT_MENU_HELP, L"&Помоћ" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Помоћ\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&О програму" },
@@ -24280,7 +24366,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Избриши" },
         LocalizedText{ TXT_CLEAR_DATA, L"Брисање података" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Преименовање" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Групи домена..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Групи домена" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Излучења се примењују само између домена у истој групи." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Затварај картице двокликом" },
@@ -24310,8 +24396,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Режистар Виндовса" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML у профилу корисника роуминга" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Користе личне филтри:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Региструј као подразумевани прегледач..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Проширења..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Региструј као подразумевани прегледач" },
+        LocalizedText{ TXT_EXTENSIONS, L"Проширења" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Откажи" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Мрежни изузеци" },
@@ -24339,9 +24425,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Отвори" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Нова фасцикла" },
         LocalizedText{ TXT_RENAME, L"&Преименуј" },
-        LocalizedText{ TXT_MOVE, L"&Премести..." },
+        LocalizedText{ TXT_MOVE, L"&Премести…" },
         LocalizedText{ TXT_DELETE, L"&Избриши" },
-        LocalizedText{ TXT_IMPORT, L"&Увези..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Избриши…" },
+        LocalizedText{ TXT_IMPORT, L"&Увези…" },
         LocalizedText{ TXT_ADDRESS, L"Адреса:" },
         LocalizedText{ TXT_SAVE, L"Сачувај" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Откажи" },
@@ -24428,9 +24515,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Извези..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Увези фасциклу..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Извези у фасциклу..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Извези…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Увези фасциклу…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Извези у фасциклу…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Задржи структуру фасцикли" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Пречице" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Само изабрано" },
@@ -24556,7 +24643,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_EDIT_THE_PAGE, L"Редактирајте страницу" },
         LocalizedText{ TXT_FIND_IN_THE_PAGE, L"Нађите на страници" },
         LocalizedText{ TXT_CAPTURE_THE_PAGE, L"Снимање странице" },
-        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Чување снимка странице" },
+        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Чување снимка екрана" },
         LocalizedText{ TXT_PRINT_THE_WEB_PAGE, L"Друкујте веб страницу" },
         LocalizedText{ TXT_THE_INVALID_ADDRESS_COULD_NOT_BE_REMOVED_FROM,
             L"Неважни адреса нису могли бити уклоњени из XML историје." },
@@ -24701,9 +24788,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Јачина звука" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Копирај адресу &е-поште" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Копирај број &телефона" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Сачувај &циљ као..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Сачувај &циљ као…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Копирај везу" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Сачувајте слику као..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Сачувајте слику као…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Копирање слике" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Копирање адреса слике" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -24719,7 +24806,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_UK, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Інформація про сторінку" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Інформація про сторінку...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Інформація про сторінку\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"Інструменти &розробника\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Відкриття інструментів розробника" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Медіа" },
@@ -24740,11 +24827,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Не вдалося зберегти медіафайл." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Цей медіавміст недоступний як окремий файл." },
         LocalizedText{ TXT_PRINT_FAILED, L"Друк не вдався." },
-        LocalizedText{ TXT_PRINT, L"&Друкувати...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Друкувати…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Па&раметри сторінки…" },
         LocalizedText{ TXT_COPY, L"&Копіювати\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Вибрати все\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Знайти...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Знайти…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Знайти далі\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Знайти попереднє\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"Про програму" },
@@ -24833,9 +24920,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"відкриється, якщо в історії файл уже позначено як завантажений.\r\n\r\nПОШТА\r\nЯкщо ви "
             L"користуєтеся IMAP або IMAPS, спочатку виберіть папку. Непрочитані листи залишаються на сервері "
             L"непрочитаними. Натисніть на лист, щоб прочитати його, як і в разі використання POP3 або "
-            L"POP3S.\r\n\r\nСТВОРЕННЯ ЗНІМКА СТОРІНКИ\r\nУ меню «Інструменти» можна зробити знімок видимої "
-            L"області (Ctrl+Shift+S) або всього вмісту сторінки. Формат і місце збереження виберіть у "
-            L"діалозі Windows.\r\n\r\nЗАХИСТ МЕРЕЖІ Й НАЛАШТУВАННЯ\r\nРядок стану показує перебіг "
+            L"POP3S.\r\n\r\nЗНІМКИ ЕКРАНА\r\nУ меню «Інструменти» можна зробити знімок видимої області "
+            L"(Ctrl+Shift+S), всього вмісту сторінки або всього вікна браузера. Формат і місце збереження "
+            L"виберіть у діалозі Windows.\r\n\r\nЗАХИСТ МЕРЕЖІ Й НАЛАШТУВАННЯ\r\nРядок стану показує перебіг "
             L"завантаження й адресу посилання під вказівником. Журнал мережі містить заблоковані запити. У "
             L"мережевих винятках можна дозволити домени для поточного сайту. Щоб дозволити з’єднання між "
             L"сайтами, додайте їхні домени до однієї групи.\r\n\r\nCtrl+G відкриває налаштування. У "
@@ -24876,12 +24963,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Нова вкладка\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Відкрити закриту вкладку\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Нове вікно\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Відкрити файл...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Відкрити файл…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Закрити вкладку\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Копіювати &заголовок сторінки" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Копіювати &адресу сторінки" },
         LocalizedText{ TXT_TAB_CLOSE, L"За&крити вкладку" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Зберегти як...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Зберегти як…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"З&берегти як…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"Віді&слати посилання…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Прац&ювати автономно" },
@@ -24905,8 +24992,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Відображати лише як текст" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Вимкнути &звук\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Увімкнути &звук\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Знімок видимої області...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Знімок усієї сторінки..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Знімок видимої області…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Знімок усієї сторінки…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Знімок &вікна…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Назад\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Вперед\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Перейти на&зад\tAlt+Left" },
@@ -24916,7 +25004,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Зупинити\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Додому\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&На рівень вище\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Відкрити &адресу…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Відкрити &адресу\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Пошук\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Вибрати пошукову систему" },
         LocalizedText{ TXT_MENU_HISTORY, L"&Історія" },
@@ -24929,8 +25017,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Додати цю вкладку до закладок\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Додати всі вкладки до закладок\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Додати &стрічку до закладок" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Видалити закладку" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Керувати закладками...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Видалити закладку…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Керувати закладками\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Параметри" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Налаштування\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Інструменти" },
@@ -24939,10 +25027,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Дозволити файли &cookie" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Заблокувати файли &cookie" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Завантаження\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Журнал мережі..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Мережеві винятки..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Журнал мережі" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Мережеві винятки" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Оновити списки фільтрів зараз" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Настройки..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Настройки" },
         LocalizedText{ TXT_MENU_HELP, L"&Довідка" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Довідка\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&Про програму" },
@@ -24998,7 +25086,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Видалити" },
         LocalizedText{ TXT_CLEAR_DATA, L"Очищення даних" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Перейменування" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Груп доменів..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Груп доменів" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Винятки застосовуються тільки між доменами в тій же групі." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Закривати вкладки подвійним клацанням" },
@@ -25028,8 +25116,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Реестр Windows" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML в профилі користувача роумінгу" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Використовуйте список персональних фільтрів:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Зареєструвати як типовий браузер..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Розширення..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Зареєструвати як типовий браузер" },
+        LocalizedText{ TXT_EXTENSIONS, L"Розширення" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Скасувати" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Мережеві винятки" },
@@ -25057,9 +25145,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Відкрити" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Нова папка" },
         LocalizedText{ TXT_RENAME, L"&Перейменувати" },
-        LocalizedText{ TXT_MOVE, L"&Перемістити..." },
+        LocalizedText{ TXT_MOVE, L"&Перемістити…" },
         LocalizedText{ TXT_DELETE, L"&Видалити" },
-        LocalizedText{ TXT_IMPORT, L"&Імпортувати..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Видалити…" },
+        LocalizedText{ TXT_IMPORT, L"&Імпортувати…" },
         LocalizedText{ TXT_ADDRESS, L"Адреса:" },
         LocalizedText{ TXT_SAVE, L"Зберегти" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Скасувати" },
@@ -25145,9 +25234,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Експортувати..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Імпортувати папку..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Експортувати до папки..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Експортувати…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Імпортувати папку…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Експортувати до папки…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Зберегти структуру папок" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Ярлики" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Лише вибране" },
@@ -25274,7 +25363,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_EDIT_THE_PAGE, L"Редагуйте сторінку" },
         LocalizedText{ TXT_FIND_IN_THE_PAGE, L"На сторінці" },
         LocalizedText{ TXT_CAPTURE_THE_PAGE, L"Створення знімка сторінки" },
-        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Збереження знімка сторінки" },
+        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Збереження знімка екрана" },
         LocalizedText{ TXT_PRINT_THE_WEB_PAGE, L"Печати веб-сторінку" },
         LocalizedText{ TXT_THE_INVALID_ADDRESS_COULD_NOT_BE_REMOVED_FROM,
             L"Недійний адрес не міг бути видалений з історії XML." },
@@ -25419,9 +25508,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Гучність" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Копіювати адресу &електронної пошти" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Копіювати номер &телефону" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Зберегти &об’єкт як..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Зберегти &об’єкт як…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Копіювати посилання" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Зберігайте зображення як..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Зберігайте зображення як…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Копійна зображення" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Копій зображення" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -25436,7 +25525,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
     }),
     DefineLanguage(LANG_RU, std::initializer_list<LocalizedText>{
         LocalizedText{ TXT_PAGE_INFO, L"Информация о странице" },
-        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Информация о странице...\tCtrl+I" },
+        LocalizedText{ TXT_MENU_PAGE_INFO, L"&Информация о странице\tCtrl+I" },
         LocalizedText{ TXT_MENU_TOOLS_DEVTOOLS, L"Инструменты &разработчика\tF12" },
         LocalizedText{ TXT_OPEN_DEVTOOLS, L"Открытие инструментов разработчика" },
         LocalizedText{ TXT_PAGE_MEDIA, L"Медиа" },
@@ -25457,11 +25546,11 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_SAVE_FAILED, L"Не удалось сохранить медиафайл." },
         LocalizedText{ TXT_MEDIA_NOT_FILE, L"Этот медиаматериал недоступен в виде отдельного файла." },
         LocalizedText{ TXT_PRINT_FAILED, L"Печать не удалась." },
-        LocalizedText{ TXT_PRINT, L"&Печать...\tCtrl+P" },
+        LocalizedText{ TXT_PRINT, L"&Печать…\tCtrl+P" },
         LocalizedText{ TXT_PAGE_SETUP, L"Параметры &страницы…" },
         LocalizedText{ TXT_COPY, L"&Копировать\tCtrl+C" },
         LocalizedText{ TXT_SELECT_ALL, L"&Выделить всё\tCtrl+A" },
-        LocalizedText{ TXT_FIND_MENU, L"&Найти...\tCtrl+F" },
+        LocalizedText{ TXT_FIND_MENU, L"&Найти…\tCtrl+F" },
         LocalizedText{ TXT_FIND_NEXT_MENU, L"&Найти далее\tF3" },
         LocalizedText{ TXT_FIND_PREVIOUS_MENU, L"&Найти предыдущее\tShift+F3" },
         LocalizedText{ TXT_ABOUT, L"О программе" },
@@ -25549,13 +25638,13 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"переходе на неё. Оно не откроется, если в истории загрузок файл уже отмечен как скачанный.\r\n"
             L"\r\nПОЧТА\r\nПри использовании IMAP или IMAPS сначала выберите папку. Непрочитанные письма "
             L"останутся на сервере непрочитанными. Щёлкните по письму, чтобы прочитать его, как и при работе "
-            L"с POP3 или POP3S.\r\n\r\nСОЗДАНИЕ СНИМКА СТРАНИЦЫ\r\nВ меню «Инструменты» можно сделать снимок "
-            L"видимой области (Ctrl+Shift+S) или всей страницы. Формат и место сохранения выберите в "
-            L"диалоговом окне Windows.\r\n\r\nЗАЩИТА СЕТИ И НАСТРОЙКИ\r\nСтрока состояния показывает ход "
-            L"загрузки и адрес ссылки под указателем. В журнале сети видны заблокированные запросы. В "
-            L"сетевых исключениях можно разрешить домены для текущего сайта. Чтобы разрешить соединения "
-            L"между сайтами, добавьте их домены в одну группу.\r\n\r\nCtrl+G открывает настройки. В общих "
-            L"настройках можно выделить заголовок активной вкладки полужирным шрифтом и вместо "
+            L"с POP3 или POP3S.\r\n\r\nСНИМКИ ЭКРАНА\r\nВ меню «Инструменты» можно сделать снимок видимой "
+            L"области (Ctrl+Shift+S), всей страницы или всего окна браузера. Формат и место сохранения "
+            L"выберите в диалоговом окне Windows.\r\n\r\nЗАЩИТА СЕТИ И НАСТРОЙКИ\r\nСтрока состояния "
+            L"показывает ход загрузки и адрес ссылки под указателем. В журнале сети видны заблокированные "
+            L"запросы. В сетевых исключениях можно разрешить домены для текущего сайта. Чтобы разрешить "
+            L"соединения между сайтами, добавьте их домены в одну группу.\r\n\r\nCtrl+G открывает настройки. "
+            L"В общих настройках можно выделить заголовок активной вкладки полужирным шрифтом и вместо "
             L"предварительного просмотра использовать окно печати Windows.\r\n\r\nВид → Показывать только "
             L"как текст\r\nВыбор действует для текущего домена. Режим по умолчанию можно выбрать в "
             L"настройках. Можно заполнять и отправлять формы, которым не требуется JavaScript. Звук "
@@ -25593,12 +25682,12 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TAB_NEW, L"&Новая вкладка\tCtrl+T" },
         LocalizedText{ TXT_MENU_TAB_REOPEN, L"&Вновь открыть закрытую вкладку\tCtrl+Shift+T" },
         LocalizedText{ TXT_MENU_FILE_NEW, L"&Новое окно\tCtrl+N" },
-        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Открыть файл...\tCtrl+O" },
+        LocalizedText{ TXT_MENU_FILE_OPEN, L"&Открыть файл…\tCtrl+O" },
         LocalizedText{ TXT_MENU_TAB_CLOSE, L"&Закрыть вкладку\tCtrl+W" },
         LocalizedText{ TXT_TAB_COPY_TITLE, L"Копировать &заголовок страницы" },
         LocalizedText{ TXT_TAB_COPY_ADDRESS, L"Копировать &адрес страницы" },
         LocalizedText{ TXT_TAB_CLOSE, L"За&крыть вкладку" },
-        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Сохранить как...\tCtrl+S" },
+        LocalizedText{ TXT_MENU_FILE_SAVEAS, L"&Сохранить как…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SAVE_PAGE_AS, L"Сох&ранить как…\tCtrl+S" },
         LocalizedText{ TXT_MENU_FILE_SEND_LINK, L"О&тправить ссылку…" },
         LocalizedText{ TXT_MENU_FILE_OFFLINE, L"Ра&ботать автономно" },
@@ -25622,8 +25711,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_VIEW_TEXT_ONLY, L"Показывать только как текст" },
         LocalizedText{ TXT_MENU_VIEW_MUTE, L"Выключить &звук\tCtrl+M" },
         LocalizedText{ TXT_MENU_VIEW_UNMUTE, L"Включить &звук\tCtrl+M" },
-        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Снимок видимой области...\tCtrl+Shift+S" },
-        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Снимок всей страницы..." },
+        LocalizedText{ TXT_MENU_TOOLS_SCREENSHOT, L"&Снимок видимой области…\tCtrl+Shift+S" },
+        LocalizedText{ TXT_MENU_TOOLS_FULL_SCREENSHOT, L"&Снимок всей страницы…" },
+        LocalizedText{ TXT_MENU_TOOLS_WINDOW_SCREENSHOT, L"Снимок &окна…" },
         LocalizedText{ TXT_MENU_NAV_BACK, L"&Назад\tAlt+Left" },
         LocalizedText{ TXT_MENU_NAV_FORWARD, L"&Вперёд\tAlt+Right" },
         LocalizedText{ TXT_WEB_MENU_GO_BACK, L"Перейти на&зад\tAlt+Left" },
@@ -25633,7 +25723,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_NAV_STOP, L"&Остановить\tEsc" },
         LocalizedText{ TXT_MENU_NAV_HOME, L"&Домой\tAlt+Home" },
         LocalizedText{ TXT_MENU_NAV_UP, L"&На уровень выше\tAlt+Up" },
-        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Открыть &адрес…\tCtrl+L" },
+        LocalizedText{ TXT_MENU_NAV_ADDRESS, L"Открыть &адрес\tCtrl+L" },
         LocalizedText{ TXT_MENU_SEARCH_FOCUS, L"&Поиск\tCtrl+K" },
         LocalizedText{ TXT_MENU_SEARCH_ENGINE, L"Выбрать поисковую систему" },
         LocalizedText{ TXT_MENU_HISTORY, L"&История" },
@@ -25646,8 +25736,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_BOOKMARK_ADD, L"&Добавить текущую вкладку в закладки\tCtrl+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_ADD_ALL, L"&Добавить все вкладки в закладки\tCtrl+Shift+D" },
         LocalizedText{ TXT_MENU_BOOKMARK_FEEDS, L"Добавить &ленту в закладки" },
-        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Удалить закладку" },
-        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Управление закладками...\tCtrl+Shift+B" },
+        LocalizedText{ TXT_MENU_BOOKMARK_REMOVE, L"&Удалить закладку…" },
+        LocalizedText{ TXT_MENU_BOOKMARK_MANAGE, L"&Управление закладками\tCtrl+Shift+B" },
         LocalizedText{ TXT_MENU_OPTIONS, L"&Параметры" },
         LocalizedText{ TXT_MENU_TOOLS_PREFERENCES, L"&Настройки\tCtrl+G" },
         LocalizedText{ TXT_MENU_TOOLS, L"&Инструменты" },
@@ -25656,10 +25746,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MENU_TOOLS_COOKIES, L"Разрешить файлы &cookie" },
         LocalizedText{ TXT_MENU_DISABLE_COOKIES, L"Заблокировать файлы &cookie" },
         LocalizedText{ TXT_MENU_TOOLS_DOWNLOADS, L"&Загрузки\tCtrl+J" },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Журнал сети..." },
-        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Сетевые исключения..." },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORKLOG, L"&Журнал сети" },
+        LocalizedText{ TXT_MENU_TOOLS_NETWORK_EXCEPTIONS, L"&Сетевые исключения" },
         LocalizedText{ TXT_MENU_TOOLS_UPDATE_FILTERS, L"&Обновить списки фильтров сейчас" },
-        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Настройки..." },
+        LocalizedText{ TXT_MENU_TOOLS_ENHANCER, L"&Enhancer for YouTube Настройки" },
         LocalizedText{ TXT_MENU_HELP, L"&Справка" },
         LocalizedText{ TXT_MENU_HELP_CONTENTS, L"&Справка\tF1" },
         LocalizedText{ TXT_MENU_HELP_ABOUT, L"&О программе" },
@@ -25713,7 +25803,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_DATA, L"Удалить" },
         LocalizedText{ TXT_CLEAR_DATA, L"Очистка данных" },
         LocalizedText{ TXT_RENAME_GROUP, L"&Переименование" },
-        LocalizedText{ TXT_DOMAIN_GROUPS, L"Группы доменов..." },
+        LocalizedText{ TXT_DOMAIN_GROUPS, L"Группы доменов" },
         LocalizedText{ TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,
             L"Исключения применяются только между доменами одной и той же группы." },
         LocalizedText{ TXT_CLOSE_ON_DOUBLE_CLICK, L"Закрывать вкладки двойным щелчком" },
@@ -25743,8 +25833,8 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_WINDOWS_REGISTRY, L"Регистр окон" },
         LocalizedText{ TXT_XML_IN_THE_ROAMING_USER_PROFILE, L"XML в профиле пользователей роуминга" },
         LocalizedText{ TXT_USE_PERSONAL_FILTER_LIST, L"Используйте личный список фильтров:" },
-        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Зарегистрировать как браузер по умолчанию..." },
-        LocalizedText{ TXT_EXTENSIONS, L"Расширения..." },
+        LocalizedText{ TXT_REGISTER_AS_DEFAULT_BROWSER, L"Зарегистрировать как браузер по умолчанию" },
+        LocalizedText{ TXT_EXTENSIONS, L"Расширения" },
         LocalizedText{ TXT_OK, L"OK" },
         LocalizedText{ TXT_CANCEL, L"Отмена" },
         LocalizedText{ TXT_NETWORK_EXCEPTIONS, L"Сетевые исключения" },
@@ -25772,9 +25862,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_OPEN, L"&Открыть" },
         LocalizedText{ TXT_NEW_FOLDER, L"&Новая папка" },
         LocalizedText{ TXT_RENAME, L"&Переименовать" },
-        LocalizedText{ TXT_MOVE, L"&Переместить..." },
+        LocalizedText{ TXT_MOVE, L"&Переместить…" },
         LocalizedText{ TXT_DELETE, L"&Удалить" },
-        LocalizedText{ TXT_IMPORT, L"&Импортировать..." },
+        LocalizedText{ TXT_BOOKMARK_DELETE, L"&Удалить…" },
+        LocalizedText{ TXT_IMPORT, L"&Импортировать…" },
         LocalizedText{ TXT_ADDRESS, L"Адрес:" },
         LocalizedText{ TXT_SAVE, L"Сохранить" },
         LocalizedText{ TXT_CANCEL_ZRUSIT, L"Отмена" },
@@ -25862,9 +25953,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_DELETE_THE_FOLDER, L"Delete the folder “" },
         LocalizedText{ TXT_AND_EVERYTHING_IN_IT_INCLUDING_SUBFOLDERS,
             L"” and everything in it, including subfolders?" },
-        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Экспортировать..." },
-        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Импортировать папку..." },
-        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Экспортировать в папку..." },
+        LocalizedText{ TXT_BOOKMARK_EXPORT, L"&Экспортировать…" },
+        LocalizedText{ TXT_BOOKMARK_IMPORT_FOLDER, L"Импортировать папку…" },
+        LocalizedText{ TXT_BOOKMARK_EXPORT_FOLDER, L"Экспортировать в папку…" },
         LocalizedText{ TXT_BOOKMARK_PRESERVE_FOLDERS, L"Сохранить структуру папок" },
         LocalizedText{ TXT_BOOKMARK_LINK_FILES, L"Ярлыки" },
         LocalizedText{ TXT_BOOKMARK_ONLY_SELECTION, L"Только выбранное" },
@@ -25989,7 +26080,7 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_EDIT_THE_PAGE, L"Редактировать страницу" },
         LocalizedText{ TXT_FIND_IN_THE_PAGE, L"Найти на странице" },
         LocalizedText{ TXT_CAPTURE_THE_PAGE, L"Создание снимка страницы" },
-        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Сохранение снимка страницы" },
+        LocalizedText{ TXT_SAVE_THE_SCREENSHOT, L"Сохранение снимка экрана" },
         LocalizedText{ TXT_PRINT_THE_WEB_PAGE, L"Печать веб-страницу" },
         LocalizedText{ TXT_THE_INVALID_ADDRESS_COULD_NOT_BE_REMOVED_FROM,
             L"Недействительный адрес не мог быть удален из истории XML." },
@@ -26134,9 +26225,9 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_MEDIA_VOLUME, L"Громкость" },
         LocalizedText{ TXT_COPY_EMAIL_ADDRESS, L"Копировать адрес &электронной почты" },
         LocalizedText{ TXT_COPY_PHONE_NUMBER, L"Копировать номер &телефона" },
-        LocalizedText{ TXT_SAVE_TARGET_AS, L"Сохранить &объект как..." },
+        LocalizedText{ TXT_SAVE_TARGET_AS, L"Сохранить &объект как…" },
         LocalizedText{ TXT_COPY_LINK_ADDRESS, L"&Копировать ссылку" },
-        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Сохранить изображение как..." },
+        LocalizedText{ TXT_SAVE_IMAGE_AS, L"&Сохранить изображение как…" },
         LocalizedText{ TXT_COPY_IMAGE, L"&Копия изображения" },
         LocalizedText{ TXT_COPY_IMAGE_ADDRESS, L"&Копия адреса изображения" },
         LocalizedText{ TXT_NETWORK_PROTECTION_PREPARATION_COULD_NOT_BE_STARTED,
@@ -26347,6 +26438,7 @@ HMENU CreateBrowserMenu() {
     AppendMenuW(tools, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(tools, MF_STRING | MF_GRAYED, ID_TOOLS_SCREENSHOT, T(TXT_MENU_TOOLS_SCREENSHOT));
     AppendMenuW(tools, MF_STRING | MF_GRAYED, ID_TOOLS_FULL_SCREENSHOT, T(TXT_MENU_TOOLS_FULL_SCREENSHOT));
+    AppendMenuW(tools, MF_STRING, ID_TOOLS_WINDOW_SCREENSHOT, T(TXT_MENU_TOOLS_WINDOW_SCREENSHOT));
     AppendMenuW(help, MF_STRING, ID_HELP_CONTENTS, T(TXT_MENU_HELP_CONTENTS));
     AppendMenuW(help, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(help, MF_STRING, ID_HELP_ABOUT, T(TXT_MENU_HELP_ABOUT));
@@ -26390,7 +26482,8 @@ HMENU CreateBookmarksMenu() {
     std::wstring rename = std::wstring(T(TXT_RENAME)) + L"\tF2";
     AppendMenuW(edit, MF_STRING, IDC_BOOKMARK_RENAME, rename.c_str());
     AppendMenuW(edit, MF_STRING, IDC_BOOKMARK_MOVE, T(TXT_MOVE));
-    AppendMenuW(edit, MF_STRING, IDC_BOOKMARK_DELETE, T(TXT_MENU_EDIT_DELETE));
+    std::wstring remove = std::wstring(T(TXT_BOOKMARK_DELETE)) + L"\tDel";
+    AppendMenuW(edit, MF_STRING, IDC_BOOKMARK_DELETE, remove.c_str());
     AppendMenuW(edit, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(edit, MF_STRING, IDC_BOOKMARK_DEDUPLICATE, T(TXT_BOOKMARK_DEDUPLICATE));
     std::wstring reload = std::wstring(T(TXT_RELOAD)) + L"\tF5";
