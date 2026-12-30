@@ -28,6 +28,8 @@
 #include "BrowserDialogs.h"
 #include "ConnectionStatus.h"
 #include "Localization.h"
+#include "SettingsStorage.h"
+#include <windowsx.h>
 #include "SystemDialogTemplate.h"
 #include APPLICATION_HEADER
 #include "resource.h"
@@ -47,6 +49,8 @@ using namespace winrt::Windows::Data::Json;
 static constexpr UINT PAGE_MEDIA_SAVED = WM_APP + 93;
 static constexpr UINT PAGE_PREVIEW_READY = WM_APP + 94;
 static constexpr UINT PAGE_INFO_LAYOUT = WM_APP + 111;
+static constexpr UINT_PTR PreviewResizeTimer = 1;
+static constexpr int SplitScale = 10000;
 static constexpr int FooterButtons[] = { IDCANCEL, IDC_PAGE_CERTIFICATE, IDC_PAGE_MEDIA_SAVE };
 static std::vector<ComPtr<PageInfoForm>> informationWindows;
 
@@ -59,14 +63,18 @@ static constexpr wchar_t InspectDocument[] = LR"JS(
 )JS";
 
 static constexpr wchar_t InspectMedia[] = LR"JS(
-(() => {
+(async () => {
     const media = [];
     const add = (url, mime, width = 0, height = 0) => {
         if (!url) {
             return;
         }
         try {
-            media.push({url: new URL(url, document.baseURI).href, mime, width, height});
+            const address = new URL(url, document.baseURI);
+            if (address.href === document.URL && !/^(image|audio|video)\//i.test(document.contentType)) {
+                return;
+            }
+            media.push({url: address.href, mime, width, height});
         } catch (error) {
             console.debug('Ignoring invalid media address', error.message);
         }
@@ -115,6 +123,29 @@ static constexpr wchar_t InspectMedia[] = LR"JS(
         }
     };
     inspect(document);
+    const blobs = new Map();
+    for (const item of media) {
+        if (!item.url.startsWith('blob:')) {
+            continue;
+        }
+        if (!blobs.has(item.url)) {
+            const info = {available: false};
+            try {
+                const response = await fetch(item.url);
+                info.available = response.ok;
+                info.bytes = Number(response.headers.get('Content-Length')) || -1;
+                const type = response.headers.get('Content-Type')?.split(';')[0];
+                if (type) {
+                    info.mime = type;
+                }
+                await response.body?.cancel();
+            } catch (error) {
+                console.debug('Media object unavailable as a file', error.message);
+            }
+            blobs.set(item.url, info);
+        }
+        Object.assign(item, blobs.get(item.url));
+    }
     return {media};
 })()
 )JS";
@@ -260,11 +291,7 @@ void PageInfoForm::Show(HWND owner, HINSTANCE module, ICoreWebView2* view, const
         std::wstring_view remote) {
     for (const ComPtr<PageInfoForm>& form : informationWindows) {
         if (form->connected && form->browser.Get() == view) {
-            HWND existing = form->window;
-            if (IsIconic(existing)) {
-                ShowWindow(existing, SW_RESTORE);
-            }
-            SetForegroundWindow(GetLastActivePopup(existing));
+            form->placement.BringToFront();
             return;
         }
     }
@@ -296,7 +323,7 @@ void PageInfoForm::Show(HWND owner, HINSTANCE module, ICoreWebView2* view, const
             security = connection->GetVisibleSecurity();
         }
     }
-    HWND created = CreateDialogIndirectParamW(module, definition, owner, DialogProc,
+    HWND created = CreateDialogIndirectParamW(module, definition, nullptr, DialogProc,
         reinterpret_cast<LPARAM>(this));
     HeapFree(GetProcessHeap(), 0, definition);
     if (!created || !window) {
@@ -304,8 +331,17 @@ void PageInfoForm::Show(HWND owner, HINSTANCE module, ICoreWebView2* view, const
             MB_OK | MB_ICONERROR);
         return;
     }
+    placement.SetDetectionOptions(WindowDetectionOptions::NoDetection);
+    placement.SetUseWindowsDefaultLocation(true);
+    placement.SetUseWindowsDefaultSize(true);
+    if (!AttachWindowPlacement(placement, window, "PageInfoForm")) {
+        DestroyWindow(window);
+        MessageBoxW(owner, T(TXT_VALUE_UNAVAILABLE), FormatWindowTitle(TXT_PAGE_INFO).c_str(),
+            MB_OK | MB_ICONERROR);
+        return;
+    }
     informationWindows.emplace_back(this);
-    ShowWindow(window, SW_SHOW);
+    placement.Show();
 }
 
 /// Initializes the tab control, media list and localized captions.
@@ -348,21 +384,115 @@ bool PageInfoForm::Initialize() {
         }
     }
     ListView_SetExtendedListViewStyle(list, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | LVS_EX_LABELTIP);
+    horizontal = CreateSplitter();
+    vertical = CreateSplitter();
+    if (!horizontal || !vertical) {
+        return false;
+    }
+    RestoreFormTab(tabs, L"PageInfoFormTab");
+    SIZE ratio = {};
+    DWORD bytes = sizeof(ratio);
+    if (GetSettingsStorage().Read(L"PageInfoFormSplitters", REG_BINARY, &ratio, &bytes) == ERROR_SUCCESS
+            && bytes == sizeof(ratio)
+            && ratio.cx > 0
+            && ratio.cx < SplitScale
+            && ratio.cy > 0
+            && ratio.cy < SplitScale) {
+        previewRatio = ratio;
+    }
     Layout();
     UpdateDetails();
     UpdateSecurity();
     UpdateMediaDetails();
     SelectPage();
-    CenterBrowserDialog(window);
     if (transport.empty()) {
         Call(Step::MainFrame, L"Page.getFrameTree", L"{}");
+    } else {
+        StartMedia();
     }
     return true;
 }
 
-/// Fits the tab display and footer to the dialog font and the current native tab metrics.
-void PageInfoForm::Layout() const {
-    RECT bounds = { 0, 0, 414, 227 };
+/// Creates a draggable separator above the tab background.
+HWND PageInfoForm::CreateSplitter() {
+    HWND handle = CreateWindowExW(0, L"STATIC", nullptr, WS_CHILD | SS_NOTIFY | WS_CLIPSIBLINGS,
+        0, 0, 0, 0, window, nullptr, GetModuleHandleW(nullptr), nullptr);
+    if (handle && !SetWindowSubclass(handle, SplitterProc, 0, reinterpret_cast<DWORD_PTR>(this))) {
+        DestroyWindow(handle);
+        return nullptr;
+    }
+    return handle;
+}
+
+/// Captures the pointer only for the duration of a drag and saves the final proportions.
+LRESULT CALLBACK PageInfoForm::SplitterProc(HWND handle, UINT message, WPARAM wParam, LPARAM lParam,
+        UINT_PTR subclass, DWORD_PTR context) {
+    PageInfoForm* form = reinterpret_cast<PageInfoForm*>(context);
+    POINT point = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+    switch (message) {
+        case WM_SETCURSOR:
+            SetCursor(LoadCursorW(nullptr, handle == form->horizontal ? IDC_SIZENS : IDC_SIZEWE));
+            return TRUE;
+        case WM_LBUTTONDOWN:
+            form->dragOffset = point;
+            SetCapture(handle);
+            return 0;
+        case WM_MOUSEMOVE:
+            if (GetCapture() == handle) {
+                form->DragSplitter(handle, point);
+            }
+            return 0;
+        case WM_LBUTTONUP:
+            if (GetCapture() == handle) {
+                form->DragSplitter(handle, point);
+                ReleaseCapture();
+            }
+            return 0;
+        case WM_CAPTURECHANGED:
+            form->SaveSplitters();
+            return 0;
+        case WM_NCDESTROY:
+            RemoveWindowSubclass(handle, SplitterProc, subclass);
+            break;
+    }
+    return DefSubclassProc(handle, message, wParam, lParam);
+}
+
+/// Keeps the grab point under the pointer while both panes retain a usable minimum size.
+void PageInfoForm::DragSplitter(HWND handle, POINT point) {
+    MapWindowPoints(handle, window, &point, 1);
+    RECT bounds = {};
+    GetClientRect(handle, &bounds);
+    RECT minimum = { 0, 0, 60, 32 };
+    MapDialogRect(window, &minimum);
+    if (handle == horizontal) {
+        LONG total = mediaArea.bottom - mediaArea.top - bounds.bottom;
+        LONG height = mediaArea.bottom - point.y + dragOffset.y - bounds.bottom;
+        previewRatio.cy = MulDiv(std::clamp(height, minimum.bottom, total - minimum.bottom), SplitScale,
+            total);
+    } else {
+        LONG total = mediaArea.right - mediaArea.left - bounds.right;
+        LONG width = mediaArea.right - point.x + dragOffset.x - bounds.right;
+        previewRatio.cx = MulDiv(std::clamp(width, minimum.right, total - minimum.right), SplitScale, total);
+    }
+    Layout();
+}
+
+/// Remembers the media layout independently of the current window size and DPI.
+void PageInfoForm::SaveSplitters() const {
+    SettingsStorage& storage = GetSettingsStorage();
+    LONG result = storage.Write(L"PageInfoFormSplitters", REG_BINARY, &previewRatio, sizeof(previewRatio));
+    if (result != ERROR_SUCCESS || !storage.Commit()) {
+        OutputDebugStringW(PRODUCT_NAME L": could not save the media splitter positions.\n");
+    }
+}
+
+/// Sizes the tab area and footer from the client bounds, current font and native tab metrics.
+void PageInfoForm::Layout() {
+    if (!vertical || IsIconic(window)) {
+        return;
+    }
+    RECT bounds = { 0, 0, 220, 125 };
     RECT inset = { 8, 3, 8, 3 };
     RECT gap = { 0, 0, 4, 2 };
     RECT padding = { 3, 3, 3, 3 };
@@ -377,19 +507,16 @@ void PageInfoForm::Layout() const {
         SIZE preferred = PreferredButtonSize(GetDlgItem(window, id), button);
         button.cx = std::max(button.cx, preferred.cx);
     }
+    bounds.right = std::max(bounds.right, 2 * button.cx + gap.right + 2 * padding.left);
     SendMessageW(tabs, TCM_ADJUSTRECT, TRUE, reinterpret_cast<LPARAM>(&bounds));
-    LONG tabWidth = bounds.right - bounds.left;
-    LONG tabHeight = bounds.bottom - bounds.top;
     RECT outer = {};
     RECT client = {};
     GetWindowRect(window, &outer);
     GetClientRect(window, &client);
-    int width = tabWidth + 2 * inset.left + outer.right - outer.left - client.right;
-    int height = inset.top + tabHeight + gap.bottom + button.cy + inset.bottom + outer.bottom
-        - outer.top - client.bottom;
-    if (outer.right - outer.left != width || outer.bottom - outer.top != height) {
-        SetWindowPos(window, nullptr, 0, 0, width, height, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
-    }
+    LONG tabWidth = client.right - 2 * inset.left;
+    LONG tabHeight = client.bottom - inset.top - gap.bottom - button.cy - inset.bottom;
+    minimumSize.cx = bounds.right - bounds.left + outer.right - outer.left - tabWidth;
+    minimumSize.cy = bounds.bottom - bounds.top + outer.bottom - outer.top - tabHeight;
     SetWindowPos(tabs, HWND_BOTTOM, inset.left, inset.top, tabWidth, tabHeight, SWP_NOACTIVATE);
     RECT display = {};
     GetClientRect(tabs, &display);
@@ -403,20 +530,38 @@ void PageInfoForm::Layout() const {
         SetWindowPos(GetDlgItem(window, id), nullptr, display.left, display.top, contentWidth, contentHeight,
             flags);
     }
-    RECT previewSize = { 0, 0, 95, 43 };
-    MapDialogRect(window, &previewSize);
-    LONG mediaTop = display.bottom - previewSize.bottom;
-    LONG previewLeft = display.right - previewSize.right;
-    SetWindowPos(list, nullptr, display.left, display.top, contentWidth, mediaTop - gap.right - display.top,
-        flags);
+    RECT pane = { 0, 0, 60, 32 };
+    MapDialogRect(window, &pane);
+    LONG width = contentWidth - gap.right;
+    LONG height = contentHeight - gap.right;
+    if (width < 2 * pane.right || height < 2 * pane.bottom) {
+        return;
+    }
+    mediaArea = display;
+    LONG previewWidth = std::clamp<LONG>(MulDiv(width, previewRatio.cx, SplitScale), pane.right,
+        width - pane.right);
+    LONG previewHeight = std::clamp<LONG>(MulDiv(height, previewRatio.cy, SplitScale), pane.bottom,
+        height - pane.bottom);
+    LONG mediaTop = display.bottom - previewHeight;
+    LONG previewLeft = display.right - previewWidth;
+    SetWindowPos(list, nullptr, display.left, display.top, contentWidth, height - previewHeight, flags);
+    SetWindowPos(horizontal, nullptr, display.left, mediaTop - gap.right, contentWidth, gap.right, flags);
+    SetWindowPos(vertical, nullptr, previewLeft - gap.right, mediaTop, gap.right, previewHeight, flags);
     SetWindowPos(GetDlgItem(window, IDC_PAGE_MEDIA_DETAILS), nullptr, display.left, mediaTop,
-        previewLeft - gap.right - display.left, previewSize.bottom, flags);
-    SetWindowPos(GetDlgItem(window, IDC_PAGE_MEDIA_PREVIEW), nullptr, previewLeft, mediaTop,
-        previewSize.right, previewSize.bottom, flags);
+        width - previewWidth, previewHeight, flags);
+    HWND picture = GetDlgItem(window, IDC_PAGE_MEDIA_PREVIEW);
+    GetClientRect(picture, &bounds);
+    SetWindowPos(picture, nullptr, previewLeft, mediaTop, previewWidth, previewHeight, flags);
+    if (preview && (bounds.right != previewWidth || bounds.bottom != previewHeight)) {
+        SetTimer(window, PreviewResizeTimer, 100, nullptr);
+    }
     GetClientRect(list, &bounds);
-    const int widths[] = { 48, 23, 12, 15 };
-    for (int i = 0; i < static_cast<int>(ARRAYSIZE(widths)); ++i) {
-        ListView_SetColumnWidth(list, i, MulDiv(bounds.right, widths[i], 100));
+    if (listWidth != bounds.right) {
+        listWidth = bounds.right;
+        const int widths[] = { 48, 23, 12, 15 };
+        for (int i = 0; i < static_cast<int>(ARRAYSIZE(widths)); ++i) {
+            ListView_SetColumnWidth(list, i, MulDiv(listWidth, widths[i], 100));
+        }
     }
     LONG right = display.right - button.cx;
     LONG top = inset.top + tabHeight + gap.bottom;
@@ -439,6 +584,8 @@ void PageInfoForm::SelectPage() const {
     bool certificate = selected == 1 && !certificates.empty();
     ShowWindow(GetDlgItem(window, IDC_PAGE_CERTIFICATE), certificate ? SW_SHOWNA : SW_HIDE);
     ShowWindow(list, selected == 2 ? SW_SHOWNA : SW_HIDE);
+    ShowWindow(horizontal, selected == 2 ? SW_SHOWNA : SW_HIDE);
+    ShowWindow(vertical, selected == 2 ? SW_SHOWNA : SW_HIDE);
     ShowWindow(GetDlgItem(window, IDC_PAGE_MEDIA_DETAILS), selected == 2 ? SW_SHOWNA : SW_HIDE);
     ShowWindow(GetDlgItem(window, IDC_PAGE_MEDIA_PREVIEW), selected == 2 ? SW_SHOWNA : SW_HIDE);
     ShowWindow(GetDlgItem(window, IDC_PAGE_MEDIA_SAVE), selected == 2 ? SW_SHOWNA : SW_HIDE);
@@ -462,7 +609,12 @@ void PageInfoForm::UpdateDetails() {
                 AppendDetail(text, T(TXT_MEDIA_SIZE), ShowSize(size));
             }
         }
-        JsonObject headers = response ? response.GetNamedObject(L"headers", nullptr) : nullptr;
+        JsonObject headers;
+        if (response) {
+            headers = response.GetNamedObject(L"headers", nullptr);
+        } else {
+            headers = nullptr;
+        }
         if (headers) {
             using Header = winrt::Windows::Foundation::Collections::IKeyValuePair<winrt::hstring, IJsonValue>;
             for (const Header& item : headers) {
@@ -777,6 +929,7 @@ void PageInfoForm::EvaluateFrame(const JsonObject& reply) {
     if (details) {
         Call(Step::Details, L"Runtime.evaluate", parameters.Stringify().c_str());
     } else {
+        parameters.SetNamedValue(L"awaitPromise", JsonValue::CreateBooleanValue(true));
         Call(Step::Inspect, L"Runtime.evaluate", parameters.Stringify().c_str(),
             frames[frameIndex - 1].session);
     }
@@ -792,9 +945,10 @@ void PageInfoForm::ReadFrame(const JsonObject& data) {
             TextField(item, L"url"),
             TextField(item, L"mime"),
             frameIndex - 1,
-            -1,
+            static_cast<INT64>(item.GetNamedNumber(L"bytes", -1)),
             width,
-            height
+            height,
+            item.GetNamedBoolean(L"available", true)
         });
     }
 }
@@ -819,6 +973,13 @@ void PageInfoForm::AddMedium(Medium item) {
         if (!current.width && item.width) {
             current.width = item.width;
             current.height = item.height;
+        }
+        if (item.bytes > 0) {
+            current.bytes = item.bytes;
+            current.frame = item.frame;
+        }
+        if (current.bytes <= 0 || item.available) {
+            current.available = item.available;
         }
         if (current.mime.empty() || current.mime.ends_with(L'/')) {
             current.mime = std::move(item.mime);
@@ -910,13 +1071,13 @@ void PageInfoForm::Detach(const std::wstring& id) const {
 void PageInfoForm::ReleaseDocument() {
     connected = false;
     connectionStatus.Reset();
+    if (previewing && previewing.Get() != saving.Get()) {
+        previewing->Close();
+    }
+    previewing.Reset();
     if (saving) {
         saving->Close();
         saving.Reset();
-    }
-    if (previewing) {
-        previewing->Close();
-        previewing.Reset();
     }
     for (const std::wstring& id : sessions) {
         Detach(id);
@@ -940,42 +1101,44 @@ void PageInfoForm::Close() {
     window = nullptr;
 }
 
-/// Starts a preview for the newly selected cached image.
+/// Starts a preview in the frame that owns the selected image.
 void PageInfoForm::SelectMedium() {
-    if (previewing) {
+    if (previewing && previewing.Get() != saving.Get()) {
         previewing->Close();
-        previewing.Reset();
     }
+    previewing.Reset();
     if (preview) {
         SendDlgItemMessageW(window, IDC_PAGE_MEDIA_PREVIEW, STM_SETIMAGE, IMAGE_BITMAP, 0);
         DeleteObject(preview);
         preview = nullptr;
     }
     int row = ListView_GetNextItem(list, -1, LVNI_SELECTED);
-    if (connected && row >= 0 && media[row].mime.starts_with(L"image/")) {
+    if (connected && row >= 0 && media[row].available && media[row].mime.starts_with(L"image/")) {
         const Medium& item = media[row];
         const Frame& frame = frames[item.frame];
         previewing = Microsoft::WRL::Make<ImageSaver>();
         if (previewing) {
             previewing->StartResource(browser.Get(), window, item.url, frame.id, frame.session, item.mime,
-                PAGE_PREVIEW_READY);
+                address, PAGE_PREVIEW_READY, true);
         }
     }
     UpdateMediaDetails();
 }
 
-/// Displays a decoded preview without making another request to the website.
+/// Rescales the selected image from its original bytes when the preview area changes.
 void PageInfoForm::UpdatePreview() {
     int row = ListView_GetNextItem(list, -1, LVNI_SELECTED);
     if (row >= 0 && previewing && !previewing->Content().empty()) {
         Medium& item = media[row];
         item.bytes = static_cast<INT64>(previewing->Content().size());
         HWND picture = GetDlgItem(window, IDC_PAGE_MEDIA_PREVIEW);
-        preview = CreatePreview(previewing->Content(), picture, item.width, item.height);
-        SendMessageW(picture, STM_SETIMAGE, IMAGE_BITMAP, reinterpret_cast<LPARAM>(preview));
+        HBITMAP replacement = CreatePreview(previewing->Content(), picture, item.width, item.height);
+        SendMessageW(picture, STM_SETIMAGE, IMAGE_BITMAP, reinterpret_cast<LPARAM>(replacement));
+        if (preview) {
+            DeleteObject(preview);
+        }
+        preview = replacement;
         ListView_RedrawItems(list, row, row);
-        previewing->Close();
-        previewing.Reset();
         UpdateMediaDetails();
     }
 }
@@ -983,29 +1146,38 @@ void PageInfoForm::UpdatePreview() {
 /// Saves the original bytes of the selected resource using the existing download path.
 void PageInfoForm::SaveMedium() {
     int row = ListView_GetNextItem(list, -1, LVNI_SELECTED);
-    if (!connected || row < 0 || saving) {
+    if (!connected || row < 0 || saving || !media[row].available) {
         return;
     }
     const Medium& item = media[row];
     const Frame& frame = frames[item.frame];
-    saving = Microsoft::WRL::Make<ImageSaver>();
-    if (saving) {
-        EnableWindow(GetDlgItem(window, IDC_PAGE_MEDIA_SAVE), FALSE);
+    if (previewing && previewing->SavePreview(PAGE_MEDIA_SAVED)) {
+        saving = previewing;
+    } else {
+        saving = Microsoft::WRL::Make<ImageSaver>();
+        if (!saving) {
+            return;
+        }
         saving->StartResource(browser.Get(), window, item.url, frame.id, frame.session, item.mime,
-            PAGE_MEDIA_SAVED);
+            address, PAGE_MEDIA_SAVED, false);
     }
+    EnableWindow(GetDlgItem(window, IDC_PAGE_MEDIA_SAVE), FALSE);
 }
 
 /// Displays the selected source address and its media properties.
 void PageInfoForm::UpdateMediaDetails() {
     int row = ListView_GetNextItem(list, -1, LVNI_SELECTED);
-    EnableWindow(GetDlgItem(window, IDC_PAGE_MEDIA_SAVE), connected && row >= 0 && !saving);
+    bool available = connected && row >= 0 && !saving && media[row].available;
+    EnableWindow(GetDlgItem(window, IDC_PAGE_MEDIA_SAVE), available);
     std::wstring text;
     if (row >= 0) {
         const Medium& item = media[row];
         text = item.url.substr(0, 2048);
         if (item.url.size() > text.size()) {
             text += L"…";
+        }
+        if (!item.available) {
+            text = std::wstring(T(TXT_MEDIA_NOT_FILE)) + L"\r\n" + text;
         }
     } else if (connected && step != Step::Done) {
         text = T(TXT_NAVIGATION_LOADING);
@@ -1017,6 +1189,7 @@ void PageInfoForm::UpdateMediaDetails() {
 INT_PTR PageInfoForm::Notify(const NMHDR& header) {
     if (header.hwndFrom == tabs && header.code == TCN_SELCHANGE) {
         SelectPage();
+        SaveFormTab(tabs, L"PageInfoFormTab");
         StartMedia();
         return TRUE;
     }
@@ -1084,11 +1257,16 @@ INT_PTR PageInfoForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
             return Notify(*reinterpret_cast<NMHDR*>(lParam));
         case PAGE_MEDIA_SAVED:
             if (saving) {
+                if (saving.Get() == previewing.Get() && !preview) {
+                    UpdatePreview();
+                }
                 ComPtr<ImageSaver> download;
                 download.Swap(saving);
                 ComPtr<ConnectionStatus> currentStatus = connectionStatus;
                 download->Prompt(currentStatus.Get());
-                download->Close();
+                if (download.Get() != previewing.Get()) {
+                    download->Close();
+                }
                 if (window) {
                     UpdateMediaDetails();
                 }
@@ -1097,6 +1275,26 @@ INT_PTR PageInfoForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
         case PAGE_PREVIEW_READY:
             UpdatePreview();
             return TRUE;
+        case WM_SIZE:
+            Layout();
+            return TRUE;
+        case WM_GETMINMAXINFO:
+            if (minimumSize.cx && minimumSize.cy) {
+                MINMAXINFO* limits = reinterpret_cast<MINMAXINFO*>(lParam);
+                limits->ptMinTrackSize = POINT{ minimumSize.cx, minimumSize.cy };
+                return TRUE;
+            }
+            break;
+        case WM_TIMER:
+            if (wParam == PreviewResizeTimer) {
+                KillTimer(window, PreviewResizeTimer);
+                UpdatePreview();
+                return TRUE;
+            }
+            if (saving && saving->HandleTimeout(wParam) || previewing && previewing->HandleTimeout(wParam)) {
+                return TRUE;
+            }
+            break;
         case WM_DPICHANGED:
         case WM_SETTINGCHANGE:
         case WM_THEMECHANGED:

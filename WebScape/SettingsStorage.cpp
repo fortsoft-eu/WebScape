@@ -766,6 +766,24 @@ static DWORD ReadNumber(const wchar_t* name, DWORD fallback) {
     return value;
 }
 
+/// Restores a saved page only if it still exists in the tab control.
+void RestoreFormTab(HWND tabs, const wchar_t* name) {
+    DWORD index = ReadNumber(name, 0);
+    if (index < static_cast<DWORD>(TabCtrl_GetItemCount(tabs))) {
+        TabCtrl_SetCurSel(tabs, static_cast<int>(index));
+    }
+}
+
+/// Saves a tab change in the active registry or XML settings.
+void SaveFormTab(HWND tabs, const wchar_t* name) {
+    int index = TabCtrl_GetCurSel(tabs);
+    if (index >= 0
+        && (WriteNumber(name, static_cast<DWORD>(index)) != ERROR_SUCCESS
+            || !GetSettingsStorage().Commit())) {
+        OutputDebugStringW(PRODUCT_NAME L": could not save the selected tab.\n");
+    }
+}
+
 /// Restores individual browser settings from their saved option bits.
 static void ApplyBrowserOptions(BrowserSettings& settings, DWORD flags) {
     for (const BrowserOption& option : BrowserOptionFlags) {

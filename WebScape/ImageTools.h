@@ -29,10 +29,12 @@
 #include <windows.h>
 #include <wrl.h>
 #include <WebView2.h>
+#include <winrt/Windows.Data.Json.h>
 #include <string>
 #include <string_view>
 #include <vector>
 #include <span>
+#include <memory>
 
 inline constexpr UINT BrowserFaviconChangedMessage = WM_APP + 37;
 inline constexpr UINT PAGE_SCREENSHOT_READY = WM_APP + 80;
@@ -59,6 +61,7 @@ void ApplyImagePageStyle(ICoreWebView2* view);
 
 class ConnectionStatus;
 class DownloadManager;
+class DownloadStage;
 
 struct ImageDocument {
     Microsoft::WRL::ComPtr<ICoreWebView2WebResourceResponseView> response;
@@ -77,7 +80,9 @@ public:
         const ImageDocument* document = nullptr);
     void StartResource(ICoreWebView2* browser, HWND owner, const std::wstring& address,
         const std::wstring& frameId, const std::wstring& session, const std::wstring& mimeType,
-        UINT completed);
+        const std::wstring& page, UINT completed, bool preview);
+    bool SavePreview(UINT completed);
+    bool HandleTimeout(UINT_PTR timer);
     std::span<const BYTE> Content() const;
     HRESULT CopyToClipboard() const;
     void Prompt(ConnectionStatus* connection, const DownloadManager* history = nullptr);
@@ -89,10 +94,16 @@ public:
 
 private:
     void ReadResource();
+    HRESULT LoadMedium();
+    HRESULT OpenStream(const winrt::Windows::Data::Json::JsonObject& resource);
+    HRESULT ReadStream(const winrt::Windows::Data::Json::JsonObject& response);
+    HRESULT ReadChunk();
+    void CloseStream();
+    HRESULT DecodeDataUrl();
     void Finish(HRESULT result);
-    HRESULT Decode(const std::wstring& body, bool base64);
+    HRESULT Decode(const std::wstring& body, bool base64, bool append = false);
     HRESULT SaveFile(const std::wstring& path) const;
-    HRESULT Call(const wchar_t* method, const wchar_t* arguments);
+    HRESULT Call(const wchar_t* method, const wchar_t* arguments, bool waitForResult = true);
     std::wstring SuggestedName() const;
 
     HWND owner = nullptr;
@@ -100,6 +111,7 @@ private:
     bool requestedInMainFrame = false;
     bool ownsSession = false;
     bool media = false;
+    bool previewOnly = false;
     int stage = 0;
     HRESULT result = E_PENDING;
     std::wstring address;
@@ -107,6 +119,11 @@ private:
     std::wstring mime;
     std::wstring extension;
     std::wstring sessionId;
+    std::wstring mediaFrame;
+    std::wstring streamId;
+    INT64 streamed = 0;
+    std::shared_ptr<DownloadStage> staged;
+    Microsoft::WRL::ComPtr<IStream> output;
     std::vector<BYTE> content;
     Microsoft::WRL::ComPtr<ICoreWebView2> browser;
     Microsoft::WRL::ComPtr<ICoreWebView2WebResourceResponseView> documentResponse;

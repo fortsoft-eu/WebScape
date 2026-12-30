@@ -569,8 +569,8 @@ static bool BookmarkFieldInUse(HWND field) {
 
 /// Starts a separate worker for this snapshot of the selection.
 BookmarksForm::RefreshJob::RefreshJob(HWND window, std::vector<Bookmark> selection)
-        : items(std::move(selection)), worker(&RefreshJob::Run, this, window) {
-}
+        : items(std::move(selection)),
+        worker(&RefreshJob::Run, this, window) {}
 
 /// Stops the worker and closes its WebView before releasing the selection.
 BookmarksForm::RefreshJob::~RefreshJob() {
@@ -699,7 +699,8 @@ void BookmarksForm::CancelAction() {
         TreeView_EndEditLabelNow(tree, TRUE);
     } else if (dragging) {
         EndDrag(false);
-    } else if (!editJob && editedItem
+    } else if (!editJob
+        && editedItem
         && (GetControlText(GetDlgItem(window, IDC_BOOKMARK_NAME)) != displayedName
             || GetControlText(GetDlgItem(window, IDC_BOOKMARK_URL)) != displayedAddress)) {
         savePending = false;

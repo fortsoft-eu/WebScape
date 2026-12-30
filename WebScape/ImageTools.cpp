@@ -33,6 +33,7 @@
 #include APPLICATION_HEADER
 #include "Localization.h"
 #include "NetworkLog.h"
+#include "NetworkRules.h"
 #include <winrt/Windows.Data.Json.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <wincrypt.h>
@@ -40,6 +41,7 @@
 #include <shlwapi.h>
 #include <shlobj.h>
 #include <algorithm>
+#include <charconv>
 #include <chrono>
 #include <climits>
 #include <cstring>
@@ -52,6 +54,9 @@
 
 using Microsoft::WRL::ComPtr;
 using namespace winrt::Windows::Data::Json;
+
+static constexpr int MediaLoad = 4;
+static constexpr int MediaRead = 5;
 
 static constexpr wchar_t ScreenshotLayoutScript[] = LR"JS(
     (function () {
@@ -309,11 +314,14 @@ HRESULT STDMETHODCALLTYPE ImageSaver::Invoke(HRESULT status, IStream* stream) {
 /// Reads a media resource from the exact frame that reported it.
 void ImageSaver::StartResource(ICoreWebView2* view, HWND window, const std::wstring& uri,
         const std::wstring& frameId, const std::wstring& session, const std::wstring& mimeType,
-        UINT completed) {
+        const std::wstring& page, UINT completed, bool preview) {
     browser = view;
     owner = window;
     completionMessage = completed;
     address = uri;
+    frameAddress = page;
+    mediaFrame = frameId;
+    previewOnly = preview;
     mime = mimeType;
     media = true;
     sessionId = session;
@@ -323,21 +331,207 @@ void ImageSaver::StartResource(ICoreWebView2* view, HWND window, const std::wstr
     stage = 1;
     HRESULT status = Call(L"Page.getResourceContent", request.Stringify().c_str());
     if (FAILED(status)) {
-        Finish(status);
+        Invoke(status, static_cast<LPCWSTR>(nullptr));
     }
+}
+
+/// Reads a data URL locally, including percent-encoded binary bytes and Base64 payloads.
+HRESULT ImageSaver::DecodeDataUrl() {
+    std::wstring_view url = AddressWithoutFragment(address);
+    size_t comma = url.find(L',');
+    if (comma == url.npos || comma + 1 == url.size()) {
+        return HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
+    }
+    std::string body = winrt::to_string(url.substr(comma + 1));
+    size_t written = 0;
+    for (size_t i = 0; i < body.size(); ++i) {
+        if (body[i] == '%' && i + 2 < body.size()) {
+            const char* hex = body.data() + i + 1;
+            unsigned char byte = 0;
+            std::from_chars_result parsed = std::from_chars(hex, hex + 2, byte, 16);
+            if (parsed.ec == std::errc{} && parsed.ptr == hex + 2) {
+                body[written++] = static_cast<char>(byte);
+                i += 2;
+                continue;
+            }
+        }
+        body[written++] = body[i];
+    }
+    body.resize(written);
+    if (comma >= 7 && !_wcsnicmp(address.c_str() + comma - 7, L";base64", 7)) {
+        return Decode(std::wstring(body.begin(), body.end()), true);
+    }
+    content.assign(body.begin(), body.end());
+    return S_OK;
+}
+
+/// Loads a DOM-only resource in the original frame and session, respecting offline mode and site rules.
+HRESULT ImageSaver::LoadMedium() {
+    if (address.starts_with(L"data:")) {
+        return DecodeDataUrl();
+    }
+    if (address.starts_with(L"https://") || address.starts_with(L"http://")) {
+        if (IsWorkingOffline()) {
+            return HRESULT_FROM_WIN32(ERROR_NETWORK_UNREACHABLE);
+        }
+        std::wstring host = CanonicalDomain(frameAddress);
+        std::wstring site = RegistrableDomain(host);
+        if (!RequestPolicy::Allows(address, site.empty() ? host : site, host)) {
+            return E_ACCESSDENIED;
+        }
+    } else if (!address.starts_with(L"blob:")) {
+        return HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED);
+    }
+    JsonObject options;
+    options.SetNamedValue(L"disableCache", JsonValue::CreateBooleanValue(false));
+    options.SetNamedValue(L"includeCredentials", JsonValue::CreateBooleanValue(true));
+    JsonObject request;
+    request.SetNamedValue(L"frameId", JsonValue::CreateStringValue(mediaFrame));
+    request.SetNamedValue(L"url", JsonValue::CreateStringValue(AddressWithoutFragment(address)));
+    request.SetNamedValue(L"options", options);
+    stage = MediaLoad;
+    HRESULT status = Call(L"Network.loadNetworkResource", request.Stringify().c_str());
+    if (FAILED(status)) {
+        return status;
+    }
+    return E_PENDING;
+}
+
+/// Checks the response before opening a temporary file for an explicit save.
+HRESULT ImageSaver::OpenStream(const JsonObject& resource) {
+    streamId = resource.GetNamedString(L"stream", L"");
+    int code = static_cast<int>(resource.GetNamedNumber(L"httpStatusCode", 200));
+    if (!resource.GetNamedBoolean(L"success", false) || streamId.empty() || code != 200) {
+        return HRESULT_FROM_WIN32(ERROR_RESOURCE_DATA_NOT_FOUND);
+    }
+    JsonObject headers = resource.GetNamedObject(L"headers", JsonObject{ nullptr });
+    if (headers) {
+        using Header = winrt::Windows::Foundation::Collections::IKeyValuePair<winrt::hstring, IJsonValue>;
+        for (const Header& entry : headers) {
+            if (!_wcsicmp(entry.Key().c_str(), L"Content-Type")) {
+                std::wstring type(entry.Value().GetString());
+                type = type.substr(0, type.find(L';'));
+                CharLowerBuffW(type.data(), static_cast<DWORD>(type.size()));
+                if (type == L"text/html" || type == L"application/xhtml+xml") {
+                    return HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
+                }
+                if (type.starts_with(L"image/")
+                        || type.starts_with(L"video/")
+                        || type.starts_with(L"audio/")) {
+                    mime = std::move(type);
+                }
+                break;
+            }
+        }
+    }
+    if (!previewOnly) {
+        staged = std::make_shared<DownloadStage>();
+        std::wstring file;
+        winrt::check_hresult(staged->Prepare(file));
+        winrt::check_hresult(SHCreateStreamOnFileEx(file.c_str(), STGM_WRITE | STGM_SHARE_EXCLUSIVE,
+            FILE_ATTRIBUTE_NORMAL, TRUE, nullptr, &output));
+    }
+    return ReadChunk();
+}
+
+/// Requests one bounded block from the renderer.
+HRESULT ImageSaver::ReadChunk() {
+    JsonObject request;
+    request.SetNamedValue(L"handle", JsonValue::CreateStringValue(streamId));
+    request.SetNamedValue(L"size", JsonValue::CreateNumberValue(1024 * 1024));
+    stage = MediaRead;
+    HRESULT status = Call(L"IO.read", request.Stringify().c_str());
+    if (FAILED(status)) {
+        return status;
+    }
+    return E_PENDING;
+}
+
+/// Keeps preview pixels in memory but writes downloads to disk one block at a time.
+HRESULT ImageSaver::ReadStream(const JsonObject& response) {
+    std::wstring data(response.GetNamedString(L"data"));
+    if (!data.empty()) {
+        winrt::check_hresult(Decode(data, response.GetNamedBoolean(L"base64Encoded", false), previewOnly));
+        if (output) {
+            if (!streamed) {
+                extension = DownloadExtension(mime, content);
+            }
+            ULONG bytes = static_cast<ULONG>(content.size());
+            winrt::check_hresult(IStream_Write(output.Get(), content.data(), bytes));
+            streamed += content.size();
+            content.clear();
+        }
+    }
+    if (!response.GetNamedBoolean(L"eof")) {
+        return ReadChunk();
+    }
+    if (output) {
+        winrt::check_hresult(output->Commit(STGC_DEFAULT));
+    }
+    if (!streamed && content.empty()) {
+        return HRESULT_FROM_WIN32(ERROR_NO_DATA);
+    }
+    return S_OK;
+}
+
+/// Closes both ends of a media transfer on completion, failure or cancellation.
+void ImageSaver::CloseStream() {
+    if (media && owner) {
+        KillTimer(owner, reinterpret_cast<UINT_PTR>(this));
+    }
+    output.Reset();
+    if (browser && !streamId.empty()) {
+        JsonObject request;
+        request.SetNamedValue(L"handle", JsonValue::CreateStringValue(streamId));
+        streamId.clear();
+        HRESULT status = Call(L"IO.close", request.Stringify().c_str(), false);
+        if (FAILED(status)) {
+            OutputDebugStringW(PRODUCT_NAME L": could not close the media stream.\n");
+        }
+    }
+}
+
+/// Reuses a finished or pending preview when the user requests the original image.
+bool ImageSaver::SavePreview(UINT completed) {
+    if (result == E_PENDING) {
+        completionMessage = completed;
+        return true;
+    }
+    return SUCCEEDED(result) && PostMessageW(owner, completed, 0, 0);
+}
+
+/// Ends a media request that has stopped making progress.
+bool ImageSaver::HandleTimeout(UINT_PTR timer) {
+    if (timer != reinterpret_cast<UINT_PTR>(this) || result != E_PENDING) {
+        return false;
+    }
+    Finish(HRESULT_FROM_WIN32(ERROR_TIMEOUT));
+    return true;
 }
 
 /// Returns the media bytes after successful retrieval.
 std::span<const BYTE> ImageSaver::Content() const {
+    if (FAILED(result)) {
+        return {};
+    }
     return content;
 }
 
 /// Processes a completed DevTools command in the image retrieval sequence.
 HRESULT STDMETHODCALLTYPE ImageSaver::Invoke(HRESULT status, LPCWSTR json) {
-    if (!owner) {
+    if (!owner || result != E_PENDING) {
+        if (browser && stage == MediaLoad && SUCCEEDED(status) && json) {
+            JsonObject response{ nullptr };
+            if (JsonObject::TryParse(json, response) && response.HasKey(L"resource")) {
+                streamId = response.GetNamedObject(L"resource").GetNamedString(L"stream", L"");
+                CloseStream();
+            }
+            browser.Reset();
+        }
         return S_OK;
     }
-    if (FAILED(status)) {
+    bool missing = media && stage == 1 && FAILED(status);
+    if (FAILED(status) && !missing) {
         if (json) {
             OutputDebugStringW(json);
         }
@@ -359,6 +553,13 @@ HRESULT STDMETHODCALLTYPE ImageSaver::Invoke(HRESULT status, LPCWSTR json) {
         return S_OK;
     }
     try {
+        if (missing) {
+            status = LoadMedium();
+            if (status != E_PENDING) {
+                Finish(status);
+            }
+            return S_OK;
+        }
         JsonObject response = JsonObject::Parse(json);
         if (stage == 0) {
             JsonObject tree = response.GetNamedObject(L"frameTree");
@@ -424,9 +625,21 @@ HRESULT STDMETHODCALLTYPE ImageSaver::Invoke(HRESULT status, LPCWSTR json) {
                 Finish(status);
             }
         } else {
-            status = Decode(std::wstring(response.GetNamedString(L"content")),
-                response.GetNamedBoolean(L"base64Encoded"));
-            Finish(status);
+            if (stage == MediaLoad) {
+                status = OpenStream(response.GetNamedObject(L"resource"));
+            } else if (stage == MediaRead) {
+                status = ReadStream(response);
+            } else {
+                status = Decode(std::wstring(response.GetNamedString(L"content")),
+                    response.GetNamedBoolean(L"base64Encoded"));
+                if (media && (FAILED(status) || content.empty())) {
+                    content.clear();
+                    status = LoadMedium();
+                }
+            }
+            if (status != E_PENDING) {
+                Finish(status);
+            }
         }
     } catch (const winrt::hresult_error& error) {
         Finish(error.code());
@@ -438,10 +651,13 @@ HRESULT STDMETHODCALLTYPE ImageSaver::Invoke(HRESULT status, LPCWSTR json) {
 }
 
 /// Decodes the retrieved image data for saving or dragging.
-HRESULT ImageSaver::Decode(const std::wstring& body, bool base64) {
+HRESULT ImageSaver::Decode(const std::wstring& body, bool base64, bool append) {
+    if (!append) {
+        content.clear();
+    }
     if (!base64) {
         std::string bytes = winrt::to_string(body);
-        content.assign(bytes.begin(), bytes.end());
+        content.insert(content.end(), bytes.begin(), bytes.end());
         return S_OK;
     }
     DWORD size = 0;
@@ -450,18 +666,26 @@ HRESULT ImageSaver::Decode(const std::wstring& body, bool base64) {
     if (!decoded) {
         return HRESULT_FROM_WIN32(GetLastError());
     }
-    content.resize(size);
+    size_t offset = content.size();
+    if (size > content.max_size() - offset) {
+        return E_OUTOFMEMORY;
+    }
+    content.resize(offset + size);
     decoded = CryptStringToBinaryW(body.c_str(), static_cast<DWORD>(body.size()), CRYPT_STRING_BASE64,
-        content.data(), &size, nullptr, nullptr);
+        content.data() + offset, &size, nullptr, nullptr);
     if (!decoded) {
         return HRESULT_FROM_WIN32(GetLastError());
     }
-    content.resize(size);
+    content.resize(offset + size);
     return S_OK;
 }
 
 /// Records the result and notifies the owner that retrieval has finished.
 void ImageSaver::Finish(HRESULT status) {
+    CloseStream();
+    if (media && SUCCEEDED(status) && content.empty() && !streamed) {
+        status = HRESULT_FROM_WIN32(ERROR_NO_DATA);
+    }
     result = status;
     if (SUCCEEDED(status) && !content.empty()) {
         extension = DownloadExtension(mime, content);
@@ -687,20 +911,21 @@ void ImageSaver::Prompt(ConnectionStatus* connection, const DownloadManager* his
     if (SUCCEEDED(status)) {
         status = ChooseDownloadPath(owner, SuggestedName(), path, extension);
     }
-    if (SUCCEEDED(status)) {
-        DownloadStage download;
+    DownloadStage download;
+    if (SUCCEEDED(status) && !staged) {
         std::wstring temporary;
         status = download.Prepare(temporary);
         if (SUCCEEDED(status)) {
             status = SaveFile(temporary);
         }
-        if (SUCCEEDED(status)) {
-            bool embedded = address.starts_with(L"data:") || address.starts_with(L"blob:");
-            status = download.Publish(path, embedded ? frameAddress : address);
-        }
     }
     if (SUCCEEDED(status)) {
-        status = RecordImageDownload(address, path, content.size());
+        bool embedded = address.starts_with(L"data:") || address.starts_with(L"blob:");
+        DownloadStage& prepared = staged ? *staged : download;
+        status = prepared.Publish(path, embedded ? frameAddress : address);
+    }
+    if (SUCCEEDED(status)) {
+        status = RecordImageDownload(address, path, staged ? streamed : content.size());
     }
     if (FAILED(status) && status != HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
         wchar_t message[256] = {};
@@ -716,7 +941,9 @@ void ImageSaver::Prompt(ConnectionStatus* connection, const DownloadManager* his
 
 /// Releases the browser ownership and ends the pending image operation.
 void ImageSaver::Close() {
+    CloseStream();
     owner = nullptr;
+    staged.reset();
     if (browser && ownsSession && !sessionId.empty()) {
         JsonObject request;
         request.SetNamedValue(L"sessionId", JsonValue::CreateStringValue(sessionId));
@@ -728,19 +955,28 @@ void ImageSaver::Close() {
         sessionId.clear();
     }
     documentResponse.Reset();
-    browser.Reset();
+    if (stage != MediaLoad) {
+        browser.Reset();
+    }
     content.clear();
 }
 
 /// Sends a DevTools command for the current image retrieval stage.
-HRESULT ImageSaver::Call(const wchar_t* method, const wchar_t* arguments) {
+HRESULT ImageSaver::Call(const wchar_t* method, const wchar_t* arguments, bool waitForResult) {
+    if (media
+            && waitForResult
+            && !SetTimer(owner, reinterpret_cast<UINT_PTR>(this), NetworkTimeout, nullptr)) {
+        return E_FAIL;
+    }
+    ICoreWebView2CallDevToolsProtocolMethodCompletedHandler* handler = waitForResult ? this : nullptr;
     if (sessionId.empty()) {
-        return browser->CallDevToolsProtocolMethod(method, arguments, this);
+        return browser->CallDevToolsProtocolMethod(method, arguments, handler);
     }
     ComPtr<ICoreWebView2_11> sessions;
     HRESULT status = browser.As(&sessions);
     if (SUCCEEDED(status)) {
-        status = sessions->CallDevToolsProtocolMethodForSession(sessionId.c_str(), method, arguments, this);
+        status = sessions->CallDevToolsProtocolMethodForSession(sessionId.c_str(), method, arguments,
+            handler);
     }
     return status;
 }

@@ -141,6 +141,8 @@ private:
 };
 
 SettingsStorage& GetSettingsStorage();
+void RestoreFormTab(HWND tabs, const wchar_t* name);
+void SaveFormTab(HWND tabs, const wchar_t* name);
 
 BrowserSettings& GetBrowserSettings();
 std::wstring DefaultFilterLists();

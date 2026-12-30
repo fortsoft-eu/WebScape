@@ -147,4 +147,4 @@ private:
 };
 
 DownloadsForm& GetDownloadsForm();
-HRESULT RecordImageDownload(const std::wstring& address, const std::wstring& path, size_t size);
+HRESULT RecordImageDownload(const std::wstring& address, const std::wstring& path, INT64 size);

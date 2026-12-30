@@ -1214,11 +1214,11 @@ HRESULT DownloadsForm::AddCompleted(const DownloadRecord& record) {
 }
 
 /// Adds an image saved from the page to the download history.
-HRESULT RecordImageDownload(const std::wstring& address, const std::wstring& path, size_t size) {
+HRESULT RecordImageDownload(const std::wstring& address, const std::wstring& path, INT64 size) {
     DownloadRecord record;
     record.address = address;
     record.path = path;
-    record.received = static_cast<INT64>(size);
+    record.received = size;
     record.total = record.received;
     record.state = COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED;
     return GetDownloadsForm().AddCompleted(record);

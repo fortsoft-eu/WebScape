@@ -37,6 +37,7 @@
 #include <unordered_set>
 #include <vector>
 #include "ImageTools.h"
+#include "PersistWindowState.h"
 
 class ConnectionStatus;
 
@@ -85,12 +86,18 @@ private:
         INT64 bytes = -1;
         UINT width = 0;
         UINT height = 0;
+        bool available = true;
     };
 
     static INT_PTR CALLBACK DialogProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
     INT_PTR HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
     bool Initialize();
-    void Layout() const;
+    static LRESULT CALLBACK SplitterProc(HWND handle, UINT message, WPARAM wParam, LPARAM lParam,
+        UINT_PTR subclass, DWORD_PTR context);
+    HWND CreateSplitter();
+    void DragSplitter(HWND handle, POINT point);
+    void SaveSplitters() const;
+    void Layout();
     void SelectPage() const;
     void ReleaseDocument();
     void UpdateDetails();
@@ -119,7 +126,15 @@ private:
     HWND window = nullptr;
     HWND tabs = nullptr;
     HWND list = nullptr;
+    HWND horizontal = nullptr;
+    HWND vertical = nullptr;
     HBITMAP preview = nullptr;
+    PersistWindowState placement;
+    SIZE minimumSize = {};
+    SIZE previewRatio = { 2300, 1950 };
+    LONG listWidth = 0;
+    RECT mediaArea = {};
+    POINT dragOffset = {};
     Step step = Step::Ready;
     size_t frameIndex = 0;
     bool connected = true;

@@ -92,7 +92,8 @@ void ExceptionsForm::Show(HWND browser, HINSTANCE instance, const std::wstring& 
         return;
     }
     placement.SetDetectionOptions(WindowDetectionOptions::NoDetection);
-    placement.SetUseWindowsDefaultSize(false);
+    placement.SetUseWindowsDefaultLocation(true);
+    placement.SetUseWindowsDefaultSize(true);
     if (!AttachWindowPlacement(placement, window, "NetworkExceptionsForm")) {
         Close();
         MessageBoxW(browser, T(TXT_THE_NETWORK_EXCEPTIONS_WINDOW_POSITION_COULD_NOT_BE), PRODUCT_NAME,
@@ -159,6 +160,7 @@ bool ExceptionsForm::Initialize() {
             || !InsertColumn(allowed, 0, T(TXT_DOMAIN_DOMENA), MulDiv(360, dpi, USER_DEFAULT_SCREEN_DPI))) {
         return false;
     }
+    RestoreFormTab(tabs, L"NetworkExceptionsFormTab");
     WatchBlockedRequests(window);
     Refresh();
     SelectPage();
@@ -426,6 +428,7 @@ INT_PTR ExceptionsForm::HandleNotification(LPARAM data) {
     const NMHDR& notification = *reinterpret_cast<const NMHDR*>(data);
     if (notification.hwndFrom == tabs && notification.code == TCN_SELCHANGE) {
         SelectPage();
+        SaveFormTab(tabs, L"NetworkExceptionsFormTab");
         return TRUE;
     }
     if (notification.hwndFrom == blocked && notification.code == LVN_GETDISPINFOW) {
