@@ -46,6 +46,8 @@ inline constexpr UINT BOOKMARKS_CHANGED = WM_APP + 78;
 class BookmarksForm {
 
 private:
+    enum class TreeLookup { Exact, Reveal, Nearest };
+
     struct TreeLevel {
         const std::vector<const Bookmark*>* children;
         HTREEITEM parent;
@@ -223,11 +225,15 @@ private:
     void RecordExpansion(HWND tree, HTREEITEM node);
     void BeginPopulation(unsigned int selected);
     void BeginMovePopulation();
-    bool InsertMissingChildren(HWND tree, HTREEITEM parent, unsigned int id);
-    HTREEITEM FindTreeItem(HWND tree, unsigned int id, bool reveal = false) const;
+    void BeginMergePopulation(unsigned int selected);
+    bool SyncChildren(HWND tree, HTREEITEM parent, unsigned int id, bool expanded, bool recursive);
+    bool ReconcileSiblings(HWND tree, HTREEITEM parent, BookmarkChildren::const_iterator children);
+    HTREEITEM FindTreeItem(HWND tree, unsigned int id, TreeLookup lookup = TreeLookup::Exact) const;
     void QueueChildren(HWND tree, HTREEITEM parent, unsigned int id, bool expanded);
     void LoadChildren(HWND tree, HTREEITEM parent);
     bool InsertNextItem(HWND tree, HTREEITEM expanding = nullptr);
+    bool InsertPendingItems(HWND tree);
+    void RestoreTreeSelection(HWND tree);
     void CompletePopulation();
     HTREEITEM SelectedItem() const;
     unsigned int SelectedId() const;

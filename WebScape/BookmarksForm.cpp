@@ -44,6 +44,8 @@
 #include <windowsx.h>
 #include <wrl.h>
 
+using BookmarkOrder = std::unordered_map<unsigned int, size_t>;
+
 static const UINT bookmarkLabelMessage = WM_APP + 79;
 static const UINT bookmarksMetricsMessage = WM_APP + 25;
 static constexpr UINT BookmarkPreparedMessage = WM_APP + 118;
@@ -91,8 +93,14 @@ static HTREEITEM InsertBookmarkItem(HWND tree, HTREEITEM parent, HTREEITEM after
 static void SetBookmarkTreeIcon(HWND tree, HTREEITEM node, BookmarkIcon image, bool hasChildren = false) {
     TVITEMW icon = {};
     icon.mask = TVIF_IMAGE | TVIF_SELECTEDIMAGE | TVIF_CHILDREN;
-    icon.cChildren = hasChildren;
     icon.hItem = node;
+    if (TreeView_GetItem(tree, &icon)
+            && icon.iImage == image
+            && icon.iSelectedImage == image
+            && icon.cChildren == static_cast<int>(hasChildren)) {
+        return;
+    }
+    icon.cChildren = hasChildren;
     icon.iImage = image;
     icon.iSelectedImage = image;
     TreeView_SetItem(tree, &icon);
@@ -112,11 +120,7 @@ void BookmarksForm::UpdateBookmarkIcon(HWND tree, HTREEITEM node, const Bookmark
         SetBookmarkTreeIcon(tree, node, TreeIcon(item));
         node = TreeView_GetParent(tree, node);
     } else {
-        const Bookmark* parent = &item;
-        while (parent && !node) {
-            node = FindTreeItem(tree, parent->parent);
-            parent = bookmarks->Find(parent->parent);
-        }
+        node = FindTreeItem(tree, item.parent, TreeLookup::Nearest);
     }
     UpdateFolderBranch(tree, node);
 }
@@ -342,7 +346,7 @@ void BookmarksForm::SelectFindItem(DWORD position) {
     HTREEITEM node = nullptr;
     for (const FindItem& item : findIndex.items) {
         if (position <= item.end) {
-            node = FindTreeItem(tree, item.id, true);
+            node = FindTreeItem(tree, item.id, TreeLookup::Reveal);
             break;
         }
     }
@@ -431,6 +435,9 @@ bool BookmarksForm::Translate(MSG& message) {
             SendMessageW(browserWindow, WM_COMMAND, ID_HELP_CONTENTS, 0);
             return true;
         }
+    }
+    if (editJob && message.hwnd == tree && message.message == WM_KEYDOWN) {
+        return true;
     }
     HWND labelEdit = TreeView_GetEditControl(tree);
     if (labelEdit
@@ -716,7 +723,7 @@ void BookmarksForm::RevealBookmark(unsigned int id) {
     if (editJob || populating || !ConfirmLabelEdit(tree) || !StageEdits()) {
         return;
     }
-    HTREEITEM node = FindTreeItem(tree, id, true);
+    HTREEITEM node = FindTreeItem(tree, id, TreeLookup::Reveal);
     if (node) {
         selection->SelectNode(node, false, false);
         TreeView_EnsureVisible(tree, node);
@@ -1073,7 +1080,7 @@ void BookmarksForm::SetFonts() {
                 control;
                 control = ::GetWindow(control, GW_HWNDNEXT)) {
             if (control != status) {
-                SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(replacement), FALSE);
+                SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(replacement), TRUE);
             }
         }
         if (font) {
@@ -1182,7 +1189,7 @@ void BookmarksForm::Layout() {
     minimumWidth = minimum.right + outer.right - outer.left - client.right;
     int contentHeight = std::max(minimum.bottom + statusHeight, actionTop + client.bottom - fieldTop);
     minimumHeight = contentHeight + outer.bottom - outer.top - client.bottom;
-    RedrawWindow(window, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+    RedrawWindow(window, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_NOCHILDREN);
 }
 
 /// Refreshes the bookmarks controls for the selected interface language.
@@ -1368,16 +1375,11 @@ void BookmarksForm::BeginPopulation(unsigned int selected) {
     labelEditTarget = nullptr;
     treeLevels.clear();
     HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
-    if (editJob && editJob->items.empty()) {
-        editJob->firstVisible = ItemId(TreeView_GetFirstVisible(tree));
-    }
     if (reloadTree) {
+        editJob->firstVisible = ItemId(TreeView_GetFirstVisible(tree));
         tree = reloadTree;
-    } else {
+    } else if (TreeView_GetRoot(tree)) {
         selection->ResetSelection();
-    }
-    SendMessageW(tree, WM_SETREDRAW, FALSE, 0);
-    if (!reloadTree) {
         TreeView_DeleteAllItems(tree);
     }
     const BookmarkManager& source = reloadTree ? editJob->edited : *bookmarks;
@@ -1395,8 +1397,8 @@ void BookmarksForm::BeginPopulation(unsigned int selected) {
     }
 }
 
-/// Finds an existing native tree item by bookmark identifier.
-HTREEITEM BookmarksForm::FindTreeItem(HWND tree, unsigned int id, bool reveal) const {
+/// Finds a bookmark, optionally revealing its path or stopping at the nearest loaded ancestor.
+HTREEITEM BookmarksForm::FindTreeItem(HWND tree, unsigned int id, TreeLookup lookup) const {
     if (!id) {
         return TreeView_GetRoot(tree);
     }
@@ -1404,11 +1406,12 @@ HTREEITEM BookmarksForm::FindTreeItem(HWND tree, unsigned int id, bool reveal) c
     if (!item) {
         return nullptr;
     }
-    HTREEITEM parent = FindTreeItem(tree, item->parent, reveal);
-    if (!parent) {
-        return nullptr;
+    HTREEITEM parent = FindTreeItem(tree, item->parent, lookup);
+    if (!parent || lookup == TreeLookup::Nearest && ItemId(parent) != item->parent) {
+        return parent;
     }
-    if (reveal && !(TreeView_GetItemState(tree, parent, TVIS_EXPANDED) & TVIS_EXPANDED)) {
+    if (lookup == TreeLookup::Reveal
+            && !(TreeView_GetItemState(tree, parent, TVIS_EXPANDED) & TVIS_EXPANDED)) {
         TreeView_Expand(tree, parent, TVE_EXPAND);
     }
     for (HTREEITEM child = TreeView_GetChild(tree, parent);
@@ -1418,33 +1421,81 @@ HTREEITEM BookmarksForm::FindTreeItem(HWND tree, unsigned int id, bool reveal) c
             return child;
         }
     }
+    if (lookup == TreeLookup::Nearest) {
+        return parent;
+    }
     return nullptr;
 }
 
-/// Adds children that are missing from the current folder view.
-bool BookmarksForm::InsertMissingChildren(HWND tree, HTREEITEM parent, unsigned int id) {
+/// Orders existing siblings by their positions in the merged bookmark collection.
+static int CALLBACK CompareBookmarkPositions(LPARAM left, LPARAM right, LPARAM context) {
+    const BookmarkOrder& order = *reinterpret_cast<const BookmarkOrder*>(context);
+    size_t first = order.at(static_cast<unsigned int>(left));
+    size_t second = order.at(static_cast<unsigned int>(right));
+    if (first < second) {
+        return -1;
+    }
+    return first > second;
+}
+
+/// Removes obsolete rows and reorders surviving siblings only when their relative order changed.
+bool BookmarksForm::ReconcileSiblings(HWND tree, HTREEITEM parent,
+        BookmarkChildren::const_iterator children) {
+    BookmarkOrder order;
+    if (children != treeChildren.end()) {
+        for (const Bookmark* item : children->second) {
+            order.emplace(item->id, order.size());
+        }
+    }
+    bool sort = false;
+    size_t previous = 0;
+    HTREEITEM sibling = TreeView_GetChild(tree, parent);
+    while (sibling) {
+        HTREEITEM next = TreeView_GetNextSibling(tree, sibling);
+        BookmarkOrder::const_iterator position = order.find(ItemId(sibling));
+        if (position == order.end()) {
+            if (!TreeView_DeleteItem(tree, sibling)) {
+                return false;
+            }
+        } else {
+            sort |= position->second < previous;
+            previous = position->second;
+        }
+        sibling = next;
+    }
+    if (sort) {
+        TVSORTCB compare = { parent, CompareBookmarkPositions, reinterpret_cast<LPARAM>(&order) };
+        return TreeView_SortChildrenCB(tree, &compare, FALSE) != FALSE;
+    }
+    return true;
+}
+
+/// Reconciles loaded children in place and leaves unopened branches to the first expansion.
+bool BookmarksForm::SyncChildren(HWND tree, HTREEITEM parent, unsigned int id, bool expanded,
+        bool recursive) {
     BookmarkChildren::const_iterator children = treeChildren.find(id);
-    if (!parent || children == treeChildren.end()) {
+    if (recursive && TreeView_GetChild(tree, parent) && !ReconcileSiblings(tree, parent, children)) {
         return false;
     }
     HTREEITEM sibling = TreeView_GetChild(tree, parent);
-    const Bookmark* folder = id ? bookmarks->Find(id) : nullptr;
-    bool openEmpty = !sibling && (folder ? folder->expanded : bookmarks->RootExpanded());
-    if (!sibling && !openEmpty) {
-        UpdateFolderBranch(tree, parent);
-        populatedSelection = parent;
+    if (children == treeChildren.end() || !sibling && !expanded) {
+        UpdateFolderIcon(tree, parent);
         return true;
     }
+    bool openEmpty = !sibling && expanded;
     HTREEITEM after = TVI_FIRST;
     for (const Bookmark* item : children->second) {
-        bool moved = editJob && editJob->restoring.contains(item->id);
         if (sibling && ItemId(sibling) == item->id) {
             after = sibling;
             sibling = TreeView_GetNextSibling(tree, sibling);
-        } else {
-            if (!moved && item->id != populationSelection) {
-                return false;
+            if (recursive && item->folder) {
+                if (!SyncChildren(tree, after, item->id, item->expanded, true)) {
+                    return false;
+                }
+            } else if (recursive) {
+                SetBookmarkTreeIcon(tree, after, TreeIcon(*item));
             }
+        } else {
             after = InsertBookmarkItem(tree, parent, after, *item, TreeIcon(*item));
             if (!after) {
                 return false;
@@ -1458,18 +1509,33 @@ bool BookmarksForm::InsertMissingChildren(HWND tree, HTREEITEM parent, unsigned 
     if (openEmpty) {
         TreeView_Expand(tree, parent, TVE_EXPAND);
     }
-    UpdateFolderBranch(tree, parent);
+    UpdateFolderIcon(tree, parent);
     return sibling == nullptr;
 }
 
-/// Prepares the tree to display folders affected by a move.
+/// Merges imports and duplicate removal without replacing surviving tree items.
+void BookmarksForm::BeginMergePopulation(unsigned int selected) {
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    populating = true;
+    populationSelection = selected;
+    populatedSelection = nullptr;
+    populationViewport = TreeView_GetFirstVisible(tree);
+    lastClickedItem = nullptr;
+    labelEditTarget = nullptr;
+    if (editJob) {
+        editJob->firstVisible = ItemId(populationViewport);
+        selection->ClearSelection();
+    }
+    treeChildren = bookmarks->IndexChildren(&populatedFolders);
+    if (!SyncChildren(tree, TreeView_GetRoot(tree), 0, bookmarks->RootExpanded(), true)) {
+        BeginPopulation(selected);
+    }
+}
+
+/// Removes moved branches at their old locations and inserts them only in a loaded destination.
 void BookmarksForm::BeginMovePopulation() {
     HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
-    HTREEITEM target = FindTreeItem(tree, editJob->parent);
-    if (!target) {
-        BeginPopulation(editJob->selected);
-        return;
-    }
+    HTREEITEM target = FindTreeItem(tree, editJob->parent, TreeLookup::Nearest);
     std::unordered_set<HTREEITEM> removed;
     std::unordered_set<HTREEITEM> sources;
     for (HTREEITEM node : selection->SelectedNodes()) {
@@ -1483,8 +1549,10 @@ void BookmarksForm::BeginMovePopulation() {
     }
     populating = true;
     populationSelection = editJob->selected;
-    populatedSelection = nullptr;
+    populatedSelection = target;
     populationViewport = TreeView_GetFirstVisible(tree);
+    lastClickedItem = nullptr;
+    labelEditTarget = nullptr;
     for (HTREEITEM node = populationViewport; node; node = TreeView_GetParent(tree, node)) {
         if (removed.contains(node)) {
             populationViewport = nullptr;
@@ -1502,9 +1570,15 @@ void BookmarksForm::BeginMovePopulation() {
     for (HTREEITEM source : sources) {
         UpdateFolderBranch(tree, source);
     }
-    if (!InsertMissingChildren(tree, target, editJob->parent)) {
-        BeginPopulation(editJob->selected);
+    if (ItemId(target) == editJob->parent) {
+        const Bookmark* folder = bookmarks->Find(editJob->parent);
+        bool expanded = folder ? folder->expanded : bookmarks->RootExpanded();
+        if (!SyncChildren(tree, target, editJob->parent, expanded, false)) {
+            BeginPopulation(editJob->selected);
+            return;
+        }
     }
+    UpdateFolderBranch(tree, target);
 }
 
 /// Inserts the next queued bookmark and schedules its children as needed.
@@ -1544,27 +1618,24 @@ bool BookmarksForm::InsertNextItem(HWND tree, HTREEITEM expanding) {
     return true;
 }
 
-/// Restores selection and finishes the pending tree update.
-void BookmarksForm::CompletePopulation() {
-    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+/// Limits each batch of expanded descendants to one UI time slice.
+bool BookmarksForm::InsertPendingItems(HWND tree) {
+    ULONGLONG deadline = GetTickCount64() + TreeUpdateSliceMilliseconds;
+    while (InsertNextItem(tree)) {
+        if (GetTickCount64() >= deadline && !treeLevels.empty()) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// Restores the selection and scroll position as soon as the moved rows are available.
+void BookmarksForm::RestoreTreeSelection(HWND tree) {
     HTREEITEM caret = populatedSelection ? populatedSelection : TreeView_GetRoot(tree);
-    if (destination) {
-        TreeView_SelectItem(tree, caret);
-    } else {
-        caret = VisibleTreeItem(tree, caret);
-        bool restoreGroup = editJob && editJob->restoring.contains(ItemId(caret));
-        if (restoreGroup) {
+    caret = VisibleTreeItem(tree, caret);
+    if (selection->SelectedNodes().empty() || caret != SelectedItem()) {
+        if (editJob && editJob->restoring.contains(ItemId(caret))) {
             selection->RestoreSelectionCaret(caret);
-        } else {
-            selection->SelectNode(caret, false, false);
-        }
-        if (editJob && editJob->items.empty()) {
-            populationViewport = FindTreeItem(tree, editJob->firstVisible);
-        }
-        if (populationViewport) {
-            TreeView_SelectSetFirstVisible(tree, populationViewport);
-        }
-        if (restoreGroup) {
             HTREEITEM parent = TreeView_GetParent(tree, caret);
             for (HTREEITEM node = TreeView_GetChild(tree, parent);
                     node;
@@ -1573,14 +1644,31 @@ void BookmarksForm::CompletePopulation() {
                     selection->AddSelectedNode(node);
                 }
             }
+        } else {
+            selection->SelectNode(caret, false, false);
         }
     }
-    SendMessageW(tree, WM_SETREDRAW, TRUE, 0);
+    if (editJob && editJob->items.empty()) {
+        populationViewport = FindTreeItem(tree, editJob->firstVisible);
+    }
+    if (populationViewport && populationViewport != TreeView_GetFirstVisible(tree)) {
+        TreeView_SelectSetFirstVisible(tree, populationViewport);
+    }
+}
+
+/// Restores selection and finishes the pending tree update.
+void BookmarksForm::CompletePopulation() {
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    if (destination) {
+        HTREEITEM caret = populatedSelection ? populatedSelection : TreeView_GetRoot(tree);
+        TreeView_SelectItem(tree, caret);
+    } else {
+        RestoreTreeSelection(tree);
+    }
     if (editJob && editJob->reload) {
         UINT flags = SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW;
         SetWindowPos(tree, nullptr, 0, 0, 0, 0, flags);
     }
-    RedrawWindow(tree, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
     populating = false;
     SelectionChanged();
 }
@@ -1691,6 +1779,7 @@ void BookmarksForm::StartEdit(std::vector<unsigned int> items, unsigned int pare
         SendMessageW(status, SB_SETTIPTEXTW, StatusMessagePart, reinterpret_cast<LPARAM>(L""));
         HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
         editJob->treeColor = TreeView_SetTextColor(tree, GetSysColor(COLOR_GRAYTEXT));
+        EnableWindow(tree, FALSE);
         EnableWindow(GetDlgItem(window, IDC_BOOKMARK_SAVE), FALSE);
     }
     SetEditBusy(true);
@@ -1733,7 +1822,6 @@ void BookmarksForm::SetEditBusy(bool busy) const {
         EnableWindow(GetDlgItem(window, id), !busy);
     }
     EnableWindow(GetDlgItem(window, IDCANCEL), !busy);
-    EnableWindow(GetDlgItem(window, IDC_BOOKMARK_TREE), !busy);
     for (int id : BookmarkFields) {
         EnableWindow(GetDlgItem(window, id), !busy);
     }
@@ -1762,38 +1850,38 @@ void BookmarksForm::AdvanceEdit() {
             }
             return;
         }
-        if (!editJob->succeeded || editJob->items.empty() && !editJob->removed && !editJob->moved) {
+        if (!editJob->succeeded || editJob->edited.Revision() == edited.Revision()) {
             FinishEdit();
             return;
         }
         edited = std::move(editJob->edited);
-        if (editJob->items.empty()) {
-            BeginPopulation(editJob->selected);
-        } else {
-            BeginMovePopulation();
-        }
-        return;
     }
-    HWND tree;
     if (reloadTree) {
-        tree = reloadTree;
-    } else {
-        tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
-    }
-    ULONGLONG deadline = GetTickCount64() + TreeUpdateSliceMilliseconds;
-    while (InsertNextItem(tree)) {
-        if (GetTickCount64() >= deadline) {
+        if (!InsertPendingItems(reloadTree)) {
             return;
         }
-    }
-    if (reloadTree) {
         if (editJob->succeeded && ApplyReload()) {
             editJob->reloadApplied = true;
             return;
         }
         editJob->succeeded = false;
     } else {
-        CompletePopulation();
+        HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+        SendMessageW(tree, WM_SETREDRAW, FALSE, 0);
+        if (!populating) {
+            if (editJob->items.empty()) {
+                BeginMergePopulation(editJob->selected);
+            } else {
+                BeginMovePopulation();
+            }
+        }
+        bool complete = InsertPendingItems(tree);
+        RestoreTreeSelection(tree);
+        populating = !complete;
+        SendMessageW(tree, WM_SETREDRAW, TRUE, 0);
+        if (!complete) {
+            return;
+        }
     }
     FinishEdit();
 }
@@ -1819,6 +1907,7 @@ void BookmarksForm::FinishEdit() {
     SetEditBusy(false);
     if (job->reload) {
         HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+        EnableWindow(tree, TRUE);
         if (!job->succeeded) {
             TreeView_SetTextColor(tree, job->treeColor);
         }
@@ -1923,6 +2012,9 @@ LRESULT CALLBACK BookmarksForm::TreeProc(HWND tree, UINT message, WPARAM wParam,
         || message == WM_LBUTTONDBLCLK
         || message == WM_RBUTTONDOWN
         || message == WM_RBUTTONDBLCLK;
+    if (form->editJob && (mouse || message == WM_LBUTTONUP || message == WM_KEYDOWN || message == WM_CHAR)) {
+        return 0;
+    }
     if (mouse) {
         TVHITTESTINFO hit = {};
         hit.pt = POINT{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
@@ -2038,6 +2130,7 @@ void BookmarksForm::CreateItem(bool folder) {
     bookmarks->SetExpanded(parent, true);
     treeChildren = bookmarks->IndexChildren(&populatedFolders);
     const Bookmark* entry = bookmarks->Find(created);
+    SendMessageW(tree, WM_SETREDRAW, FALSE, 0);
     HTREEITEM inserted = InsertBookmarkItem(tree, node, TVI_LAST, *entry, TreeIcon(*entry));
     if (inserted) {
         populating = true;
@@ -2049,6 +2142,7 @@ void BookmarksForm::CreateItem(bool folder) {
     } else {
         Populate(created);
     }
+    SendMessageW(tree, WM_SETREDRAW, TRUE, 0);
     if (SelectedId() == created) {
         Rename();
     }
@@ -2145,12 +2239,14 @@ void BookmarksForm::Remove() {
     populating = true;
     lastClickedItem = nullptr;
     labelEditTarget = nullptr;
+    SendMessageW(tree, WM_SETREDRAW, FALSE, 0);
     selection->SelectNode(next, false, false);
     std::unordered_set<HTREEITEM> parents;
     for (HTREEITEM node : nodes) {
         parents.insert(TreeView_GetParent(tree, node));
         if (!TreeView_DeleteItem(tree, node)) {
             Populate(ItemId(next));
+            SendMessageW(tree, WM_SETREDRAW, TRUE, 0);
             return;
         }
     }
@@ -2159,6 +2255,7 @@ void BookmarksForm::Remove() {
         UpdateFolderBranch(tree, parent);
     }
     populating = false;
+    SendMessageW(tree, WM_SETREDRAW, TRUE, 0);
     SelectionChanged();
 }
 
@@ -2221,7 +2318,13 @@ void BookmarksForm::BookmarkFileCommand(UINT command) {
         return;
     }
     if (bookmarks->Revision() != revision) {
-        Populate(SelectedId());
+        HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+        SendMessageW(tree, WM_SETREDRAW, FALSE, 0);
+        BeginMergePopulation(SelectedId());
+        while (InsertNextItem(tree)) {
+        }
+        CompletePopulation();
+        SendMessageW(tree, WM_SETREDRAW, TRUE, 0);
     }
     std::wstring message = std::wstring(T(TXT_NAVIGATION_COMPLETE)) + L"   " + T(TXT_IMPORT_BOOKMARKS);
     message += L"   " + std::wstring(T(TXT_LINKS_ADDED)) + std::to_wstring(added);
@@ -2407,6 +2510,12 @@ INT_PTR CALLBACK BookmarksForm::DialogProc(HWND handle, UINT message, WPARAM wPa
             if (header->code == NM_CUSTOMDRAW && !form->destination) {
                 NMTVCUSTOMDRAW* draw = reinterpret_cast<NMTVCUSTOMDRAW*>(lParam);
                 SetWindowLongPtrW(handle, DWLP_MSGRESULT, form->selection->CustomDraw(*draw));
+                return TRUE;
+            }
+            if (form->editJob
+                    && !form->populating
+                    && (header->code == TVN_ITEMEXPANDINGW || header->code == TVN_SELCHANGINGW)) {
+                SetWindowLongPtrW(handle, DWLP_MSGRESULT, TRUE);
                 return TRUE;
             }
             if (header->code == TVN_ITEMEXPANDINGW) {
