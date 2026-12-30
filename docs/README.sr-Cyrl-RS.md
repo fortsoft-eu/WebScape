@@ -19,6 +19,21 @@ WebScape је веб-прегледач за Windows са језичцима, ф
 HTTP, HTTPS, Gopher, Gopher преко TLS-а (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
 TFTP, FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
+## ОБЕЛЕЖИВАЧИ
+**Обележивачи → Управљај обележивачима** (Ctrl+Shift+B)
+
+- Датотека → Отвори (Enter) · Нови обележивач (Ctrl+N) · Нова фасцикла (Ctrl+Shift+N)
+- Датотека → Увези (Ctrl+I) — XML · ZIP · JSON (Firefox) · Пречице
+- Датотека → Извези (Ctrl+E) — XML · ZIP · Пречице
+- Датотека → Увези фасциклу (Ctrl+Shift+I) · Извези у фасциклу (Ctrl+Shift+E)
+- Уређивање → Преименуј (F2) · Премести · Избриши (Del) · Уклони дупликате
+- Приказ → Поново учитај (F5) · Ажурирај (Ctrl+F5) · Заустави ажурирање (Esc)
+
+Пречице — .url, .website, .lnk, .webloc, .inetloc, .desktop
+
+F5 поново учитава стабло из датотеке `bookmarks.xml`. Ctrl+F5 ажурира наслове и адресе изабраних обележивача
+подацима са веба. Esc отказује уређивање или превлачење које је у току. У супротном зауставља ажурирање.
+
 ## ЗАХТЕВИ
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
@@ -27,6 +42,7 @@ TFTP, FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 - Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
+- [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
 Инсталирајте алатке за развој стоних апликација на језику C++. Отворите решење у програму Visual Studio и
@@ -55,6 +71,7 @@ WebScape је доступан под [лиценцом MIT](../license.txt).
 
 - [uBlock Origin](../WebScape/Blocker/source.txt) · [GPL-3.0-or-later](../WebScape/Blocker/ubo/LICENSE.txt)
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
+- [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

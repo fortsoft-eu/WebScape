@@ -19,6 +19,22 @@ böngészésére és fájlok letöltésére is alkalmas. Az RSS- és Atom-hírcs
 HTTP, HTTPS, Gopher, Gopher TLS-kapcsolaton (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
 TFTP, FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
+## KÖNYVJELZŐK
+**Könyvjelzők → Könyvjelzők kezelése** (Ctrl+Shift+B)
+
+- Fájl → Megnyitás (Enter) · Új könyvjelző (Ctrl+N) · Új mappa (Ctrl+Shift+N)
+- Fájl → Importálás (Ctrl+I) — XML · ZIP · JSON (Firefox) · Parancsikonok
+- Fájl → Exportálás (Ctrl+E) — XML · ZIP · Parancsikonok
+- Fájl → Mappa importálása (Ctrl+Shift+I) · Exportálás mappába (Ctrl+Shift+E)
+- Szerkesztés → Átnevezés (F2) · Áthelyezés · Törlés (Del) · Ismétlődések eltávolítása
+- Nézet → Újratöltés (F5) · Frissítés (Ctrl+F5) · Frissítés leállítása (Esc)
+
+Parancsikonok — .url, .website, .lnk, .webloc, .inetloc, .desktop
+
+Az F5 újratölti a fát a `bookmarks.xml` fájlból. A Ctrl+F5 a webhelyek adatai alapján frissíti a kijelölt
+könyvjelzők címét és webcímét. Az Esc megszakítja a folyamatban lévő szerkesztést vagy húzást. Egyébként
+leállítja a frissítést.
+
 ## KÖVETELMÉNYEK
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
@@ -27,6 +43,7 @@ TFTP, FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 - Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
+- [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
 Telepítse a C++ asztali alkalmazások fejlesztéséhez szükséges eszközöket. Nyissa meg a megoldást a Visual
@@ -55,6 +72,7 @@ A WebScape az [MIT-licenc](../license.txt) feltételeivel érhető el.
 
 - [uBlock Origin](../WebScape/Blocker/source.txt) · [GPL-3.0-or-later](../WebScape/Blocker/ubo/LICENSE.txt)
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
+- [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

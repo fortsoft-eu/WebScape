@@ -66,7 +66,6 @@ using Microsoft::WRL::Make;
 using namespace NativeText;
 using NativeSocket::WaitSocket;
 using NativeSocket::SendAll;
-using NativeSocket::TransferTimeout;
 
 struct FtpDirectoryEntry {
     std::string_view name;
@@ -584,7 +583,8 @@ static HRESULT ResolveProxy(const NativeAddress& target, ProxySettings& proxy) {
         }
         WINHTTP_PROXY_INFO info = {};
         std::wstring url = L"http://" + Authority(target, true) + L"/";
-        BOOL resolved = WinHttpGetProxyForUrl(session, url.c_str(), &options, &info);
+        BOOL resolved = WinHttpSetTimeouts(session, NetworkTimeout, NetworkTimeout, NetworkTimeout,
+            NetworkTimeout) && WinHttpGetProxyForUrl(session, url.c_str(), &options, &info);
         DWORD error = resolved ? ERROR_SUCCESS : GetLastError();
         WinHttpCloseHandle(session);
         if (resolved) {
@@ -603,10 +603,41 @@ static HRESULT ResolveProxy(const NativeAddress& target, ProxySettings& proxy) {
     return S_OK;
 }
 
-/// Waits for socket readiness while checking cancellation and any transfer deadline.
-HRESULT NativeSocket::WaitSocket(SOCKET connection, bool write, const std::atomic_bool& canceled,
-        DWORD timeout) {
-    ULONGLONG deadline = GetTickCount64() + timeout;
+/// Resolves TCP or UDP endpoints and waits for cancellation to finish before releasing the lookup state.
+int NativeSocket::Resolve(const std::wstring& host, unsigned short port, int type, ADDRINFOEXW** addresses) {
+    ADDRINFOEXW hints = {};
+    hints.ai_socktype = type;
+    hints.ai_protocol = type == SOCK_STREAM ? IPPROTO_TCP : IPPROTO_UDP;
+    std::wstring service = std::to_wstring(port);
+    winrt::handle ready(CreateEventW(nullptr, TRUE, FALSE, nullptr));
+    if (!ready) {
+        return static_cast<int>(GetLastError());
+    }
+    OVERLAPPED lookup = {};
+    lookup.hEvent = ready.get();
+    HANDLE cancellation = nullptr;
+    int status = GetAddrInfoExW(host.c_str(), service.c_str(), NS_ALL, nullptr, &hints, addresses, nullptr,
+        &lookup, nullptr, &cancellation);
+    if (status != WSA_IO_PENDING) {
+        return status;
+    }
+    DWORD wait = WaitForSingleObject(ready.get(), NetworkTimeout);
+    if (wait == WAIT_OBJECT_0) {
+        return GetAddrInfoExOverlappedResult(&lookup);
+    }
+    status = wait == WAIT_TIMEOUT ? WSAETIMEDOUT : static_cast<int>(GetLastError());
+    GetAddrInfoExCancel(&cancellation);
+    WaitForSingleObject(ready.get(), INFINITE);
+    if (*addresses) {
+        FreeAddrInfoExW(*addresses);
+        *addresses = nullptr;
+    }
+    return status;
+}
+
+/// Waits for socket readiness while checking cancellation and the transfer deadline.
+HRESULT NativeSocket::WaitSocket(SOCKET connection, bool write, const std::atomic_bool& canceled) {
+    ULONGLONG deadline = GetTickCount64() + NetworkTimeout;
     while (!canceled) {
         WSAPOLLFD request = {};
         request.fd = connection;
@@ -618,7 +649,7 @@ HRESULT NativeSocket::WaitSocket(SOCKET connection, bool write, const std::atomi
         if (ready) {
             return S_OK;
         }
-        if (timeout != INFINITE && GetTickCount64() >= deadline) {
+        if (GetTickCount64() >= deadline) {
             return HRESULT_FROM_WIN32(WSAETIMEDOUT);
         }
     }
@@ -654,18 +685,14 @@ HRESULT GopherClient::ConnectServer(const std::wstring& host, unsigned short por
     if (progressWindow) {
         ReportProgress(TXT_LOOKING_UP_SERVER, host);
     }
-    ADDRINFOW hints = {};
-    hints.ai_socktype = SOCK_STREAM;
-    hints.ai_protocol = IPPROTO_TCP;
-    ADDRINFOW* addresses = nullptr;
-    std::wstring service = std::to_wstring(port);
-    int status = GetAddrInfoW(host.c_str(), service.c_str(), &hints, &addresses);
+    ADDRINFOEXW* addresses = nullptr;
+    int status = NativeSocket::Resolve(host, port, SOCK_STREAM, &addresses);
     if (status) {
         return HRESULT_FROM_WIN32(status);
     }
-    std::unique_ptr<ADDRINFOW, decltype(&FreeAddrInfoW)> resolved(addresses, FreeAddrInfoW);
+    std::unique_ptr<ADDRINFOEXW, decltype(&FreeAddrInfoExW)> resolved(addresses, FreeAddrInfoExW);
     HRESULT result = HRESULT_FROM_WIN32(WSAEHOSTUNREACH);
-    for (ADDRINFOW* entry = resolved.get(); entry && !canceled; entry = entry->ai_next) {
+    for (ADDRINFOEXW* entry = resolved.get(); entry && !canceled; entry = entry->ai_next) {
         if (progressWindow) {
             wchar_t numeric[NI_MAXHOST] = {};
             status = GetNameInfoW(entry->ai_addr, static_cast<socklen_t>(entry->ai_addrlen),
@@ -687,7 +714,7 @@ HRESULT GopherClient::ConnectServer(const std::wstring& host, unsigned short por
         }
         result = HRESULT_FROM_WIN32(error);
         if (error == WSAEWOULDBLOCK) {
-            result = WaitSocket(candidate, true, canceled, INFINITE);
+            result = WaitSocket(candidate, true, canceled);
             if (SUCCEEDED(result)) {
                 int length = sizeof(error);
                 int read = getsockopt(candidate, SOL_SOCKET, SO_ERROR,
@@ -1604,7 +1631,7 @@ HRESULT GopherClient::FinishRows(const NativeAddress& target, std::string& page,
 HRESULT GopherClient::QueuePart(std::string opening, std::wstring script) {
     std::unique_lock<std::mutex> guard(progressLock);
     while (!canceled && parts.size() >= MaximumPendingParts) {
-        std::cv_status status = partConsumed.wait_for(guard, std::chrono::milliseconds(TransferTimeout));
+        std::cv_status status = partConsumed.wait_for(guard, std::chrono::milliseconds(NetworkTimeout));
         if (status == std::cv_status::timeout && parts.size() >= MaximumPendingParts) {
             return HRESULT_FROM_WIN32(ERROR_TIMEOUT);
         }
@@ -2600,7 +2627,6 @@ HRESULT GopherClient::Show(const std::shared_ptr<GopherClient>& client, ICoreWeb
             result = E_INVALIDARG;
         }
         if (result == E_PENDING) {
-            client->pageSource = std::move(snapshot.source);
             snapshot.mime.clear();
         } else if (FAILED(result)) {
             return result;
@@ -2621,6 +2647,7 @@ HRESULT GopherClient::Show(const std::shared_ptr<GopherClient>& client, ICoreWeb
     if (SUCCEEDED(result)) {
         client->arguments = arguments;
         client->environment = environment;
+        client->pageSource = std::move(snapshot.source);
         if (!snapshot.mime.empty()) {
             client->ftpStorage = std::move(snapshot.storage);
             if (snapshot.stream) {
@@ -2635,7 +2662,6 @@ HRESULT GopherClient::Show(const std::shared_ptr<GopherClient>& client, ICoreWeb
             client->serverAddress = std::move(snapshot.endpoint);
             client->documentContent = snapshot.content;
             client->mime = std::move(snapshot.mime);
-            client->pageSource = std::move(snapshot.source);
             client->renderedPage = std::move(snapshot.document);
             client->transferResult = S_OK;
             const std::string& content = client->renderedPage ? *client->renderedPage : client->body;

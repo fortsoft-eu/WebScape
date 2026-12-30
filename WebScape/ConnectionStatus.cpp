@@ -292,8 +292,9 @@ void ConnectionStatus::StartLookup(const std::wstring& host) {
     ADDRINFOEXW hints = {};
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
+    timeval timeout = { NetworkTimeout / 1000, 0 };
     int result = GetAddrInfoExW(host.c_str(), nullptr, NS_DNS, nullptr, &hints, &addresses,
-        nullptr, &lookup, nullptr, &lookupCancellation);
+        &timeout, &lookup, nullptr, &lookupCancellation);
     lookupResult = result;
     if (result == WSA_IO_PENDING) {
         lookupPending = true;
@@ -465,7 +466,7 @@ void ConnectionStatus::SetMessage(const wchar_t* message, bool persistent) {
     }
     notice = message;
     noticePersistent = persistent;
-    noticeExpires = persistent || notice.empty() ? 0 : GetTickCount64() + 30000;
+    noticeExpires = persistent || notice.empty() ? 0 : GetTickCount64() + StatusNoticeDuration;
     Display();
 }
 

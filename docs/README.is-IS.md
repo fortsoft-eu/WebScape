@@ -19,6 +19,21 @@ WebScape er vafri fyrir Windows með flipum, efnissíum og textaham. Einnig er h
 HTTP, HTTPS, Gopher, Gopher yfir TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
 FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
+## BÓKAMERKI
+**Bókamerki → Sýsla með bókamerki** (Ctrl+Shift+B)
+
+- Skrá → Opna (Enter) · Nýtt bókamerki (Ctrl+N) · Ný mappa (Ctrl+Shift+N)
+- Skrá → Flytja inn (Ctrl+I) — XML · ZIP · JSON (Firefox) · Flýtileiðir
+- Skrá → Flytja út (Ctrl+E) — XML · ZIP · Flýtileiðir
+- Skrá → Flytja inn möppu (Ctrl+Shift+I) · Flytja út í möppu (Ctrl+Shift+E)
+- Breyta → Endurnefna (F2) · Færa · Eyða (Del) · Fjarlægja tvítekningar
+- Skoða → Endurhlaða (F5) · Uppfæra (Ctrl+F5) · Stöðva uppfærslu (Esc)
+
+Flýtileiðir — .url, .website, .lnk, .webloc, .inetloc, .desktop
+
+F5 endurhleður tréð úr `bookmarks.xml`. Ctrl+F5 uppfærir heiti og vistföng valinna bókamerkja með gögnum af
+vefnum. Esc hættir við breytingu eða drátt sem stendur yfir. Annars stöðvar Esc uppfærsluna.
+
 ## KERFISKRÖFUR
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
@@ -27,6 +42,7 @@ FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 - Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
+- [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
 Settu upp verkfæri til að þróa skjáborðsforrit í C++. Opnaðu lausnina í Visual Studio og byggðu hana aftur.
@@ -55,6 +71,7 @@ WebScape er í boði samkvæmt [MIT-leyfinu](../license.txt).
 
 - [uBlock Origin](../WebScape/Blocker/source.txt) · [GPL-3.0-or-later](../WebScape/Blocker/ubo/LICENSE.txt)
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
+- [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

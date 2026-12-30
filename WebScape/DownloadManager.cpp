@@ -455,6 +455,15 @@ HRESULT DownloadManager::QueuePrompt(const DownloadRequest& request) {
         }
         return E_OUTOFMEMORY;
     }
+    if (request.stage) {
+        pending.back().lastProgress = GetTickCount64();
+        if (!SetTimer(owner, DownloadHeaderTimer, DOWNLOAD_SAMPLE_INTERVAL, nullptr)) {
+            HRESULT result = HRESULT_FROM_WIN32(GetLastError());
+            pending.pop_back();
+            CancelRequest(request);
+            return result;
+        }
+    }
     if (PostMessageW(owner, DownloadPromptMessage, TRUE, 0)) {
         return S_OK;
     }
@@ -645,9 +654,12 @@ HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*,
 
 /// Resumes the save prompt when WebView makes the first bytes or the finished file available.
 HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2DownloadOperation* sender, IUnknown*) {
-    for (const DownloadRequest& request : pending) {
-        if (request.stage && request.operation.Get() == sender && owner && !prompting) {
-            PostMessageW(owner, DownloadPromptMessage, TRUE, 0);
+    for (DownloadRequest& request : pending) {
+        if (request.stage && request.operation.Get() == sender) {
+            request.lastProgress = GetTickCount64();
+            if (owner && !prompting) {
+                PostMessageW(owner, DownloadPromptMessage, TRUE, 0);
+            }
             break;
         }
     }
@@ -835,6 +847,30 @@ HRESULT DownloadManager::PromptDownload(bool keepPopup, ConnectionStatus* connec
     return result;
 }
 
+/// Rechecks stalled transfers for file type information before timing them out and notifying the owner.
+void DownloadManager::CheckPendingHeaders() {
+    ULONGLONG now = GetTickCount64();
+    bool waiting = false;
+    for (DownloadRequest& request : pending) {
+        if (!request.stage || request.headerStatus != E_PENDING) {
+            continue;
+        }
+        if (now - request.lastProgress < NetworkTimeout) {
+            waiting = true;
+            continue;
+        }
+        request.headerStatus = request.stage->Inspect(request.extension);
+        if (request.headerStatus == E_PENDING) {
+            request.headerStatus = HRESULT_FROM_WIN32(ERROR_TIMEOUT);
+            request.stage->Cancel();
+        }
+        PostMessageW(owner, DownloadPromptMessage, TRUE, 0);
+    }
+    if (!waiting) {
+        KillTimer(owner, DownloadHeaderTimer);
+    }
+}
+
 /// Rechecks downloads that waited for their tab, including transfers still awaiting their first bytes.
 void DownloadManager::DeferPrompts() {
     for (DownloadRequest& request : pending) {
@@ -873,7 +909,10 @@ bool DownloadManager::Prompt(bool keepPopup, ConnectionStatus* connection) {
         if (next->transfer) {
             readiness = next->transfer->DownloadStatus(next->extension);
         } else if (next->stage) {
-            readiness = next->stage->Inspect(next->extension);
+            if (next->headerStatus == E_PENDING) {
+                next->headerStatus = next->stage->Inspect(next->extension);
+            }
+            readiness = next->headerStatus;
         } else {
             readiness = S_OK;
         }
@@ -926,6 +965,9 @@ void DownloadManager::FinishPopupDownload() {
 
 /// Detaches download handlers and completes pending requests during closure.
 void DownloadManager::Close() {
+    if (owner) {
+        KillTimer(owner, DownloadHeaderTimer);
+    }
     owner = nullptr;
     if (savingImage) {
         savingImage->Close();

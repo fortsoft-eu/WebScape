@@ -1611,6 +1611,9 @@ void BrowserFrame::RefreshMenuPopup(HMENU popup) {
 
 /// Dispatches native window messages to the browser frame.
 LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
+    if (HandleStatusContextMenu(status, message, wParam, lParam)) {
+        return TRUE;
+    }
     if (HandleInformationMessage(message, wParam, lParam)) {
         return 0;
     }
@@ -1752,24 +1755,11 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
         case WM_COMMAND:
             Execute(LOWORD(wParam));
             return 0;
-        case WM_CONTEXTMENU:
-            if (reinterpret_cast<HWND>(wParam) == status) {
-                ShowStatusContextMenu(window, status, POINT{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) });
-                return 0;
-            }
-            break;
         case WM_NOTIFY:
             if (reinterpret_cast<NMHDR*>(lParam)->hwndFrom == status
                     && reinterpret_cast<NMHDR*>(lParam)->code == NM_DBLCLK
                     && reinterpret_cast<NMMOUSE*>(lParam)->dwItemSpec == StatusCachePart) {
                 ClearData(IDC_CLEAR_BROWSER_CACHE);
-                return TRUE;
-            }
-            if (reinterpret_cast<NMHDR*>(lParam)->hwndFrom == status
-                    && reinterpret_cast<NMHDR*>(lParam)->code == NM_RCLICK) {
-                DWORD position = GetMessagePos();
-                ShowStatusContextMenu(window, status,
-                    POINT{ GET_X_LPARAM(position), GET_Y_LPARAM(position) });
                 return TRUE;
             }
             if (reinterpret_cast<NMHDR*>(lParam)->hwndFrom == tabs
@@ -2581,6 +2571,7 @@ void BrowserFrame::UpdateBookmarks() {
     }
 }
 
+/// Rebuilds bookmark menu images for the new DPI and keeps the previous set if loading fails.
 bool BrowserFrame::PrepareBookmarkImages(UINT dpi) {
     if (bookmarkDpi == dpi) {
         return true;
@@ -2638,6 +2629,7 @@ const wchar_t* BrowserFrame::PrepareBookmarkMenu() {
     return nullptr;
 }
 
+/// Returns the first available WebView2 environment from the owner's tabs for background requests.
 ICoreWebView2Environment* BrowserFrame::SharedEnvironment(HWND owner) {
     BrowserFrame* frame = reinterpret_cast<BrowserFrame*>(GetWindowLongPtrW(owner, GWLP_USERDATA));
     if (frame) {

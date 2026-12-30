@@ -38,6 +38,7 @@
 
 inline constexpr UINT DownloadPromptMessage = WM_APP + 32;
 inline constexpr UINT PageImageReadyMessage = WM_APP + 33;
+inline constexpr UINT_PTR DownloadHeaderTimer = 7;
 
 void ShowSaveError(HWND owner, ConnectionStatus* connection, const wchar_t* message);
 
@@ -70,6 +71,8 @@ private:
 
 struct DownloadRequest {
     bool checkHistory = false;
+    ULONGLONG lastProgress = 0;
+    HRESULT headerStatus = E_PENDING;
     DownloadSource source;
     std::wstring suggested;
     std::wstring extension;
@@ -84,19 +87,20 @@ struct DownloadRequest {
 };
 
 class DownloadManager final
-        : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
-        ICoreWebView2DownloadStartingEventHandler,
-        ICoreWebView2BytesReceivedChangedEventHandler,
-        ICoreWebView2StateChangedEventHandler,
-        ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler,
-        ICoreWebView2SaveAsUIShowingEventHandler,
-        ICoreWebView2WebResourceResponseReceivedEventHandler> {
+    : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
+    ICoreWebView2DownloadStartingEventHandler,
+    ICoreWebView2BytesReceivedChangedEventHandler,
+    ICoreWebView2StateChangedEventHandler,
+    ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler,
+    ICoreWebView2SaveAsUIShowingEventHandler,
+    ICoreWebView2WebResourceResponseReceivedEventHandler> {
 
 public:
     HRESULT Initialize(ICoreWebView2* browser, HWND owner, RequestPolicy* policy);
     HRESULT ShowPageSave(ICoreWebView2ShowSaveAsUICompletedHandler* callback, const ImageDocument& document);
     HRESULT QueueGopher(const std::wstring& address);
     void SetRestoredAddress(const std::wstring& address);
+    void CheckPendingHeaders();
     void DeferPrompts();
     bool HasCompleted(const std::wstring& address) const;
     bool HasPendingPrompt() const;

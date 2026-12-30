@@ -1223,6 +1223,9 @@ bool HistoryForm::Translate(MSG& message) const {
 
 /// Processes the native history window's lifecycle and profile notifications.
 LRESULT HistoryForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
+    if (HandleStatusContextMenu(status, message, wParam, lParam)) {
+        return TRUE;
+    }
     switch (message) {
         case WM_CREATE:
             if (!CreateControls()) {

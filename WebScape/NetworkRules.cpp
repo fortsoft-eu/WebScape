@@ -387,7 +387,7 @@ static std::wstring GetAbsoluteUri(IUri* uri) {
 }
 
 /// Distinguishes explicit URI schemes from addresses with a port.
-static bool HasNavigationScheme(const std::wstring& value) {
+bool HasNavigationScheme(const std::wstring& value) {
     size_t colon = value.find(L':');
     if (colon == std::wstring::npos || colon == 0) {
         return false;

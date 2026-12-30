@@ -159,7 +159,7 @@ HRESULT FtpChannel::Handshake(bool initial) {
     bool incomplete = false;
     ULONGLONG start = GetTickCount64();
     while (!canceled) {
-        if (GetTickCount64() - start > NativeSocket::TransferTimeout) {
+        if (GetTickCount64() - start >= NetworkTimeout) {
             return HRESULT_FROM_WIN32(WSAETIMEDOUT);
         }
         if (!initial && (!used || incomplete)) {

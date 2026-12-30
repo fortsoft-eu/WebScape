@@ -29,6 +29,7 @@
 #include "NetworkLogForm.h"
 #include "SettingsStorage.h"
 #include "BrowserDialogs.h"
+#include "StatusIndicators.h"
 #include "resource.h"
 #include <commctrl.h>
 #include <shellapi.h>
@@ -578,6 +579,9 @@ void NetworkLogForm::Execute(UINT command) {
 
 /// Handles native messages for the Network Log window.
 LRESULT NetworkLogForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
+    if (HandleStatusContextMenu(status, message, wParam, lParam)) {
+        return TRUE;
+    }
     switch (message) {
         case WM_CREATE:
             if (CreateControls() && ReplaceWindowMenu(window, CreateNetworkLogMenu())) {

@@ -424,7 +424,8 @@ HRESULT WebDavClient::Fetch(const NativeAddress& target, HANDLE file) {
     }
     HINTERNET handle = WinHttpOpen(PRODUCT_NAME, access, proxy.empty() ? nullptr : proxy.c_str(), nullptr, 0);
     HttpHandle session(handle, WinHttpCloseHandle);
-    if (!handle) {
+    if (!handle
+            || !WinHttpSetTimeouts(handle, NetworkTimeout, NetworkTimeout, NetworkTimeout, NetworkTimeout)) {
         return HRESULT_FROM_WIN32(GetLastError());
     }
     transfer.ReportProgress(TXT_CONNECTING_TO_SERVER, target.host);

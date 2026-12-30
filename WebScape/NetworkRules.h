@@ -32,6 +32,8 @@
 #include <string_view>
 #include <vector>
 
+inline constexpr unsigned int NetworkTimeout = 4 * 60 * 1000;
+
 extern const wchar_t InitialPage[];
 extern const wchar_t ViewSourcePrefix[];
 
@@ -113,6 +115,7 @@ std::vector<std::wstring> AllowedDomainsForSite(const std::wstring& site,
 
 bool IsBlankPage(const std::wstring& uri);
 bool IsInternalBrowserPage(const std::wstring& uri);
+bool HasNavigationScheme(const std::wstring& value);
 bool IsHtmlFile(const std::wstring& path);
 std::wstring BuildFileTarget(const std::wstring& path);
 std::wstring BuildExternalTarget(const std::wstring& value);

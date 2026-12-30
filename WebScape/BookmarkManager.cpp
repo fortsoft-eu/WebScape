@@ -194,6 +194,7 @@ static BookmarkIcon BookmarkPageIcon(std::wstring_view address, PageContent cont
     return BookmarkDocument;
 }
 
+/// Returns the title or the localized placeholder for an untitled bookmark.
 const wchar_t* Bookmark::Label() const {
     return title.empty() ? T(TXT_UNTITLED) : title.c_str();
 }
@@ -341,6 +342,18 @@ static void ReadBookmarkChildren(const IXmlNode& element, unsigned int parent, s
     }
 }
 
+/// Reads a version 1 Favorites document and returns the saved expansion state of its root.
+static bool ReadBookmarkFile(const std::wstring& path, std::vector<Bookmark>& items) {
+    XmlDocument document;
+    winrt::check_hresult(LoadXmlFile(path, document, BookmarkXmlMaximumDepth));
+    XmlElement root = document.DocumentElement();
+    if (!root || root.NodeName() != L"Favorites" || root.GetAttribute(L"version") != L"1") {
+        winrt::throw_hresult(E_INVALIDARG);
+    }
+    ReadBookmarkChildren(root, 0, items);
+    return root.GetAttribute(L"expanded") != L"false";
+}
+
 /// Checks the identity of the current file, including replacements made by another window.
 static HRESULT ReadBookmarkInformation(const std::wstring& file, BY_HANDLE_FILE_INFORMATION& information) {
     HANDLE handle = CreateFileW(file.c_str(), FILE_READ_ATTRIBUTES,
@@ -376,23 +389,131 @@ bool BookmarkManager::Load(bool loadLegacy) {
         return true;
     }
     try {
-        XmlDocument document;
-        winrt::check_hresult(LoadXmlFile(file, document, BookmarkXmlMaximumDepth));
-        XmlElement root = document.DocumentElement();
-        if (!root || root.NodeName() != L"Favorites" || root.GetAttribute(L"version") != L"1") {
-            winrt::throw_hresult(E_INVALIDARG);
-        }
         std::vector<Bookmark> loaded;
-        ReadBookmarkChildren(root, 0, loaded);
+        bool expanded = ReadBookmarkFile(file, loaded);
         std::sort(loaded.begin(), loaded.end(), CompareBookmarks);
         items.swap(loaded);
-        rootExpanded = root.GetAttribute(L"expanded") != L"false";
+        rootExpanded = expanded;
         loadedFile = result == S_OK ? file : std::wstring();
         loadedInformation = information;
         ++revision;
         return true;
     } catch (const winrt::hresult_error& failure) {
         return BookmarkFailure(L"Parse bookmarks XML", failure.code());
+    }
+}
+
+/// Checks folder capacities before committing the merged tree and reports any capacity violation.
+bool BookmarkManager::CommitImport(std::vector<Bookmark>& merged, bool* folderFull) {
+    BookmarkChildCounts counts;
+    for (size_t index = 0; index < merged.size(); ++index) {
+        unsigned int parent = merged[index].parent;
+        size_t count = ++counts[parent];
+        if (index >= items.size() && count > BookmarkFolderCapacity(parent)) {
+            if (folderFull) {
+                *folderFull = true;
+            }
+            return false;
+        }
+    }
+    items.swap(merged);
+    return Commit(merged);
+}
+
+/// Matches a folder by name or a bookmark by address within one parent.
+/// Removes each match from consideration so it can satisfy only one incoming entry.
+static unsigned int MatchImportedBookmark(std::vector<const Bookmark*>& existing, const Bookmark& item) {
+    for (std::vector<const Bookmark*>::iterator it = existing.begin(); it != existing.end(); ++it) {
+        const Bookmark& candidate = **it;
+        if (candidate.folder != item.folder) {
+            continue;
+        }
+        if (item.folder) {
+            int order = CompareStringOrdinal(candidate.title.c_str(), -1, item.title.c_str(), -1, TRUE);
+            if (order != CSTR_EQUAL) {
+                continue;
+            }
+        } else if (BookmarkAddressKey(item.url) != BookmarkAddressKey(candidate.url)
+                || item.url.empty() && item.title != candidate.title) {
+            continue;
+        }
+        existing.erase(it);
+        return candidate.id;
+    }
+    return 0;
+}
+
+/// Merges entries in parent-first order, mapping temporary folder IDs to existing or newly assigned IDs.
+/// Counts only new links and preserves the original tree if the merge cannot be committed.
+bool BookmarkManager::ImportTree(std::vector<Bookmark>& incoming, unsigned int parent, size_t& added,
+        bool* folderFull, bool expanded) {
+    added = 0;
+    if (folderFull) {
+        *folderFull = false;
+    }
+    if (!ValidParent(parent)) {
+        return false;
+    }
+    std::vector<Bookmark> merged = items;
+    BookmarkChildren existing = IndexChildren();
+    std::vector<unsigned int> folders(incoming.size() + 1);
+    folders[0] = parent;
+    std::vector<unsigned int> depths(incoming.size() + 1);
+    for (const Bookmark* item = Find(parent); item; item = Find(item->parent)) {
+        ++depths[0];
+    }
+    unsigned int nextId = NextId();
+    size_t links = 0;
+    for (Bookmark& item : incoming) {
+        if (item.id >= folders.size() || item.parent >= item.id) {
+            return false;
+        }
+        depths[item.id] = depths[item.parent] + 1;
+        if (depths[item.id] >= BookmarkXmlMaximumDepth) {
+            return false;
+        }
+        item.parent = folders[item.parent];
+        unsigned int match = MatchImportedBookmark(existing[item.parent], item);
+        if (item.folder) {
+            folders[item.id] = match ? match : nextId;
+        }
+        if (match) {
+            continue;
+        }
+        if (!item.folder) {
+            ++links;
+        }
+        item.id = nextId++;
+        merged.push_back(std::move(item));
+    }
+    if (merged.size() == items.size()) {
+        return true;
+    }
+    bool previous = rootExpanded;
+    if (items.empty()) {
+        rootExpanded = expanded;
+    }
+    if (!CommitImport(merged, folderFull)) {
+        rootExpanded = previous;
+        return false;
+    }
+    added = links;
+    return true;
+}
+
+/// Loads a WebScape bookmark file and merges its contents under the destination folder.
+bool BookmarkManager::ImportXml(const std::wstring& path, size_t& added, bool* folderFull,
+        unsigned int parent) {
+    added = 0;
+    if (folderFull) {
+        *folderFull = false;
+    }
+    try {
+        std::vector<Bookmark> incoming;
+        bool expanded = ReadBookmarkFile(path, incoming);
+        return ImportTree(incoming, parent, added, folderFull, expanded);
+    } catch (const winrt::hresult_error& failure) {
+        return BookmarkFailure(L"Import bookmarks XML", failure.code());
     }
 }
 
@@ -524,7 +645,8 @@ static void MergeFirefoxChildren(const JsonArray& children, std::vector<Bookmark
 }
 
 /// Imports a Firefox backup and reports which entries were added.
-bool BookmarkManager::ImportFirefox(const std::wstring& path, size_t& added, bool* folderFull) {
+bool BookmarkManager::ImportFirefox(const std::wstring& path, size_t& added, bool* folderFull,
+        unsigned int parent) {
     added = 0;
     if (folderFull) {
         *folderFull = false;
@@ -551,32 +673,20 @@ bool BookmarkManager::ImportFirefox(const std::wstring& path, size_t& added, boo
         std::vector<Bookmark> merged = items;
         unsigned int nextId = NextId();
         size_t itemCount = merged.size();
-        unsigned int folder = MergeFirefoxFolder(merged, L"Firefox", 0, nextId);
+        unsigned int depth = 1;
+        for (const Bookmark* item = Find(parent); item; item = Find(item->parent)) {
+            ++depth;
+        }
+        unsigned int folder = MergeFirefoxFolder(merged, L"Firefox", parent, nextId);
         bool updated = false;
-        MergeFirefoxChildren(children, merged, addresses, folder, nextId, 1, updated);
+        MergeFirefoxChildren(children, merged, addresses, folder, nextId, depth, updated);
         if (addresses.size() == existing && !updated) {
             return true;
         }
         if (addresses.size() == existing) {
             merged.resize(itemCount);
         }
-        if (merged.size() > itemCount) {
-            BookmarkChildCounts counts;
-            for (size_t index = 0; index < itemCount; ++index) {
-                ++counts[merged[index].parent];
-            }
-            for (size_t index = itemCount; index < merged.size(); ++index) {
-                unsigned int parent = merged[index].parent;
-                if (++counts[parent] > BookmarkFolderCapacity(parent)) {
-                    if (folderFull) {
-                        *folderFull = true;
-                    }
-                    return false;
-                }
-            }
-        }
-        items.swap(merged);
-        if (!Commit(merged)) {
+        if (!CommitImport(merged, folderFull)) {
             return false;
         }
         added = addresses.size() - existing;
@@ -639,9 +749,10 @@ bool BookmarkManager::LoadLegacy() {
     return true;
 }
 
-/// Serializes the children of one folder and their nested folders to XML.
-static void WriteBookmarkChildren(const XmlDocument& document, const IXmlNode& parent,
-    const BookmarkChildren& children, unsigned int parentId, unsigned int depth) {
+/// Writes a folder's descendants to XML and returns the number of links written.
+static size_t WriteBookmarkChildren(const XmlDocument& document, const IXmlNode& parent,
+        const BookmarkChildren& children, unsigned int parentId, unsigned int depth) {
+    size_t written = 0;
     BookmarkChildren::const_iterator found = children.find(parentId);
     if (found != children.end()) {
         if (depth >= BookmarkXmlMaximumDepth) {
@@ -654,8 +765,9 @@ static void WriteBookmarkChildren(const XmlDocument& document, const IXmlNode& p
             parent.AppendChild(element);
             if (item->folder) {
                 element.SetAttribute(L"expanded", item->expanded ? L"true" : L"false");
-                WriteBookmarkChildren(document, element, children, item->id, depth + 1);
+                written += WriteBookmarkChildren(document, element, children, item->id, depth + 1);
             } else {
+                ++written;
                 element.SetAttribute(L"url", item->url);
                 if (item->content == PageContent::Feed) {
                     element.SetAttribute(L"content", L"feed");
@@ -672,27 +784,78 @@ static void WriteBookmarkChildren(const XmlDocument& document, const IXmlNode& p
         }
     }
     parent.AppendChild(document.CreateTextNode(L"\r\n" + std::wstring((depth - 1) * 4, L' ')));
+    return written;
 }
 
 /// Saves the current bookmark tree to disk.
 bool BookmarkManager::Save() {
     std::wstring path = Path();
-    if (path.empty()) {
+    if (path.empty() || FAILED(ExportXml(path))) {
         return false;
     }
+    HRESULT result = ReadBookmarkInformation(path, loadedInformation);
+    loadedFile = result == S_OK ? path : std::wstring();
+    return true;
+}
+
+/// Builds a child index for the entire tree or the selected branches.
+/// Skips common ancestors while the exported root can hold their children.
+BookmarkChildren BookmarkManager::ExportChildren(std::span<const unsigned int> selection) const {
+    BookmarkChildren children = IndexChildren();
+    if (selection.empty()) {
+        return children;
+    }
+    std::unordered_map<unsigned int, const Bookmark*> index;
+    for (const Bookmark& item : items) {
+        index.emplace(item.id, &item);
+    }
+    std::unordered_set<unsigned int> included;
+    std::unordered_set<unsigned int> parents;
+    for (unsigned int id : selection) {
+        while (id && included.insert(id).second) {
+            id = index.at(id)->parent;
+            parents.insert(id);
+        }
+    }
+    for (unsigned int parent : parents) {
+        std::vector<const Bookmark*>& entries = children.at(parent);
+        size_t count = 0;
+        for (const Bookmark* item : entries) {
+            if (included.contains(item->id)) {
+                entries[count++] = item;
+            }
+        }
+        entries.resize(count);
+    }
+    std::vector<const Bookmark*>& root = children.at(0);
+    while (root.size() == 1 && parents.contains(root.front()->id)) {
+        const std::vector<const Bookmark*>& branch = children.at(root.front()->id);
+        if (branch.size() > BookmarkFolderCapacity(0)) {
+            break;
+        }
+        root = branch;
+    }
+    return children;
+}
+
+/// Writes the requested branches as a Favorites document and optionally returns the number of links.
+HRESULT BookmarkManager::ExportXml(const std::wstring& path, std::span<const unsigned int> selection,
+        size_t* exported) const {
     try {
         XmlDocument document;
         XmlElement root = document.CreateElement(L"Favorites");
         root.SetAttribute(L"version", L"1");
-        root.SetAttribute(L"expanded", rootExpanded ? L"true" : L"false");
+        root.SetAttribute(L"expanded", rootExpanded || !selection.empty() ? L"true" : L"false");
         document.AppendChild(root);
-        WriteBookmarkChildren(document, root, IndexChildren(), 0, 1);
+        size_t written = WriteBookmarkChildren(document, root, ExportChildren(selection), 0, 1);
         winrt::check_hresult(SaveXmlFile(path, document));
-        HRESULT result = ReadBookmarkInformation(path, loadedInformation);
-        loadedFile = result == S_OK ? path : std::wstring();
-        return true;
+        if (exported) {
+            *exported = written;
+        }
+        return S_OK;
     } catch (const winrt::hresult_error& failure) {
-        return BookmarkFailure(L"Save bookmarks XML", failure.code());
+        BookmarkFailure(L"Save bookmarks XML", failure.code());
+        return failure.code();
     }
 }
 
@@ -1075,7 +1238,13 @@ bool BookmarkManager::CreateItem(bool folder, const std::wstring& title, unsigne
     }
     std::wstring name = folder ? BookmarkName(title) : title;
     if (folder) {
-        if (name.empty() || !NameAvailable(name, parent)) {
+        if (name.empty()) {
+            std::wstring base = T(TXT_NEW_FOLDER_NOVA_SLOZKA);
+            name = base;
+            for (unsigned int index = 2; !NameAvailable(name, parent); ++index) {
+                name = base + L" [" + std::to_wstring(index) + L"]";
+            }
+        } else if (!NameAvailable(name, parent)) {
             return false;
         }
         unsigned int depth = 0;
@@ -1092,7 +1261,7 @@ bool BookmarkManager::CreateItem(bool folder, const std::wstring& title, unsigne
     }
     unsigned int id = NextId();
     items.push_back(Bookmark{ L"", name, id, parent, folder });
-    if (!Commit(previous)) {
+    if (!Commit(previous, !deferredSave)) {
         return false;
     }
     created = id;

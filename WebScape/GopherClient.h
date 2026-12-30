@@ -29,6 +29,7 @@
 #include "NetworkRules.h"
 #include "NativeAddress.h"
 #include <winsock2.h>
+#include <ws2tcpip.h>
 #include <windows.h>
 #include <wrl.h>
 #include <WebView2.h>
@@ -50,10 +51,8 @@ inline constexpr UINT NativeDocumentMessage = WM_APP + 103;
 
 namespace NativeSocket {
 
-    inline constexpr DWORD TransferTimeout = 120000;
-
-    HRESULT WaitSocket(SOCKET connection, bool write, const std::atomic_bool& canceled,
-        DWORD timeout = TransferTimeout);
+    int Resolve(const std::wstring& host, unsigned short port, int type, ADDRINFOEXW** addresses);
+    HRESULT WaitSocket(SOCKET connection, bool write, const std::atomic_bool& canceled);
     HRESULT SendAll(SOCKET connection, std::string_view bytes, const std::atomic_bool& canceled);
 }
 

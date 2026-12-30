@@ -466,6 +466,10 @@ INT_PTR ExceptionsForm::HandleNotification(LPARAM data) {
 
 /// Handles control commands and native notifications in the dialog.
 INT_PTR ExceptionsForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
+    if (HandleStatusContextMenu(status, message, wParam, lParam)) {
+        SetWindowLongPtrW(window, DWLP_MSGRESULT, TRUE);
+        return TRUE;
+    }
     switch (message) {
         case WM_SIZE:
             Layout();

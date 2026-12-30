@@ -107,7 +107,8 @@ async function fetchList(url, force, source, visited, allowExpired) {
         try {
             const response = await fetch(url, {
                 cache: "no-cache",
-                headers: { [source.filterListHeader]: "1" }
+                headers: { [source.filterListHeader]: "1" },
+                signal: AbortSignal.timeout(source.networkTimeout)
             });
             if (!response.ok) {
                 throw new Error("HTTP " + response.status);
@@ -154,13 +155,14 @@ async function fetchList(url, force, source, visited, allowExpired) {
     return expanded.join("\n");
 }
 
-async function loadSource(url, force, allowExpired, filterListHeader) {
+async function loadSource(url, force, allowExpired, settings) {
     const source = {
         name: url,
         trusted: trustedList(url),
         checksums: new Map(),
         errors: [],
-        filterListHeader
+        filterListHeader: settings.filterListHeader,
+        networkTimeout: settings.networkTimeout
     };
     try {
         source.raw = await fetchList(url, force, source, new Set(), allowExpired);
@@ -484,7 +486,7 @@ async function buildBlocker(value, force, checkExpiration, shared) {
     const allowExpired = !ready && !force && !checkExpiration;
     const sources = await Promise.all(urls.map(function loadFilterSource(url) {
         if (!shared.has(url)) {
-            shared.set(url, loadSource(url, force, allowExpired, value.filterListHeader));
+            shared.set(url, loadSource(url, force, allowExpired, value));
         }
         return shared.get(url);
     }));

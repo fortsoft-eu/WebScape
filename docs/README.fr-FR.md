@@ -19,6 +19,22 @@ parcourir des répertoires distants et de télécharger des fichiers. Il affiche
 HTTP, HTTPS, Gopher, Gopher sur TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
 FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
+## MARQUE-PAGES
+**Marque-pages → Organiser les marque-pages** (Ctrl+Shift+B)
+
+- Fichier → Ouvrir (Enter) · Nouveau marque-page (Ctrl+N) · Nouveau dossier (Ctrl+Shift+N)
+- Fichier → Importer (Ctrl+I) — XML · ZIP · JSON (Firefox) · Raccourcis
+- Fichier → Exporter (Ctrl+E) — XML · ZIP · Raccourcis
+- Fichier → Importer un dossier (Ctrl+Shift+I) · Exporter vers un dossier (Ctrl+Shift+E)
+- Édition → Renommer (F2) · Déplacer · Supprimer (Del) · Supprimer les doublons
+- Affichage → Recharger (F5) · Mettre à jour (Ctrl+F5) · Arrêter la mise à jour (Esc)
+
+Raccourcis — .url, .website, .lnk, .webloc, .inetloc, .desktop
+
+F5 recharge l’arborescence à partir de `bookmarks.xml`. Ctrl+F5 met à jour les titres et les adresses des
+marque-pages sélectionnés à partir du Web. Esc annule la modification ou le glisser-déposer en cours. Sinon,
+Esc arrête la mise à jour.
+
 ## CONFIGURATION REQUISE
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
@@ -27,6 +43,7 @@ FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 - Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
+- [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
 Installez la charge de travail « Développement Desktop en C++ ». Ouvrez la solution dans Visual Studio et
@@ -55,6 +72,7 @@ WebScape est disponible sous [licence MIT](../license.txt).
 
 - [uBlock Origin](../WebScape/Blocker/source.txt) · [GPL-3.0-or-later](../WebScape/Blocker/ubo/LICENSE.txt)
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
+- [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

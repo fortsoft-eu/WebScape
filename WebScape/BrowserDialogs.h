@@ -64,24 +64,12 @@ private:
     std::wstring value;
 };
 
-class BookmarkNameForm {
-
-public:
-    bool Show(HWND owner, HINSTANCE instance, const wchar_t* caption, std::wstring& name);
-
-private:
-    static INT_PTR CALLBACK DialogProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
-
-    const wchar_t* caption = nullptr;
-    std::wstring value;
-};
-
 class PageFind final {
 
     using CaptureFlags = Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>;
 
     class Capture final
-            : public Microsoft::WRL::RuntimeClass<CaptureFlags, ICoreWebView2ExecuteScriptCompletedHandler> {
+        : public Microsoft::WRL::RuntimeClass<CaptureFlags, ICoreWebView2ExecuteScriptCompletedHandler> {
 
     public:
         PageFind* search = nullptr;

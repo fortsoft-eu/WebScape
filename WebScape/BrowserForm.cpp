@@ -73,8 +73,9 @@ static constexpr UINT BROWSER_HISTORY_SELECTION = WM_APP + 70;
 static constexpr UINT WebDialogMessage = WM_APP + 78;
 static constexpr UINT_PTR TextPageTimer = 4;
 static constexpr UINT_PTR NativePaintTimer = 5;
+static constexpr UINT_PTR NavigationTimer = 6;
 static constexpr UINT NativePaintTimeout = 3000;
-static constexpr UINT TextPageTimeout = 60000;
+static constexpr UINT TextPageTimeout = 2 * 60 * 1000;
 
 /// Decodes a bundled navigation image at the requested size.
 static HBITMAP LoadNavigationImage(IWICImagingFactory* factory, HINSTANCE instance, UINT resource, int size) {
@@ -232,14 +233,26 @@ static std::wstring NavigationResultDescription(HRESULT result) {
     if (result == E_INVALIDARG) {
         return T(TXT_THE_ADDRESS_IS_INVALID_OR_USES_AN_UNSUPPORTED);
     }
-    if (result == HRESULT_FROM_WIN32(ERROR_WINHTTP_TIMEOUT) || result == HRESULT_FROM_WIN32(WSAETIMEDOUT)) {
+    if (result == HRESULT_FROM_WIN32(ERROR_TIMEOUT)
+            || result == HRESULT_FROM_WIN32(ERROR_WINHTTP_TIMEOUT)
+            || result == HRESULT_FROM_WIN32(WSAETIMEDOUT)) {
         return T(TXT_THE_REQUEST_TIMED_OUT);
     }
     PWSTR text = nullptr;
     DWORD flags = FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS;
-    DWORD code = HRESULT_FACILITY(result) == FACILITY_WIN32 ? HRESULT_CODE(result) : result;
+    DWORD code;
+    if (HRESULT_FACILITY(result) == FACILITY_WIN32) {
+        code = HRESULT_CODE(result);
+    } else {
+        code = result;
+    }
     DWORD length = FormatMessageW(flags, nullptr, code, 0, reinterpret_cast<PWSTR>(&text), 0, nullptr);
-    std::wstring description = length && text ? text : T(TXT_AN_UNEXPECTED_ERROR_OCCURRED);
+    std::wstring description;
+    if (length && text) {
+        description = text;
+    } else {
+        description = T(TXT_AN_UNEXPECTED_ERROR_OCCURRED);
+    }
     LocalFree(text);
     size_t end = description.find_last_not_of(L"\r\n ");
     if (end != std::wstring::npos) {
@@ -903,6 +916,9 @@ void BrowserForm::UpdateGopherProgress() const {
 
 /// Dispatches native messages to the browser page and its controls.
 LRESULT BrowserForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
+    if (HandleStatusContextMenu(status, message, wParam, lParam)) {
+        return TRUE;
+    }
     switch (message) {
         case BROWSER_HISTORY_SELECTION:
             CommitHistorySelection(reinterpret_cast<HWND>(wParam), lParam != 0);
@@ -966,12 +982,6 @@ LRESULT BrowserForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
                 return 0;
             }
             break;
-        case WM_CONTEXTMENU:
-            if (reinterpret_cast<HWND>(wParam) == status) {
-                ShowStatusContextMenu(window, status, POINT{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) });
-                return 0;
-            }
-            break;
         case WM_NOTIFY:
             if (reinterpret_cast<NMHDR*>(lParam)->hwndFrom == toolbar
                     && reinterpret_cast<NMHDR*>(lParam)->code == NM_CUSTOMDRAW) {
@@ -982,13 +992,6 @@ LRESULT BrowserForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
                     FillRect(draw->hdc, &bounds, GetSysColorBrush(COLOR_BTNFACE));
                 }
                 return CDRF_DODEFAULT;
-            }
-            if (reinterpret_cast<NMHDR*>(lParam)->hwndFrom == status
-                    && reinterpret_cast<NMHDR*>(lParam)->code == NM_RCLICK) {
-                DWORD position = GetMessagePos();
-                ShowStatusContextMenu(window, status,
-                    POINT{ GET_X_LPARAM(position), GET_Y_LPARAM(position) });
-                return TRUE;
             }
             if (reinterpret_cast<NMHDR*>(lParam)->code == TBN_GETINFOTIPW) {
                 NMTBGETINFOTIPW* tooltip = reinterpret_cast<NMTBGETINFOTIPW*>(lParam);
@@ -1117,10 +1120,20 @@ LRESULT BrowserForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
                         && !IsIconic(GetAncestor(window, GA_ROOT))) {
                     FinishNativePaint(false);
                 }
+            } else if (wParam == DownloadHeaderTimer && downloads) {
+                downloads->CheckPendingHeaders();
+            } else if (wParam == NavigationTimer) {
+                KillTimer(window, NavigationTimer);
+                if (loading && activeNavigation && webView) {
+                    activeNavigation = 0;
+                    Check(webView->Stop(), T(TXT_STOP_LOADING_THE_PAGE));
+                    FailNavigation(true, T(TXT_THE_REQUEST_TIMED_OUT));
+                }
             } else if (wParam == TextPageTimer) {
                 if (textPhase == TextPhase::Loading) {
                     CaptureTextPage();
                 } else if (textPhase != TextPhase::None) {
+                    activeNavigation = 0;
                     Check(webView->Stop(), T(TXT_STOP_LOADING_THE_PAGE));
                     CompleteTextPage(HRESULT_FROM_WIN32(ERROR_TIMEOUT));
                 }
@@ -1541,6 +1554,7 @@ void BrowserForm::NavigateReady() {
 /// Stores a navigation request for delivery when the browser is ready.
 void BrowserForm::QueueNavigation(const std::wstring& target, int entry) {
     RevealNativeDocument();
+    KillTimer(window, NavigationTimer);
     ResetTextPage();
     restoringTab = false;
     restorePrevious = false;
@@ -2368,7 +2382,11 @@ void BrowserForm::CaptureTextPage() {
     loading = true;
     textPhase = TextPhase::Capturing;
     UpdateNavigation();
-    SetTimer(window, TextPageTimer, TextPageTimeout, nullptr);
+    KillTimer(window, NavigationTimer);
+    if (!SetTimer(window, TextPageTimer, TextPageTimeout, nullptr)) {
+        CompleteTextPage(HRESULT_FROM_WIN32(GetLastError()));
+        return;
+    }
     ComPtr<TextPage> capture = Microsoft::WRL::Make<TextPage>(this);
     HRESULT result;
     if (capture) {
@@ -2992,6 +3010,7 @@ void BrowserForm::FailNavigation(bool report, const wchar_t* detail) {
 
 /// Notifies the frame that navigation has reached its final state.
 void BrowserForm::NotifyNavigationFinished() {
+    KillTimer(window, NavigationTimer);
     if (firstNavigationFinished) {
         return;
     }
@@ -3441,6 +3460,7 @@ void BrowserForm::CloseBrowser() {
     PageStyles::Reset(pageStyles);
     closing = true;
     RevealNativeDocument();
+    KillTimer(window, NavigationTimer);
     ResetTextPage();
     formSuggestions.Close();
     imageDrag.Close();
@@ -3746,6 +3766,7 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         }
     }
     RevealNativeDocument();
+    KillTimer(window, NavigationTimer);
     ResetTextPage();
     result = policy->SetPageScript(requested);
     if (FAILED(result)) {
@@ -3795,6 +3816,15 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         pageHistory.Redirect(requested);
     }
     arguments->get_NavigationId(&activeNavigation);
+    if (!IsNativeAddress(requested)
+            && !IsNativeSource(requested)
+            && !SetTimer(window, NavigationTimer, NetworkTimeout, nullptr)) {
+        std::wstring detail = NavigationResultDescription(HRESULT_FROM_WIN32(GetLastError()));
+        arguments->put_Cancel(TRUE);
+        activeNavigation = 0;
+        FailNavigation(true, detail.c_str());
+        return S_OK;
+    }
     if (connectionStatus) {
         connectionStatus->Begin(requested, restoredDocument, textMode);
     }
@@ -3840,7 +3870,10 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         UpdateContentVisibility();
         InvalidateViewport();
         if (!errorPage && textPhase == TextPhase::Loading) {
-            SetTimer(window, TextPageTimer, TextPageTimeout, nullptr);
+            KillTimer(window, NavigationTimer);
+            if (!SetTimer(window, TextPageTimer, TextPageTimeout, nullptr)) {
+                CompleteTextPage(HRESULT_FROM_WIN32(GetLastError()));
+            }
         }
     } else {
         if (IsNativeAddress(navigationTarget) || IsNativeSource(navigationTarget)) {

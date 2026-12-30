@@ -4,6 +4,9 @@
         <Filter Include="LibSSH2">
             <UniqueIdentifier>{70B8EA42-4D81-4B92-9367-69570758F7B4}</UniqueIdentifier>
         </Filter>
+        <Filter Include="Miniz">
+            <UniqueIdentifier>{372B203B-C1F7-42AF-9A74-604432E3842A}</UniqueIdentifier>
+        </Filter>
         <Filter Include="Source Files">
             <UniqueIdentifier>{757F082C-6AC8-489F-85E1-9A5D23EF9305}</UniqueIdentifier>
             <Extensions>cpp;c</Extensions>
@@ -35,6 +38,17 @@
         <None Include="Blocker\Shortcuts.js"><Filter>Blocker</Filter></None>
         <None Include="Blocker\source.txt"><Filter>Blocker</Filter></None>
         <None Include="Blocker\support.js"><Filter>Blocker</Filter></None>
+    </ItemGroup>
+    <ItemGroup>
+        <ClCompile Include="..\packages\miniz.3.1.2\miniz.c">
+            <Filter>Miniz</Filter>
+        </ClCompile>
+        <ClInclude Include="..\packages\miniz.3.1.2\miniz.h">
+            <Filter>Miniz</Filter>
+        </ClInclude>
+        <None Include="..\packages\miniz.3.1.2\LICENSE">
+            <Filter>Miniz</Filter>
+        </None>
     </ItemGroup>
     <ItemGroup>
         <ClCompile Include="..\packages\libssh2.1.11.1\src\agent.c">
@@ -224,6 +238,7 @@
         <ClCompile Include="BookmarkRequest.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="BookmarksForm.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="BrowserDialogs.cpp"><Filter>Source Files</Filter></ClCompile>
+        <ClCompile Include="BookmarkFiles.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="BookmarkManager.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="BrowserFrame.cpp"><Filter>Source Files</Filter></ClCompile>
         <ClCompile Include="BrowserRegistration.cpp"><Filter>Source Files</Filter></ClCompile>
@@ -283,6 +298,7 @@
         <ClInclude Include="BookmarkRequest.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="BookmarksForm.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="BrowserDialogs.h"><Filter>Header Files</Filter></ClInclude>
+        <ClInclude Include="BookmarkFiles.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="BookmarkManager.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="BrowserPresets.h"><Filter>Header Files</Filter></ClInclude>
         <ClInclude Include="PageStyles.h"><Filter>Header Files</Filter></ClInclude>

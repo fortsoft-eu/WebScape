@@ -19,6 +19,21 @@ RSS a Atom, procházet vzdálené adresáře a stahovat soubory.
 HTTP, HTTPS, Gopher, Gopher přes TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
 FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
+## ZÁLOŽKY
+**Záložky → Spravovat záložky** (Ctrl+Shift+B)
+
+- Soubor → Otevřít (Enter) · Nová záložka (Ctrl+N) · Nová složka (Ctrl+Shift+N)
+- Soubor → Importovat (Ctrl+I) — XML · ZIP · JSON (Firefox) · Zástupci
+- Soubor → Exportovat (Ctrl+E) — XML · ZIP · Zástupci
+- Soubor → Importovat složku (Ctrl+Shift+I) · Exportovat do složky (Ctrl+Shift+E)
+- Úpravy → Přejmenovat (F2) · Přesunout · Odstranit (Del) · Odstranit duplicity
+- Zobrazit → Znovu načíst (F5) · Aktualizovat (Ctrl+F5) · Zastavit aktualizaci (Esc)
+
+Zástupci — .url, .website, .lnk, .webloc, .inetloc, .desktop
+
+F5 načte strom ze souboru `bookmarks.xml`. Ctrl+F5 aktualizuje názvy a adresy vybraných záložek podle údajů z
+webu. Esc zruší probíhající úpravu nebo přetažení. Pokud není co rušit, zastaví aktualizaci.
+
 ## POŽADAVKY
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
@@ -27,6 +42,7 @@ FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 - Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
+- [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
 Nainstalujte podporu vývoje desktopových aplikací v C++. Ve Visual Studiu otevřete řešení a zvolte Znovu
@@ -55,6 +71,7 @@ WebScape je dostupný pod [licencí MIT](../license.txt).
 
 - [uBlock Origin](../WebScape/Blocker/source.txt) · [GPL-3.0-or-later](../WebScape/Blocker/ubo/LICENSE.txt)
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
+- [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

@@ -87,6 +87,7 @@ private:
     Microsoft::WRL::ComPtr<ConnectionStatus> connection;
     EventRegistrationToken bytesToken = {};
     EventRegistrationToken stateToken = {};
+    ULONGLONG lastProgress = 0;
     ULONGLONG sampleTime = 0;
     INT64 sampleBytes = 0;
     INT64 speed = 0;

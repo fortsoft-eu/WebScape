@@ -19,6 +19,22 @@ WebScape — браўзер для Windows з карткамі, фільтрам
 HTTP, HTTPS, Gopher, Gopher праз TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
 FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
+## ЗАКЛАДКІ
+**Закладкі → Кіраванне закладкамі** (Ctrl+Shift+B)
+
+- Файл → Адкрыць (Enter) · Новая закладка (Ctrl+N) · Новая папка (Ctrl+Shift+N)
+- Файл → Імпартаваць (Ctrl+I) — XML · ZIP · JSON (Firefox) · Цэтлікі
+- Файл → Экспартаваць (Ctrl+E) — XML · ZIP · Цэтлікі
+- Файл → Імпартаваць папку (Ctrl+Shift+I) · Экспартаваць у папку (Ctrl+Shift+E)
+- Праўка → Перайменаваць (F2) · Перамясціць · Выдаліць (Del) · Выдаліць дублікаты
+- Прагляд → Перазагрузіць (F5) · Абнавіць (Ctrl+F5) · Спыніць абнаўленне (Esc)
+
+Цэтлікі — .url, .website, .lnk, .webloc, .inetloc, .desktop
+
+F5 нанова загружае дрэва з файла `bookmarks.xml`. Ctrl+F5 абнаўляе назвы і адрасы выбраных закладак паводле
+звестак з сайтаў. Esc скасоўвае рэдагаванне або перацягванне. Калі ніводнае з гэтых дзеянняў не выконваецца,
+Esc спыняе абнаўленне.
+
 ## ПАТРАБАВАННІ
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
@@ -27,6 +43,7 @@ FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 - Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
+- [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
 Усталюйце сродкі распрацоўкі настольных праграм на C++. Адкрыйце рашэнне ў Visual Studio і збярыце яго нанова.
@@ -55,6 +72,7 @@ WebScape даступны на ўмовах [ліцэнзіі MIT](../license.tx
 
 - [uBlock Origin](../WebScape/Blocker/source.txt) · [GPL-3.0-or-later](../WebScape/Blocker/ubo/LICENSE.txt)
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
+- [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

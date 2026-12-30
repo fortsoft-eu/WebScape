@@ -36,6 +36,7 @@ class RequestPolicy;
 
 inline constexpr UINT BookmarkAddressMessage = WM_APP + 117;
 
+/// Loads one bookmark in a hidden browser and exposes the result to the manager's refresh timer.
 class BookmarkRequest final
         : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
         ICoreWebView2CreateCoreWebView2ControllerCompletedHandler,
@@ -88,6 +89,7 @@ private:
     Microsoft::WRL::ComPtr<ICoreWebView2_18> browser;
     Microsoft::WRL::ComPtr<RequestPolicy> policy;
     State state = State::Creating;
+    ULONGLONG started = 0;
     ULONGLONG completed = 0;
     UINT64 navigation = 0;
     std::wstring target;

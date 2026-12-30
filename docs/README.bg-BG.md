@@ -19,6 +19,21 @@ WebScape е браузър за Windows с раздели, филтри за с�
 HTTP, HTTPS, Gopher, Gopher през TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
 FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
+## ОТМЕТКИ
+**Отметки → Управление на отметки** (Ctrl+Shift+B)
+
+- Файл → Отваряне (Enter) · Нова отметка (Ctrl+N) · Нова папка (Ctrl+Shift+N)
+- Файл → Импортиране (Ctrl+I) — XML · ZIP · JSON (Firefox) · Преки пътища
+- Файл → Експортиране (Ctrl+E) — XML · ZIP · Преки пътища
+- Файл → Импортиране на папка (Ctrl+Shift+I) · Експортиране в папка (Ctrl+Shift+E)
+- Редактиране → Преименуване (F2) · Преместване · Изтриване (Del) · Премахване на дубликати
+- Изглед → Презареждане (F5) · Актуализиране (Ctrl+F5) · Спиране на актуализирането (Esc)
+
+Преки пътища — .url, .website, .lnk, .webloc, .inetloc, .desktop
+
+F5 презарежда дървото от файла `bookmarks.xml`. Ctrl+F5 актуализира заглавията и адресите на избраните отметки
+с данни от сайтовете. Esc отменя текущото редактиране или плъзгане. В останалите случаи спира актуализирането.
+
 ## ИЗИСКВАНИЯ
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
@@ -27,6 +42,7 @@ FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 - Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
+- [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
 Инсталирайте инструментите за разработка на настолни приложения на C++. Отворете решението във Visual Studio и
@@ -55,6 +71,7 @@ WebScape се предлага под [лиценза MIT](../license.txt).
 
 - [uBlock Origin](../WebScape/Blocker/source.txt) · [GPL-3.0-or-later](../WebScape/Blocker/ubo/LICENSE.txt)
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
+- [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

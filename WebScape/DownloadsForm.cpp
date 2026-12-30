@@ -900,6 +900,9 @@ bool DownloadsForm::Translate(MSG& message) {
 
 /// Handles the Downloads window's native control and menu messages.
 LRESULT DownloadsForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
+    if (HandleStatusContextMenu(status, message, wParam, lParam)) {
+        return TRUE;
+    }
     switch (message) {
         case WM_CREATE:
             if (CreateControls()) {

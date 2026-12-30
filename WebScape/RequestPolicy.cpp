@@ -378,7 +378,7 @@ HRESULT RequestPolicy::Initialize(ICoreWebView2* webView, ICoreWebView2Environme
     HRESULT result = webView->QueryInterface(IID_PPV_ARGS(&browser));
     if (SUCCEEDED(result)) {
         contentPolicy = AcquireContentPolicy(webView, context, result);
-        if (SUCCEEDED(result)) {
+        if (SUCCEEDED(result) && !refreshingBookmark) {
             contentPolicy->RegisterClient(owner);
         }
     }
@@ -927,7 +927,7 @@ void RequestPolicy::Close() {
         responses->Close();
         responses.Reset();
     }
-    if (contentPolicy) {
+    if (contentPolicy && !refreshingBookmark) {
         contentPolicy->UnregisterClient(owner);
     }
     owner = nullptr;

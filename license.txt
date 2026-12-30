@@ -25,6 +25,13 @@ Third-party licenses
 ====================
 The following components are licensed under the MIT License:
 
+miniz 3.1.2
+-----------
+Copyright 2013-2014 RAD Game Tools and Valve Software
+Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
+All Rights Reserved.
+Source: https://github.com/richgel999/miniz/releases/tag/3.1.2
+
 PS-SFTA (PowerShell Set File Type Association)
 ----------------------------------------------
 Copyright (c) 2022 Danysys. <danysys.com>

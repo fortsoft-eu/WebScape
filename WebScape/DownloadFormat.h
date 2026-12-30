@@ -28,6 +28,7 @@
 
 #include <windows.h>
 #include <filesystem>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -43,7 +44,7 @@ std::wstring DownloadExtension(std::wstring_view mime, std::span<const BYTE> con
 std::wstring DownloadName(const std::wstring& name, const std::wstring& extension);
 std::filesystem::path AvailableDownloadName(const std::filesystem::path& directory,
     const std::filesystem::path& name, const std::filesystem::path& confirmed = {},
-    const DownloadsForm* downloads = nullptr);
+    const DownloadsForm* downloads = nullptr, std::set<std::wstring>* reserved = nullptr);
 HRESULT BuildDownloadPath(const std::filesystem::path& directory, const std::filesystem::path& name,
     std::wstring& path, const std::filesystem::path& confirmed = {},
     const DownloadsForm* downloads = nullptr);

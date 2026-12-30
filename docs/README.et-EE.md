@@ -19,6 +19,22 @@ kaugserveri kaustu ja faile alla laadida. Brauser kuvab ka RSS- ja Atomi vooge.
 HTTP, HTTPS, Gopher, Gopher üle TLS-i (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
 FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
+## JÄRJEHOIDJAD
+**Järjehoidjad → Halda järjehoidjaid** (Ctrl+Shift+B)
+
+- Fail → Ava (Enter) · Uus järjehoidja (Ctrl+N) · Uus kaust (Ctrl+Shift+N)
+- Fail → Impordi (Ctrl+I) — XML · ZIP · JSON (Firefox) · Otseteed
+- Fail → Ekspordi (Ctrl+E) — XML · ZIP · Otseteed
+- Fail → Impordi kaust (Ctrl+Shift+I) · Ekspordi kausta (Ctrl+Shift+E)
+- Redigeerimine → Nimeta ümber (F2) · Teisalda · Kustuta (Del) · Eemalda duplikaadid
+- Vaade → Laadi uuesti (F5) · Uuenda (Ctrl+F5) · Peata uuendamine (Esc)
+
+Otseteed — .url, .website, .lnk, .webloc, .inetloc, .desktop
+
+F5 laadib puu uuesti failist `bookmarks.xml`. Ctrl+F5 uuendab valitud järjehoidjate pealkirju ja aadresse
+veebist saadud andmetega. Esc tühistab poolelioleva muutmise või lohistamise. Muul juhul peatab Esc
+uuendamise.
+
 ## SÜSTEEMINÕUDED
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
@@ -27,6 +43,7 @@ FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 - Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
+- [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
 Paigaldage C++ töölauarakenduste arendustööriistad. Ava lahendus Visual Studios ja kompileeri see uuesti.
@@ -55,6 +72,7 @@ WebScape on saadaval [MIT-litsentsiga](../license.txt).
 
 - [uBlock Origin](../WebScape/Blocker/source.txt) · [GPL-3.0-or-later](../WebScape/Blocker/ubo/LICENSE.txt)
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
+- [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

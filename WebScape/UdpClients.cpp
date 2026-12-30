@@ -62,18 +62,14 @@ static DWORD ReadNumber(const char* data) {
 /// Resolves the FSP server and connects the datagram socket.
 HRESULT FspClient::Connect(const NativeAddress& target) {
     transfer.ReportProgress(TXT_LOOKING_UP_SERVER, target.host);
-    ADDRINFOW hints = {};
-    hints.ai_socktype = SOCK_DGRAM;
-    hints.ai_protocol = IPPROTO_UDP;
-    ADDRINFOW* addresses = nullptr;
-    std::wstring port = std::to_wstring(target.port);
-    int status = GetAddrInfoW(target.host.c_str(), port.c_str(), &hints, &addresses);
+    ADDRINFOEXW* addresses = nullptr;
+    int status = NativeSocket::Resolve(target.host, target.port, SOCK_DGRAM, &addresses);
     if (status) {
         return HRESULT_FROM_WIN32(status);
     }
-    std::unique_ptr<ADDRINFOW, decltype(&FreeAddrInfoW)> resolved(addresses, FreeAddrInfoW);
+    std::unique_ptr<ADDRINFOEXW, decltype(&FreeAddrInfoExW)> resolved(addresses, FreeAddrInfoExW);
     int error = WSAEHOSTUNREACH;
-    for (ADDRINFOW* entry = addresses; entry && !transfer.canceled; entry = entry->ai_next) {
+    for (ADDRINFOEXW* entry = addresses; entry && !transfer.canceled; entry = entry->ai_next) {
         connection = socket(entry->ai_family, SOCK_DGRAM, IPPROTO_UDP);
         if (connection == INVALID_SOCKET) {
             error = WSAGetLastError();
@@ -125,7 +121,7 @@ HRESULT FspClient::Send(BYTE command, DWORD offset, std::string_view path) const
 /// Retries an FSP request until a matching valid reply arrives or the transfer times out.
 HRESULT FspClient::Request(BYTE command, DWORD offset, std::string_view path) {
     ++sequence;
-    ULONGLONG deadline = GetTickCount64() + NativeSocket::TransferTimeout;
+    ULONGLONG deadline = GetTickCount64() + NetworkTimeout;
     ULONGLONG retry = 0;
     DWORD delay = 1350;
     while (!transfer.canceled) {
@@ -268,7 +264,11 @@ HRESULT FspClient::Fetch(const NativeAddress& target, HANDLE file) {
     std::hash<std::wstring> hash;
     size_t index = hash(transfer.serverAddress) % ARRAYSIZE(serverLocks);
     std::unique_lock<std::timed_mutex> lock(serverLocks[index], std::defer_lock);
+    ULONGLONG deadline = GetTickCount64() + NetworkTimeout;
     while (!lock.try_lock_for(std::chrono::milliseconds(100))) {
+        if (GetTickCount64() >= deadline) {
+            return HRESULT_FROM_WIN32(WSAETIMEDOUT);
+        }
         if (transfer.canceled) {
             return HRESULT_FROM_WIN32(ERROR_CANCELLED);
         }
@@ -372,7 +372,7 @@ HRESULT TftpClient::WriteBlock(const NativeAddress& target, HANDLE file, char* d
 }
 
 /// Receives and acknowledges TFTP data blocks while handling retries and duplicate packets.
-HRESULT TftpClient::Receive(const NativeAddress& target, HANDLE file, const ADDRINFOW& server) {
+HRESULT TftpClient::Receive(const NativeAddress& target, HANDLE file, const ADDRINFOEXW& server) {
     if (!server.ai_addr || !server.ai_addrlen || server.ai_addrlen > sizeof(peer)) {
         return E_INVALIDARG;
     }
@@ -389,7 +389,7 @@ HRESULT TftpClient::Receive(const NativeAddress& target, HANDLE file, const ADDR
     ULONGLONG retry = start + delay;
     while (!transfer.canceled) {
         ULONGLONG now = GetTickCount64();
-        if (now - start >= NativeSocket::TransferTimeout) {
+        if (now - start >= NetworkTimeout) {
             return HRESULT_FROM_WIN32(WSAETIMEDOUT);
         }
         if (now >= retry) {
@@ -476,18 +476,14 @@ HRESULT TftpClient::Fetch(const NativeAddress& target, HANDLE file) {
         return HRESULT_FROM_WIN32(ERROR_FILENAME_EXCED_RANGE);
     }
     transfer.ReportProgress(TXT_LOOKING_UP_SERVER, target.host);
-    ADDRINFOW hints = {};
-    hints.ai_socktype = SOCK_DGRAM;
-    hints.ai_protocol = IPPROTO_UDP;
-    std::wstring port = std::to_wstring(target.port);
-    ADDRINFOW* addresses = nullptr;
-    int status = GetAddrInfoW(target.host.c_str(), port.c_str(), &hints, &addresses);
+    ADDRINFOEXW* addresses = nullptr;
+    int status = NativeSocket::Resolve(target.host, target.port, SOCK_DGRAM, &addresses);
     if (status) {
         return HRESULT_FROM_WIN32(status);
     }
-    std::unique_ptr<ADDRINFOW, decltype(&FreeAddrInfoW)> resolved(addresses, FreeAddrInfoW);
+    std::unique_ptr<ADDRINFOEXW, decltype(&FreeAddrInfoExW)> resolved(addresses, FreeAddrInfoExW);
     HRESULT result = HRESULT_FROM_WIN32(WSAEHOSTUNREACH);
-    for (ADDRINFOW* entry = resolved.get(); entry && !transfer.canceled; entry = entry->ai_next) {
+    for (ADDRINFOEXW* entry = resolved.get(); entry && !transfer.canceled; entry = entry->ai_next) {
         if (entry->ai_addrlen > sizeof(peer)
                 || entry->ai_family != AF_INET && entry->ai_family != AF_INET6) {
             continue;

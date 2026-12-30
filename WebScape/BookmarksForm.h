@@ -33,13 +33,16 @@
 #include <windows.h>
 #include <commctrl.h>
 #include <atomic>
-#include <deque>
 #include <future>
+#include <list>
 #include <memory>
+#include <thread>
+#include <unordered_map>
 #include <unordered_set>
 
 inline constexpr UINT BOOKMARKS_CHANGED = WM_APP + 78;
 
+/// Manages the bookmark editor and the destination tree used when moving items.
 class BookmarksForm {
 
 private:
@@ -63,6 +66,7 @@ private:
 
     using FindTask = std::packaged_task<FindIndex()>;
 
+    /// Holds the worker's copy of the tree and the state needed to restore the visible selection.
     struct EditJob {
         BookmarkManager edited;
         std::vector<unsigned int> items;
@@ -72,16 +76,37 @@ private:
         unsigned int firstVisible = 0;
         size_t removed = 0;
         size_t moved = 0;
+        COLORREF treeColor = CLR_NONE;
+        bool reload = false;
+        bool reloadApplied = false;
         bool folderFull = false;
         bool succeeded = false;
         bool saveRequested = false;
         std::atomic<bool> finished = false;
     };
 
+    /// Each selection has a worker for address preparation and a hidden browser owned by the UI thread.
+    struct RefreshJob {
+        const std::vector<Bookmark> items;
+        Microsoft::WRL::ComPtr<BookmarkRequest> request;
+        std::atomic<size_t> position = 0;
+        std::atomic<size_t> prepared = SIZE_MAX;
+        std::wstring target;
+        std::thread worker;
+
+        RefreshJob(HWND window, std::vector<Bookmark> selection);
+        ~RefreshJob();
+        void Run(HWND window);
+        const Bookmark& Current() const;
+        void Advance(size_t next);
+    };
+
     HWND window = nullptr;
     HWND browserWindow = nullptr;
     HWND status = nullptr;
     HWND findTarget = nullptr;
+    HWND reloadTree = nullptr;
+    HWND reloadFocus = nullptr;
     HINSTANCE instance = nullptr;
     HFONT font = nullptr;
     HIMAGELIST images = nullptr;
@@ -102,7 +127,8 @@ private:
     bool expansionChanged = false;
     bool savePending = false;
     bool labelEditRejected = false;
-    SiblingTreeView selection;
+    bool updatingFields = false;
+    std::unique_ptr<SiblingTreeView> selection = std::make_unique<SiblingTreeView>();
     std::vector<unsigned int> excluded;
     std::vector<unsigned int> dragged;
     bool dragging = false;
@@ -116,13 +142,14 @@ private:
     std::future<FindIndex> pendingFind;
     std::wstring displayedName;
     std::wstring displayedAddress;
-    std::deque<Bookmark> refreshQueue;
-    std::unordered_set<unsigned int> refreshIds;
+    std::list<RefreshJob> refreshJobs;
+    std::unordered_map<unsigned int, RefreshJob*> refreshOwners;
     std::unordered_set<unsigned int> refreshErrors;
-    Microsoft::WRL::ComPtr<BookmarkRequest> request;
     size_t refreshCount = 0;
     size_t failedRefreshes = 0;
     bool pendingFields = false;
+    ULONGLONG noticeExpires = 0;
+    unsigned int noticeItem = 0;
     std::shared_ptr<EditJob> editJob;
     std::unordered_map<std::wstring, PageContent> pendingContent;
 
@@ -150,11 +177,12 @@ private:
     void ResetFindIndex();
     void SelectFindItem(DWORD position);
     INT_PTR ShowDialog(HWND owner, UINT resource);
-    unsigned int ItemId(HTREEITEM item) const;
+    unsigned int ItemId(HTREEITEM item, HWND tree = nullptr) const;
     std::vector<unsigned int> SelectedIds(std::vector<HTREEITEM>* nodes = nullptr) const;
     void MoveItems(std::vector<unsigned int> items, unsigned int parent);
     void Deduplicate();
-    void StartEdit(std::vector<unsigned int> items, unsigned int parent, unsigned int selected);
+    void StartEdit(std::vector<unsigned int> items, unsigned int parent, unsigned int selected,
+        bool reload = false);
     static DWORD WINAPI EditBookmarks(void* context);
     void SetEditBusy(bool busy) const;
     void AdvanceEdit();
@@ -173,17 +201,23 @@ private:
     void BeginEdit();
     bool ConfirmChanges();
     void Reload();
+    bool PrepareReload();
+    bool ApplyReload();
     void RefreshSelected();
     void AdvanceRefresh();
-    void FinishRefresh(const Bookmark* result);
+    void FinishRefresh(const Bookmark& previous, const Bookmark* result);
     void ApplyRefresh(const Bookmark& previous, const Bookmark& result);
     void UpdateRefreshFields();
     void DiscardRefreshes();
-    void CloseRequest();
-    void StopRefresh();
+    void AdvanceJobs();
+    void StopRefresh(bool reset = true);
+    void CancelAction();
+    void RevealBookmark(unsigned int id);
     bool StageEdits();
     bool ConfirmLabelEdit(HWND tree);
     bool Save();
+    void ShowNotice(const std::wstring& message);
+    void ClearNotice();
     void UpdateActions(HWND changed = nullptr);
     void Populate(unsigned int selected);
     void RecordExpansion(HWND tree, HTREEITEM node);
@@ -191,18 +225,18 @@ private:
     void BeginMovePopulation();
     bool InsertMissingChildren(HWND tree, HTREEITEM parent, unsigned int id);
     HTREEITEM FindTreeItem(HWND tree, unsigned int id, bool reveal = false) const;
-    void QueueChildren(HTREEITEM parent, unsigned int id, bool expanded);
+    void QueueChildren(HWND tree, HTREEITEM parent, unsigned int id, bool expanded);
     void LoadChildren(HWND tree, HTREEITEM parent);
     bool InsertNextItem(HWND tree, HTREEITEM expanding = nullptr);
     void CompletePopulation();
     HTREEITEM SelectedItem() const;
     unsigned int SelectedId() const;
-    void SelectionChanged();
+    void SelectionChanged(bool updateFields = true);
     void CreateItem(bool folder);
     void Rename();
     void Move();
     void Remove();
-    void Import();
+    void BookmarkFileCommand(UINT command);
     void Open();
     void Failure() const;
 };

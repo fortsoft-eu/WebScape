@@ -33,6 +33,7 @@
 #include <vector>
 
 inline constexpr UINT BrowserCacheSizeChangedMessage = WM_APP + 85;
+inline constexpr UINT StatusNoticeDuration = 30000;
 
 class BrowserCacheMonitor {
 
@@ -84,4 +85,5 @@ void UpdateStatusIndicators(HWND status);
 void SetStatusMuted(HWND status, bool muted);
 void SetStatusBookmark(HWND status, bool saved);
 void SetStatusPageFeatures(HWND status, unsigned int features);
-void ShowStatusContextMenu(HWND owner, HWND status, POINT point);
+bool HandleStatusContextMenu(HWND status, UINT message, WPARAM wParam, LPARAM lParam,
+    bool* showInTree = nullptr);

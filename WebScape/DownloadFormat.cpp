@@ -441,7 +441,7 @@ static void IncrementDownloadNumber(std::wstring& number) {
 /// Keeps the extension and collision number within the filename and attachment path limits.
 std::filesystem::path AvailableDownloadName(const std::filesystem::path& directory,
         const std::filesystem::path& name, const std::filesystem::path& confirmed,
-        const DownloadsForm* downloads) {
+        const DownloadsForm* downloads, std::set<std::wstring>* reserved) {
     size_t prefix = (directory / L"").native().size();
     if (prefix >= MAX_PATH - 1) {
         return {};
@@ -476,7 +476,13 @@ std::filesystem::path AvailableDownloadName(const std::filesystem::path& directo
             return {};
         }
         std::filesystem::path candidate(stem + number + extension);
-        if (directory.empty()
+        if (reserved) {
+            std::wstring key = candidate.native();
+            CharUpperBuffW(key.data(), static_cast<DWORD>(key.size()));
+            if (reserved->insert(key).second) {
+                return candidate;
+            }
+        } else if (directory.empty()
                 || DownloadNameAvailable(directory / candidate, candidate == confirmed, downloads)) {
             return candidate;
         }

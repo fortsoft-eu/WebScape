@@ -76,7 +76,7 @@ private:
     static constexpr DWORD FirstRetry = 1000;
     static constexpr DWORD LastRetry = 8000;
 
-    HRESULT Receive(const NativeAddress& target, HANDLE file, const ADDRINFOW& server);
+    HRESULT Receive(const NativeAddress& target, HANDLE file, const ADDRINFOEXW& server);
     HRESULT SendPacket() const;
     HRESULT WriteBlock(const NativeAddress& target, HANDLE file, char* data, DWORD size);
 

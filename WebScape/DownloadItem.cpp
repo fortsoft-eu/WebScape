@@ -94,6 +94,7 @@ static COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON NativeDownloadError(HRESULT result
         case ERROR_INVALID_NAME:
         case ERROR_BAD_NET_RESP:
             return COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_BAD_CONTENT;
+        case ERROR_TIMEOUT:
         case ERROR_WINHTTP_TIMEOUT:
         case WSAETIMEDOUT:
             return COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_TIMEOUT;
@@ -320,6 +321,7 @@ HRESULT DownloadsForm::DownloadItem::Resume() {
     if (!record.etag.empty()) {
         return ResumeTransfer();
     }
+    lastProgress = GetTickCount64();
     return operation->Resume();
 }
 
@@ -357,7 +359,11 @@ HRESULT DownloadsForm::DownloadItem::ReadOperation(bool checkFile) {
     if (FAILED(result)) {
         return result;
     }
+    INT64 previous = record.received;
     HRESULT received = operation->get_BytesReceived(&record.received);
+    if (!lastProgress || record.received != previous) {
+        lastProgress = GetTickCount64();
+    }
     HRESULT total = operation->get_TotalBytesToReceive(&record.total);
     Diagnose(L"Read downloaded bytes", received);
     Diagnose(L"Read download size", total);
@@ -435,6 +441,10 @@ HRESULT STDMETHODCALLTYPE DownloadsForm::DownloadItem::Invoke(ICoreWebView2Downl
 /// Updates transfer progress and handles a change to the WebView operation's state.
 void DownloadsForm::DownloadItem::Refresh(bool checkFile) {
     if (!operation) {
+        if (!ticket.empty() && GetTickCount64() - lastProgress >= NetworkTimeout) {
+            InterruptTransfer(COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_TIMEOUT);
+            return;
+        }
         if (gopher) {
             record.received = gopher->Received();
         }
@@ -449,6 +459,17 @@ void DownloadsForm::DownloadItem::Refresh(bool checkFile) {
     COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON previousReason = record.reason;
     bool previousResumable = resumable;
     HRESULT result = ReadOperation(checkFile);
+    if (checkFile
+            && owner
+            && record.state == COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS
+            && GetTickCount64() - lastProgress >= NetworkTimeout) {
+        record.state = COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED;
+        record.reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_TIMEOUT;
+        speed = 0;
+        owner->Changed(this, true);
+        Close();
+        return;
+    }
     if (FAILED(result)) {
         Diagnose(L"Read download progress", result);
         if (owner && record.state == COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED && !resumable) {
@@ -509,8 +530,8 @@ void DownloadsForm::DownloadItem::Close() {
         Diagnose(L"Disconnect download state events", operation->remove_StateChanged(stateToken));
         stateToken = {};
     }
-    if (operation && stage) {
-        operation->Cancel();
+    if (operation && (stage || record.reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_TIMEOUT)) {
+        Diagnose(L"Cancel download", operation->Cancel());
     }
     operation.Reset();
     stage.reset();
@@ -626,6 +647,7 @@ HRESULT DownloadsForm::DownloadItem::ResumeTransfer(bool notify) {
     resumable = false;
     speed = 0;
     sampleTime = GetTickCount64();
+    lastProgress = sampleTime;
     sampleBytes = record.received;
     if (notify) {
         owner->Changed(this, true);
@@ -708,6 +730,7 @@ void DownloadsForm::DownloadItem::ReceiveTransfer(const std::wstring& status, co
     HRESULT result = S_OK;
     COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_FAILED;
     if (status == L"data") {
+        lastProgress = GetTickCount64();
         result = WritePartial(data);
         if (SUCCEEDED(result)) {
             SampleSpeed();

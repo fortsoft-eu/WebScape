@@ -19,6 +19,21 @@ eksterne servere og laste ned filer. WebScape viser også RSS- og Atom-nyhetsstr
 HTTP, HTTPS, Gopher, Gopher over TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
 FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
+## BOKMERKER
+**Bokmerker → Behandle bokmerker** (Ctrl+Shift+B)
+
+- Fil → Åpne (Enter) · Nytt bokmerke (Ctrl+N) · Ny mappe (Ctrl+Shift+N)
+- Fil → Importer (Ctrl+I) — XML · ZIP · JSON (Firefox) · Snarveier
+- Fil → Eksporter (Ctrl+E) — XML · ZIP · Snarveier
+- Fil → Importer mappe (Ctrl+Shift+I) · Eksporter til mappe (Ctrl+Shift+E)
+- Rediger → Gi nytt navn (F2) · Flytt · Slett (Del) · Fjern duplikater
+- Vis → Last inn på nytt (F5) · Oppdater (Ctrl+F5) · Stopp oppdatering (Esc)
+
+Snarveier — .url, .website, .lnk, .webloc, .inetloc, .desktop
+
+F5 laster inn treet på nytt fra `bookmarks.xml`. Ctrl+F5 oppdaterer titlene og adressene til valgte bokmerker
+med data fra nettet. Esc avbryter en pågående redigering eller draoperasjon. Ellers stopper Esc oppdateringen.
+
 ## SYSTEMKRAV
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
@@ -27,6 +42,7 @@ FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 - Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
+- [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
 Installer verktøyene for utvikling av skrivebordsprogrammer i C++. Åpne løsningen i Visual Studio og bygg den
@@ -55,6 +71,7 @@ WebScape er tilgjengelig under [MIT-lisensen](../license.txt).
 
 - [uBlock Origin](../WebScape/Blocker/source.txt) · [GPL-3.0-or-later](../WebScape/Blocker/ubo/LICENSE.txt)
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
+- [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

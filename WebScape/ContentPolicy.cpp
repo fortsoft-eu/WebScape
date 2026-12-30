@@ -650,6 +650,7 @@ void ContentPolicy::Configure() {
         }
         configuration.SetNamedValue(L"networkExceptions", exceptions);
         JsonObject blocker;
+        blocker.SetNamedValue(L"networkTimeout", JsonValue::CreateNumberValue(NetworkTimeout));
         blocker.SetNamedValue(L"filterListHeader", JsonValue::CreateStringValue(FilterListHeader));
         blocker.SetNamedValue(L"downloadHeader", JsonValue::CreateStringValue(DownloadHeader));
         blocker.SetNamedValue(L"downloadPdf", JsonValue::CreateBooleanValue(true));

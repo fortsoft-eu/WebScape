@@ -19,6 +19,22 @@ f’direttorji remoti u tniżżel fajls. Juri wkoll feeds RSS u Atom.
 HTTP, HTTPS, Gopher, Gopher fuq TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
 FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
+## BOOKMARKS
+**Bookmarks → Immaniġġja l-bookmarks** (Ctrl+Shift+B)
+
+- Fajl → Iftaħ (Enter) · Bookmark ġdid (Ctrl+N) · Folder ġdid (Ctrl+Shift+N)
+- Fajl → Importa (Ctrl+I) — XML · ZIP · JSON (Firefox) · Shortcuts
+- Fajl → Esporta (Ctrl+E) — XML · ZIP · Shortcuts
+- Fajl → Importa folder (Ctrl+Shift+I) · Esporta f’folder (Ctrl+Shift+E)
+- Editja → Ibdel l-isem (F2) · Mexxi · Ħassar (Del) · Neħħi d-duplikati
+- Ara → Erġa’ tella’ (F5) · Aġġorna (Ctrl+F5) · Waqqaf l-aġġornament (Esc)
+
+Shortcuts — .url, .website, .lnk, .webloc, .inetloc, .desktop
+
+F5 jerġa’ jtella’ s-siġra mill-fajl `bookmarks.xml`. Ctrl+F5 jaġġorna t-titli u l-indirizzi tal-bookmarks
+magħżula bid-data mill-web. Esc jikkanċella l-editjar jew it-tkaxkir li jkun għaddej. Inkella jwaqqaf
+l-aġġornament.
+
 ## REKWIŻITI
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
@@ -27,6 +43,7 @@ FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 - Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
+- [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
 Installa l-għodod għall-iżvilupp ta’ applikazzjonijiet tad-desktop b’C++. Iftaħ is-soluzzjoni f’Visual Studio
@@ -55,6 +72,7 @@ WebScape huwa disponibbli taħt il-[liċenzja MIT](../license.txt).
 
 - [uBlock Origin](../WebScape/Blocker/source.txt) · [GPL-3.0-or-later](../WebScape/Blocker/ubo/LICENSE.txt)
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
+- [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

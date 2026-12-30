@@ -83,6 +83,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="AboutForm.cpp" />
+    <ClCompile Include="BookmarkFiles.cpp" />
     <ClCompile Include="BookmarkManager.cpp" />
     <ClCompile Include="BookmarkRequest.cpp" />
     <ClCompile Include="BookmarksForm.cpp" />
@@ -148,6 +149,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AboutForm.h" />
+    <ClInclude Include="BookmarkFiles.h" />
     <ClInclude Include="BookmarkManager.h" />
     <ClInclude Include="BookmarkRequest.h" />
     <ClInclude Include="BookmarksForm.h" />
@@ -252,6 +254,14 @@
     <None Include="Resources\CookiePolicy.js" />
     <None Include="packages.config" />
     <None Include="BrowserPackages.targets" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\packages\miniz.3.1.2\miniz.c">
+      <WarningLevel>Level3</WarningLevel>
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClInclude Include="..\packages\miniz.3.1.2\miniz.h" />
+    <None Include="..\packages\miniz.3.1.2\LICENSE" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\packages\libssh2.1.11.1\src\agent.c">
@@ -453,6 +463,13 @@
   <Import Project="BrowserPackages.targets" Condition="!Exists('$(WebView2Targets)')" />
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('$(WebView2Targets)')" Text="NuGet did not restore $(WebView2Targets)." />
+  </Target>
+  <Target Name="RestoreMiniz" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true' and (!Exists('$(BrowserPackages)miniz.3.1.2\miniz.c') or !Exists('$(BrowserPackages)miniz.3.1.2\miniz.h') or !Exists('$(BrowserPackages)miniz.3.1.2\LICENSE'))">
+    <DownloadFile SourceUrl="https://github.com/richgel999/miniz/releases/download/3.1.2/miniz-3.1.2.zip" DestinationFolder="$(BrowserPackages)" />
+    <VerifyFileHash File="$(BrowserPackages)miniz-3.1.2.zip" Algorithm="SHA256" Hash="F0446D863F9C19926AD9483C523FDC42E42B8D4A6A431D27E09D49C79A140D9A" />
+    <MakeDir Directories="$(BrowserPackages)miniz.3.1.2" />
+    <Exec WorkingDirectory="$(BrowserPackages)" Command="tar.exe -xf miniz-3.1.2.zip -C miniz.3.1.2 miniz.c miniz.h LICENSE" />
+    <Delete Files="$(BrowserPackages)miniz-3.1.2.zip" />
   </Target>
   <Target Name="RestoreLibssh2" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
     <ItemGroup>

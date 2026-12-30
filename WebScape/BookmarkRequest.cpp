@@ -34,20 +34,24 @@ using Microsoft::WRL::ComPtr;
 
 static constexpr ULONGLONG BookmarkTitleDelay = 250;
 
+/// Identifies HTTP and HTTPS addresses that WebView2 can navigate to directly.
 static bool WebBookmark(const std::wstring& address) {
     return address.starts_with(L"https://") || address.starts_with(L"http://");
 }
 
+/// Checks the address and offline state before requesting a hidden WebView2 controller.
 bool BookmarkRequest::Start(HWND window, ICoreWebView2Environment* context, const std::wstring& address) {
     owner = window;
+    started = GetTickCount64();
     environment = context;
-    target = BuildNavigationTarget(address);
+    target = address;
     if (!environment || IsWorkingOffline() || !WebBookmark(target) && !IsNativeAddress(target)) {
         return false;
     }
     return SUCCEEDED(environment->CreateCoreWebView2Controller(owner, this));
 }
 
+/// Configures the hidden browser, registers its event handlers and applies the site's request policy.
 HRESULT STDMETHODCALLTYPE BookmarkRequest::Invoke(HRESULT result, ICoreWebView2Controller* created) {
     if (state == State::Closed) {
         if (created) {
@@ -92,12 +96,14 @@ HRESULT STDMETHODCALLTYPE BookmarkRequest::Invoke(HRESULT result, ICoreWebView2C
     return S_OK;
 }
 
+/// Returns the address shown in the status bar, including any web redirects received so far.
 const std::wstring& BookmarkRequest::Address() const {
     return target;
 }
 
+/// Starts navigation once the policy is ready. Reports failures immediately and allows the title to settle.
 bool BookmarkRequest::Ready() {
-    if (IsWorkingOffline()) {
+    if (IsWorkingOffline() || state != State::Loaded && GetTickCount64() - started >= NetworkTimeout) {
         state = State::Failed;
     }
     if (state == State::Configuring && !policy->IsBusy()) {
@@ -111,6 +117,7 @@ bool BookmarkRequest::Ready() {
         || state == State::Loaded && GetTickCount64() - completed >= BookmarkTitleDelay;
 }
 
+/// Validates each navigation, applies the page policy and reports changes to the target address.
 HRESULT STDMETHODCALLTYPE BookmarkRequest::Invoke(ICoreWebView2*,
         ICoreWebView2NavigationStartingEventArgs* arguments) {
     if (state == State::Closed || state == State::Failed || !policy) {
@@ -142,6 +149,7 @@ HRESULT STDMETHODCALLTYPE BookmarkRequest::Invoke(ICoreWebView2*,
     return S_OK;
 }
 
+/// Checks the active navigation's HTTP or native protocol result before waiting for its document title.
 HRESULT STDMETHODCALLTYPE BookmarkRequest::Invoke(ICoreWebView2*,
         ICoreWebView2NavigationCompletedEventArgs* arguments) {
     UINT64 id = 0;
@@ -171,6 +179,7 @@ HRESULT STDMETHODCALLTYPE BookmarkRequest::Invoke(ICoreWebView2*,
     return S_OK;
 }
 
+/// Collects the final address, document title and content type from a successfully loaded page.
 bool BookmarkRequest::Read(Bookmark& result) const {
     if (state != State::Loaded) {
         return false;
@@ -193,6 +202,7 @@ bool BookmarkRequest::Read(Bookmark& result) const {
     return success && (WebBookmark(result.url) || result.url == target);
 }
 
+/// Marks the request closed before releasing the policy and browser so late callbacks cannot restart it.
 void BookmarkRequest::Close() {
     state = State::Closed;
     owner = nullptr;
@@ -208,11 +218,13 @@ void BookmarkRequest::Close() {
     environment.Reset();
 }
 
+/// Suppresses windows requested by a page during a background bookmark refresh.
 HRESULT STDMETHODCALLTYPE BookmarkRequest::Invoke(ICoreWebView2*,
         ICoreWebView2NewWindowRequestedEventArgs* arguments) {
     return arguments->put_Handled(TRUE);
 }
 
+/// Denies permission requests and disables saving the decision when WebView2 supports that option.
 HRESULT STDMETHODCALLTYPE BookmarkRequest::Invoke(ICoreWebView2*,
         ICoreWebView2PermissionRequestedEventArgs* arguments) {
     ComPtr<ICoreWebView2PermissionRequestedEventArgs3> permission;
@@ -222,22 +234,26 @@ HRESULT STDMETHODCALLTYPE BookmarkRequest::Invoke(ICoreWebView2*,
     return arguments->put_State(COREWEBVIEW2_PERMISSION_STATE_DENY);
 }
 
+/// Cancels downloads from the hidden browser and suppresses the download dialog.
 HRESULT STDMETHODCALLTYPE BookmarkRequest::Invoke(ICoreWebView2*,
         ICoreWebView2DownloadStartingEventArgs* arguments) {
     arguments->put_Handled(TRUE);
     return arguments->put_Cancel(TRUE);
 }
 
+/// Prevents a background refresh from opening an external application.
 HRESULT STDMETHODCALLTYPE BookmarkRequest::Invoke(ICoreWebView2*,
         ICoreWebView2LaunchingExternalUriSchemeEventArgs* arguments) {
     return arguments->put_Cancel(TRUE);
 }
 
+/// Cancels HTTP authentication so the background refresh cannot prompt for credentials.
 HRESULT STDMETHODCALLTYPE BookmarkRequest::Invoke(ICoreWebView2*,
         ICoreWebView2BasicAuthenticationRequestedEventArgs* arguments) {
     return arguments->put_Cancel(TRUE);
 }
 
+/// Cancels client certificate requests without displaying a certificate picker.
 HRESULT STDMETHODCALLTYPE BookmarkRequest::Invoke(ICoreWebView2*,
         ICoreWebView2ClientCertificateRequestedEventArgs* arguments) {
     return arguments->put_Cancel(TRUE);

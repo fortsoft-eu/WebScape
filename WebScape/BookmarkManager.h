@@ -110,11 +110,30 @@ struct Bookmark {
 using BookmarkChildren = std::unordered_map<unsigned int, std::vector<const Bookmark*>>;
 using BookmarkExpansion = std::unordered_map<unsigned int, bool>;
 
+/// Maintains the bookmark tree, its saved revision and the edits made before the next save.
 class BookmarkManager {
 
 public:
     bool Load(bool loadLegacy = true);
-    bool ImportFirefox(const std::wstring& path, size_t& added, bool* folderFull = nullptr);
+
+    /// Exports the whole tree when the selection is empty. The optional count excludes folders.
+    HRESULT ExportXml(const std::wstring& path, std::span<const unsigned int> selection = {},
+        size_t* exported = nullptr) const;
+
+    /// Returns a view of the selected branches whose pointers refer to this manager's bookmarks.
+    BookmarkChildren ExportChildren(std::span<const unsigned int> selection) const;
+
+    /// Consumes entries in parent-first order. Parent zero selects the root of the destination tree.
+    bool ImportTree(std::vector<Bookmark>& incoming, unsigned int parent, size_t& added, bool* folderFull,
+        bool expanded = true);
+
+    /// Merges a WebScape XML file under parent and reports the number of new bookmarks.
+    bool ImportXml(const std::wstring& path, size_t& added, bool* folderFull = nullptr,
+        unsigned int parent = 0);
+
+    /// Imports a Firefox JSON backup under parent and reports whether a folder reached its limit.
+    bool ImportFirefox(const std::wstring& path, size_t& added, bool* folderFull = nullptr,
+        unsigned int parent = 0);
     bool Add(const std::wstring& url, const std::wstring& title, PageContent content);
     bool UpdateContent(const std::wstring& address, PageContent content);
     bool AddTabs(std::span<const Bookmark> tabs, bool& folderFull);
@@ -145,6 +164,7 @@ public:
 private:
     bool LoadLegacy();
     bool Save();
+    bool CommitImport(std::vector<Bookmark>& merged, bool* folderFull);
     bool Commit(const std::vector<Bookmark>& previous, bool sortItems = true);
     bool ValidParent(unsigned int parent) const;
     bool NameAvailable(const std::wstring& title, unsigned int parent, unsigned int except = 0) const;

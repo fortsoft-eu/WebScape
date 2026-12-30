@@ -19,6 +19,22 @@ entfernte Verzeichnisse durchsuchen und Dateien herunterladen. Auch RSS- und Ato
 HTTP, HTTPS, Gopher, Gopher über TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
 FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
+## LESEZEICHEN
+**Lesezeichen → Lesezeichen verwalten** (Ctrl+Shift+B)
+
+- Datei → Öffnen (Enter) · Neues Lesezeichen (Ctrl+N) · Neuer Ordner (Ctrl+Shift+N)
+- Datei → Importieren (Ctrl+I) — XML · ZIP · JSON (Firefox) · Verknüpfungen
+- Datei → Exportieren (Ctrl+E) — XML · ZIP · Verknüpfungen
+- Datei → Ordner importieren (Ctrl+Shift+I) · In Ordner exportieren (Ctrl+Shift+E)
+- Bearbeiten → Umbenennen (F2) · Verschieben · Löschen (Del) · Duplikate entfernen
+- Ansicht → Neu laden (F5) · Aktualisieren (Ctrl+F5) · Aktualisierung stoppen (Esc)
+
+Verknüpfungen — .url, .website, .lnk, .webloc, .inetloc, .desktop
+
+F5 lädt den Baum aus `bookmarks.xml` neu. Ctrl+F5 ruft die Titel und Adressen der ausgewählten Lesezeichen
+erneut aus dem Web ab. Esc bricht eine laufende Bearbeitung oder einen Ziehvorgang ab. Andernfalls stoppt Esc
+die Aktualisierung.
+
 ## VORAUSSETZUNGEN
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
@@ -27,6 +43,7 @@ FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 - Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
+- [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
 Installieren Sie die Workload „Desktopentwicklung mit C++“. Öffnen Sie die Projektmappe in Visual Studio und
@@ -55,6 +72,7 @@ WebScape ist unter der [MIT-Lizenz](../license.txt) verfügbar.
 
 - [uBlock Origin](../WebScape/Blocker/source.txt) · [GPL-3.0-or-later](../WebScape/Blocker/ubo/LICENSE.txt)
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
+- [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

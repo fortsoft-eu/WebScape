@@ -113,7 +113,7 @@ HRESULT FtpClient::ReadResponse() {
     size_t bytes = 0;
     ULONGLONG start = GetTickCount64();
     while (!transfer.canceled) {
-        if (GetTickCount64() - start > NativeSocket::TransferTimeout) {
+        if (GetTickCount64() - start >= NetworkTimeout) {
             return HRESULT_FROM_WIN32(WSAETIMEDOUT);
         }
         size_t end = buffered.find('\n');
@@ -1054,7 +1054,8 @@ HRESULT SshClient::Fetch(const NativeAddress& target, SOCKET connection, HANDLE 
     if (!session) {
         return E_OUTOFMEMORY;
     }
-    libssh2_session_set_timeout(session, NativeSocket::TransferTimeout);
+    libssh2_session_set_timeout(session, NetworkTimeout);
+    libssh2_session_set_read_timeout(session, NetworkTimeout / 1000);
     if (libssh2_session_handshake(session, connection)) {
         return TransferError();
     }

@@ -193,6 +193,7 @@ async function initializeCookiePolicy() {
     async function readDownload(id, transfer) {
         const data = new Uint8Array(262144);
         let used = 0;
+        const started = performance.now();
         while (used < data.length) {
             if (transfer.position === transfer.chunk.length && !transfer.done) {
                 const next = await transfer.reader.read();
@@ -207,6 +208,9 @@ async function initializeCookiePolicy() {
             data.set(transfer.chunk.subarray(transfer.position, transfer.position + count), used);
             transfer.position += count;
             used += count;
+            if (performance.now() - started >= 1000) {
+                break;
+            }
         }
         if (downloads.get(id) !== transfer) {
             return;
@@ -447,7 +451,8 @@ async function initializeCookiePolicy() {
             cache: "no-cache",
             credentials: "omit",
             referrerPolicy: "no-referrer",
-            redirect: "error"
+            redirect: "error",
+            signal: AbortSignal.timeout(blockerSettings.networkTimeout)
         });
         if (!response.ok) {
             throw new Error("HTTP " + response.status);
@@ -652,10 +657,10 @@ async function initializeCookiePolicy() {
                     return rule.id;
                 });
             await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules: rules });
+            blockerSettings = configuration.blocker;
             const versionUpdate = configureBrowserVersion(configuration.versionUrl);
             networkExceptions = configuration.strict ? configuration.networkExceptions : [];
             await refreshNetworkExceptions();
-            blockerSettings = configuration.blocker;
             const features = blockerSettings.features;
             const filters = { ublock: features.ublock, personal: features.personal, sites: [] };
             for (const rule of features.sites) {
@@ -685,6 +690,7 @@ async function initializeCookiePolicy() {
                     urls,
                     filters: blockerSettings.filters,
                     filterListHeader: blockerSettings.filterListHeader,
+                    networkTimeout: blockerSettings.networkTimeout,
                     ignoreGeneric: blockerSettings.ignoreGeneric,
                     downloadPdf: blockerSettings.downloadPdf,
                     features: filters

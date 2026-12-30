@@ -32,6 +32,7 @@
 #include "WebScape.h"
 #include "resource.h"
 #include <commctrl.h>
+#include <windowsx.h>
 #include <uxtheme.h>
 #include <algorithm>
 #include <cmath>
@@ -40,6 +41,7 @@
 #include <shlobj.h>
 #include <exception>
 
+static constexpr UINT ShowInTreeCommand = 1;
 static constexpr const wchar_t* PageFeatureLabels[] = { L"\tCSS", L"\tRSS" };
 static constexpr PageFeature PageFeatureFlags[] = { AlternateStyles, SyndicationFeed };
 static constexpr const wchar_t* IndicatorLabels[] = { L"\tCAPS", L"\tNUM", L"\tSCRL" };
@@ -437,46 +439,73 @@ void LayoutStatusIndicators(HWND status, bool browserParts) {
     }
 }
 
-/// Opens the context menu for the status bar.
-void ShowStatusContextMenu(HWND owner, HWND status, POINT point) {
-    RECT bounds = {};
-    if (!SendMessageW(status, SB_GETRECT, 0, reinterpret_cast<LPARAM>(&bounds))) {
-        return;
+/// Opens the context menu only in the message field of the status bar.
+bool HandleStatusContextMenu(HWND status, UINT message, WPARAM wParam, LPARAM lParam, bool* showInTree) {
+    if (!status) {
+        return false;
     }
-    if (point.x == -1 && point.y == -1) {
-        point = POINT{ bounds.left, (bounds.top + bounds.bottom) / 2 };
-        ClientToScreen(status, &point);
-    }
-    POINT clientPoint = point;
-    ScreenToClient(status, &clientPoint);
-    if (!PtInRect(&bounds, clientPoint)) {
-        return;
-    }
-    DWORD_PTR reference = 0;
-    GetWindowSubclass(status, FlatStatusBarProc, 0, &reference);
-    const std::wstring* original = reinterpret_cast<const std::wstring*>(reference);
-    std::wstring text;
-    if (original) {
-        text = *original;
+    POINT point = {};
+    bool keyboard = false;
+    if (message == WM_CONTEXTMENU && reinterpret_cast<HWND>(wParam) == status) {
+        point = POINT{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+        keyboard = point.x == -1 && point.y == -1;
+        if (!keyboard) {
+            ScreenToClient(status, &point);
+        }
+    } else if (message == WM_NOTIFY
+            && reinterpret_cast<NMHDR*>(lParam)->hwndFrom == status
+            && reinterpret_cast<NMHDR*>(lParam)->code == NM_RCLICK) {
+        const NMMOUSE* click = reinterpret_cast<const NMMOUSE*>(lParam);
+        if (click->dwItemSpec != StatusMessagePart) {
+            return true;
+        }
+        point = click->pt;
     } else {
-        DWORD length = LOWORD(SendMessageW(status, SB_GETTEXTLENGTHW, 0, 0));
+        return false;
+    }
+    RECT bounds = {};
+    if (!SendMessageW(status, SB_GETRECT, StatusMessagePart, reinterpret_cast<LPARAM>(&bounds))
+            || IsRectEmpty(&bounds)) {
+        return true;
+    }
+    if (keyboard) {
+        point = POINT{ bounds.left, (bounds.top + bounds.bottom) / 2 };
+    } else if (!PtInRect(&bounds, point)) {
+        return true;
+    }
+    ClientToScreen(status, &point);
+    HWND owner = GetParent(status);
+    DWORD_PTR reference = 0;
+    std::wstring text;
+    if (GetWindowSubclass(status, FlatStatusBarProc, 0, &reference)) {
+        text = *reinterpret_cast<const std::wstring*>(reference);
+    } else {
+        DWORD length = LOWORD(SendMessageW(status, SB_GETTEXTLENGTHW, StatusMessagePart, 0));
         text.resize(length + 1);
-        SendMessageW(status, SB_GETTEXTW, 0, reinterpret_cast<LPARAM>(text.data()));
+        SendMessageW(status, SB_GETTEXTW, StatusMessagePart, reinterpret_cast<LPARAM>(text.data()));
         text.resize(length);
     }
     HMENU menu = CreatePopupMenu();
     if (!menu) {
         OutputDebugStringW(PRODUCT_NAME L": creating the status context menu failed.\n");
-        return;
+        return true;
     }
     AppendMenuW(menu, MF_STRING | (text.empty() ? MF_GRAYED : MF_ENABLED), ID_EDIT_COPY,
         T(TXT_COPY_KOPIROVAT));
+    if (showInTree) {
+        AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+        AppendMenuW(menu, MF_STRING, ShowInTreeCommand, T(TXT_BOOKMARK_SHOW_IN_TREE));
+    }
     UINT flags = TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON;
     UINT command = static_cast<UINT>(TrackPopupMenuEx(menu, flags, point.x, point.y, owner, nullptr));
     DestroyMenu(menu);
     if (command == ID_EDIT_COPY && !CopyTextToClipboard(owner, text.c_str())) {
         MessageBoxW(owner, T(TXT_THE_STATUS_TEXT_COULD_NOT_BE_COPIED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
     }
+    if (showInTree) {
+        *showInTree = command == ShowInTreeCommand;
+    }
+    return true;
 }
 
 /// Updates the displayed zoom percentage of the current page.

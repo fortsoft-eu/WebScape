@@ -143,7 +143,6 @@
 #define ID_TAB_REOPEN                           2050
 #define IDD_BOOKMARKS                           209
 #define IDD_BOOKMARK_DESTINATION                210
-#define IDD_BOOKMARK_NAME                       211
 #define IDC_BOOKMARK_TREE                       1233
 #define IDC_BOOKMARK_OPEN                       1234
 #define IDC_BOOKMARK_NEWFOLDER                  1235
@@ -306,12 +305,16 @@
 #define ID_LOG_COPY_PATH                        2080
 #define ID_LOG_COPY_FOLDER                      2081
 #define ID_LOG_TRUNCATE                         2082
+#define IDC_BOOKMARK_STOP                       1350
+#define ID_BOOKMARK_EXPORT                      2083
+#define ID_BOOKMARK_IMPORT_FOLDER               2084
+#define ID_BOOKMARK_EXPORT_FOLDER               2085
 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE                233
-#define _APS_NEXT_COMMAND_VALUE                 2083
-#define _APS_NEXT_CONTROL_VALUE                 1350
+#define _APS_NEXT_COMMAND_VALUE                 2086
+#define _APS_NEXT_CONTROL_VALUE                 1351
 #define _APS_NEXT_SYMED_VALUE                   108
 #endif
 #endif
