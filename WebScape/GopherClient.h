@@ -141,7 +141,8 @@ private:
 
     HRESULT Fetch(HANDLE file);
     void RememberFtpLogin();
-    HRESULT OpenConnection(const NativeAddress& target, SOCKET& connection);
+    HRESULT OpenConnection(NativeAddress& target, SOCKET& connection);
+    HRESULT FetchFtp(NativeAddress& target, SOCKET& connection, HANDLE file);
     static winrt::Windows::Foundation::IAsyncOperation<int32_t> RunDownload(
         std::shared_ptr<GopherClient> client);
     HRESULT WriteDownload(const char* data, DWORD size, bool final);
@@ -173,7 +174,8 @@ private:
     HRESULT PrepareTextPage(const std::shared_ptr<GopherClient>& client);
     void CompleteResponse(HRESULT result, const std::string& content, const std::wstring& contentType);
     void ReportProgress(TextId text, const std::wstring& detail = L"");
-    HRESULT ConnectServer(const std::wstring& host, unsigned short port, SOCKET& connection);
+    HRESULT ConnectServer(const std::wstring& host, unsigned short port, SOCKET& connection,
+        unsigned short* selectedPort = nullptr);
     HRESULT FetchGopher(SOCKET connection, HANDLE file, const NativeAddress& target);
     HRESULT Respond(HRESULT result, const std::string& content, const std::wstring& contentType);
 
@@ -194,6 +196,7 @@ private:
     std::wstring address;
     std::wstring serverAddress;
     std::wstring serverKey;
+    unsigned short ftpsPort = 0;
     std::wstring downloadDirectory;
     std::wstring downloadExtension;
     std::string downloadHeader;

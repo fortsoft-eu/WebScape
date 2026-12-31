@@ -580,6 +580,9 @@ static const wchar_t* PrefixForPort(std::wstring_view text) {
     }
     unsigned short port = 0;
     if (NativeText::ParsePort(text, port)) {
+        if (port == ImplicitFtpsPort) {
+            return FtpsPrefix;
+        }
         for (const NativeService& service : NativeServices) {
             if (service.port == port) {
                 return service.prefix;
@@ -632,7 +635,7 @@ std::wstring BuildNavigationTarget(const std::wstring& input) {
         const wchar_t* prefix = nullptr;
         if (colon != host.npos && colon != 0) {
             prefix = PrefixForPort(host.substr(colon + 1));
-            if (prefix) {
+            if (prefix && prefix != FtpsPrefix) {
                 value.erase(colon, host.size() - colon);
             }
         }

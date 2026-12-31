@@ -26,6 +26,7 @@
 
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <mstcpip.h>
 #include "GopherClient.h"
 #include "FtpChannel.h"
 #include "FtpClient.h"
@@ -74,6 +75,7 @@ struct FtpDirectoryEntry {
 };
 
 static constexpr size_t MaximumPendingParts = 8;
+static constexpr UCHAR MaximumSynRetransmissions = 8;
 
 static constexpr wchar_t AppendPagePart[] = LR"JS(
 (function appendPart(protocol, key, encoded, last) {
@@ -150,7 +152,7 @@ GopherClient::GopherClient(const std::wstring& url, HWND owner)
             || IsMailbox(target.protocol)
             || target.protocol == NativeProtocol::Nntp
             || target.protocol == NativeProtocol::Gemini)) {
-        std::wstring server = AddressPrefix(target) + Authority(target, true);
+        std::wstring server = AddressPrefix(target) + Authority(target, !target.automaticFtps);
         std::shared_ptr<FtpSession>& session = ftpSessions[server];
         if (!session) {
             session = std::make_shared<FtpSession>();
@@ -642,15 +644,17 @@ HRESULT NativeSocket::WaitSocket(SOCKET connection, bool write, const std::atomi
         WSAPOLLFD request = {};
         request.fd = connection;
         request.events = write ? POLLWRNORM : POLLRDNORM;
-        int ready = WSAPoll(&request, 1, 200);
+        ULONGLONG now = GetTickCount64();
+        if (now >= deadline) {
+            return HRESULT_FROM_WIN32(WSAETIMEDOUT);
+        }
+        int wait = static_cast<int>(std::min<ULONGLONG>(deadline - now, 200));
+        int ready = WSAPoll(&request, 1, wait);
         if (ready == SOCKET_ERROR) {
             return HRESULT_FROM_WIN32(WSAGetLastError());
         }
         if (ready) {
             return S_OK;
-        }
-        if (GetTickCount64() >= deadline) {
-            return HRESULT_FROM_WIN32(WSAETIMEDOUT);
         }
     }
     return HRESULT_FROM_WIN32(ERROR_CANCELLED);
@@ -680,8 +684,128 @@ bool GopherClient::NextProgress(GopherProgress& update) {
     return true;
 }
 
+static int BeginConnection(const ADDRINFOEXW& entry, SOCKET& candidate) {
+    candidate = socket(entry.ai_family, SOCK_STREAM, IPPROTO_TCP);
+    if (candidate == INVALID_SOCKET) {
+        return WSAGetLastError();
+    }
+    TCP_INITIAL_RTO_PARAMETERS retry = { TCP_INITIAL_RTO_UNSPECIFIED_RTT, MaximumSynRetransmissions };
+    DWORD returned = 0;
+    int configured = WSAIoctl(candidate, SIO_TCP_INITIAL_RTO, &retry, sizeof(retry), nullptr, 0,
+        &returned, nullptr, nullptr);
+    if (configured == SOCKET_ERROR) {
+        wchar_t message[96] = {};
+        swprintf_s(message, PRODUCT_NAME L": SIO_TCP_INITIAL_RTO failed (%d).\n", WSAGetLastError());
+        OutputDebugStringW(message);
+    }
+    u_long mode = 1;
+    int error = 0;
+    if (ioctlsocket(candidate, FIONBIO, &mode) == SOCKET_ERROR) {
+        error = WSAGetLastError();
+    } else if (connect(candidate, entry.ai_addr, static_cast<int>(entry.ai_addrlen)) == SOCKET_ERROR) {
+        error = WSAGetLastError();
+    }
+    return error;
+}
+
+static int ConnectionError(SOCKET connection) {
+    int error = 0;
+    int length = sizeof(error);
+    if (getsockopt(connection, SOL_SOCKET, SO_ERROR, reinterpret_cast<char*>(&error), &length)) {
+        return WSAGetLastError();
+    }
+    return error;
+}
+
+static HRESULT ConnectAddress(const ADDRINFOEXW& entry, SOCKET& connection, const std::atomic_bool& canceled,
+        unsigned short* selectedPort) {
+    WSAPOLLFD pending[2] = {};
+    ULONG count = 0;
+    bool alternate = selectedPort != nullptr;
+    SOCKET implicit = INVALID_SOCKET;
+    SOCKET candidate = INVALID_SOCKET;
+    int error = BeginConnection(entry, candidate);
+    if (!error) {
+        connection = candidate;
+        return S_OK;
+    }
+    if (error == WSAEWOULDBLOCK) {
+        pending[count++] = WSAPOLLFD{ candidate, POLLWRNORM, 0 };
+    } else if (candidate != INVALID_SOCKET) {
+        closesocket(candidate);
+    }
+    ULONGLONG deadline = GetTickCount64() + NetworkTimeout;
+    while (!canceled && (count || alternate)) {
+        ULONGLONG now = GetTickCount64();
+        if (now >= deadline) {
+            error = WSAETIMEDOUT;
+            break;
+        }
+        int wait = static_cast<int>(std::min<ULONGLONG>(deadline - now, 200));
+        int ready = count ? WSAPoll(pending, count, wait) : 0;
+        if (ready == SOCKET_ERROR) {
+            error = WSAGetLastError();
+            break;
+        }
+        ULONG index = 0;
+        while (index < count && ready) {
+            if (!pending[index].revents) {
+                ++index;
+                continue;
+            }
+            --ready;
+            candidate = pending[index].fd;
+            error = ConnectionError(candidate);
+            if (!error) {
+                connection = candidate;
+                break;
+            }
+            closesocket(candidate);
+            pending[index] = pending[--count];
+        }
+        if (connection != INVALID_SOCKET) {
+            break;
+        }
+        if (alternate) {
+            alternate = false;
+            SOCKADDR_STORAGE address = {};
+            memcpy_s(&address, sizeof(address), entry.ai_addr, entry.ai_addrlen);
+            INETADDR_SET_PORT(reinterpret_cast<sockaddr*>(&address), htons(ImplicitFtpsPort));
+            ADDRINFOEXW endpoint = entry;
+            endpoint.ai_addr = reinterpret_cast<sockaddr*>(&address);
+            error = BeginConnection(endpoint, implicit);
+            if (!error) {
+                connection = implicit;
+                break;
+            }
+            if (error == WSAEWOULDBLOCK) {
+                pending[count++] = WSAPOLLFD{ implicit, POLLWRNORM, 0 };
+            } else if (implicit != INVALID_SOCKET) {
+                closesocket(implicit);
+                implicit = INVALID_SOCKET;
+            }
+        }
+    }
+    for (ULONG index = 0; index < count; ++index) {
+        if (pending[index].fd != connection) {
+            closesocket(pending[index].fd);
+        }
+    }
+    if (connection != INVALID_SOCKET) {
+        if (connection == implicit) {
+            *selectedPort = ImplicitFtpsPort;
+        }
+        return S_OK;
+    }
+    if (canceled) {
+        return HRESULT_FROM_WIN32(ERROR_CANCELLED);
+    }
+    return HRESULT_FROM_WIN32(error);
+}
+
 /// Resolves the server address and reports connection progress to the owning tab.
-HRESULT GopherClient::ConnectServer(const std::wstring& host, unsigned short port, SOCKET& connection) {
+HRESULT GopherClient::ConnectServer(const std::wstring& host, unsigned short port, SOCKET& connection,
+        unsigned short* selectedPort) {
     if (progressWindow) {
         ReportProgress(TXT_LOOKING_UP_SERVER, host);
     }
@@ -700,33 +824,10 @@ HRESULT GopherClient::ConnectServer(const std::wstring& host, unsigned short por
             serverAddress = status == 0 ? numeric : host;
             ReportProgress(TXT_CONNECTING_TO_SERVER, serverAddress);
         }
-        SOCKET candidate = socket(entry->ai_family, SOCK_STREAM, IPPROTO_TCP);
-        if (candidate == INVALID_SOCKET) {
-            result = HRESULT_FROM_WIN32(WSAGetLastError());
-            continue;
-        }
-        u_long mode = 1;
-        int error = 0;
-        if (ioctlsocket(candidate, FIONBIO, &mode) == SOCKET_ERROR) {
-            error = WSAGetLastError();
-        } else if (connect(candidate, entry->ai_addr, static_cast<int>(entry->ai_addrlen)) == SOCKET_ERROR) {
-            error = WSAGetLastError();
-        }
-        result = HRESULT_FROM_WIN32(error);
-        if (error == WSAEWOULDBLOCK) {
-            result = WaitSocket(candidate, true, canceled);
-            if (SUCCEEDED(result)) {
-                int length = sizeof(error);
-                int read = getsockopt(candidate, SOL_SOCKET, SO_ERROR,
-                    reinterpret_cast<char*>(&error), &length);
-                result = HRESULT_FROM_WIN32(read == SOCKET_ERROR ? WSAGetLastError() : error);
-            }
-        }
+        result = ConnectAddress(*entry, connection, canceled, selectedPort);
         if (SUCCEEDED(result)) {
-            connection = candidate;
             break;
         }
-        closesocket(candidate);
     }
     return result;
 }
@@ -1841,7 +1942,7 @@ HRESULT GopherClient::FetchGopher(SOCKET connection, HANDLE file, const NativeAd
 }
 
 /// Connects to the target directly or through the configured proxy tunnel.
-HRESULT GopherClient::OpenConnection(const NativeAddress& target, SOCKET& connection) {
+HRESULT GopherClient::OpenConnection(NativeAddress& target, SOCKET& connection) {
     NativeAddress server = target;
     if (proxy.proxyMode == ProxyMode::Manual) {
         server.host = proxy.proxyHost;
@@ -1850,11 +1951,43 @@ HRESULT GopherClient::OpenConnection(const NativeAddress& target, SOCKET& connec
         }
         server.port = static_cast<unsigned short>(proxy.proxyPort);
     }
-    HRESULT result = ConnectServer(server.host, server.port, connection);
+    unsigned short* selectedPort = nullptr;
+    if (target.automaticFtps && !ftpsPort && proxy.proxyMode == ProxyMode::Direct) {
+        selectedPort = &target.port;
+    }
+    HRESULT result = ConnectServer(server.host, server.port, connection, selectedPort);
     if (SUCCEEDED(result) && proxy.proxyMode == ProxyMode::Manual) {
         result = OpenTunnel(connection, proxy.proxyProtocol, target, canceled);
     }
     return result;
+}
+
+HRESULT GopherClient::FetchFtp(NativeAddress& target, SOCKET& connection, HANDLE file) {
+    bool automatic = target.automaticFtps && !ftpsPort;
+    while (!canceled) {
+        HRESULT result = OpenConnection(target, connection);
+        bool tryImplicit = proxy.proxyMode == ProxyMode::Manual;
+        if (SUCCEEDED(result)) {
+            ReportProgress(TXT_SERVER_FOUND_WAITING_FOR_A_RESPONSE);
+            FtpClient ftp(*this, connection);
+            result = ftp.Fetch(target, file);
+            tryImplicit = result == HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED) && !ftpAuthenticated;
+            if (automatic && result == HRESULT_FROM_WIN32(ERROR_LOGON_FAILURE)) {
+                ftpsPort = target.port;
+            }
+        }
+        if (!automatic || !tryImplicit || target.port == ImplicitFtpsPort) {
+            return result;
+        }
+        if (connection != INVALID_SOCKET) {
+            closesocket(connection);
+            connection = INVALID_SOCKET;
+        }
+        target.port = ImplicitFtpsPort;
+        automatic = false;
+        ftpsPort = ImplicitFtpsPort;
+    }
+    return HRESULT_FROM_WIN32(ERROR_CANCELLED);
 }
 
 /// Retains authenticated credentials for the matching server session.
@@ -1872,6 +2005,7 @@ winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::FetchAsync(HA
     downloadDirectory = std::move(directory);
     if (ftpSession) {
         serverKey = ftpSession->serverKey;
+        ftpsPort = ftpSession->ftpsPort;
         ftpLogin = ftpSession->credentials.load();
     }
     while (!canceled) {
@@ -1903,7 +2037,13 @@ winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::FetchAsync(HA
         if (canceled || !IsWindow(loginOwner)) {
             break;
         }
-        std::wstring_view server = ftpSession->server;
+        std::wstring server = ftpSession->server;
+        if (ftpsPort) {
+            if (ftpSession->ftpsPort && ftpSession->ftpsPort != ftpsPort) {
+                co_return TRUST_E_SUBJECT_NOT_TRUSTED;
+            }
+            server += L":" + std::to_wstring(ftpsPort);
+        }
         bool gemini = server.starts_with(GeminiPrefix);
         if (gemini || server.starts_with(SftpPrefix) || server.starts_with(ScpPrefix)) {
             if (serverKey.empty() || !ftpSession->serverKey.empty() && ftpSession->serverKey != serverKey) {
@@ -1911,7 +2051,7 @@ winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::FetchAsync(HA
             }
             if (ftpSession->serverKey.empty()) {
                 std::wstring prompt = T(TXT_SFTP_TRUST_KEY);
-                prompt += L"\n\n" + ftpSession->server + L"\nSHA256:" + serverKey;
+                prompt += L"\n\n" + server + L"\nSHA256:" + serverKey;
                 UINT flags = MB_YESNO | MB_ICONQUESTION;
                 if (MessageBoxW(loginOwner, prompt.c_str(), PRODUCT_NAME, flags) != IDYES || canceled) {
                     break;
@@ -1922,6 +2062,7 @@ winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::FetchAsync(HA
                 continue;
             }
         }
+        ftpSession->ftpsPort = ftpsPort;
         std::shared_ptr<const FtpCredentials> current = ftpLogin;
         if (!ftpSession->credentials.compare_exchange_strong(current, nullptr) && current) {
             ftpLogin = current;
@@ -1932,7 +2073,7 @@ winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::FetchAsync(HA
             input->userName = ftpLogin->userName;
         }
         FtpLoginForm form;
-        if (!form.Show(loginOwner, ftpSession->server, *input)) {
+        if (!form.Show(loginOwner, server, *input)) {
             break;
         }
         ftpLogin = input;
@@ -1962,6 +2103,9 @@ HRESULT GopherClient::Fetch(HANDLE file) {
     if (IsWorkingOffline()) {
         return HRESULT_FROM_WIN32(ERROR_NETWORK_UNREACHABLE);
     }
+    if (target.automaticFtps && ftpsPort) {
+        target.port = ftpsPort;
+    }
     HRESULT result = ResolveProxy(target, proxy);
     if (FAILED(result)) {
         return result;
@@ -1986,6 +2130,8 @@ HRESULT GopherClient::Fetch(HANDLE file) {
         } else if (target.protocol == NativeProtocol::Tftp) {
             TftpClient client(*this);
             result = client.Fetch(target, file);
+        } else if (target.protocol == NativeProtocol::Ftp || target.protocol == NativeProtocol::Ftps) {
+            result = FetchFtp(target, connection, file);
         } else {
             result = OpenConnection(target, connection);
         }
@@ -2000,11 +2146,6 @@ HRESULT GopherClient::Fetch(HANDLE file) {
             ReportProgress(TXT_SERVER_FOUND_WAITING_FOR_A_RESPONSE);
             SshClient ssh(*this);
             result = ssh.Fetch(target, connection, file);
-        } else if (SUCCEEDED(result)
-                && (target.protocol == NativeProtocol::Ftp || target.protocol == NativeProtocol::Ftps)) {
-            ReportProgress(TXT_SERVER_FOUND_WAITING_FOR_A_RESPONSE);
-            FtpClient ftp(*this, connection);
-            result = ftp.Fetch(target, file);
         } else if (SUCCEEDED(result) && IsGopher(target.protocol)) {
             result = FetchGopher(connection, file, target);
         }

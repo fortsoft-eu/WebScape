@@ -199,9 +199,11 @@ bool NativeText::ParseServer(std::wstring_view authority, NativeAddress& target)
         target.host.assign(host, size);
     }
     std::transform(target.host.begin(), target.host.end(), target.host.begin(), towlower);
-    return end == std::wstring_view::npos
-        || end == authority.size()
-        || authority[end] == L':' && ParsePort(authority.substr(end + 1), target.port);
+    if (end == std::wstring_view::npos || end == authority.size()) {
+        target.automaticFtps = target.protocol == NativeProtocol::Ftps;
+        return true;
+    }
+    return authority[end] == L':' && ParsePort(authority.substr(end + 1), target.port);
 }
 
 /// Interprets FTP path components and the optional transfer type.
@@ -583,7 +585,13 @@ std::wstring NativeText::Authority(const NativeAddress& target, bool includePort
         result = L"[" + result + L"]";
     }
     unsigned short standard = NativeServices[static_cast<size_t>(target.protocol)].port;
-    if (includePort || target.port != standard) {
+    bool showPort;
+    if (target.protocol == NativeProtocol::Ftps) {
+        showPort = !target.automaticFtps;
+    } else {
+        showPort = target.port != standard;
+    }
+    if (includePort || showPort) {
         result += L":" + std::to_wstring(target.port);
     }
     return result;

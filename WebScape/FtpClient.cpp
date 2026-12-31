@@ -39,6 +39,8 @@
 #include <cstdlib>
 #include <wincrypt.h>
 
+static constexpr char SshHostKeyMethods[] = "ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,"
+    "rsa-sha2-512,rsa-sha2-256";
 static constexpr size_t MaximumReplySize = 65536;
 static constexpr UINT LoginMetricsMessage = WM_APP + 25;
 
@@ -223,7 +225,7 @@ HRESULT FtpClient::SendPassword() {
 HRESULT FtpClient::Login(const NativeAddress& target) {
     bool tls = target.protocol == NativeProtocol::Ftps;
     HRESULT result = S_OK;
-    if (tls && target.port == 990) {
+    if (tls && target.port == ImplicitFtpsPort) {
         result = controlChannel.Secure(target.host);
         if (FAILED(result)) {
             return result;
@@ -236,7 +238,7 @@ HRESULT FtpClient::Login(const NativeAddress& target) {
     if (FAILED(result) || code != 220) {
         return ResponseError(result);
     }
-    if (tls && target.port != 990) {
+    if (tls && target.port != ImplicitFtpsPort) {
         result = Command("AUTH TLS");
         if (FAILED(result) || code != 234) {
             return ResponseError(result);
@@ -248,6 +250,9 @@ HRESULT FtpClient::Login(const NativeAddress& target) {
         if (FAILED(result)) {
             return result;
         }
+    }
+    if (tls && !transfer.ftpLogin) {
+        return HRESULT_FROM_WIN32(ERROR_LOGON_FAILURE);
     }
     std::string user = transfer.ftpLogin ? winrt::to_string(transfer.ftpLogin->userName) : "anonymous";
     result = Command("USER " + user);
@@ -610,7 +615,17 @@ HRESULT SshClient::TransferError() const {
     if (error == LIBSSH2_ERROR_TIMEOUT || error == LIBSSH2_ERROR_SOCKET_TIMEOUT) {
         return HRESULT_FROM_WIN32(WSAETIMEDOUT);
     }
-    if (error == LIBSSH2_ERROR_SOCKET_RECV || error == LIBSSH2_ERROR_SOCKET_SEND) {
+    if (transfer.canceled) {
+        return HRESULT_FROM_WIN32(ERROR_CANCELLED);
+    }
+    if (error == LIBSSH2_ERROR_METHOD_NONE
+            || error == LIBSSH2_ERROR_METHOD_NOT_SUPPORTED
+            || error == LIBSSH2_ERROR_CHANNEL_REQUEST_DENIED) {
+        return HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED);
+    }
+    if (error == LIBSSH2_ERROR_SOCKET_RECV
+            || error == LIBSSH2_ERROR_SOCKET_SEND
+            || error == LIBSSH2_ERROR_SOCKET_DISCONNECT) {
         return HRESULT_FROM_WIN32(ERROR_CONNECTION_ABORTED);
     }
     if (error == LIBSSH2_ERROR_SFTP_PROTOCOL && sftp) {
@@ -1044,19 +1059,42 @@ HRESULT SshClient::ReadScp(const std::string& path, HANDLE file) {
     return transfer.DescribeFtpFile(path);
 }
 
+int SshClient::Handshake(SOCKET connection) {
+    session = libssh2_session_init();
+    if (!session) {
+        return LIBSSH2_ERROR_ALLOC;
+    }
+    int error = libssh2_session_method_pref(session, LIBSSH2_METHOD_HOSTKEY, SshHostKeyMethods);
+    if (error) {
+        return error;
+    }
+    libssh2_session_set_timeout(session, NetworkTimeout);
+    libssh2_session_set_read_timeout(session, NetworkTimeout / 1000);
+    return libssh2_session_handshake(session, connection);
+}
+
 /// Opens a verified SSH session and reads the requested file or directory.
-HRESULT SshClient::Fetch(const NativeAddress& target, SOCKET connection, HANDLE file) {
+HRESULT SshClient::Fetch(NativeAddress& target, SOCKET& connection, HANDLE file) {
     static const int initialized = InitializeSsh();
     if (initialized) {
         return E_FAIL;
     }
-    session = libssh2_session_init();
-    if (!session) {
+    int error = Handshake(connection);
+    if (error == LIBSSH2_ERROR_KEY_EXCHANGE_FAILURE && !transfer.canceled) {
+        libssh2_session_free(session);
+        session = nullptr;
+        closesocket(connection);
+        connection = INVALID_SOCKET;
+        HRESULT connected = transfer.OpenConnection(target, connection);
+        if (FAILED(connected)) {
+            return connected;
+        }
+        error = Handshake(connection);
+    }
+    if (error == LIBSSH2_ERROR_ALLOC) {
         return E_OUTOFMEMORY;
     }
-    libssh2_session_set_timeout(session, NetworkTimeout);
-    libssh2_session_set_read_timeout(session, NetworkTimeout / 1000);
-    if (libssh2_session_handshake(session, connection)) {
+    if (error) {
         return TransferError();
     }
     HRESULT result = VerifyServer();

@@ -233,6 +233,9 @@ static std::wstring NavigationResultDescription(HRESULT result) {
     if (result == E_INVALIDARG) {
         return T(TXT_THE_ADDRESS_IS_INVALID_OR_USES_AN_UNSUPPORTED);
     }
+    if (result == SEC_E_WRONG_PRINCIPAL || result == CERT_E_CN_NO_MATCH) {
+        return T(TXT_THE_SERVER_CERTIFICATE_DOES_NOT_MATCH_THE_SERVER);
+    }
     if (result == HRESULT_FROM_WIN32(ERROR_TIMEOUT)
             || result == HRESULT_FROM_WIN32(ERROR_WINHTTP_TIMEOUT)
             || result == HRESULT_FROM_WIN32(WSAETIMEDOUT)) {

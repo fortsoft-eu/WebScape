@@ -36,7 +36,7 @@
     <WebView2Targets>$(BrowserPackages)Microsoft.Web.WebView2.1.0.3405.78\build\native\Microsoft.Web.WebView2.targets</WebView2Targets>
     <WebView2LoaderPreference>Static</WebView2LoaderPreference>
     <ApplicationDefinitions>APPLICATION_HEADER="$(RootNamespace).h";COMPANY_NAME=L"FortSoft";PRODUCT_NAME=L"$(RootNamespace)"</ApplicationDefinitions>
-    <Libssh2Definitions>LIBSSH2_WINCNG;LIBSSH2_ECDSA_WINCNG;LIBSSH2_NO_RC4;LIBSSH2_NO_3DES;LIBSSH2_NO_AES_CBC;LIBSSH2_NO_RSA_SHA1</Libssh2Definitions>
+    <Libssh2Definitions>LIBSSH2_WINCNG;LIBSSH2_ECDSA_WINCNG;LIBSSH2_NO_RC4;LIBSSH2_NO_3DES;LIBSSH2_NO_AES_CBC</Libssh2Definitions>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>

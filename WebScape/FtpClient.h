@@ -42,6 +42,7 @@ struct FtpCredentials {
 struct FtpSession {
     std::wstring server;
     std::wstring serverKey;
+    unsigned short ftpsPort = 0;
     std::atomic_bool requiresTls = false;
     std::atomic<std::shared_ptr<const FtpCredentials>> credentials;
 };
@@ -93,7 +94,7 @@ public:
     ~SshClient();
     SshClient(const SshClient&) = delete;
     SshClient& operator=(const SshClient&) = delete;
-    HRESULT Fetch(const NativeAddress& target, SOCKET connection, HANDLE file);
+    HRESULT Fetch(NativeAddress& target, SOCKET& connection, HANDLE file);
 
 private:
     struct ScpEntry {
@@ -102,6 +103,7 @@ private:
         std::wstring name;
     };
 
+    int Handshake(SOCKET connection);
     HRESULT VerifyServer();
     HRESULT Authenticate();
     HRESULT ReadDirectory(const NativeAddress& target, const std::string& path);

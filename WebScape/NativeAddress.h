@@ -84,11 +84,13 @@ struct NativeService {
     unsigned short port;
 };
 
+inline constexpr unsigned short ImplicitFtpsPort = 990;
+
 inline constexpr NativeService NativeServices[] = {
     { NativeProtocol::Gopher, GopherPrefix, L"gopher", L"gopher-source", 70 },
     { NativeProtocol::Gophers, GophersPrefix, L"gophers", L"gophers-source", 70 },
     { NativeProtocol::Ftp, FtpPrefix, L"native-ftp", L"ftp-source", 21 },
-    { NativeProtocol::Ftps, FtpsPrefix, L"ftps", L"ftps-source", 990 },
+    { NativeProtocol::Ftps, FtpsPrefix, L"ftps", L"ftps-source", 21 },
     { NativeProtocol::Sftp, SftpPrefix, L"sftp", L"sftp-source", 22 },
     { NativeProtocol::Scp, ScpPrefix, L"scp", L"scp-source", 22 },
     { NativeProtocol::Tftp, TftpPrefix, L"tftp", L"tftp-source", 69 },
@@ -112,6 +114,7 @@ struct NativeAddress {
     std::wstring host;
     unsigned short port = 70;
     NativeProtocol protocol = NativeProtocol::Gopher;
+    bool automaticFtps = false;
     bool netAscii = false;
     char type = '1';
     std::string path;
