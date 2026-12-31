@@ -1194,6 +1194,7 @@ static int RunBrowser(HINSTANCE instance, int showCommand, const std::vector<std
             MB_OK | MB_ICONERROR);
     }
     GetDownloadsForm().Shutdown();
+    ImageDrag::RemoveTemporaryFiles();
     GopherClient::CloseFtpSessions();
     CloseSessionCookies();
     CloseContentPolicy();

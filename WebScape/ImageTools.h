@@ -39,7 +39,6 @@
 inline constexpr UINT BrowserFaviconChangedMessage = WM_APP + 37;
 inline constexpr UINT PAGE_SCREENSHOT_READY = WM_APP + 80;
 inline constexpr UINT WEB_IMAGE_SAVE_READY = WM_APP + 73;
-inline constexpr UINT ImageDragReadyMessage = WM_APP + 95;
 inline constexpr UINT ImageDragStartMessage = WM_APP + 96;
 
 enum class SaveFolder {
@@ -47,16 +46,19 @@ enum class SaveFolder {
     Screenshots
 };
 
+struct DragImagePlacement {
+    SIZE size = {};
+    POINT offset = {};
+};
+
 std::wstring ResolveSaveFolder(SaveFolder folder);
 void RememberSaveFolder(SaveFolder folder, const std::wstring& path);
 HRESULT ChooseDownloadPath(HWND owner, const std::wstring& suggested, std::wstring& path,
     const std::wstring& extension = {});
-
-HRESULT DragFile(HWND owner, const wchar_t* path, DWORD allowedEffects, std::wstring_view address = {});
-
-HBITMAP DecodeFavicon(IStream* stream, int size, bool premultiply = false);
-
+HRESULT DragFile(HWND owner, const wchar_t* path, DWORD allowedEffects, std::wstring_view address = {},
+    std::span<const BYTE> preview = {}, const DragImagePlacement& placement = {});
 HRESULT SaveWindowScreenshot(HWND window);
+HBITMAP DecodeFavicon(IStream* stream, int size, bool premultiply = false);
 
 std::wstring ImagePageStyle();
 void ApplyImagePageStyle(ICoreWebView2* view);
@@ -96,6 +98,7 @@ public:
 
 private:
     void ReadResource();
+    void ReadFrameResource();
     HRESULT LoadMedium();
     HRESULT OpenStream(const winrt::Windows::Data::Json::JsonObject& resource);
     HRESULT ReadStream(const winrt::Windows::Data::Json::JsonObject& response);
@@ -136,25 +139,33 @@ class ImageDrag {
 public:
     void Initialize(ICoreWebView2* view, HWND window);
     void Navigate(const std::wstring& target);
+    static std::wstring DropTarget(const wchar_t* path);
+    static void RemoveTemporaryFiles();
     const ImageDocument& GetDocument() const;
     bool HandleMessage(std::wstring_view message, const wchar_t* source);
-    void Ready();
+    bool HandleTimeout(UINT_PTR timer);
     void Start();
     void Reset();
     void Close();
 
 private:
     HRESULT ResponseReceived(ICoreWebView2* sender, ICoreWebView2WebResourceResponseReceivedEventArgs* args);
+    HRESULT DragIntercepted(ICoreWebView2* sender, ICoreWebView2DevToolsProtocolEventReceivedEventArgs* args);
+    void SetDocumentDrag(bool enabled);
+    void Begin(std::wstring_view image, std::wstring_view link, const wchar_t* source,
+        const DragImagePlacement& placement = {});
 
     HWND owner = nullptr;
     Microsoft::WRL::ComPtr<ICoreWebView2_2> browser;
+    Microsoft::WRL::ComPtr<ICoreWebView2DevToolsProtocolEventReceiver> documentDrags;
     ImageDocument document;
     EventRegistrationToken responseToken = {};
+    EventRegistrationToken dragToken = {};
     Microsoft::WRL::ComPtr<ImageSaver> pending;
-    Microsoft::WRL::ComPtr<ImageSaver> dragging;
     std::wstring prefix;
-    std::wstring address;
     std::wstring dragAddress;
+    std::wstring imageAddress;
+    DragImagePlacement dragPlacement;
 };
 
 /// Delivers a captured page image to the native Save dialog on the window's message loop.

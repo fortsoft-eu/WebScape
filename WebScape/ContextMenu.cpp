@@ -1291,8 +1291,14 @@ void ContextMenu::ExecuteImage(UINT command) {
         case ImageAction::Copy:
             imageSaver = Microsoft::WRL::Make<ImageSaver>();
             if (imageSaver) {
-                UINT ready = action == ImageAction::Save ? WEB_IMAGE_SAVE_READY : WEB_IMAGE_COPY_READY;
-                imageSaver->Start(browser.Get(), owner, image.address, image.frame, ready, image.mainFrame);
+                UINT ready;
+                if (action == ImageAction::Save) {
+                    ready = WEB_IMAGE_SAVE_READY;
+                } else {
+                    ready = WEB_IMAGE_COPY_READY;
+                }
+                imageSaver->Start(browser.Get(), owner, image.address, image.frame, ready, image.mainFrame,
+                    state(owner).document);
             }
             break;
         case ImageAction::Address:

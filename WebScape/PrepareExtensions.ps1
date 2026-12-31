@@ -163,6 +163,21 @@ try {
     console.error('WebScape Shorts:', error);
 });
 '@
+        } else {
+            $text += [Environment]::NewLine + @'
+ytd-reel-shelf-renderer,
+ytm-reel-shelf-renderer,
+ytd-rich-shelf-renderer[is-shorts],
+:is(ytd-rich-section-renderer, ytm-rich-section-renderer):has(ytd-rich-shelf-renderer[is-shorts]),
+:is(grid-shelf-view-model, ytd-shelf-renderer, ytm-shelf-renderer, ytd-rich-shelf-renderer,
+    ytd-rich-section-renderer, ytm-rich-section-renderer):has(
+        ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, ytd-reel-item-renderer,
+        ytm-reel-item-renderer),
+grid-shelf-view-model:has(a[href^="/shorts/"], a[href^="https://www.youtube.com/shorts/"],
+    a[href^="https://m.youtube.com/shorts/"]) {
+    display: none !important;
+}
+'@
         }
         $files[$name.Replace('main.', 'shorts.')] = [Text.Encoding]::UTF8.GetBytes($text)
     }

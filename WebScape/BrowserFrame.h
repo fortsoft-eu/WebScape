@@ -226,6 +226,7 @@ private:
     bool fullScreen = false;
     bool manualFullScreen = false;
     bool startupComplete = false;
+    bool closePending = false;
     bool inactiveStatusTimer = false;
     bool menuLinkVisible = false;
     bool restorePending = false;

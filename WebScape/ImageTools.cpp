@@ -29,6 +29,7 @@
 #include "DownloadManager.h"
 #include "DownloadsForm.h"
 #include "ImageExport.h"
+#include "SystemDialogTemplate.h"
 #include <wincodec.h>
 #include <dwmapi.h>
 #include APPLICATION_HEADER
@@ -43,11 +44,10 @@
 #include <shlobj.h>
 #include <algorithm>
 #include <charconv>
-#include <chrono>
 #include <climits>
 #include <cstring>
 #include <cwchar>
-#include <filesystem>
+#include <map>
 #include <new>
 #include <utility>
 
@@ -59,6 +59,9 @@ using namespace winrt::Windows::Data::Json;
 
 static constexpr int MediaLoad = 4;
 static constexpr int MediaRead = 5;
+static std::map<std::wstring, std::wstring> draggedImages;
+
+static HBITMAP DecodeThumbnail(IStream* stream, int size, bool premultiply, SIZE* dragSize);
 
 static constexpr wchar_t ScreenshotLayoutScript[] = LR"JS(
     (function () {
@@ -87,65 +90,68 @@ static constexpr wchar_t ImageDragScript[] = LR"JS(
     const getImageAddress = Function.prototype.call.bind(
         Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "currentSrc").get);
     const Image = HTMLImageElement;
-    let pending = "";
-    let ready = "";
-    let hover = 0;
     let pressedImage = null;
+    let startX = 0;
+    let startY = 0;
+    let bounds = null;
+    let started = false;
     function imageAt(event) {
-        if (event.isTrusted && event.target instanceof Image && event.target.complete) {
+        if (event.target instanceof Image) {
             return event.target;
         }
         return null;
     }
-    function standaloneImage() {
-        return document.contentType.startsWith("image/");
+    function modified(event) {
+        return event.altKey || event.ctrlKey || event.shiftKey || event.metaKey;
     }
-    function address(image) {
-        if (image) {
-            return getImageAddress(image) || image.src;
+    function start(image) {
+        const url = getImageAddress(image) || image.src;
+        if (!/^(https?:\/\/|data:image\/|blob:)/i.test(url)) {
+            return false;
         }
-        return "";
+        const link = image.closest("a[href]")?.href || "";
+        const rect = image === pressedImage ? bounds : image.getBoundingClientRect();
+        const scale = devicePixelRatio * (window.visualViewport?.scale || 1);
+        const width = Math.round(rect.width * scale);
+        const height = Math.round(rect.height * scale);
+        const x = Math.round((startX - rect.left) * scale);
+        const y = Math.round((startY - rect.top) * scale);
+        started = true;
+        pressedImage = null;
+        post(prefix + [width, height, x, y].join(",") + "\n" + link + "\n" + url);
+        return true;
     }
-    function prepare(url) {
-        if (url && url !== pending) {
-            pending = url;
-            ready = "";
-            post(prefix + "prepare:" + url);
-        }
-    }
-    host.addEventListener("message", function (event) {
-        if (pending && event.data === "image-drag-ready:" + pending) {
-            ready = pending;
-        }
-    });
-    window.addEventListener("load", function () {
-        if (standaloneImage()) {
-            prepare(address(document.images[0]));
-        }
-    }, { once: true });
-    window.addEventListener("pointerover", function (event) {
-        const url = address(imageAt(event));
-        clearTimeout(hover);
-        if (url) {
-            hover = setTimeout(prepare, 75, url);
-        }
-    }, true);
-    window.addEventListener("pointerout", function () {
-        clearTimeout(hover);
-    }, true);
     window.addEventListener("pointerdown", function (event) {
-        clearTimeout(hover);
-        pressedImage = event.button === 0 ? imageAt(event) : null;
-        prepare(address(pressedImage));
+        if (!event.isTrusted) {
+            return;
+        }
+        started = false;
+        pressedImage = event.button === 0 && !modified(event) ? imageAt(event) : null;
+        bounds = pressedImage?.getBoundingClientRect();
+        startX = event.clientX;
+        startY = event.clientY;
+    }, true);
+    window.addEventListener("pointermove", function (event) {
+        if (!event.isTrusted
+                || !pressedImage
+                || event.pointerType !== "mouse"
+                || !(event.buttons & 1)
+                || modified(event)
+                || !document.contentType.startsWith("image/")) {
+            return;
+        }
+        if (Math.abs(event.clientX - startX) * devicePixelRatio >= dragX
+                || Math.abs(event.clientY - startY) * devicePixelRatio >= dragY) {
+            start(pressedImage);
+        }
+    }, true);
+    window.addEventListener("pointerup", function (event) {
+        if (event.isTrusted) {
+            pressedImage = null;
+        }
     }, true);
     window.addEventListener("dragstart", function (event) {
-        if (!event.isTrusted
-                || event.defaultPrevented
-                || event.altKey
-                || event.ctrlKey
-                || event.shiftKey
-                || event.metaKey
-                || !standaloneImage() && event.dataTransfer?.types.includes("downloadurl")) {
+        if (!event.isTrusted || event.defaultPrevented || modified(event)) {
             return;
         }
         let image = imageAt(event);
@@ -155,14 +161,10 @@ static constexpr wchar_t ImageDragScript[] = LR"JS(
                 && event.target.contains(pressedImage)) {
             image = pressedImage;
         }
-        pressedImage = null;
-        const url = address(image);
-        if (url && url === ready) {
-            const link = image.closest("a[href]")?.href || url;
+        if (started || image && start(image)) {
             event.preventDefault();
-            post(prefix + "start:" + link + "\n" + url);
         }
-    });
+    }, true);
 })();)JS";
 
 /// Keeps standalone images at the top left even when the browser updates their inline zoom styles.
@@ -327,8 +329,12 @@ void ImageSaver::StartResource(ICoreWebView2* view, HWND window, const std::wstr
     mime = mimeType;
     media = true;
     sessionId = session;
+    ReadFrameResource();
+}
+
+void ImageSaver::ReadFrameResource() {
     JsonObject request;
-    request.SetNamedValue(L"frameId", JsonValue::CreateStringValue(frameId));
+    request.SetNamedValue(L"frameId", JsonValue::CreateStringValue(mediaFrame));
     request.SetNamedValue(L"url", JsonValue::CreateStringValue(AddressWithoutFragment(address)));
     stage = 1;
     HRESULT status = Call(L"Page.getResourceContent", request.Stringify().c_str());
@@ -587,14 +593,12 @@ HRESULT STDMETHODCALLTYPE ImageSaver::Invoke(HRESULT status, LPCWSTR json) {
                 }
                 return S_OK;
             }
-            JsonObject request;
-            request.SetNamedValue(L"frameId", JsonValue::CreateStringValue(frame));
-            request.SetNamedValue(L"url", JsonValue::CreateStringValue(resourceAddress));
-            stage = 1;
-            status = Call(L"Page.getResourceContent", request.Stringify().c_str());
-            if (FAILED(status)) {
-                Finish(status);
+            mediaFrame = std::move(frame);
+            if (completionMessage == ImageDragStartMessage) {
+                media = true;
+                previewOnly = true;
             }
+            ReadFrameResource();
         } else if (stage == 2) {
             std::wstring target;
             std::wstring_view document = AddressWithoutFragment(frameAddress);
@@ -754,49 +758,19 @@ HRESULT ImageSaver::PrepareDragFile(std::wstring& path) const {
     if (!CanDrag()) {
         return E_FAIL;
     }
-    std::error_code error;
-    std::filesystem::path temporary = std::filesystem::temp_directory_path(error);
-    if (error) {
-        return HRESULT_FROM_WIN32(error.value());
+    wchar_t temporary[MAX_PATH + 1] = {};
+    DWORD length = GetTempPathW(ARRAYSIZE(temporary), temporary);
+    if (!length || length >= ARRAYSIZE(temporary)) {
+        return HRESULT_FROM_WIN32(ERROR_BAD_PATHNAME);
     }
-    std::filesystem::path directory = temporary / PRODUCT_ID L".Drag";
-    std::filesystem::create_directory(directory, error);
-    if (error) {
-        return HRESULT_FROM_WIN32(error.value());
+    GUID id = {};
+    HRESULT status = CoCreateGuid(&id);
+    wchar_t name[40] = {};
+    if (FAILED(status) || !StringFromGUID2(id, name, ARRAYSIZE(name))) {
+        return E_FAIL;
     }
-    DWORD attributes = GetFileAttributesW(directory.c_str());
-    if (attributes == INVALID_FILE_ATTRIBUTES) {
-        return HRESULT_FROM_WIN32(GetLastError());
-    }
-    if (attributes & FILE_ATTRIBUTE_REPARSE_POINT) {
-        return HRESULT_FROM_WIN32(ERROR_ACCESS_DENIED);
-    }
-    const std::filesystem::file_time_type cutoff =
-        std::filesystem::file_time_type::clock::now() - std::chrono::hours(24);
-    std::filesystem::directory_iterator end;
-    for (std::filesystem::directory_iterator entry(directory, error);
-            !error && entry != end;
-            entry.increment(error)) {
-        std::error_code fileError;
-        if (std::filesystem::is_regular_file(entry->symlink_status(fileError))
-                && entry->last_write_time(fileError) < cutoff
-                && !fileError) {
-            std::filesystem::remove(entry->path(), fileError);
-        }
-    }
-    std::wstring name = DownloadName(SuggestedName(), extension);
-    name.resize(PathFindExtensionW(name.c_str()) - name.c_str());
-    for (wchar_t& character : name) {
-        if (character < L' ' || wcschr(L"<>:\"/\\|?*", character)) {
-            character = L'_';
-        }
-    }
-    name += extension;
-    std::wstring file;
-    HRESULT status = BuildDownloadPath(directory, name, file);
-    if (SUCCEEDED(status)) {
-        status = SaveFile(file);
-    }
+    std::wstring file = std::wstring(temporary) + name + extension;
+    status = SaveFile(file);
     if (FAILED(status)) {
         return status;
     }
@@ -1008,9 +982,49 @@ static HRESULT AddDragText(IDataObject* data, CLIPFORMAT format, std::wstring_vi
     return result;
 }
 
+static HRESULT SetDragPreview(HWND owner, IDataObject* data, std::span<const BYTE> preview,
+        const DragImagePlacement& placement) {
+    ComPtr<IDragSourceHelper> helper;
+    HRESULT result = CoCreateInstance(CLSID_DragDropHelper, nullptr, CLSCTX_INPROC_SERVER,
+        IID_PPV_ARGS(&helper));
+    if (FAILED(result)) {
+        return result;
+    }
+    ComPtr<IStream> stream;
+    stream.Attach(SHCreateMemStream(preview.data(), static_cast<UINT>(preview.size())));
+    if (!stream) {
+        return E_OUTOFMEMORY;
+    }
+    int size = MulDiv(200, GetSystemDialogDpi(owner), USER_DEFAULT_SCREEN_DPI);
+    bool positioned = placement.size.cx > 0 && placement.size.cy > 0;
+    if (positioned) {
+        size = std::min<int>(size, std::max(placement.size.cx, placement.size.cy));
+    }
+    SHDRAGIMAGE image = {};
+    image.crColorKey = CLR_NONE;
+    image.hbmpDragImage = DecodeThumbnail(stream.Get(), size, false, &image.sizeDragImage);
+    if (!image.hbmpDragImage) {
+        return E_FAIL;
+    }
+    int width = image.sizeDragImage.cx;
+    int height = image.sizeDragImage.cy;
+    if (positioned) {
+        int x = MulDiv(placement.offset.x, width, placement.size.cx);
+        int y = MulDiv(placement.offset.y, height, placement.size.cy);
+        image.ptOffset = POINT{ std::clamp(x, 0, width - 1), std::clamp(y, 0, height - 1) };
+    } else {
+        image.ptOffset = POINT{ width / 2, height / 2 };
+    }
+    result = helper->InitializeFromBitmap(&image, data);
+    if (FAILED(result)) {
+        DeleteObject(image.hbmpDragImage);
+    }
+    return result;
+}
+
 /// Performs the shell drag, including the source link when available.
-static HRESULT DragShellItem(HWND owner, const wchar_t* path, DWORD allowedEffects,
-    std::wstring_view address) {
+static HRESULT DragShellItem(HWND owner, const wchar_t* path, DWORD allowedEffects, std::wstring_view address,
+        std::span<const BYTE> preview, const DragImagePlacement& placement) {
     ComPtr<IShellItem> item;
     HRESULT result = SHCreateItemFromParsingName(path, nullptr, IID_PPV_ARGS(&item));
     if (FAILED(result)) {
@@ -1030,17 +1044,26 @@ static HRESULT DragShellItem(HWND owner, const wchar_t* path, DWORD allowedEffec
             OutputDebugStringW(PRODUCT_NAME L": adding the text to the file drag failed.\n");
         }
     }
+    if (!preview.empty()) {
+        if (FAILED(SetDragPreview(owner, data.Get(), preview, placement))) {
+            OutputDebugStringW(PRODUCT_NAME L": could not set the image drag preview.\n");
+        }
+        if (GetAsyncKeyState(VK_LBUTTON) >= 0) {
+            return DRAGDROP_S_CANCEL;
+        }
+    }
     DWORD effect = DROPEFFECT_NONE;
     return SHDoDragDrop(owner, data.Get(), nullptr, allowedEffects, &effect);
 }
 
 /// Starts a native drag of a local file from the page or Downloads window.
-HRESULT DragFile(HWND owner, const wchar_t* path, DWORD allowedEffects, std::wstring_view address) {
+HRESULT DragFile(HWND owner, const wchar_t* path, DWORD allowedEffects, std::wstring_view address,
+        std::span<const BYTE> preview, const DragImagePlacement& placement) {
     HRESULT result = OleInitialize(nullptr);
     if (FAILED(result)) {
         return result;
     }
-    result = DragShellItem(owner, path, allowedEffects, address);
+    result = DragShellItem(owner, path, allowedEffects, address, preview, placement);
     OleUninitialize();
     return result;
 }
@@ -1056,6 +1079,8 @@ void ImageDrag::Initialize(ICoreWebView2* view, HWND window) {
     }
     prefix = std::wstring(PRODUCT_NAME L"-image-drag:") + identifier + L":";
     std::wstring script = L"(() => { const prefix = \"" + prefix + L"\";";
+    script += L"const dragX = " + std::to_wstring(GetSystemMetrics(SM_CXDRAG)) + L";";
+    script += L"const dragY = " + std::to_wstring(GetSystemMetrics(SM_CYDRAG)) + L";";
     script += ImageDragScript;
     result = view->AddScriptToExecuteOnDocumentCreated(script.c_str(), nullptr);
     if (FAILED(result)) {
@@ -1078,6 +1103,7 @@ void ImageDrag::Initialize(ICoreWebView2* view, HWND window) {
 
 /// Resets the image drag state and tracks the new document address.
 void ImageDrag::Navigate(const std::wstring& target) {
+    SetDocumentDrag(false);
     Reset();
     document = ImageDocument{};
     document.address = AddressWithoutFragment(target);
@@ -1117,6 +1143,9 @@ HRESULT ImageDrag::ResponseReceived(ICoreWebView2*,
             document.response = response;
             document.mime.assign(type, wcscspn(type, L"; "));
             CharLowerBuffW(document.mime.data(), static_cast<DWORD>(document.mime.size()));
+            if (document.address.starts_with(L"https://") || document.address.starts_with(L"http://")) {
+                SetDocumentDrag(true);
+            }
         } else {
             document.address.clear();
         }
@@ -1125,61 +1154,117 @@ HRESULT ImageDrag::ResponseReceived(ICoreWebView2*,
     return S_OK;
 }
 
-/// Handles preparation and drag messages from the web document.
+void ImageDrag::SetDocumentDrag(bool enabled) {
+    if (!enabled && !documentDrags) {
+        return;
+    }
+    HRESULT result = S_OK;
+    if (enabled) {
+        result = browser->GetDevToolsProtocolEventReceiver(L"Input.dragIntercepted", &documentDrags);
+        if (SUCCEEDED(result)) {
+            ComPtr<ICoreWebView2DevToolsProtocolEventReceivedEventHandler> handler =
+                Microsoft::WRL::Callback<ICoreWebView2DevToolsProtocolEventReceivedEventHandler>(
+                    this, &ImageDrag::DragIntercepted);
+            if (handler) {
+                result = documentDrags->add_DevToolsProtocolEventReceived(handler.Get(), &dragToken);
+            } else {
+                result = E_OUTOFMEMORY;
+            }
+        }
+    }
+    if (SUCCEEDED(result)) {
+        const wchar_t* options = enabled ? LR"({"enabled":true})" : LR"({"enabled":false})";
+        result = browser->CallDevToolsProtocolMethod(L"Input.setInterceptDrags", options, nullptr);
+    }
+    if (FAILED(result)) {
+        OutputDebugStringW(PRODUCT_NAME L": configuring image document dragging failed.\n");
+    }
+    if (documentDrags && (!enabled || FAILED(result))) {
+        if (dragToken.value) {
+            documentDrags->remove_DevToolsProtocolEventReceived(dragToken);
+            dragToken = {};
+        }
+        documentDrags.Reset();
+    }
+}
+
+HRESULT ImageDrag::DragIntercepted(ICoreWebView2* sender,
+        ICoreWebView2DevToolsProtocolEventReceivedEventArgs*) {
+    HRESULT result = sender->CallDevToolsProtocolMethod(L"Input.cancelDragging", L"{}", nullptr);
+    if (document.response) {
+        Begin(document.address, document.address, document.address.c_str());
+    }
+    return result;
+}
+
+/// Reads the requested image on the drag gesture, using the original response for image documents.
 bool ImageDrag::HandleMessage(std::wstring_view message, const wchar_t* source) {
     if (!browser || !source || !message.starts_with(prefix)) {
         return false;
     }
     message.remove_prefix(prefix.size());
-    if (message.starts_with(L"prepare:")) {
-        std::wstring_view image = message.substr(8);
-        if (image != address
-            && (image.starts_with(L"https://")
-                || image.starts_with(L"http://")
-                || image.starts_with(L"data:image/")
-                || image.starts_with(L"blob:"))) {
-            Reset();
-            pending = Microsoft::WRL::Make<ImageSaver>();
-            if (pending) {
-                address = image;
-                bool standalone = AddressWithoutFragment(image) == AddressWithoutFragment(source);
-                pending->Start(browser.Get(), owner, address, source, ImageDragReadyMessage, true,
-                    standalone ? &document : nullptr);
-            }
-        }
-    } else if (message.starts_with(L"start:") && pending && pending->CanDrag()) {
-        message.remove_prefix(6);
-        size_t separator = message.find(L'\n');
-        if (separator != std::wstring_view::npos && message.substr(separator + 1) == address) {
-            std::wstring_view link = message.substr(0, separator);
-            bool webLink = link.starts_with(L"https://")
-                || link.starts_with(L"http://")
-                || link.starts_with(L"ftp://");
-            dragAddress = webLink ? link : std::wstring_view(address);
-            dragging = pending;
-            if (!PostMessageW(owner, ImageDragStartMessage, 0, 0)) {
-                dragging.Reset();
-                OutputDebugStringW(PRODUCT_NAME L": dispatching the native image drag failed.\n");
-            }
-        }
+    size_t separator = message.find(L'\n');
+    if (separator == std::wstring_view::npos) {
+        return true;
     }
+    DragImagePlacement placement;
+    int fields = _snwscanf_s(message.data(), separator, L"%9ld,%9ld,%9ld,%9ld", &placement.size.cx,
+        &placement.size.cy, &placement.offset.x, &placement.offset.y);
+    if (fields != 4) {
+        placement = {};
+    }
+    message.remove_prefix(separator + 1);
+    separator = message.find(L'\n');
+    if (separator == std::wstring_view::npos) {
+        return true;
+    }
+    std::wstring_view image = message.substr(separator + 1);
+    if (!image.starts_with(L"https://")
+            && !image.starts_with(L"http://")
+            && !image.starts_with(L"data:image/")
+            && !image.starts_with(L"blob:")) {
+        return true;
+    }
+    Begin(image, message.substr(0, separator), source, placement);
     return true;
 }
 
-/// Notifies the document that the requested image is ready to drag.
-void ImageDrag::Ready() {
-    if (pending && pending->CanDrag()) {
-        std::wstring reply = L"image-drag-ready:" + address;
-        if (FAILED(browser->PostWebMessageAsString(reply.c_str()))) {
-            OutputDebugStringW(PRODUCT_NAME L": confirming the image drag data failed.\n");
-        }
+void ImageDrag::Begin(std::wstring_view image, std::wstring_view link, const wchar_t* source,
+        const DragImagePlacement& placement) {
+    Reset();
+    pending = Microsoft::WRL::Make<ImageSaver>();
+    if (!pending) {
+        OutputDebugStringW(PRODUCT_NAME L": could not prepare the image drag.\n");
+        return;
     }
+    if (link.empty()) {
+        link = image;
+    }
+    if (link.starts_with(L"https://") || link.starts_with(L"http://") || link.starts_with(L"ftp://")) {
+        dragAddress = link;
+    }
+    imageAddress = image;
+    dragPlacement = placement;
+    const ImageDocument* imageDocument;
+    if (AddressWithoutFragment(image) == AddressWithoutFragment(source)) {
+        imageDocument = &document;
+    } else {
+        imageDocument = nullptr;
+    }
+    pending->Start(browser.Get(), owner, imageAddress, source, ImageDragStartMessage, true, imageDocument);
+}
+
+bool ImageDrag::HandleTimeout(UINT_PTR timer) {
+    return pending && pending->HandleTimeout(timer);
 }
 
 /// Starts a native drag for the prepared local image file.
 void ImageDrag::Start() {
-    ComPtr<ImageSaver> image = std::move(dragging);
-    if (!image || GetAsyncKeyState(VK_LBUTTON) >= 0) {
+    if (!pending || !pending->CanDrag()) {
+        return;
+    }
+    ComPtr<ImageSaver> image = std::move(pending);
+    if (GetAsyncKeyState(VK_LBUTTON) >= 0) {
         return;
     }
     std::wstring file;
@@ -1188,14 +1273,33 @@ void ImageDrag::Start() {
         OutputDebugStringW(PRODUCT_NAME L": preparing the temporary image file for dragging failed.\n");
         return;
     }
+    draggedImages.emplace(file, std::move(imageAddress));
     std::wstring link = std::move(dragAddress);
-    HRESULT dragged = DragFile(owner, file.c_str(), DROPEFFECT_COPY, link);
+    HRESULT dragged = DragFile(owner, file.c_str(), DROPEFFECT_COPY, link, image->Content(), dragPlacement);
     if (dragged != DRAGDROP_S_DROP) {
+        draggedImages.erase(file);
         DeleteFileW(file.c_str());
     }
     if (FAILED(dragged)) {
         OutputDebugStringW(PRODUCT_NAME L": starting the native image drag failed.\n");
     }
+}
+
+std::wstring ImageDrag::DropTarget(const wchar_t* path) {
+    std::map<std::wstring, std::wstring>::const_iterator found = draggedImages.find(path);
+    if (found != draggedImages.end()) {
+        return found->second;
+    }
+    return BuildFileTarget(path);
+}
+
+void ImageDrag::RemoveTemporaryFiles() {
+    for (const std::pair<const std::wstring, std::wstring>& item : draggedImages) {
+        if (!DeleteFileW(item.first.c_str()) && GetLastError() != ERROR_FILE_NOT_FOUND) {
+            OutputDebugStringW(PRODUCT_NAME L": could not remove a temporary image file.\n");
+        }
+    }
+    draggedImages.clear();
 }
 
 /// Clears the currently prepared image drag state.
@@ -1204,13 +1308,13 @@ void ImageDrag::Reset() {
         pending->Close();
         pending.Reset();
     }
-    dragging.Reset();
-    address.clear();
     dragAddress.clear();
+    imageAddress.clear();
 }
 
 /// Releases the browser and any pending image files or drag state.
 void ImageDrag::Close() {
+    SetDocumentDrag(false);
     Reset();
     if (browser && responseToken.value) {
         browser->remove_WebResourceResponseReceived(responseToken);
@@ -1535,8 +1639,7 @@ static ComPtr<IWICBitmapFrameDecode> SelectFaviconFrame(IWICBitmapDecoder* decod
     return selected;
 }
 
-/// Resamples transparent pixels in premultiplied form and supplies straight alpha to the native image list.
-HBITMAP DecodeFavicon(IStream* stream, int size, bool premultiply) {
+static HBITMAP DecodeThumbnail(IStream* stream, int size, bool premultiply, SIZE* dragSize) {
     if (!stream || size <= 0) {
         return nullptr;
     }
@@ -1554,14 +1657,21 @@ HBITMAP DecodeFavicon(IStream* stream, int size, bool premultiply) {
     if (FAILED(result)) {
         return nullptr;
     }
-    ComPtr<IWICBitmapFrameDecode> frame = SelectFaviconFrame(decoder.Get(), size);
-    if (!frame) {
-        return nullptr;
+    ComPtr<IWICBitmapFrameDecode> frame;
+    if (dragSize) {
+        if (FAILED(decoder->GetFrame(0, &frame))) {
+            return nullptr;
+        }
+    } else {
+        frame = SelectFaviconFrame(decoder.Get(), size);
+        if (!frame) {
+            return nullptr;
+        }
     }
     UINT width = 0;
     UINT height = 0;
     result = frame->GetSize(&width, &height);
-    if (FAILED(result) || width > INT_MAX || height > INT_MAX) {
+    if (FAILED(result) || !width || !height || width > INT_MAX || height > INT_MAX) {
         return nullptr;
     }
     UINT scaledWidth = size;
@@ -1604,10 +1714,12 @@ HBITMAP DecodeFavicon(IStream* stream, int size, bool premultiply) {
     if (FAILED(result)) {
         return nullptr;
     }
+    UINT bitmapWidth = dragSize ? scaledWidth : size;
+    UINT bitmapHeight = dragSize ? scaledHeight : size;
     BITMAPINFO information = {};
     information.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    information.bmiHeader.biWidth = size;
-    information.bmiHeader.biHeight = -size;
+    information.bmiHeader.biWidth = bitmapWidth;
+    information.bmiHeader.biHeight = -static_cast<LONG>(bitmapHeight);
     information.bmiHeader.biPlanes = 1;
     information.bmiHeader.biBitCount = 32;
     information.bmiHeader.biCompression = BI_RGB;
@@ -1616,15 +1728,28 @@ HBITMAP DecodeFavicon(IStream* stream, int size, bool premultiply) {
     if (!bitmap) {
         return nullptr;
     }
-    UINT bytes = size * size * 4;
-    ZeroMemory(pixels, bytes);
-    UINT offset = ((size - scaledHeight) / 2 * size + (size - scaledWidth) / 2) * 4;
-    result = converter->CopyPixels(nullptr, size * 4, bytes - offset, static_cast<BYTE*>(pixels) + offset);
+    UINT stride = bitmapWidth * 4;
+    UINT bytes = stride * bitmapHeight;
+    UINT offset = (bitmapHeight - scaledHeight) / 2 * stride + (bitmapWidth - scaledWidth) / 2 * 4;
+    if (!dragSize) {
+        ZeroMemory(pixels, bytes);
+    }
+    BYTE* buffer = static_cast<BYTE*>(pixels);
+    result = converter->CopyPixels(nullptr, stride, bytes - offset, buffer + offset);
     if (FAILED(result)) {
         DeleteObject(bitmap);
         return nullptr;
     }
+    if (dragSize) {
+        dragSize->cx = bitmapWidth;
+        dragSize->cy = bitmapHeight;
+    }
     return bitmap;
+}
+
+/// Resamples transparent pixels in premultiplied form and supplies straight alpha to the native image list.
+HBITMAP DecodeFavicon(IStream* stream, int size, bool premultiply) {
+    return DecodeThumbnail(stream, size, premultiply, nullptr);
 }
 
 /// Subscribes to favicon changes from the WebView.

@@ -207,6 +207,7 @@ private:
     bool CreateControls();
     void UpdateMetrics();
     void Layout();
+    void LayoutNavigation(const RECT& client);
     void RedrawNavigation() const;
     void Execute(UINT command);
     void ViewSource();

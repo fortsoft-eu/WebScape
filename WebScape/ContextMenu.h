@@ -45,6 +45,7 @@ enum class ContextAction {
 
 struct ContextPage {
     RequestPolicy* policy = nullptr;
+    const ImageDocument* document = nullptr;
     bool back = false;
     bool forward = false;
     bool loading = false;

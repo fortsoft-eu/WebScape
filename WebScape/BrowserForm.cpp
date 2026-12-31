@@ -263,7 +263,7 @@ static std::wstring NavigationResultDescription(HRESULT result) {
 
 /// Fills the address or search combo box with its saved history entries.
 static void PopulateBrowserHistory(HWND combo, const std::vector<std::wstring>& history) {
-    if (history.empty() && SendMessageW(combo, CB_GETCOUNT, 0, 0) == 0) {
+    if (!combo || history.empty() && SendMessageW(combo, CB_GETCOUNT, 0, 0) == 0) {
         return;
     }
     COMBOBOXINFO information = {};
@@ -356,8 +356,6 @@ bool BrowserForm::Create(HINSTANCE application, const std::wstring& target, int 
         ReportError(T(TXT_CREATE_THE_MAIN_WINDOW), HRESULT_FROM_WIN32(GetLastError()));
         return false;
     }
-    UpdateSource(false, true);
-    UpdateNavigation();
     if (parent) {
         ShowWindow(created, showCommand);
     }
@@ -458,12 +456,19 @@ LRESULT CALLBACK BrowserForm::WindowProc(HWND handle, UINT message, WPARAM wPara
 
 /// Creates the navigation controls, address field and search field.
 bool BrowserForm::CreateControls() {
-    DWORD toolbarStyle = WS_CHILD | WS_CLIPSIBLINGS | TBSTYLE_FLAT | TBSTYLE_TOOLTIPS
-        | CCS_NORESIZE | CCS_NOPARENTALIGN | CCS_NODIVIDER;
+    DWORD toolbarStyle = WS_CHILD
+        | WS_CLIPSIBLINGS
+        | TBSTYLE_FLAT
+        | TBSTYLE_TOOLTIPS
+        | CCS_NORESIZE
+        | CCS_NOPARENTALIGN
+        | CCS_NODIVIDER;
     toolbar = CreateWindowExW(0, TOOLBARCLASSNAMEW, nullptr, toolbarStyle,
         0, 0, 0, 0, window, nullptr, instance, nullptr);
-    DWORD inputStyle = WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_TABSTOP | WS_VSCROLL
-        | CBS_DROPDOWN | CBS_AUTOHSCROLL;
+    DWORD inputStyle = WS_CHILD | WS_CLIPSIBLINGS | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWN | CBS_AUTOHSCROLL;
+    if (!fullScreen) {
+        inputStyle |= WS_VISIBLE;
+    }
     HHOOK inputCreation = SetWindowsHookExW(WH_CBT, ComboEditCreationProc, nullptr, GetCurrentThreadId());
     if (!inputCreation) {
         return false;
@@ -523,9 +528,8 @@ bool BrowserForm::CreateControls() {
             || !InstallBrowserEditHandler(search, &searchCanRedo)) {
         return false;
     }
-    BrowserProfile& profile = GetBrowserProfile();
-    PopulateBrowserHistory(addressCombo, profile.addressHistory);
-    PopulateBrowserHistory(searchCombo, profile.searchHistory);
+    UpdateSource(false, true);
+    UpdateNavigation();
     if (!confirmedSearch.empty()) {
         SetWindowTextW(searchCombo, confirmedSearch.c_str());
     }
@@ -535,6 +539,9 @@ bool BrowserForm::CreateControls() {
 
 /// Resizes the input controls and fonts for the current display.
 void BrowserForm::UpdateMetrics() {
+    if (!address) {
+        return;
+    }
     if (!(GetWindowLongPtrW(window, GWL_STYLE) & WS_CHILD)) {
         ApplyBrowserWindowIcons(window);
     }
@@ -596,6 +603,9 @@ void BrowserForm::SetFullScreen(bool enabled) {
         return;
     }
     fullScreen = enabled;
+    if (!address) {
+        return;
+    }
     int command = enabled ? SW_HIDE : SW_SHOWNOACTIVATE;
     ShowWindow(addressCombo, command);
     ShowWindow(searchCombo, command);
@@ -652,18 +662,32 @@ static void PositionControls(std::span<const ControlPlacement> controls) {
 
 /// Positions the navigation controls and WebView within the browser page.
 void BrowserForm::Layout() {
-    if (!address || !status) {
-        return;
-    }
     RECT client = {};
     GetClientRect(window, &client);
     RECT statusRectangle = {};
-    if (GetParent(status) == window) {
+    if (status && GetParent(status) == window) {
         SendMessageW(status, WM_SIZE, 0, 0);
         LayoutStatusIndicators(status);
         RefreshPageStatus();
         GetWindowRect(status, &statusRectangle);
     }
+    if (address) {
+        LayoutNavigation(client);
+    }
+    if (controller) {
+        RECT bounds = client;
+        bounds.top = fullScreen ? 0 : navigationHeight;
+        bounds.bottom = std::max(bounds.top, client.bottom - statusRectangle.bottom + statusRectangle.top);
+        Check(controller->put_Bounds(bounds), T(TXT_RESIZE_THE_WEB_VIEW));
+        if (nativeCover) {
+            CoverNativeDocument();
+        }
+    }
+    InvalidateRect(window, nullptr, FALSE);
+    RedrawNavigation();
+}
+
+void BrowserForm::LayoutNavigation(const RECT& client) {
     SIZE toolbarSize = {};
     bool showButtons = GetBrowserSettings().showNavigationButtons && !fullScreen;
     if (showButtons) {
@@ -695,17 +719,6 @@ void BrowserForm::Layout() {
     UpdateEditMetrics(address, addressCombo);
     UpdateEditMetrics(search, searchCombo);
     AlignControlBaseline(searchCombo, addressCombo);
-    if (controller) {
-        RECT bounds = client;
-        bounds.top = fullScreen ? 0 : navigationHeight;
-        bounds.bottom = std::max(bounds.top, client.bottom - statusRectangle.bottom + statusRectangle.top);
-        Check(controller->put_Bounds(bounds), T(TXT_RESIZE_THE_WEB_VIEW));
-        if (nativeCover) {
-            CoverNativeDocument();
-        }
-    }
-    InvalidateRect(window, nullptr, FALSE);
-    RedrawNavigation();
 }
 
 /// Repaints the navigation strip and its child controls after a layout change.
@@ -827,7 +840,11 @@ LRESULT CALLBACK BrowserForm::InputProc(HWND handle, UINT message, WPARAM wParam
                     SetWindowTextW(combo, completed.c_str());
                 }
             }
-            command = handle == browser->address ? ID_NAV_GO : ID_NAV_SEARCH;
+            if (handle == browser->address) {
+                command = ID_NAV_GO;
+            } else {
+                command = ID_NAV_SEARCH;
+            }
         }
         if (!command
                 && (wParam == VK_UP || wParam == VK_DOWN)
@@ -924,7 +941,7 @@ LRESULT BrowserForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
             CommitHistorySelection(reinterpret_cast<HWND>(wParam), lParam != 0);
             return 0;
         case WM_CREATE:
-            if (!CreateControls()) {
+            if (!status && !CreateControls()) {
                 return -1;
             }
             if (GetAncestor(window, GA_ROOT) == window && !ReplaceWindowMenu(window, CreateBrowserMenu())) {
@@ -932,8 +949,9 @@ LRESULT BrowserForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
             }
             return 0;
         case WM_COMMAND:
-            if (reinterpret_cast<HWND>(lParam) == addressCombo
-                    || reinterpret_cast<HWND>(lParam) == searchCombo) {
+            if (lParam
+                && (reinterpret_cast<HWND>(lParam) == addressCombo
+                    || reinterpret_cast<HWND>(lParam) == searchCombo)) {
                 HWND combo = reinterpret_cast<HWND>(lParam);
                 const HistoryAutoComplete& suggestions = combo == addressCombo
                     ? addressSuggestions
@@ -947,7 +965,7 @@ LRESULT BrowserForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
                     }
                 } else if (HIWORD(wParam) == CBN_KILLFOCUS && combo == addressCombo) {
                     addressFocused = false;
-                    if (!closing) {
+                    if (HasLoadedPage()) {
                         UpdateSource();
                     }
                 } else if (HIWORD(wParam) == CBN_EDITCHANGE) {
@@ -1023,9 +1041,6 @@ LRESULT BrowserForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
         case PageImageReadyMessage:
         case DownloadPromptMessage:
             RequestSaveDialog(message);
-            return 0;
-        case ImageDragReadyMessage:
-            imageDrag.Ready();
             return 0;
         case ImageDragStartMessage:
             StartImageDrag();
@@ -1114,6 +1129,9 @@ LRESULT BrowserForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
             }
             return 0;
         case WM_TIMER:
+            if (imageDrag.HandleTimeout(wParam)) {
+                return 0;
+            }
             if (wParam == NativePaintTimer) {
                 if (nativePaintPending
                         && IsWindowVisible(window)
@@ -1662,7 +1680,9 @@ void BrowserForm::CommitHistorySelection(HWND combo, bool forceNavigation) {
 /// Associates a submitted query with the tab that displays the results.
 void BrowserForm::SetConfirmedSearch(const std::wstring& query) {
     confirmedSearch = query;
-    SetWindowTextW(searchCombo, confirmedSearch.c_str());
+    if (searchCombo) {
+        SetWindowTextW(searchCombo, confirmedSearch.c_str());
+    }
 }
 
 /// Opens a search for the current text and remembers the query.
@@ -2032,6 +2052,12 @@ void BrowserForm::UpdateContentVisibility() {
 
 /// Changes whether the browser page is visible in the frame.
 void BrowserForm::SetVisible(bool visible) {
+    if (visible && !toolbar && !CreateControls()) {
+        ReportError(T(TXT_CREATE_THE_MAIN_WINDOW), E_FAIL);
+        PostMessageW(GetAncestor(window, GA_ROOT), BrowserInitializationMessage,
+            reinterpret_cast<WPARAM>(window), E_FAIL);
+        return;
+    }
     if (!visible) {
         formSuggestions.Hide();
     }
@@ -2812,6 +2838,7 @@ ContextPage BrowserForm::ContextState(HWND owner) {
     state.source = CanViewSource(page->navigationTarget);
     state.newWindow = true;
     state.policy = page->policy.Get();
+    state.document = &page->imageDrag.GetDocument();
     state.loaded = page->HasLoadedPage();
     state.reload = page->HasPageTarget();
     return state;
@@ -2854,6 +2881,9 @@ void BrowserForm::UpdateNavigation() {
     bool back = pageHistory.CanGo(-1);
     bool forward = pageHistory.CanGo(1);
     parentTarget = BuildParentTarget(navigationTarget);
+    if (!toolbar) {
+        return;
+    }
     SendMessageW(toolbar, TB_ENABLEBUTTON, ID_NAV_BACK, back);
     SendMessageW(toolbar, TB_ENABLEBUTTON, ID_NAV_FORWARD, forward);
     SendMessageW(toolbar, TB_ENABLEBUTTON, ID_NAV_UP, !parentTarget.empty());
@@ -2896,7 +2926,7 @@ void BrowserForm::UpdateSource(bool readSource, bool forceAddress) {
     if (!contentReady || !pageIconAvailable) {
         UpdatePageBackground();
     }
-    if (!addressFocused || forceAddress) {
+    if (addressCombo && (!addressFocused || forceAddress)) {
         const wchar_t* displayed = navigationTarget == InitialPage ? L"" : navigationTarget.c_str();
         SetWindowTextW(addressCombo, displayed);
     }

@@ -66,6 +66,8 @@ struct BookmarkMenuWheelState {
 
 static constexpr UINT_PTR INACTIVE_STATUS_TIMER = 1;
 static constexpr UINT INACTIVE_STATUS_INTERVAL = 1000;
+static constexpr UINT_PTR BookmarkVisitsTimer = 2;
+static constexpr UINT BookmarkVisitsDelay = 5000;
 static constexpr size_t BookmarkMenuTitleLimit = 80;
 static constexpr ULONG_PTR BookmarkMenuData = 0x5753424D;
 static constexpr UINT NativeMenuButtonDown = 0x01ED;
@@ -656,7 +658,7 @@ bool BrowserFrame::StartTab(int index) {
 
 /// Starts the browser controls for the tabs restored from the saved session.
 void BrowserFrame::StartRestoredTabs() {
-    if (!restorePending || selected < 0 || !pages[selected]->HasFinishedNavigation()) {
+    if (closePending || !restorePending || selected < 0 || !pages[selected]->HasFinishedNavigation()) {
         return;
     }
     restorePending = false;
@@ -908,6 +910,11 @@ LRESULT BrowserFrame::QueueOpenRequests(const COPYDATASTRUCT* request) {
         pendingTargets.emplace_back(cursor, terminator);
         cursor = terminator + 1;
     }
+    if (closePending) {
+        closePending = false;
+        ShowWindow(window, SW_SHOWNA);
+        StartRestoredTabs();
+    }
     PostMessageW(window, BrowserOpenRequestsMessage, 0, 0);
     return TRUE;
 }
@@ -947,7 +954,7 @@ void BrowserFrame::OpenDroppedFiles(HDROP drop) {
         if (attributes == INVALID_FILE_ATTRIBUTES || attributes & FILE_ATTRIBUTE_DIRECTORY) {
             continue;
         }
-        std::wstring target = BuildFileTarget(path.data());
+        std::wstring target = ImageDrag::DropTarget(path.data());
         if (!target.empty()) {
             targets.push_back(std::move(target));
         }
@@ -1664,6 +1671,7 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
                 return -1;
             }
             UpdateMetrics();
+            GetBrowserProfile().visits.Attach(window);
             return 0;
         case PreferencesAppliedMessage:
             SettingsChanged();
@@ -1816,7 +1824,21 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
                 pages[selected]->SetVisible(wParam != SIZE_MINIMIZED);
             }
             return 0;
+        case HistoryChanged:
+            if (lParam
+                    && Frames.front() == this
+                    && !SetTimer(window, BookmarkVisitsTimer, BookmarkVisitsDelay, nullptr)) {
+                OutputDebugStringW(PRODUCT_NAME L": could not schedule saving bookmark visit counts.\n");
+            }
+            return 0;
         case WM_TIMER:
+            if (wParam == BookmarkVisitsTimer) {
+                KillTimer(window, BookmarkVisitsTimer);
+                if (!bookmarkThread && !bookmarks.SaveVisits()) {
+                    OutputDebugStringW(PRODUCT_NAME L": could not save bookmark visit counts.\n");
+                }
+                return 0;
+            }
             if (wParam == INACTIVE_STATUS_TIMER) {
                 UpdateIdleStatus();
                 return 0;
@@ -1872,26 +1894,29 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
                 MessageBoxW(window, T(TXT_THE_SIGN_IN_SESSION_COULD_NOT_BE_SAVED), PRODUCT_NAME,
                     MB_OK | MB_ICONERROR);
             }
-            if (ConfirmDownloadClose(window)) {
+            if (closePending) {
                 DestroyWindow(window);
             }
             return 0;
         case WM_CLOSE:
-            if (preferencesForm.Owner() == window && !preferencesForm.Close()) {
-                return 0;
-            }
-            if (!bookmarksForm.Close()) {
+            if (closePending
+                    || preferencesForm.Owner() == window && !preferencesForm.Close()
+                    || !bookmarksForm.Close()
+                    || !ConfirmDownloadClose(window)) {
                 return 0;
             }
             if (!SaveOpenTabs(true)) {
                 MessageBoxW(window, T(TXT_OPEN_TABS_COULD_NOT_BE_SAVED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
             }
-            if ((Frames.size() > 1 || SaveSessionCookiesBeforeClose(window))
-                    && ConfirmDownloadClose(window)) {
+            if (Frames.size() > 1 || SaveSessionCookiesBeforeClose(window)) {
                 DestroyWindow(window);
+            } else {
+                closePending = true;
+                ShowWindow(window, SW_HIDE);
             }
             return 0;
         case WM_DESTROY:
+            GetBrowserProfile().visits.Detach(window);
             StopBookmarkMenuWheel(window);
             if (preferencesForm.Owner() == window) {
                 preferencesForm.Close(false);
