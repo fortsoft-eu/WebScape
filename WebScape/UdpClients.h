@@ -40,17 +40,19 @@ public:
     HRESULT Fetch(const NativeAddress& target, HANDLE file);
 
 private:
+    static constexpr BYTE Error = 0x40;
     static constexpr BYTE GetDirectory = 0x41;
     static constexpr BYTE GetFile = 0x42;
     static constexpr BYTE Goodbye = 0x4A;
     static constexpr BYTE Stat = 0x4D;
     static constexpr size_t HeaderSize = 12;
+    static constexpr size_t BlockSize = 1024;
 
-    HRESULT Connect(const NativeAddress& target);
+    HRESULT Transfer(const NativeAddress& target, HANDLE file);
     HRESULT Send(BYTE command, DWORD offset, std::string_view path) const;
     HRESULT Request(BYTE command, DWORD offset, std::string_view path);
     HRESULT ReadDirectory(const NativeAddress& target, const std::string& path);
-    HRESULT ReadFile(const std::string& path, DWORD size, HANDLE file);
+    HRESULT ReadFile(const std::string& path, DWORD size, HANDLE file, bool known = true);
 
     GopherClient& transfer;
     SOCKET connection = INVALID_SOCKET;

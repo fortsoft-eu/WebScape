@@ -59,8 +59,7 @@ static DWORD ReadNumber(const char* data) {
     return ntohl(value);
 }
 
-/// Resolves the FSP server and connects the datagram socket.
-HRESULT FspClient::Connect(const NativeAddress& target) {
+HRESULT FspClient::Fetch(const NativeAddress& target, HANDLE file) {
     transfer.ReportProgress(TXT_LOOKING_UP_SERVER, target.host);
     ADDRINFOEXW* addresses = nullptr;
     int status = NativeSocket::Resolve(target.host, target.port, SOCK_DGRAM, &addresses);
@@ -68,11 +67,11 @@ HRESULT FspClient::Connect(const NativeAddress& target) {
         return HRESULT_FROM_WIN32(status);
     }
     std::unique_ptr<ADDRINFOEXW, decltype(&FreeAddrInfoExW)> resolved(addresses, FreeAddrInfoExW);
-    int error = WSAEHOSTUNREACH;
+    HRESULT result = HRESULT_FROM_WIN32(WSAEHOSTUNREACH);
     for (ADDRINFOEXW* entry = addresses; entry && !transfer.canceled; entry = entry->ai_next) {
         connection = socket(entry->ai_family, SOCK_DGRAM, IPPROTO_UDP);
         if (connection == INVALID_SOCKET) {
-            error = WSAGetLastError();
+            result = HRESULT_FROM_WIN32(WSAGetLastError());
             continue;
         }
         int size = static_cast<int>(entry->ai_addrlen);
@@ -81,21 +80,29 @@ HRESULT FspClient::Connect(const NativeAddress& target) {
         transfer.serverAddress = status ? target.host : host;
         transfer.ReportProgress(TXT_CONNECTING_TO_SERVER, transfer.serverAddress);
         u_long mode = 1;
-        if (!connect(connection, entry->ai_addr, size) && !ioctlsocket(connection, FIONBIO, &mode)) {
-            return S_OK;
+        if (connect(connection, entry->ai_addr, size) || ioctlsocket(connection, FIONBIO, &mode)) {
+            result = HRESULT_FROM_WIN32(WSAGetLastError());
+        } else {
+            result = Transfer(target, file);
+            bool unreachable = result == HRESULT_FROM_WIN32(WSAECONNRESET)
+                || result == HRESULT_FROM_WIN32(WSAECONNREFUSED)
+                || result == HRESULT_FROM_WIN32(WSAEHOSTUNREACH)
+                || result == HRESULT_FROM_WIN32(WSAENETUNREACH);
+            if (started || !unreachable) {
+                return result;
+            }
         }
-        error = WSAGetLastError();
         closesocket(connection);
         connection = INVALID_SOCKET;
     }
-    return HRESULT_FROM_WIN32(error);
+    return result;
 }
 
 /// Builds and sends an FSP request with the current session key and sequence.
 HRESULT FspClient::Send(BYTE command, DWORD offset, std::string_view path) const {
-    char packet[HeaderSize + 1024] = {};
+    char packet[HeaderSize + BlockSize] = {};
     size_t size = command == Goodbye ? 0 : path.size() + 1;
-    if (size > 1024) {
+    if (size > BlockSize) {
         return HRESULT_FROM_WIN32(ERROR_FILENAME_EXCED_RANGE);
     }
     packet[0] = static_cast<char>(command);
@@ -135,10 +142,11 @@ HRESULT FspClient::Request(BYTE command, DWORD offset, std::string_view path) {
                 return result;
             }
             retry = now + delay;
-            delay += delay / 2;
+            delay = std::min<DWORD>(delay + delay / 2, 60000);
         }
         WSAPOLLFD poll = { connection, POLLRDNORM, 0 };
-        int ready = WSAPoll(&poll, 1, 150);
+        ULONGLONG wait = std::min(retry, deadline) - now;
+        int ready = WSAPoll(&poll, 1, static_cast<int>(std::min<ULONGLONG>(wait, 150)));
         if (ready == SOCKET_ERROR) {
             return HRESULT_FROM_WIN32(WSAGetLastError());
         }
@@ -168,15 +176,19 @@ HRESULT FspClient::Request(BYTE command, DWORD offset, std::string_view path) {
         if (ntohs(serial) != sequence
                 || length > packet.size() - HeaderSize
                 || check != Checksum(packet, 0)
-                || data[0] != command && data[0] != 0x40) {
+                || data[0] != command && data[0] != Error
+                || data[0] != Error && command != Stat && ReadNumber(data + 8) != offset) {
             continue;
         }
         memcpy(&key, data + 2, sizeof(key));
         started = true;
-        if (data[0] == 0x40) {
+        if (data[0] == Error) {
+            if (command == Stat) {
+                return HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED);
+            }
             return E_ACCESSDENIED;
         }
-        if (command != Stat && ReadNumber(data + 8) != offset) {
+        if (length > BlockSize || length != packet.size() - HeaderSize) {
             return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
         }
         reply.assign(data + HeaderSize, length);
@@ -210,7 +222,11 @@ HRESULT FspClient::ReadDirectory(const NativeAddress& target, const std::string&
                 return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
             }
             std::string_view name(reply.data() + start, end - start);
-            if (name.empty() || name.find_first_of("\r\n") != name.npos) {
+            size_t link = name.find('\n');
+            if (link != name.npos) {
+                name = name.substr(0, link);
+            }
+            if (name.empty() || name.find('\r') != name.npos) {
                 return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
             }
             transfer.AppendSource(name);
@@ -230,7 +246,7 @@ HRESULT FspClient::ReadDirectory(const NativeAddress& target, const std::string&
 }
 
 /// Requests file blocks by offset and sends them to the preview or download destination.
-HRESULT FspClient::ReadFile(const std::string& path, DWORD size, HANDLE file) {
+HRESULT FspClient::ReadFile(const std::string& path, DWORD size, HANDLE file, bool known) {
     DWORD offset = 0;
     while (offset < size) {
         HRESULT result = Request(GetFile, offset, path);
@@ -238,16 +254,24 @@ HRESULT FspClient::ReadFile(const std::string& path, DWORD size, HANDLE file) {
             return result;
         }
         DWORD bytes = static_cast<DWORD>(reply.size());
+        if (!bytes && !known) {
+            break;
+        }
         if (!bytes || bytes > size - offset) {
             return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
         }
-        result = file
-            ? transfer.WriteData(file, reply.data(), bytes)
-            : transfer.WriteFtpData(path, reply.data(), bytes);
+        if (file) {
+            result = transfer.WriteData(file, reply.data(), bytes);
+        } else {
+            result = transfer.WriteFtpData(path, reply.data(), bytes);
+        }
         if (result != S_OK) {
             return result;
         }
         offset += bytes;
+        if (!known && bytes < BlockSize) {
+            break;
+        }
     }
     if (file || transfer.ftpStream) {
         return S_OK;
@@ -256,11 +280,7 @@ HRESULT FspClient::ReadFile(const std::string& path, DWORD size, HANDLE file) {
 }
 
 /// Queries the remote FSP entry and dispatches a directory or file read.
-HRESULT FspClient::Fetch(const NativeAddress& target, HANDLE file) {
-    HRESULT result = Connect(target);
-    if (FAILED(result)) {
-        return result;
-    }
+HRESULT FspClient::Transfer(const NativeAddress& target, HANDLE file) {
     std::hash<std::wstring> hash;
     size_t index = hash(transfer.serverAddress) % ARRAYSIZE(serverLocks);
     std::unique_lock<std::timed_mutex> lock(serverLocks[index], std::defer_lock);
@@ -278,13 +298,21 @@ HRESULT FspClient::Fetch(const NativeAddress& target, HANDLE file) {
     if (path.size() > 1 && path.ends_with('/')) {
         path.pop_back();
     }
+    HRESULT result;
     if (!file && (target.selector.empty() || target.selector.ends_with('/'))) {
         result = ReadDirectory(target, path);
     } else {
         result = Request(Stat, 0, path);
-        if (SUCCEEDED(result)) {
+        if (result == HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED)) {
+            result = ReadFile(path, MAXDWORD, file, false);
+            if (result == E_ACCESSDENIED && !file && !transfer.Received()) {
+                result = ReadDirectory(target, path);
+            }
+        } else if (SUCCEEDED(result)) {
             transfer.ReportProgress(TXT_DOWNLOADING_FROM_SERVER, transfer.serverAddress);
-            if (reply.size() < 9 || !reply[8]) {
+            if (reply.size() != 9) {
+                result = HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+            } else if (!reply[8]) {
                 result = HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
             } else if (reply[8] == 2 && !file) {
                 result = ReadDirectory(target, path);

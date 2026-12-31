@@ -501,6 +501,7 @@ void ResponseFilter::SetPage(const std::wstring& address, bool direct, bool redi
         bool source) {
     ++navigation;
     navigationError.clear();
+    httpStatus = 0;
     previewContent = PageContent::Unknown;
     responseContent = PageContent::Unknown;
     viewSource = source;
@@ -708,6 +709,10 @@ PageContent ResponseFilter::PreviewContent(bool includeMime) const {
     return previewContent;
 }
 
+int ResponseFilter::HttpStatus() const {
+    return httpStatus;
+}
+
 bool ResponseFilter::GetNavigationError(COREWEBVIEW2_WEB_ERROR_STATUS& error) const {
     if (navigationError.empty()) {
         return false;
@@ -821,6 +826,7 @@ HRESULT STDMETHODCALLTYPE ResponseFilter::Invoke(ICoreWebView2*,
                     mainFrame = event.GetNamedString(L"frameId", L"") == rootFrame;
                 }
                 if (mainFrame && !textSent && event.GetNamedString(L"resourceType", L"") == L"Document") {
+                    httpStatus = static_cast<int>(event.GetNamedNumber(L"responseStatusCode", 0));
                     textHeaders = TextResponseHeaders(event);
                 }
                 if (request) {

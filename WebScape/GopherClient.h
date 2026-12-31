@@ -106,7 +106,8 @@ public:
     bool IsFtpFile() const;
     static void BeginDownload(const std::shared_ptr<GopherClient>& client, HWND owner);
     HRESULT DownloadStatus(std::wstring& extension) const;
-    winrt::Windows::Foundation::IAsyncOperation<int32_t> ContinueDownload(HANDLE file);
+    winrt::Windows::Foundation::IAsyncOperation<int32_t> ContinueDownload(HANDLE file,
+        const std::wstring& path);
     NativePageResponse PageSource() const;
     std::shared_ptr<const std::vector<NewsGroup>> NewsGroups() const;
     PageContent GetPageContent() const;
@@ -121,12 +122,12 @@ public:
     bool NextProgress(GopherProgress& update);
     void Deliver(ICoreWebView2* browser, bool ready);
     bool HasDocument() const;
-    winrt::Windows::Foundation::IAsyncOperation<int32_t> FetchAsync(HANDLE file = nullptr,
-        std::wstring directory = {});
+    winrt::Windows::Foundation::IAsyncOperation<int32_t> FetchAsync(HANDLE file = nullptr);
     void ResumeLogin() const;
     void Cancel();
     INT64 Received() const;
     HRESULT PageResult() const;
+    int HttpStatus() const;
 
 private:
     friend class FtpChannel;
@@ -141,10 +142,12 @@ private:
 
     HRESULT Fetch(HANDLE file);
     void RememberFtpLogin();
+    void SetSshConnection(SOCKET connection);
     HRESULT OpenConnection(NativeAddress& target, SOCKET& connection);
     HRESULT FetchFtp(NativeAddress& target, SOCKET& connection, HANDLE file);
     static winrt::Windows::Foundation::IAsyncOperation<int32_t> RunDownload(
         std::shared_ptr<GopherClient> client);
+    HRESULT WaitForDownloadTarget();
     HRESULT WriteDownload(const char* data, DWORD size, bool final);
     HRESULT WriteData(HANDLE file, const char* data, DWORD size);
     HRESULT DescribeFtpFile(const std::string& name);
@@ -183,6 +186,7 @@ private:
     HWND loginOwner = nullptr;
     HWND downloadWindow = nullptr;
     HANDLE downloadFile = nullptr;
+    SOCKET sshConnection = INVALID_SOCKET;
     winrt::Windows::Foundation::IAsyncOperation<int32_t> downloadTask{ nullptr };
     winrt::handle loginReady;
     Microsoft::WRL::ComPtr<ICoreWebView2Environment> environment;
@@ -201,6 +205,7 @@ private:
     std::wstring downloadExtension;
     std::string downloadHeader;
     std::atomic<HRESULT> downloadStatus = E_PENDING;
+    std::atomic<int> httpStatus = 0;
     ProxySettings proxy;
     std::mutex progressLock;
     std::condition_variable partConsumed;

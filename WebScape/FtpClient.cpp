@@ -37,6 +37,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cstdlib>
+#include <thread>
 #include <wincrypt.h>
 
 static constexpr char SshHostKeyMethods[] = "ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,"
@@ -58,6 +59,22 @@ HRESULT FtpCredentials::ReadPassword(std::vector<char>& buffer) const {
         return E_INVALIDARG;
     }
     return S_OK;
+}
+
+HRESULT FtpCredentials::ReadPassword(std::vector<wchar_t>& buffer) const {
+    buffer.resize(protectedPassword.size());
+    std::vector<char> password;
+    HRESULT result = ReadPassword(password);
+    if (FAILED(result)) {
+        return result;
+    }
+    int size = static_cast<int>(buffer.size());
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, password.data(), -1, buffer.data(), size)) {
+        result = HRESULT_FROM_WIN32(GetLastError());
+        SecureZeroMemory(buffer.data(), buffer.size() * sizeof(wchar_t));
+    }
+    SecureZeroMemory(password.data(), password.size());
+    return result;
 }
 
 /// Connects the control and data channels to the transfer's cancellation state.
@@ -598,6 +615,7 @@ SshClient::~SshClient() {
         libssh2_session_disconnect(session, "");
         libssh2_session_free(session);
     }
+    transfer.SetSshConnection(INVALID_SOCKET);
 }
 
 /// Initializes the SSH library and schedules cleanup when the process exits.
@@ -868,6 +886,9 @@ HRESULT SshClient::ReceiveScpData(INT64 remaining, HANDLE file, const std::strin
         }
         size_t count = static_cast<size_t>(std::min<INT64>(remaining, buffer.size()));
         ssize_t bytes = libssh2_channel_read(channel, buffer.data(), count);
+        if (transfer.canceled) {
+            return HRESULT_FROM_WIN32(ERROR_CANCELLED);
+        }
         if (bytes < 0) {
             return TransferError();
         }
@@ -924,15 +945,7 @@ HRESULT SshClient::SaveScpFile(std::wstring path, INT64 size) {
         DeleteFileW(partial.c_str());
         return result;
     }
-    HRESULT initialized = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-    if (FAILED(initialized) && initialized != RPC_E_CHANGED_MODE) {
-        DeleteFileW(path.c_str());
-        return initialized;
-    }
     result = CheckDownloadAttachment(path, transfer.address);
-    if (SUCCEEDED(initialized)) {
-        CoUninitialize();
-    }
     if (FAILED(result)) {
         DeleteFileW(path.c_str());
         return HRESULT_FROM_WIN32(ERROR_ACCESS_DISABLED_BY_POLICY);
@@ -1012,42 +1025,65 @@ HRESULT SshClient::FinishScp() const {
     return S_OK;
 }
 
-/// Requests one file through libssh2 or starts a recursive sender for a validated directory path.
+void SshClient::SaveScpTree(HRESULT& result) {
+    result = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    if (FAILED(result)) {
+        return;
+    }
+    try {
+        result = SaveScpDirectory(transfer.downloadDirectory, 0);
+    } catch (const winrt::hresult_error& error) {
+        result = error.code();
+    } catch (const std::exception& error) {
+        OutputDebugStringA(error.what());
+        result = E_OUTOFMEMORY;
+    }
+    CoUninitialize();
+}
+
 HRESULT SshClient::ReadScp(const std::string& path, HANDLE file) {
-    HRESULT result = S_OK;
-    if (path.ends_with('/')) {
-        channel = libssh2_channel_open_session(session);
-        if (!channel) {
-            return TransferError();
-        }
-        std::string directory = path.substr(0, path.size() - 1);
-        std::string command = "scp -rf \"" + directory + "\"";
-        int mode = LIBSSH2_CHANNEL_EXTENDED_DATA_IGNORE;
-        int status = libssh2_channel_handle_extended_data2(channel, mode);
-        if (status || libssh2_channel_exec(channel, command.c_str())) {
-            return TransferError();
-        }
-        result = AcknowledgeScp();
-        ScpEntry root;
-        if (SUCCEEDED(result)) {
-            result = ReadScpEntry(root);
-        }
+    channel = libssh2_channel_open_session(session);
+    if (!channel) {
+        return TransferError();
+    }
+    bool recursive = path.ends_with('/');
+    std::string_view item(path);
+    if (recursive) {
+        item.remove_suffix(1);
+    }
+    std::string command = recursive ? "scp -rf \"" : "scp -f \"";
+    command += item;
+    command += '"';
+    int mode = LIBSSH2_CHANNEL_EXTENDED_DATA_IGNORE;
+    int status = libssh2_channel_handle_extended_data2(channel, mode);
+    if (status || libssh2_channel_exec(channel, command.c_str())) {
+        return TransferError();
+    }
+    HRESULT result = AcknowledgeScp();
+    ScpEntry root;
+    if (SUCCEEDED(result)) {
+        result = ReadScpEntry(root);
+    }
+    if (FAILED(result)) {
+        return result;
+    }
+    item.remove_prefix(item.rfind('/') + 1);
+    char expected = recursive ? 'D' : 'C';
+    if (root.type != expected || root.name != NativeText::DecodeText(item)) {
+        return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+    }
+    if (recursive) {
+        result = transfer.WaitForDownloadTarget();
         if (FAILED(result)) {
             return result;
         }
-        std::string_view name(directory);
-        name.remove_prefix(name.rfind('/') + 1);
-        if (root.type != 'D' || root.name != NativeText::DecodeText(name)) {
-            return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
-        }
-        result = SaveScpDirectory(transfer.downloadDirectory, 0);
+        std::thread worker(&SshClient::SaveScpTree, this, std::ref(result));
+        worker.join();
     } else {
-        libssh2_struct_stat info = {};
-        channel = libssh2_scp_recv2(session, path.c_str(), &info);
-        if (!channel) {
-            return TransferError();
+        result = AcknowledgeScp();
+        if (SUCCEEDED(result)) {
+            result = ReceiveScpData(root.size, file, path);
         }
-        result = ReceiveScpData(info.st_size, file, path);
     }
     if (result != S_OK) {
         return result;
@@ -1060,6 +1096,7 @@ HRESULT SshClient::ReadScp(const std::string& path, HANDLE file) {
 }
 
 int SshClient::Handshake(SOCKET connection) {
+    transfer.SetSshConnection(connection);
     session = libssh2_session_init();
     if (!session) {
         return LIBSSH2_ERROR_ALLOC;
@@ -1083,6 +1120,7 @@ HRESULT SshClient::Fetch(NativeAddress& target, SOCKET& connection, HANDLE file)
     if (error == LIBSSH2_ERROR_KEY_EXCHANGE_FAILURE && !transfer.canceled) {
         libssh2_session_free(session);
         session = nullptr;
+        transfer.SetSshConnection(INVALID_SOCKET);
         closesocket(connection);
         connection = INVALID_SOCKET;
         HRESULT connected = transfer.OpenConnection(target, connection);

@@ -372,6 +372,35 @@ void ConnectionStatus::HandleTimer(UINT_PTR timer) {
     }
 }
 
+std::wstring ConnectionStatus::HttpStatusMessage(int status) {
+    std::wstring code = std::to_wstring(status);
+    std::wstring message = L"HTTP " + code;
+    std::wstring detail;
+    if (status == 401) {
+        detail = T(TXT_THE_SERVER_REQUIRES_VALID_CREDENTIALS);
+    } else if (status == 407) {
+        detail = T(TXT_THE_PROXY_SERVER_REQUIRES_VALID_CREDENTIALS);
+    } else {
+        const wchar_t* locale = LanguageLocale(static_cast<AppLanguage>(GetApplicationLanguage()));
+        LANGID language = LANGIDFROMLCID(LocaleNameToLCID(locale, 0));
+        DWORD flags = FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS;
+        HRESULT result = MAKE_HRESULT(SEVERITY_ERROR, FACILITY_HTTP, status);
+        wchar_t text[512] = {};
+        if (FormatMessageW(flags, nullptr, result, language, text, ARRAYSIZE(text), nullptr)) {
+            detail = text;
+            detail.resize(detail.find_last_not_of(L"\r\n .") + 1);
+            std::wstring suffix = L" (" + code + L")";
+            if (detail.ends_with(suffix)) {
+                detail.resize(detail.size() - suffix.size());
+            }
+        }
+    }
+    if (!detail.empty()) {
+        message += L" — " + detail;
+    }
+    return message;
+}
+
 /// Marks connection tracking complete for the current page.
 void ConnectionStatus::CompletePage() {
     pageComplete = true;

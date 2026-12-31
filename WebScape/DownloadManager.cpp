@@ -504,9 +504,7 @@ HRESULT DownloadManager::QueueGopher(const std::wstring& address, bool fromAddre
     request.checkHistory = restored;
     request.fromAddress = fromAddress;
     request.transfer = std::make_shared<GopherClient>(address, owner);
-    if (!GopherClient::IsScpDirectory(address)) {
-        GopherClient::BeginDownload(request.transfer, owner);
-    }
+    GopherClient::BeginDownload(request.transfer, owner);
     return QueuePrompt(request);
 }
 
@@ -915,6 +913,14 @@ bool DownloadManager::Prompt(bool keepPopup, ConnectionStatus* connection) {
         }
         if (next->transfer) {
             readiness = next->transfer->DownloadStatus(next->extension);
+            if (readiness == HRESULT_FROM_WIN32(ERROR_CANCELLED) && connection) {
+                int statusCode = next->transfer->HttpStatus();
+                if (statusCode >= 400) {
+                    connection->SetMessage(ConnectionStatus::HttpStatusMessage(statusCode).c_str());
+                } else {
+                    connection->SetMessage(T(TXT_CANCELED));
+                }
+            }
         } else if (next->stage) {
             if (next->headerStatus == E_PENDING) {
                 next->headerStatus = next->stage->Inspect(next->extension);
@@ -944,6 +950,10 @@ bool DownloadManager::Prompt(bool keepPopup, ConnectionStatus* connection) {
     }
     if (FAILED(result)) {
         CancelRequest(active);
+        if (owner && active.transfer && GopherClient::IsScpDirectory(active.source.address)) {
+            SendMessageW(owner, DownloadResponseMessage, static_cast<WPARAM>(result),
+                reinterpret_cast<LPARAM>(active.source.address.c_str()));
+        }
         if (owner && result != HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
             wchar_t message[128] = {};
             swprintf_s(message, T(TXT_THE_DOWNLOAD_COULD_NOT_BE_PREPARED_HRESULT_0X),

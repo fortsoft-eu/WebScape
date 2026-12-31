@@ -29,20 +29,46 @@
 #include "GopherClient.h"
 #include <winhttp.h>
 
+class WebDavRequest {
+
+public:
+    WebDavRequest(HINTERNET handle, const std::atomic_bool& canceled);
+    ~WebDavRequest();
+    HRESULT Initialize();
+    HRESULT Send(bool list);
+    HRESULT Read(void* data, DWORD count, DWORD& bytes);
+    void Close();
+    HINTERNET Get() const;
+
+private:
+    static void CALLBACK Notify(HINTERNET handle, DWORD_PTR context, DWORD status, void* info, DWORD length);
+    HRESULT Wait();
+
+    HINTERNET handle;
+    winrt::handle ready;
+    winrt::handle closed;
+    const std::atomic_bool& canceled;
+    bool registered = false;
+    HRESULT result = S_OK;
+    DWORD received = 0;
+};
+
 class WebDavStream final
         : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
         ISequentialStream> {
 
 public:
-    WebDavStream(HINTERNET request, GopherClient& transfer);
+    WebDavStream(WebDavRequest& request, GopherClient& transfer);
     HRESULT STDMETHODCALLTYPE Read(void* data, ULONG count, ULONG* read) override;
     HRESULT STDMETHODCALLTYPE Write(const void* data, ULONG count, ULONG* written) override;
 
 private:
-    HINTERNET request;
+    WebDavRequest& request;
     GopherClient& transfer;
     size_t received = 0;
 };
+
+struct DavResponse;
 
 class WebDavClient {
 
@@ -51,13 +77,14 @@ public:
     HRESULT Fetch(const NativeAddress& target, HANDLE file);
 
 private:
-    HRESULT Request(HINTERNET connection, const NativeAddress& target, bool list, HANDLE file);
+    HRESULT Request(HINTERNET connection, NativeAddress& target, bool list, HANDLE file,
+        unsigned int redirects = 0);
     HRESULT Authenticate(HINTERNET request);
-    HRESULT ReadListing(HINTERNET request, const NativeAddress& target);
-    HRESULT AddResource(const NativeAddress& target, const std::string& base, const std::wstring& url,
-        bool folder, bool& collection);
+    HRESULT ReadListing(WebDavRequest& request, const NativeAddress& target);
+    HRESULT AddResource(const NativeAddress& target, const std::string& base, const DavResponse& response,
+        bool& found, bool& collection);
     void ReadHeaders(HINTERNET request);
-    HRESULT ReadBody(HINTERNET request, const NativeAddress& target, bool list, HANDLE file);
+    HRESULT ReadBody(WebDavRequest& request, const NativeAddress& target, bool list, HANDLE file);
 
     GopherClient& transfer;
     bool secure = false;

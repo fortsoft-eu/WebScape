@@ -60,6 +60,7 @@ public:
     HRESULT PrepareTextPage(TextPageResponse& response);
     bool FinishTextPage();
     PageContent PreviewContent() const;
+    int HttpStatus() const;
     bool GetNavigationError(COREWEBVIEW2_WEB_ERROR_STATUS& error) const;
     const std::wstring& GetSite() const;
     const std::wstring& GetPage() const;

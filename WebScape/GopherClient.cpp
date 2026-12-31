@@ -189,10 +189,6 @@ HRESULT GopherClient::Register(ICoreWebView2EnvironmentOptions* options) {
         if (!schemes[index]) {
             return E_OUTOFMEMORY;
         }
-        result = schemes[index]->put_HasAuthorityComponent(TRUE);
-        if (FAILED(result)) {
-            return result;
-        }
         registrations[index] = schemes[index].Get();
     }
     return extended->SetCustomSchemeRegistrations(ARRAYSIZE(registrations), registrations);
@@ -281,7 +277,7 @@ bool GopherClient::IsFtpFile() const {
     return transferResult == S_OK && ftpFile;
 }
 
-/// Reads the prefix of a single transfer before displaying its destination dialog.
+/// Starts the transfer before displaying its destination dialog.
 void GopherClient::BeginDownload(const std::shared_ptr<GopherClient>& client, HWND owner) {
     client->downloadWindow = owner;
     client->downloadTask = RunDownload(client);
@@ -315,9 +311,6 @@ winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::RunDownload(
 
 /// Publishes the suggested extension only once the worker has finished identifying the content.
 HRESULT GopherClient::DownloadStatus(std::wstring& extension) const {
-    if (!downloadWindow) {
-        return S_OK;
-    }
     HRESULT status = downloadStatus.load();
     if (status == S_OK) {
         extension = downloadExtension;
@@ -325,12 +318,32 @@ HRESULT GopherClient::DownloadStatus(std::wstring& extension) const {
     return status;
 }
 
-/// Hands the selected file to the waiting worker without opening a second connection.
-winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::ContinueDownload(HANDLE file) {
+/// Hands the selected target to the waiting worker without opening a second connection.
+winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::ContinueDownload(HANDLE file,
+        const std::wstring& path) {
     std::lock_guard<std::mutex> guard(progressLock);
-    downloadFile = file;
+    if (file) {
+        downloadFile = file;
+    } else {
+        downloadDirectory = path;
+    }
     partConsumed.notify_one();
     return downloadTask;
+}
+
+HRESULT GopherClient::WaitForDownloadTarget() {
+    downloadStatus = S_OK;
+    if (!PostMessageW(downloadWindow, DownloadPromptMessage, TRUE, 0)) {
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+    std::unique_lock<std::mutex> guard(progressLock);
+    while (!downloadFile && downloadDirectory.empty() && !canceled) {
+        partConsumed.wait(guard);
+    }
+    if (canceled) {
+        return HRESULT_FROM_WIN32(ERROR_CANCELLED);
+    }
+    return S_OK;
 }
 
 /// Checks untyped file prefixes for plain text after binary signatures have been ruled out.
@@ -398,20 +411,12 @@ HRESULT GopherClient::WriteDownload(const char* data, DWORD size, bool final) {
         if (downloadExtension.empty()) {
             downloadExtension = TextExtension(downloadHeader);
         }
-        downloadStatus = S_OK;
-        if (!PostMessageW(downloadWindow, DownloadPromptMessage, TRUE, 0)) {
-            return HRESULT_FROM_WIN32(GetLastError());
+        HRESULT result = WaitForDownloadTarget();
+        if (FAILED(result)) {
+            return result;
         }
-        std::unique_lock<std::mutex> guard(progressLock);
-        while (!downloadFile && !canceled) {
-            partConsumed.wait(guard);
-        }
-        if (canceled) {
-            return HRESULT_FROM_WIN32(ERROR_CANCELLED);
-        }
-        guard.unlock();
         DWORD length = static_cast<DWORD>(downloadHeader.size());
-        HRESULT result = WriteData(downloadFile, downloadHeader.data(), length);
+        result = WriteData(downloadFile, downloadHeader.data(), length);
         downloadHeader.clear();
         if (FAILED(result)) {
             return result;
@@ -1142,15 +1147,7 @@ std::wstring GopherClient::PageStyle() {
 
 /// Builds the document header with the server title and page styles.
 std::string GopherClient::PageHeader(const NativeAddress& target) const {
-    std::string title = Utf8(Authority(target));
-    if (!target.selector.empty()) {
-        if (target.protocol == NativeProtocol::Nntp) {
-            title += '/';
-        } else if (!IsGopher(target.protocol) || !target.selector.starts_with('/')) {
-            title += ' ';
-        }
-        title += Utf8(DecodeText(target.selector));
-    }
+    std::string title = Utf8(PageTitle(target));
     std::string markup = "<!doctype html><meta charset=utf-8><title>" + Escape(title) + "</title>";
     if (mime.starts_with(L"image/")) {
         return markup + "<style>" + Utf8(ImagePageStyle()) + "</style>";
@@ -1172,7 +1169,8 @@ static bool BinaryContent(std::string_view bytes) {
 }
 
 /// Chooses a displayable media type from the file contents and remote filename.
-static const wchar_t* FtpDocumentType(const std::wstring& name, std::string_view bytes) {
+static const wchar_t* FtpDocumentType(const std::wstring& name, std::string_view bytes,
+        const std::string& mediaType) {
     const wchar_t* image = ImageMime(bytes);
     if (image) {
         return image;
@@ -1231,7 +1229,15 @@ static const wchar_t* FtpDocumentType(const std::wstring& name, std::string_view
     if (PathMatchSpecW(name.c_str(), L"*.json;*.geojson;*.map")) {
         return L"application/json";
     }
-    if (utf16 || bytes.empty()) {
+    if (bytes.empty()) {
+        if (_strnicmp(mediaType.c_str(), "text/", 5) == 0
+                || PathMatchSpecW(name.c_str(), L"*.txt;*.text;*.log;*.csv;*.tsv;*.css;*.ini;*.gmi;*.gemini")
+                || MarkdownPreview::IsFile(name)) {
+            return L"text/plain";
+        }
+        return nullptr;
+    }
+    if (utf16) {
         return L"text/plain";
     }
     int length = static_cast<int>(bytes.size());
@@ -1246,7 +1252,7 @@ HRESULT GopherClient::DescribeFtpFile(const std::string& name) {
     if (streaming) {
         return Publish(previewTarget, true);
     }
-    const wchar_t* type = FtpDocumentType(DecodeText(name), body);
+    const wchar_t* type = FtpDocumentType(DecodeText(name), body, readerType);
     if (!type) {
         return S_FALSE;
     }
@@ -1330,7 +1336,7 @@ HRESULT GopherClient::PreviewFile(const std::string& name) {
         return S_OK;
     }
     previewChecked = true;
-    const wchar_t* type = FtpDocumentType(DecodeText(name), body);
+    const wchar_t* type = FtpDocumentType(DecodeText(name), body, readerType);
     if (!type || HasUtf16Bom(body) || !ParseAddress(address, previewTarget)) {
         return S_OK;
     }
@@ -1367,7 +1373,7 @@ HRESULT GopherClient::WriteFtpData(const std::string& name, const char* data, DW
             if (FAILED(result)) {
                 return result;
             }
-            if (inspect && !FtpDocumentType(DecodeText(name), body)) {
+            if (inspect && !FtpDocumentType(DecodeText(name), body, readerType)) {
                 return S_FALSE;
             }
             return PreviewFile(name);
@@ -1999,10 +2005,8 @@ void GopherClient::RememberFtpLogin() {
 }
 
 /// Runs the transfer in the background and returns to the UI thread for login prompts.
-winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::FetchAsync(HANDLE file,
-        std::wstring directory) {
+winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::FetchAsync(HANDLE file) {
     winrt::apartment_context ui;
-    downloadDirectory = std::move(directory);
     if (ftpSession) {
         serverKey = ftpSession->serverKey;
         ftpsPort = ftpSession->ftpsPort;
@@ -2029,7 +2033,7 @@ winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::FetchAsync(HA
                 loginReady.close();
             }
         } else {
-            while (!canceled && IsWindow(loginOwner) && !IsWindowEnabled(loginOwner)) {
+            while (!canceled && IsWindow(downloadWindow) && !CanShowTabDialog(downloadWindow)) {
                 co_await winrt::resume_after(std::chrono::milliseconds(100));
                 co_await ui;
             }
@@ -2087,7 +2091,7 @@ HRESULT GopherClient::Fetch(HANDLE file) {
     if (!ParseAddress(address, target)) {
         return E_INVALIDARG;
     }
-    if (target.protocol == NativeProtocol::Scp && target.type == '1' && downloadDirectory.empty()) {
+    if (target.protocol == NativeProtocol::Scp && target.type == '1' && !downloadWindow) {
         return E_INVALIDARG;
     }
     if (target.type == '7' && target.query.empty()) {
@@ -2157,7 +2161,10 @@ HRESULT GopherClient::Fetch(HANDLE file) {
         closesocket(connection);
     }
     WSACleanup();
-    if (result == S_OK && file == INVALID_HANDLE_VALUE && !downloadFile) {
+    if (canceled) {
+        return HRESULT_FROM_WIN32(ERROR_CANCELLED);
+    }
+    if (result == S_OK && file == INVALID_HANDLE_VALUE && !downloadFile && downloadDirectory.empty()) {
         return WriteDownload(nullptr, 0, true);
     }
     if (result == S_OK && IsGopher(target.protocol) && !file && !streaming && !ftpFile) {
@@ -2173,10 +2180,21 @@ void GopherClient::ResumeLogin() const {
     }
 }
 
+void GopherClient::SetSshConnection(SOCKET connection) {
+    std::lock_guard<std::mutex> guard(progressLock);
+    sshConnection = connection;
+    if (canceled && connection != INVALID_SOCKET) {
+        shutdown(connection, SD_BOTH);
+    }
+}
+
 /// Stops the transfer and wakes readers waiting for queued document updates.
 void GopherClient::Cancel() {
     std::lock_guard<std::mutex> guard(progressLock);
     canceled = true;
+    if (sshConnection != INVALID_SOCKET) {
+        shutdown(sshConnection, SD_BOTH);
+    }
     ResumeLogin();
     partConsumed.notify_one();
 }
@@ -2184,6 +2202,10 @@ void GopherClient::Cancel() {
 /// Returns E_PENDING during delivery, S_OK for a page, S_FALSE for a download, or the transfer error.
 HRESULT GopherClient::PageResult() const {
     return pageResult;
+}
+
+int GopherClient::HttpStatus() const {
+    return httpStatus.load();
 }
 
 /// Returns the number of bytes received by the transfer so far.

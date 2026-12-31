@@ -116,11 +116,7 @@ winrt::fire_and_forget DownloadsForm::DownloadItem::TransferGopher(winrt::handle
     HRESULT result = E_FAIL;
     bool directory = !file;
     try {
-        if (directory) {
-            result = co_await client->FetchAsync(nullptr, record.path);
-        } else {
-            result = co_await client->ContinueDownload(file.get());
-        }
+        result = co_await client->ContinueDownload(file.get(), record.path);
     } catch (const winrt::hresult_error& error) {
         result = error.code();
     } catch (const std::exception& error) {
@@ -138,6 +134,9 @@ winrt::fire_and_forget DownloadsForm::DownloadItem::TransferGopher(winrt::handle
         co_return;
     }
     if (result == HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
+        if (connection) {
+            connection->SetMessage(T(TXT_CANCELED));
+        }
         Cancel();
         co_return;
     }

@@ -52,6 +52,7 @@ public:
     void Begin(const std::wstring& uri, bool fromCache, bool text);
     void SetProgress(TextId text, const std::wstring& detail = L"");
     void End(const wchar_t* message, bool persistent = false);
+    static std::wstring HttpStatusMessage(int status);
     void CompletePage();
     void UpdateDownloads(bool started);
     bool CanUseDefaultFavicon() const;

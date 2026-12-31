@@ -505,6 +505,16 @@ PageContent RequestPolicy::PreviewContent() const {
     return PageContent::Unknown;
 }
 
+int RequestPolicy::HttpStatus() const {
+    if (gopher) {
+        return gopher->HttpStatus();
+    }
+    if (responses) {
+        return responses->HttpStatus();
+    }
+    return 0;
+}
+
 bool RequestPolicy::GetNavigationError(COREWEBVIEW2_WEB_ERROR_STATUS& error) const {
     return responses && responses->GetNavigationError(error);
 }

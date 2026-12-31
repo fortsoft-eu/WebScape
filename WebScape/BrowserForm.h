@@ -71,7 +71,8 @@ class BrowserForm final
         ICoreWebView2CallDevToolsProtocolMethodCompletedHandler,
         ICoreWebView2ShowSaveAsUICompletedHandler,
         ICoreWebView2ScriptDialogOpeningEventHandler,
-        ICoreWebView2PermissionRequestedEventHandler> {
+        ICoreWebView2PermissionRequestedEventHandler,
+        ICoreWebView2BasicAuthenticationRequestedEventHandler> {
 
 public:
     BrowserForm();
@@ -155,6 +156,8 @@ public:
         ICoreWebView2ScriptDialogOpeningEventArgs* arguments) override;
     HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender,
         ICoreWebView2PermissionRequestedEventArgs* arguments) override;
+    HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender,
+        ICoreWebView2BasicAuthenticationRequestedEventArgs* arguments) override;
 
 private:
     struct NativePaintCallback {
@@ -170,9 +173,11 @@ private:
 
     struct WebDialogRequest {
         UINT saveMessage = 0;
+        UINT64 navigation = 0;
         Microsoft::WRL::ComPtr<BrowserForm> popup;
         Microsoft::WRL::ComPtr<ICoreWebView2ScriptDialogOpeningEventArgs> script;
         Microsoft::WRL::ComPtr<ICoreWebView2PermissionRequestedEventArgs> permission;
+        Microsoft::WRL::ComPtr<ICoreWebView2BasicAuthenticationRequestedEventArgs> authentication;
         Microsoft::WRL::ComPtr<ICoreWebView2Deferral> deferral;
         std::wstring error;
         std::wstring navigationStatus;
@@ -248,6 +253,7 @@ private:
     bool ResetTextPage();
     void CompleteTextPage(HRESULT result);
     void UpdateSource(bool readSource = true, bool forceAddress = false);
+    void UpdateCaption() const;
     void UpdateTitle();
     void UpdateFullScreenElement();
     void SetStatus(const wchar_t* text, bool persistent = false);
@@ -263,7 +269,7 @@ private:
         bool recordVisit = true);
     void UpdateNavigationStatus();
     void UpdateGopherProgress() const;
-    void RestoreCurrentPage();
+    void RestoreCurrentPage(const wchar_t* message = L"");
     void QueueGopherDownload(const std::wstring& target);
     void RememberAddress(const std::wstring& target);
     bool RecordDownload(const std::wstring& target);
@@ -275,6 +281,8 @@ private:
     HRESULT QueueWebDialog(const WebDialogRequest& request);
     HRESULT ShowScriptDialog(ICoreWebView2ScriptDialogOpeningEventArgs* arguments) const;
     HRESULT ShowPermissionDialog(ICoreWebView2PermissionRequestedEventArgs* arguments) const;
+    HRESULT ShowAuthenticationDialog(const WebDialogRequest& request);
+    void CancelAuthentication();
     static bool IsNavigationError(const WebDialogRequest& request);
     void ShowTabError(const WebDialogRequest& request);
     bool CanShowWebDialog() const;
@@ -316,6 +324,7 @@ private:
     INT64 visit = 0;
     UINT64 activeNavigation;
     UINT64 previousNavigation = 0;
+    UINT64 authenticationNavigation = 0;
     UINT64 zoomNavigation = 0;
     UINT64 coveredNavigation = 0;
     unsigned int pageFeatures = 0;
@@ -325,6 +334,7 @@ private:
     bool closing;
     bool loading;
     bool addressFocused = false;
+    bool addressEdited = false;
     bool keepAddress = false;
     bool updatingComboLayout = false;
     bool addressCanRedo = false;
@@ -375,6 +385,8 @@ private:
     PageContent pageContent = PageContent::Unknown;
     std::vector<PageFeed> feeds;
     std::wstring navigationTarget;
+    std::wstring loginServer;
+    std::wstring loginUser;
     std::wstring requestedAddress;
     std::wstring pageTitle;
     std::wstring profilePath;
@@ -395,6 +407,7 @@ private:
     std::vector<WebDialogRequest> webDialogs;
     EventRegistrationToken scriptDialogToken = {};
     EventRegistrationToken permissionDialogToken = {};
+    EventRegistrationToken authenticationDialogToken = {};
     Microsoft::WRL::ComPtr<ICoreWebView2Environment> environment;
     Microsoft::WRL::ComPtr<ICoreWebView2Controller> controller;
     Microsoft::WRL::ComPtr<ICoreWebView2> webView;

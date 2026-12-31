@@ -34,6 +34,7 @@
 
 struct FtpCredentials {
     HRESULT ReadPassword(std::vector<char>& buffer) const;
+    HRESULT ReadPassword(std::vector<wchar_t>& buffer) const;
 
     std::wstring userName;
     std::vector<char> protectedPassword;
@@ -112,6 +113,7 @@ private:
     HRESULT AcknowledgeScp() const;
     HRESULT ReadScpEntry(ScpEntry& entry) const;
     HRESULT ReceiveScpData(INT64 remaining, HANDLE file, const std::string& path);
+    void SaveScpTree(HRESULT& result);
     HRESULT SaveScpFile(std::wstring path, INT64 size);
     HRESULT SaveScpDirectory(const std::wstring& directory, unsigned int depth);
     HRESULT FinishScp() const;

@@ -578,21 +578,32 @@ bool NativeText::ParseAddress(const std::wstring& value, NativeAddress& target) 
     return target.query.find('\t') == std::string::npos;
 }
 
+std::wstring NativeText::PageTitle(const NativeAddress& target) {
+    unsigned short standard = NativeServices[static_cast<size_t>(target.protocol)].port;
+    std::wstring title = Authority(target, target.port != standard && !target.automaticFtps);
+    if (!target.selector.starts_with('/')) {
+        title += L'/';
+    }
+    title += DecodeText(target.selector);
+    return title;
+}
+
 /// Formats the server authority with IPv6 brackets and the requested port information.
 std::wstring NativeText::Authority(const NativeAddress& target, bool includePort) {
     std::wstring result = target.host;
     if (target.host.find(L':') != std::wstring::npos) {
         result = L"[" + result + L"]";
     }
-    unsigned short standard = NativeServices[static_cast<size_t>(target.protocol)].port;
-    bool showPort;
-    if (target.protocol == NativeProtocol::Ftps) {
-        showPort = !target.automaticFtps;
-    } else {
-        showPort = target.port != standard;
-    }
-    if (includePort || showPort) {
+    if (includePort) {
         result += L":" + std::to_wstring(target.port);
     }
     return result;
+}
+
+std::wstring NativeText::Authority(const NativeAddress& target) {
+    if (target.protocol == NativeProtocol::Ftps) {
+        return Authority(target, !target.automaticFtps);
+    }
+    unsigned short standard = NativeServices[static_cast<size_t>(target.protocol)].port;
+    return Authority(target, target.port != standard);
 }

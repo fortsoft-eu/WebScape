@@ -135,7 +135,9 @@ namespace NativeText {
     std::string EncodeSelector(std::string_view bytes);
     bool DecodeSelector(std::string_view text, std::string& value, bool form = false);
     std::string Escape(std::string_view input);
-    std::wstring Authority(const NativeAddress& target, bool includePort = false);
+    std::wstring PageTitle(const NativeAddress& target);
+    std::wstring Authority(const NativeAddress& target);
+    std::wstring Authority(const NativeAddress& target, bool includePort);
     const wchar_t* AddressPrefix(const NativeAddress& target);
     bool ParsePort(std::wstring_view text, unsigned short& port);
     bool IsSafeLink(std::string_view link, bool relative);
