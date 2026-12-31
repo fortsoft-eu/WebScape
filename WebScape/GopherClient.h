@@ -128,7 +128,7 @@ public:
     INT64 Received() const;
     HRESULT PageResult() const;
     int HttpStatus() const;
-    const std::wstring& CapsuleStatus() const;
+    const std::wstring& ServerStatus() const;
     bool AllowsFormTarget(std::wstring_view target) const;
 
 private:
@@ -202,7 +202,7 @@ private:
     std::wstring address;
     std::wstring serverAddress;
     std::wstring serverKey;
-    std::wstring capsuleStatus;
+    std::wstring serverStatus;
     std::atomic_bool inputForm = false;
     unsigned short ftpsPort = 0;
     std::wstring downloadDirectory;

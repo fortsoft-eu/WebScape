@@ -848,6 +848,18 @@ HRESULT SshClient::ReadScpEntry(ScpEntry& entry) const {
         }
         line += ch;
     }
+    if (line.starts_with('\x01') || line.starts_with('\x02')) {
+        std::string_view message(line);
+        message.remove_prefix(1);
+        if (message.starts_with("scp: ")) {
+            message.remove_prefix(5);
+        }
+        if (!message.empty() && message.find('\r') == message.npos) {
+            transfer.serverStatus = L"SCP " + std::to_wstring(line[0]) + L" ";
+            transfer.serverStatus += NativeText::DecodeText(message);
+        }
+        return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
+    }
     if (line == "E") {
         entry.type = 'E';
         return S_OK;

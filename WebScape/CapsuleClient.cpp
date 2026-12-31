@@ -174,8 +174,8 @@ HRESULT CapsuleClient::Header(const NativeAddress& target, FtpChannel& channel, 
         if (file || category < 1 || category > 6) {
             return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
         }
-        transfer.capsuleStatus = gemini ? L"Gemini " : L"Spartan ";
-        transfer.capsuleStatus += DecodeText(line);
+        transfer.serverStatus = gemini ? L"Gemini " : L"Spartan ";
+        transfer.serverStatus += DecodeText(line);
         transfer.mime = L"text/html; charset=utf-8";
         transfer.body = transfer.PageHeader(target);
         if (category == 3) {

@@ -2216,9 +2216,9 @@ int GopherClient::HttpStatus() const {
     return httpStatus.load();
 }
 
-/// Returns the Gemini or Spartan status shown in place of a successful document.
-const std::wstring& GopherClient::CapsuleStatus() const {
-    return capsuleStatus;
+/// Returns the status line supplied by Gemini, Spartan or SCP for this request.
+const std::wstring& GopherClient::ServerStatus() const {
+    return serverStatus;
 }
 
 /// Allows a generated search or input form to change only the query of its original resource.

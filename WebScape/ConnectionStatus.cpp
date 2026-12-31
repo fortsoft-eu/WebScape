@@ -144,6 +144,12 @@ HRESULT ConnectionStatus::Initialize(ICoreWebView2* webView, HWND control, HWND 
         securityResult = webView->CallDevToolsProtocolMethod(L"Security.enable", L"{}", this);
     }
     Diagnose(L"Track page security", securityResult);
+    HRESULT certificateResult = webView->GetDevToolsProtocolEventReceiver(L"Security.certificateError",
+        &certificates);
+    if (SUCCEEDED(certificateResult)) {
+        certificateResult = certificates->add_DevToolsProtocolEventReceived(this, &certificateToken);
+    }
+    Diagnose(L"Track server certificate errors", certificateResult);
     WSADATA data = {};
     int error = WSAStartup(MAKEWORD(2, 2), &data);
     if (error != 0) {
@@ -318,6 +324,7 @@ void ConnectionStatus::Begin(const std::wstring& uri, bool fromCache, bool text)
     CancelLookup();
     navigationUri = WithoutFragment(uri);
     documentResponse = nullptr;
+    certificateError = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
     visibleSecurity = nullptr;
     hoveredLink.clear();
     notice.clear();
@@ -527,6 +534,11 @@ void ConnectionStatus::End(const wchar_t* message, bool persistent) {
 
 /// Unsubscribes connection handlers and clears their state.
 void ConnectionStatus::Close() {
+    if (certificates && certificateToken.value != 0) {
+        certificates->remove_DevToolsProtocolEventReceived(certificateToken);
+        certificateToken = {};
+    }
+    certificates.Reset();
     if (security && securityToken.value != 0) {
         security->remove_DevToolsProtocolEventReceived(securityToken);
         securityToken = {};
@@ -602,6 +614,11 @@ HRESULT STDMETHODCALLTYPE ConnectionStatus::Invoke(ICoreWebView2*, IUnknown*) {
     return S_OK;
 }
 
+/// Returns the main document's certificate failure before the response filter cancels navigation.
+COREWEBVIEW2_WEB_ERROR_STATUS ConnectionStatus::CertificateError() const {
+    return certificateError;
+}
+
 /// Returns the recorded network response for the current document.
 JsonObject ConnectionStatus::GetDocumentResponse(const std::wstring& uri) const {
     if (WithoutFragment(uri) == navigationUri) {
@@ -631,7 +648,21 @@ HRESULT STDMETHODCALLTYPE ConnectionStatus::Invoke(ICoreWebView2*,
         JsonObject event;
         if (JsonObject::TryParse(json, event)) {
             std::wstring identifier(event.GetNamedString(L"requestId", L""));
-            if (event.HasKey(L"visibleSecurityState")) {
+            if (loading && !nativeConnection && event.HasKey(L"errorType")) {
+                std::wstring uri(event.GetNamedString(L"requestURL", L""));
+                if (WithoutFragment(uri) == navigationUri) {
+                    winrt::hstring error = event.GetNamedString(L"errorType");
+                    if (error == L"ERR_CERT_COMMON_NAME_INVALID") {
+                        certificateError = COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_COMMON_NAME_IS_INCORRECT;
+                    } else if (error == L"ERR_CERT_DATE_INVALID") {
+                        certificateError = COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_EXPIRED;
+                    } else if (error == L"ERR_CERT_REVOKED") {
+                        certificateError = COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_REVOKED;
+                    } else {
+                        certificateError = COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID;
+                    }
+                }
+            } else if (event.HasKey(L"visibleSecurityState")) {
                 visibleSecurity = event.GetNamedObject(L"visibleSecurityState");
             } else if (event.HasKey(L"request")
                     && event.GetNamedString(L"type", L"") == L"Other"

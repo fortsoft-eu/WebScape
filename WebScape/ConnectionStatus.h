@@ -56,6 +56,7 @@ public:
     void CompletePage();
     void UpdateDownloads(bool started);
     bool CanUseDefaultFavicon() const;
+    COREWEBVIEW2_WEB_ERROR_STATUS CertificateError() const;
     winrt::Windows::Data::Json::JsonObject GetDocumentResponse(const std::wstring& uri) const;
     winrt::Windows::Data::Json::JsonObject GetVisibleSecurity() const;
     void SetMessage(const wchar_t* message, bool persistent = false);
@@ -102,6 +103,7 @@ private:
     bool defaultFaviconReady = false;
     ULONGLONG noticeExpires = 0;
     TextId navigationMessage = TXT_NAVIGATION_LOADING;
+    COREWEBVIEW2_WEB_ERROR_STATUS certificateError = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
     OVERLAPPED lookup;
     PADDRINFOEXW addresses;
     std::wstring requestId;
@@ -118,9 +120,11 @@ private:
     Microsoft::WRL::ComPtr<ICoreWebView2DevToolsProtocolEventReceiver> finished;
     Microsoft::WRL::ComPtr<ICoreWebView2DevToolsProtocolEventReceiver> failed;
     Microsoft::WRL::ComPtr<ICoreWebView2DevToolsProtocolEventReceiver> security;
+    Microsoft::WRL::ComPtr<ICoreWebView2DevToolsProtocolEventReceiver> certificates;
     winrt::Windows::Data::Json::JsonObject documentResponse{ nullptr };
     winrt::Windows::Data::Json::JsonObject visibleSecurity{ nullptr };
     EventRegistrationToken securityToken = {};
+    EventRegistrationToken certificateToken = {};
     EventRegistrationToken requestToken = {};
     EventRegistrationToken sentToken = {};
     EventRegistrationToken statusToken;

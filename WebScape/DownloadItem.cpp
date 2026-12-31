@@ -245,6 +245,9 @@ void DownloadsForm::DownloadItem::UpdateDownloadStatus() {
         reportingDownload = active;
         connection->UpdateDownloads(active);
     }
+    if (owner && record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED) {
+        connection->SetMessage(T(TXT_DOWNLOADED));
+    }
     if (!owner || CanRemove()) {
         connection.Reset();
     }

@@ -551,6 +551,7 @@ HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*,
     request.source.address = address;
     INT64 size = 0;
     if (SUCCEEDED(operation->get_TotalBytesToReceive(&size))) {
+        request.source.size = size;
         for (std::vector<DownloadSource>::reverse_iterator source = sources.rbegin();
                 source != sources.rend();
                 ++source) {
@@ -898,6 +899,38 @@ bool DownloadManager::CanClosePopup() const {
     return !prompting && pending.empty() && popupDownloads == 0;
 }
 
+/// Reads the interruption reason before canceling a staged download can replace it.
+static std::wstring DownloadError(const DownloadRequest& request, HRESULT result) {
+    if (result == HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
+        return L"";
+    }
+    if (request.transfer && result == HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP)) {
+        if (!request.transfer->ServerStatus().empty()) {
+            return request.transfer->ServerStatus();
+        }
+        return T(TXT_THE_SERVER_SENT_AN_INVALID_RESPONSE);
+    }
+    if (result == HRESULT_FROM_WIN32(ERROR_OPERATION_ABORTED) && request.operation) {
+        COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE;
+        if (SUCCEEDED(request.operation->get_InterruptReason(&reason))
+                && reason != COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE) {
+            if (reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED) {
+                INT64 received = 0;
+                if (FAILED(request.operation->get_BytesReceived(&received))
+                        || received >= request.source.size) {
+                    return T(TXT_CANCELED);
+                }
+                reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_CONTENT_LENGTH_MISMATCH;
+            }
+            return T(TXT_INTERRUPTED) + DownloadsForm::InterruptText(reason);
+        }
+    }
+    wchar_t message[128] = {};
+    swprintf_s(message, T(TXT_THE_DOWNLOAD_COULD_NOT_BE_PREPARED_HRESULT_0X),
+        static_cast<unsigned int>(result));
+    return message;
+}
+
 /// Processes the next deferred native save prompt.
 bool DownloadManager::Prompt(bool keepPopup, ConnectionStatus* connection) {
     if (prompting || !owner || pending.empty()) {
@@ -949,16 +982,14 @@ bool DownloadManager::Prompt(bool keepPopup, ConnectionStatus* connection) {
         }
     }
     if (FAILED(result)) {
+        std::wstring message = DownloadError(active, result);
         CancelRequest(active);
         if (owner && active.transfer && GopherClient::IsScpDirectory(active.source.address)) {
             SendMessageW(owner, DownloadResponseMessage, static_cast<WPARAM>(result),
                 reinterpret_cast<LPARAM>(active.source.address.c_str()));
         }
-        if (owner && result != HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
-            wchar_t message[128] = {};
-            swprintf_s(message, T(TXT_THE_DOWNLOAD_COULD_NOT_BE_PREPARED_HRESULT_0X),
-                static_cast<unsigned int>(result));
-            ShowSaveError(owner, connection, message);
+        if (owner && !message.empty()) {
+            ShowSaveError(owner, connection, message.c_str());
         }
     }
     if (active.deferral) {

@@ -4285,6 +4285,10 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         ResolvePopup(false);
         return S_OK;
     }
+    if (contentErrorPage && !navigationFailed && httpStatus >= 400 && httpStatus <= 599 && IsWebAddress()) {
+        FailNavigation(true, ConnectionStatus::HttpStatusMessage(httpStatus).c_str());
+        return S_OK;
+    }
     if (pageLoaded && !successful) {
         connectionStatus->End(ConnectionStatus::HttpStatusMessage(httpStatus).c_str());
     }
@@ -4364,6 +4368,9 @@ void BrowserForm::FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWE
     }
     bool mediaLoaded = pageLoaded && mediaState == MediaState::Ready;
     if (policy && !mediaLoaded && policy->GetNavigationError(error)) {
+        if (error == COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN && connectionStatus) {
+            error = connectionStatus->CertificateError();
+        }
         FailNavigation(true, WebErrorDescription(error));
         return;
     }
@@ -4388,6 +4395,10 @@ void BrowserForm::FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWE
             ResolvePopup(false);
             return;
         }
+        std::shared_ptr<GopherClient> client = policy->CurrentGopher();
+        if (client && detail.empty()) {
+            detail = client->ServerStatus();
+        }
         policy->StopGopher();
         if (detail.empty()) {
             detail = NavigationResultDescription(gopherResult);
@@ -4399,7 +4410,7 @@ void BrowserForm::FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWE
         std::shared_ptr<GopherClient> client;
         if (!restoredDocument && IsNativeAddress(navigationTarget)) {
             client = policy->CurrentGopher();
-            if (client && !client->CapsuleStatus().empty()) {
+            if (client && !client->ServerStatus().empty()) {
                 recordVisit = false;
             }
         }
@@ -4490,6 +4501,9 @@ bool BrowserForm::RecordDownload(const std::wstring& target) {
     if (target != navigationTarget && (!policy || target != policy->GetPage())) {
         return false;
     }
+    if (connectionStatus) {
+        connectionStatus->SetMessage(L"");
+    }
     bool entered = !typedAddress.empty();
     if (entered) {
         RememberAddress(target);
@@ -4516,8 +4530,8 @@ void BrowserForm::UpdateNavigationStatus() {
     }
     if (IsNativeAddress(navigationTarget)) {
         std::shared_ptr<GopherClient> client = policy->CurrentGopher();
-        if (client && !client->CapsuleStatus().empty()) {
-            connectionStatus->End(client->CapsuleStatus().c_str());
+        if (client && !client->ServerStatus().empty()) {
+            connectionStatus->End(client->ServerStatus().c_str());
             return;
         }
     }

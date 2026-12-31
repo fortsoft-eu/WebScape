@@ -86,6 +86,7 @@ public:
     void Close() const;
     void RefreshLanguage();
     void UpdateStatus() const;
+    static std::wstring InterruptText(COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON reason);
     bool HasActiveDownloads();
     bool HasActivePath(const std::wstring& path) const;
     bool HasHistory();
@@ -124,7 +125,6 @@ private:
     static void Diagnose(const wchar_t* operation, HRESULT result);
     static std::wstring FormatBytes(INT64 value);
     static std::wstring FormatState(const DownloadItem& item);
-    static std::wstring InterruptText(COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON reason);
     static INT64 ReadNumber(const winrt::Windows::Data::Xml::Dom::XmlElement& element,
         const wchar_t* attribute, INT64 minimum, INT64 maximum);
     static void AppendText(const winrt::Windows::Data::Xml::Dom::XmlDocument& document,
