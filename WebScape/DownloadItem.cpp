@@ -25,6 +25,7 @@
  */
 
 #include "DownloadItem.h"
+#include "BrowserProfile.h"
 #include "DownloadFormat.h"
 #include "WebScape.h"
 #include "ContentPolicy.h"
@@ -144,6 +145,11 @@ winrt::fire_and_forget DownloadsForm::DownloadItem::TransferGopher(winrt::handle
         record.total = record.received;
         gopher.reset();
         if (directory) {
+            BrowserProfile& profile = GetBrowserProfile();
+            if (record.fromAddress) {
+                RememberBrowserHistory(profile.addressHistory, record.address);
+            }
+            profile.visits.Record(record.address, L"", nullptr);
             speed = 0;
             record.state = COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED;
             record.reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE;

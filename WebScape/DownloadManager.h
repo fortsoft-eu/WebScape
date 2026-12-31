@@ -38,6 +38,7 @@
 
 inline constexpr UINT DownloadPromptMessage = WM_APP + 32;
 inline constexpr UINT PageImageReadyMessage = WM_APP + 33;
+inline constexpr UINT DownloadResponseMessage = WM_APP + 119;
 inline constexpr UINT_PTR DownloadHeaderTimer = 7;
 
 void ShowSaveError(HWND owner, ConnectionStatus* connection, const wchar_t* message);
@@ -71,6 +72,7 @@ private:
 
 struct DownloadRequest {
     bool checkHistory = false;
+    bool fromAddress = false;
     ULONGLONG lastProgress = 0;
     HRESULT headerStatus = E_PENDING;
     DownloadSource source;
@@ -98,7 +100,7 @@ class DownloadManager final
 public:
     HRESULT Initialize(ICoreWebView2* browser, HWND owner, RequestPolicy* policy);
     HRESULT ShowPageSave(ICoreWebView2ShowSaveAsUICompletedHandler* callback, const ImageDocument& document);
-    HRESULT QueueGopher(const std::wstring& address);
+    HRESULT QueueGopher(const std::wstring& address, bool fromAddress = false);
     void SetRestoredAddress(const std::wstring& address);
     void CheckPendingHeaders();
     void DeferPrompts();

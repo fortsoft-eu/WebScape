@@ -78,7 +78,8 @@ private:
 };
 
 BrowserProfile& GetBrowserProfile();
-bool RememberBrowserHistory(std::vector<std::wstring>& history, const std::wstring& text);
+bool RememberBrowserHistory(std::vector<std::wstring>& history, const std::wstring& text,
+    const std::wstring& replaced = {});
 
 std::wstring WriteExtensionPreferences(const winrt::Windows::Data::Json::JsonObject& preferences);
 winrt::Windows::Data::Json::JsonObject ReadExtensionPreferences(const std::wstring& xml);

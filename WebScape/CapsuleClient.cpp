@@ -96,7 +96,10 @@ static std::string RenderLine(std::string_view line, bool nex, bool& literal) {
 HRESULT CapsuleClient::Render(const NativeAddress& target, bool final) {
     std::string_view data(transfer.body);
     if (!final) {
-        size_t end = data.rfind('\n');
+        if (data.ends_with('\r')) {
+            data.remove_suffix(1);
+        }
+        size_t end = data.find_last_of("\r\n");
         if (end == data.npos) {
             if (data.size() > MaximumLineSize) {
                 return HRESULT_FROM_WIN32(ERROR_FILE_TOO_LARGE);
@@ -118,13 +121,13 @@ HRESULT CapsuleClient::Render(const NativeAddress& target, bool final) {
         if (transfer.canceled) {
             return HRESULT_FROM_WIN32(ERROR_CANCELLED);
         }
-        size_t end = data.find('\n');
+        size_t end = data.find_first_of("\r\n");
         std::string_view line = data.substr(0, end);
-        data.remove_prefix(end == data.npos ? data.size() : end + 1);
-        if (line.ends_with('\r')) {
-            line.remove_suffix(1);
+        data.remove_prefix(line.size());
+        if (!data.empty()) {
+            data.remove_prefix(data.starts_with("\r\n") ? 2 : 1);
         }
-        if (line.size() > MaximumLineSize || line.find('\0') != line.npos || line.find('\r') != line.npos) {
+        if (line.size() > MaximumLineSize || line.find('\0') != line.npos) {
             return HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
         }
         bool before = literal;

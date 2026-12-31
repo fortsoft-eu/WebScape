@@ -42,6 +42,7 @@ using namespace winrt::Windows::Data::Json;
 using namespace winrt::Windows::Data::Xml::Dom;
 
 static constexpr DWORD MutedTabFlag = 0x01;
+static constexpr DWORD DownloadTabFlag = 0x02;
 static BrowserProfile Profile;
 static bool ProfileLoaded = false;
 
@@ -55,8 +56,10 @@ BrowserProfile& GetBrowserProfile() {
 }
 
 /// Updates the most recent entries and saves the browser profile.
-bool RememberBrowserHistory(std::vector<std::wstring>& history, const std::wstring& text) {
-    if (!history.empty() && history.front() == text) {
+bool RememberBrowserHistory(std::vector<std::wstring>& history, const std::wstring& text,
+        const std::wstring& replaced) {
+    bool removed = !replaced.empty() && replaced != text && std::erase(history, replaced) != 0;
+    if (!removed && !history.empty() && history.front() == text) {
         return false;
     }
     std::vector<std::wstring>::iterator found = std::find(history.begin(), history.end(), text);
@@ -295,7 +298,9 @@ bool BrowserProfile::Load() {
                     if (options.find_first_not_of(L"0123456789") != std::wstring::npos) {
                         winrt::throw_hresult(E_INVALIDARG);
                     }
-                    state.muted = (wcstoul(options.c_str(), nullptr, 10) & MutedTabFlag) != 0;
+                    DWORD flags = wcstoul(options.c_str(), nullptr, 10);
+                    state.muted = (flags & MutedTabFlag) != 0;
+                    state.download = (flags & DownloadTabFlag) != 0;
                     if (state.address.empty()) {
                         state.address = L"about:blank";
                     }
@@ -460,8 +465,12 @@ bool BrowserProfile::Save() {
                     tab.SetAttribute(L"title", state.title);
                     tab.SetAttribute(L"favicon", state.favicon);
                     tab.SetAttribute(L"address", state.address);
-                    if (state.muted) {
-                        tab.SetAttribute(L"options", std::to_wstring(MutedTabFlag));
+                    DWORD flags = state.muted ? MutedTabFlag : 0;
+                    if (state.download) {
+                        flags |= DownloadTabFlag;
+                    }
+                    if (flags) {
+                        tab.SetAttribute(L"options", std::to_wstring(flags));
                     }
                     XmlElement navigationHistory = AppendProfileElement(document, tab, L"History", 4);
                     std::vector<std::wstring> entries = state.history;

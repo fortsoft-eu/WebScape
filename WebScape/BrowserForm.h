@@ -123,7 +123,7 @@ public:
     PageContent GetPageContent() const;
     const std::vector<PageFeed>& GetFeeds() const;
     std::wstring GetNetworkPageHost() const;
-    void Navigate(const std::wstring& input, bool reload = false);
+    void Navigate(const std::wstring& input, bool reload = false, bool fromAddress = false);
 
     HRESULT STDMETHODCALLTYPE Invoke(HRESULT result, LPCWSTR json) override;
     HRESULT STDMETHODCALLTYPE Invoke(HRESULT result, COREWEBVIEW2_SAVE_AS_UI_RESULT saved) override;
@@ -220,7 +220,7 @@ private:
     void RestorePreviousPage();
     void NavigateHistory(int direction);
     void NavigateReady();
-    void QueueNavigation(const std::wstring& target, int entry);
+    void QueueNavigation(const std::wstring& target, int entry, bool fromAddress = false);
     void Search();
     void FocusInput(HWND input);
     static ContextPage ContextState(HWND owner);
@@ -265,6 +265,8 @@ private:
     void UpdateGopherProgress() const;
     void RestoreCurrentPage();
     void QueueGopherDownload(const std::wstring& target);
+    void RememberAddress(const std::wstring& target);
+    bool RecordDownload(const std::wstring& target);
     void FailInitialization(const wchar_t* operation, HRESULT result);
     void Check(HRESULT result, const wchar_t* operation);
     void CloseBrowser();
@@ -323,6 +325,7 @@ private:
     bool closing;
     bool loading;
     bool addressFocused = false;
+    bool keepAddress = false;
     bool updatingComboLayout = false;
     bool addressCanRedo = false;
     bool searchCanRedo = false;
@@ -365,6 +368,7 @@ private:
     std::wstring initialTarget;
     NativePageResponse pendingNativePage;
     std::wstring typedAddress;
+    std::wstring downloadAddress;
     std::wstring selectedAddressHistory;
     std::wstring selectedSearchHistory;
     std::wstring confirmedSearch;

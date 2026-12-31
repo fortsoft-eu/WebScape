@@ -342,6 +342,18 @@ static bool SameServer(const SOCKADDR_INET& first, const SOCKADDR_INET& second, 
         && (!checkPort || first.Ipv6.sin6_port == second.Ipv6.sin6_port);
 }
 
+static void SendTransferError(SOCKET connection, const sockaddr* address, int length, WORD code,
+        const char* message) {
+    std::string error("\0\5", 2);
+    WORD number = htons(code);
+    error.append(reinterpret_cast<const char*>(&number), sizeof(number));
+    error += message;
+    int size = static_cast<int>(error.size()) + 1;
+    if (sendto(connection, error.c_str(), size, 0, address, length) == SOCKET_ERROR) {
+        OutputDebugStringW(PRODUCT_NAME L": could not send a TFTP error packet.\n");
+    }
+}
+
 /// Sends a TFTP packet to the current transfer endpoint.
 HRESULT TftpClient::SendPacket() const {
     const sockaddr* address = reinterpret_cast<const sockaddr*>(&peer);
@@ -418,15 +430,25 @@ HRESULT TftpClient::Receive(const NativeAddress& target, HANDLE file, const ADDR
             if (error == WSAEWOULDBLOCK) {
                 continue;
             }
+            if (error == WSAECONNRESET) {
+                return HRESULT_FROM_WIN32(ERROR_PORT_UNREACHABLE);
+            }
             return HRESULT_FROM_WIN32(error);
         }
-        if (length != peerSize || !SameServer(peer, sender, started) || count < HeaderSize) {
+        if (length != peerSize || count < HeaderSize) {
+            continue;
+        }
+        if (!SameServer(peer, sender, started)) {
+            if (started && SameServer(peer, sender, false)) {
+                SendTransferError(connection, address, length, 5, "Unknown transfer ID");
+            }
             continue;
         }
         unsigned short code = 0;
         memcpy(&code, data + 2, sizeof(code));
         code = ntohs(code);
         if (data[0] == 0 && data[1] == 5) {
+            started = true;
             return TransferError(code);
         }
         if (data[0] != 0 || data[1] != 3) {
@@ -449,6 +471,7 @@ HRESULT TftpClient::Receive(const NativeAddress& target, HANDLE file, const ADDR
         DWORD size = count - HeaderSize;
         result = WriteBlock(target, file, data + HeaderSize, size);
         if (result != S_OK) {
+            SendTransferError(connection, address, length, 0, "Transfer stopped");
             return result;
         }
         packet.assign(data, HeaderSize);
@@ -461,6 +484,10 @@ HRESULT TftpClient::Receive(const NativeAddress& target, HANDLE file, const ADDR
         delay = FirstRetry;
         start = GetTickCount64();
         retry = start + delay;
+    }
+    if (started) {
+        const sockaddr* address = reinterpret_cast<const sockaddr*>(&peer);
+        SendTransferError(connection, address, peerSize, 0, "Transfer cancelled");
     }
     return HRESULT_FROM_WIN32(ERROR_CANCELLED);
 }
@@ -508,7 +535,7 @@ HRESULT TftpClient::Fetch(const NativeAddress& target, HANDLE file) {
         result = Receive(target, file, *entry);
         closesocket(connection);
         connection = INVALID_SOCKET;
-        if (started || result == E_ACCESSDENIED || result == HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)) {
+        if (started) {
             break;
         }
     }

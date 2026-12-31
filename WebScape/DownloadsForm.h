@@ -62,6 +62,7 @@ struct DownloadRecord {
     std::wstring etag;
     std::wstring page;
     std::wstring site;
+    bool fromAddress = false;
     INT64 received = 0;
     INT64 total = -1;
     COREWEBVIEW2_DOWNLOAD_STATE state = COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS;

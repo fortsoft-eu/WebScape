@@ -1912,7 +1912,7 @@ winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::FetchAsync(HA
             if (ftpSession->serverKey.empty()) {
                 std::wstring prompt = T(TXT_SFTP_TRUST_KEY);
                 prompt += L"\n\n" + ftpSession->server + L"\nSHA256:" + serverKey;
-                UINT flags = MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2;
+                UINT flags = MB_YESNO | MB_ICONQUESTION;
                 if (MessageBoxW(loginOwner, prompt.c_str(), PRODUCT_NAME, flags) != IDYES || canceled) {
                     break;
                 }

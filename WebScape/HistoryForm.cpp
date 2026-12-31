@@ -51,6 +51,7 @@ using winrt::Windows::Data::Xml::Dom::XmlNodeList;
 
 static constexpr DWORD ClosedTabMuted = 0x01;
 static constexpr DWORD ClosedTabLoaded = 0x02;
+static constexpr DWORD ClosedTabDownload = 0x04;
 static constexpr wchar_t HistoryWindowClass[] = PRODUCT_ID L".History";
 static constexpr int HistoryLabel = 101;
 static constexpr int HistorySearch = 102;
@@ -113,6 +114,7 @@ static bool ReadClosedTab(const XmlElement& element, ClosedTab& tab) {
     DWORD options = wcstoul(element.GetAttribute(L"options").c_str(), nullptr, 10);
     state.muted = (options & ClosedTabMuted) != 0;
     tab.pageLoaded = (options & ClosedTabLoaded) != 0;
+    state.download = (options & ClosedTabDownload) != 0;
     return true;
 }
 
@@ -167,6 +169,9 @@ void WriteClosedTabs(const XmlDocument& document, const XmlElement& parent,
         DWORD options = state.muted ? ClosedTabMuted : 0;
         if (tab.pageLoaded) {
             options |= ClosedTabLoaded;
+        }
+        if (state.download) {
+            options |= ClosedTabDownload;
         }
         if (options) {
             element.SetAttribute(L"options", std::to_wstring(options));

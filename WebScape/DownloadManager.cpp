@@ -477,7 +477,7 @@ HRESULT DownloadManager::QueuePrompt(const DownloadRequest& request) {
 }
 
 /// Checks the request policy before starting a native download.
-HRESULT DownloadManager::QueueGopher(const std::wstring& address) {
+HRESULT DownloadManager::QueueGopher(const std::wstring& address, bool fromAddress) {
     if (!policy || !policy->Allows(address)) {
         return E_ACCESSDENIED;
     }
@@ -502,6 +502,7 @@ HRESULT DownloadManager::QueueGopher(const std::wstring& address) {
     DownloadRequest request;
     request.source.address = address;
     request.checkHistory = restored;
+    request.fromAddress = fromAddress;
     request.transfer = std::make_shared<GopherClient>(address, owner);
     if (!GopherClient::IsScpDirectory(address)) {
         GopherClient::BeginDownload(request.transfer, owner);
@@ -528,6 +529,8 @@ HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*,
         return arguments->put_Cancel(TRUE);
     }
     bool allowed = SUCCEEDED(result) && address && policy && policy->Allows(address);
+    bool fromAddress = allowed
+        && SendMessageW(owner, DownloadResponseMessage, 0, reinterpret_cast<LPARAM>(address));
     bool restored = allowed
         && !restoredAddress.empty()
         && (restoredAddress == address || policy->GetPage() == address);
@@ -546,6 +549,7 @@ HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*,
     }
     DownloadRequest request;
     request.checkHistory = restored;
+    request.fromAddress = fromAddress;
     request.source.address = address;
     INT64 size = 0;
     if (SUCCEEDED(operation->get_TotalBytesToReceive(&size))) {
@@ -788,6 +792,7 @@ HRESULT DownloadManager::PromptDownload(bool keepPopup, ConnectionStatus* connec
         std::wstring suggested = GopherClient::FileName(record.address, extension);
         HRESULT result;
         if (GopherClient::IsScpDirectory(record.address)) {
+            record.fromAddress = active.fromAddress;
             result = ChooseDownloadDirectory(owner, suggested, record);
         } else {
             result = ChooseDownloadPath(owner, suggested, record.path, extension);
@@ -874,7 +879,9 @@ void DownloadManager::CheckPendingHeaders() {
 /// Rechecks downloads that waited for their tab, including transfers still awaiting their first bytes.
 void DownloadManager::DeferPrompts() {
     for (DownloadRequest& request : pending) {
-        request.checkHistory = true;
+        if (!request.fromAddress) {
+            request.checkHistory = true;
+        }
     }
 }
 

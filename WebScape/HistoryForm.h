@@ -47,6 +47,7 @@ struct BrowserTabState {
     std::wstring favicon;
     int historyIndex = 0;
     bool muted = false;
+    bool download = false;
     std::vector<std::wstring> history;
 };
 
