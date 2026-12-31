@@ -34,6 +34,21 @@ Bližnjice — .url, .website, .lnk, .webloc, .inetloc, .desktop
 F5 znova naloži drevo iz datoteke `bookmarks.xml`. Ctrl+F5 posodobi naslove in spletne naslove izbranih
 zaznamkov s podatki s spleta. Esc prekliče urejanje ali vlečenje z miško. Sicer ustavi posodabljanje.
 
+Zaznamek odprete tako, da dvokliknete kjer koli v njegovi vrstici. Podatki v stolpcih »Obiski« in »Zadnji
+obisk« izvirajo iz zgodovine brskanja v profilu. WebScape jih shrani v datoteko `bookmarks.xml`, zato se
+ohranijo tudi po brisanju zgodovine. Če čas zadnjega obiska ni znan, ostane ustrezno polje prazno. Pri mapah
+sta obe polji prazni.
+
+Stolpca »Dodano« in »Zadnja posodobitev« veljata za zaznamke in mape. Ko zaznamek preimenujete, spremenite
+njegov spletni naslov ali ga uspešno posodobite, se spremeni čas zadnje posodobitve zaznamka in mape, v kateri
+je. To velja tudi, če naslov in spletni naslov po posodobitvi ostaneta enaka. Obisk strani ne spremeni časa
+posodobitve. Čas posodobitve mape se spremeni tudi, ko mapo preimenujete ali premaknete, dodate element
+neposredno vanjo ali ga odstranite neposredno iz nje.
+
+Če v starejši datoteki XML manjka datum nastanka ali posodobitve, WebScape uporabi datum in čas zadnje
+spremembe datoteke. Vsi datumi so prikazani po lokalnem času in v izbranem jeziku vmesnika. Pri izvozu v XML
+se ohranijo datumi in število obiskov.
+
 ## ZAHTEVE
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

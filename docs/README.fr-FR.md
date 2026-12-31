@@ -35,6 +35,21 @@ F5 recharge l’arborescence à partir de `bookmarks.xml`. Ctrl+F5 met à jour l
 marque-pages sélectionnés à partir du Web. Esc annule la modification ou le glisser-déposer en cours. Sinon,
 Esc arrête la mise à jour.
 
+Double-cliquez n’importe où sur la ligne d’un marque-page pour l’ouvrir. Les données des colonnes « Visites »
+et « Dernière visite » proviennent de l’historique de navigation du profil. WebScape les enregistre dans
+`bookmarks.xml` et les conserve même si vous effacez l’historique. Si la date de la dernière visite est
+inconnue, le champ reste vide. Pour les dossiers, les deux champs restent vides.
+
+Les colonnes « Ajouté le » et « Dernière mise à jour » concernent les marque-pages et les dossiers. Si vous
+renommez un marque-page, modifiez son adresse ou le mettez à jour avec succès, la date de dernière mise à jour
+change pour le marque-page et le dossier qui le contient. C’est le cas même si le titre et l’adresse restent
+identiques après la mise à jour. Consulter la page ne change pas cette date. Pour un dossier, la date change
+aussi si vous le renommez, le déplacez ou ajoutez ou supprimez un élément directement dans ce dossier.
+
+Si la date de création ou de mise à jour manque dans un ancien fichier XML, WebScape utilise la date et
+l’heure de la dernière modification du fichier. Les dates s’affichent à l’heure locale et dans la langue
+choisie pour l’interface. L’exportation au format XML conserve les dates et le nombre de visites.
+
 ## CONFIGURATION REQUISE
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

@@ -51,9 +51,7 @@ using winrt::Windows::Data::Xml::Dom::XmlNodeList;
 
 static constexpr DWORD ClosedTabMuted = 0x01;
 static constexpr DWORD ClosedTabLoaded = 0x02;
-
 static constexpr wchar_t HistoryWindowClass[] = PRODUCT_ID L".History";
-static constexpr UINT HistoryChanged = WM_APP + 107;
 static constexpr int HistoryLabel = 101;
 static constexpr int HistorySearch = 102;
 static constexpr int HistoryDates = 103;
@@ -532,7 +530,7 @@ INT64 BrowsingHistory::Record(const std::wstring& address, const std::wstring& t
     }
     INT64 visit = sqlite3_last_insert_rowid(database);
     UpdateIcon(visit, address, favicon);
-    Notify(false);
+    Notify(false, true);
     return visit;
 }
 
@@ -674,6 +672,39 @@ bool BrowsingHistory::Read(std::vector<HistoryEntry>& entries, bool recent) {
     return true;
 }
 
+/// Indexes navigation IDs in order so each bookmark can resume at its own saved position.
+const VisitCounts* BrowsingHistory::ReadVisitCounts() {
+    if (!Open()) {
+        return nullptr;
+    }
+    const char* sql = "SELECT address,id,visited FROM visits WHERE id>?1 ORDER BY id";
+    sqlite3_stmt* statement = nullptr;
+    int result = sqlite3_prepare_v2(database, sql, -1, &statement, nullptr);
+    if (result == SQLITE_OK) {
+        result = sqlite3_bind_int64(statement, 1, counts.lastVisit);
+    }
+    if (result == SQLITE_OK) {
+        while ((result = sqlite3_step(statement)) == SQLITE_ROW) {
+            const wchar_t* address = static_cast<const wchar_t*>(sqlite3_column_text16(statement, 0));
+            if (!address) {
+                result = SQLITE_NOMEM;
+                break;
+            }
+            counts.lastVisit = sqlite3_column_int64(statement, 1);
+            VisitCounts::AddressVisits& visits = counts.byAddress[address];
+            visits.ids.push_back(counts.lastVisit);
+            visits.lastVisitTime = sqlite3_column_int64(statement, 2);
+        }
+    }
+    sqlite3_finalize(statement);
+    if (result != SQLITE_DONE) {
+        counts = VisitCounts{};
+        HistoryError(L"Read bookmark visit counts", result);
+        return nullptr;
+    }
+    return &counts;
+}
+
 /// Removes visits for this profile from storage and all its open viewers.
 bool BrowsingHistory::Clear() {
     if (!Open()) {
@@ -685,6 +716,7 @@ bool BrowsingHistory::Clear() {
         sqlite3_exec(database, "ROLLBACK", nullptr, nullptr, nullptr);
         return HistoryError(L"Clear browsing history", result);
     }
+    counts = VisitCounts{};
     Notify(true);
     return true;
 }
@@ -700,9 +732,9 @@ void BrowsingHistory::Detach(HWND viewer) {
 }
 
 /// Invalidates the views belonging to this profile.
-void BrowsingHistory::Notify(bool cleared) const {
+void BrowsingHistory::Notify(bool cleared, bool newVisit) const {
     for (HWND viewer : viewers) {
-        PostMessageW(viewer, HistoryChanged, cleared, 0);
+        PostMessageW(viewer, HistoryChanged, cleared, newVisit);
     }
 }
 
@@ -1013,6 +1045,7 @@ void HistoryForm::RefreshLanguage() {
         ListView_SetColumn(list, index, &column);
     }
     UpdateDates();
+    InvalidateRect(list, nullptr, FALSE);
     Layout();
 }
 
@@ -1043,9 +1076,9 @@ void HistoryForm::UpdateDates() {
         date.wYear = static_cast<WORD>(value / 10000);
         date.wMonth = static_cast<WORD>(value / 100 % 100);
         date.wDay = static_cast<WORD>(value % 100);
-        wchar_t caption[128] = {};
-        if (GetDateFormatEx(nullptr, DATE_SHORTDATE, &date, nullptr, caption, ARRAYSIZE(caption), nullptr)) {
-            HTREEITEM item = AddHistoryDay(dates, root, caption, value);
+        std::wstring caption = FormatLocalDateTime(date, false);
+        if (!caption.empty()) {
+            HTREEITEM item = AddHistoryDay(dates, root, caption.c_str(), value);
             if (value == day) {
                 selected = item;
             }
@@ -1154,12 +1187,9 @@ void HistoryForm::DisplayItem(NMLVDISPINFOW& info) {
         return;
     }
     if (item.iSubItem == 2) {
-        wchar_t date[128] = {};
-        wchar_t clock[128] = {};
-        GetDateFormatEx(nullptr, DATE_SHORTDATE, &entry.time, nullptr, date, ARRAYSIZE(date), nullptr);
-        GetTimeFormatEx(nullptr, 0, &entry.time, nullptr, clock, ARRAYSIZE(clock));
         if (item.pszText && item.cchTextMax > 0) {
-            _snwprintf_s(item.pszText, item.cchTextMax, _TRUNCATE, L"%s %s", date, clock);
+            std::wstring text = FormatLocalDateTime(entry.time);
+            wcsncpy_s(item.pszText, item.cchTextMax, text.c_str(), _TRUNCATE);
         }
         return;
     }

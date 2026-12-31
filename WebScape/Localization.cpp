@@ -68,7 +68,7 @@ static const InterfaceLocale INTERFACE_LOCALES[] = {
     InterfaceLocale{ L"bs-Latn-BA", L"Bosanski" },
     InterfaceLocale{ L"hr-HR", L"Hrvatski" },
     InterfaceLocale{ L"sl-SI", L"Slovenščina" },
-    InterfaceLocale{ L"cnr-ME", L"Crnogorski" },
+    InterfaceLocale{ L"sr-Latn-ME", L"Crnogorski" },
     InterfaceLocale{ L"be-BY", L"Беларуская" },
     InterfaceLocale{ L"bg-BG", L"Български" },
     InterfaceLocale{ L"mk-MK", L"Македонски" },
@@ -249,6 +249,18 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Aktualizovat (Ctrl+F5) · Zastavit aktualizaci (Esc)\r\n\r\nF5 načte strom ze souboru "
             L"bookmarks.xml. Ctrl+F5 aktualizuje názvy a adresy vybraných záložek podle údajů z webu. Esc "
             L"zruší probíhající úpravu nebo přetažení. Pokud není co rušit, zastaví aktualizaci.\r\n\r\n"
+            L"Záložku otevřete dvojklikem kamkoli na její řádek. Údaje ve sloupcích Počet návštěv a Poslední "
+            L"návštěva pocházejí z historie prohlížení daného profilu. WebScape je ukládá do souboru "
+            L"bookmarks.xml, takže zůstanou zachovány i po vymazání historie. Pokud čas poslední návštěvy "
+            L"není znám, zůstane příslušné pole prázdné. U složek jsou obě pole prázdná.\r\n\r\nSloupce "
+            L"Přidáno a Poslední aktualizace se vztahují na záložky i složky. Při přejmenování záložky, "
+            L"změně její adresy nebo úspěšné aktualizaci se změní čas poslední aktualizace záložky i složky, "
+            L"která ji obsahuje. Platí to i tehdy, když se při aktualizaci název ani adresa nezmění. Samotná "
+            L"návštěva stránky nemá na tento čas vliv. U složky se čas změní také při jejím přejmenování "
+            L"nebo přesunutí a při přidání či odebrání položky přímo v této složce.\r\n\r\nPokud ve starším "
+            L"souboru XML chybí datum vytvoření nebo poslední aktualizace, použije se datum a čas poslední "
+            L"změny souboru. Všechna data se zobrazují v místním čase a ve zvoleném jazyce rozhraní. Při "
+            L"exportu do XML se data i počty návštěv zachovají.\r\n\r\n"
             L"HISTORIE\r\nCtrl+Shift+H — Zobrazit celou historii\r\nCtrl+Shift+Del — Vymazat data\r\n"
             L"Ctrl+Shift+T — Obnovit zavřený panel\r\nHistorie → Naposledy zavřené panely\r\n\r\nSOUBORY, "
             L"STAHOVÁNÍ A TISK\r\nCtrl+O otevře místní soubor HTML a Ctrl+S uloží aktuální stránku. "
@@ -590,6 +602,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Import záložek z Firefoxu se nepodařil." },
         LocalizedText{ TXT_LINKS_ADDED, L"Počet přidaných odkazů: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Přidáno" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Poslední aktualizace" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Počet návštěv" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Poslední návštěva" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Import záložek" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Export záložek" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Aktualizovat" },
@@ -972,7 +988,17 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L".inetloc, .desktop\r\nEdit → Rename (F2) · Move · Delete (Del) · Remove Duplicates\r\nView → "
             L"Reload (F5) · Update (Ctrl+F5) · Stop Update (Esc)\r\n\r\nF5 reloads the tree from "
             L"bookmarks.xml. Ctrl+F5 updates the titles and addresses of selected bookmarks from the web. "
-            L"Esc cancels an edit or a drag in progress. Otherwise, it stops the update.\r\n\r\nHISTORY\r\n"
+            L"Esc cancels an edit or a drag in progress. Otherwise, it stops the update.\r\n\r\nDouble-click "
+            L"anywhere on a bookmark row to open it. Visit Count and Last Visit come from the profile's "
+            L"browsing history. WebScape saves both in bookmarks.xml, so clearing history keeps them. Last "
+            L"Visit stays blank when the visit time is unknown. Folders show neither visit field.\r\n\r\n"
+            L"Date Added and Last Updated apply to bookmarks and folders. Renaming a bookmark, changing its "
+            L"address, or successfully refreshing it updates both the bookmark and its containing folder. A "
+            L"refresh counts even when the title and address stay the same. Visiting the page leaves Last "
+            L"Updated unchanged. A folder's timestamp also changes when you rename or move it or add or "
+            L"remove a direct child.\r\n\r\nMissing creation or update dates in older XML files use the "
+            L"file's last modified time. All dates use local time and the selected interface language. XML "
+            L"exports preserve dates and counts.\r\n\r\nHISTORY\r\n"
             L"Ctrl+Shift+H — Show All History\r\nCtrl+Shift+Del — Clear Data\r\nCtrl+Shift+T — Reopen Closed "
             L"Tab\r\nHistory → Recently Closed Tabs\r\n\r\nFILES, DOWNLOADS AND PRINTING\r\nPress Ctrl+O to "
             L"open a local HTML file or Ctrl+S to save the current page. To download a file without opening "
@@ -1316,6 +1342,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"The Firefox bookmark backup could not be imported." },
         LocalizedText{ TXT_LINKS_ADDED, L"Links added:  " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Date Added" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Last Updated" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Visit Count" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Last Visit" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Import Bookmarks" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Bookmark export" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Update" },
@@ -1703,7 +1733,17 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L".inetloc, .desktop\r\nEdit → Rename (F2) · Move · Delete (Del) · Remove Duplicates\r\nView → "
             L"Reload (F5) · Update (Ctrl+F5) · Stop Update (Esc)\r\n\r\nF5 reloads the tree from "
             L"bookmarks.xml. Ctrl+F5 updates the titles and addresses of selected bookmarks from the web. "
-            L"Esc cancels an edit or a drag in progress. Otherwise, it stops the update.\r\n\r\nHISTORY\r\n"
+            L"Esc cancels an edit or a drag in progress. Otherwise, it stops the update.\r\n\r\nDouble-click "
+            L"anywhere on a bookmark row to open it. Visit Count and Last Visit come from the profile's "
+            L"browsing history. WebScape saves both in bookmarks.xml, so clearing history keeps them. Last "
+            L"Visit stays blank when the visit time is unknown. Folders show neither visit field.\r\n\r\n"
+            L"Date Added and Last Updated apply to bookmarks and folders. Renaming a bookmark, changing its "
+            L"address, or successfully refreshing it updates both the bookmark and its containing folder. A "
+            L"refresh counts even when the title and address stay the same. Visiting the page leaves Last "
+            L"Updated unchanged. A folder's timestamp also changes when you rename or move it or add or "
+            L"remove a direct child.\r\n\r\nMissing creation or update dates in older XML files use the "
+            L"file's last modified time. All dates use local time and the selected interface language. XML "
+            L"exports preserve dates and counts.\r\n\r\nHISTORY\r\n"
             L"Ctrl+Shift+H — Show All History\r\nCtrl+Shift+Del — Clear Data\r\nCtrl+Shift+T — Reopen Closed "
             L"Tab\r\nHistory → Recently Closed Tabs\r\n\r\nFILES, DOWNLOADS AND PRINTING\r\nPress Ctrl+O to "
             L"open a local HTML file or Ctrl+S to save the current page. To download a file without opening "
@@ -2047,6 +2087,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"The Firefox bookmark backup could not be imported." },
         LocalizedText{ TXT_LINKS_ADDED, L"Links added:  " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Date Added" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Last Updated" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Visit Count" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Last Visit" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Import Bookmarks" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Bookmark export" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Update" },
@@ -2434,7 +2478,17 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L".inetloc, .desktop\r\nEdit → Rename (F2) · Move · Delete (Del) · Remove Duplicates\r\nView → "
             L"Reload (F5) · Update (Ctrl+F5) · Stop Update (Esc)\r\n\r\nF5 reloads the tree from "
             L"bookmarks.xml. Ctrl+F5 updates the titles and addresses of selected bookmarks from the web. "
-            L"Esc cancels an edit or a drag in progress. Otherwise, it stops the update.\r\n\r\nHISTORY\r\n"
+            L"Esc cancels an edit or a drag in progress. Otherwise, it stops the update.\r\n\r\nDouble-click "
+            L"anywhere on a bookmark row to open it. Visit Count and Last Visit come from the profile's "
+            L"browsing history. WebScape saves both in bookmarks.xml, so clearing history keeps them. Last "
+            L"Visit stays blank when the visit time is unknown. Folders show neither visit field.\r\n\r\n"
+            L"Date Added and Last Updated apply to bookmarks and folders. Renaming a bookmark, changing its "
+            L"address, or successfully refreshing it updates both the bookmark and its containing folder. A "
+            L"refresh counts even when the title and address stay the same. Visiting the page leaves Last "
+            L"Updated unchanged. A folder's timestamp also changes when you rename or move it or add or "
+            L"remove a direct child.\r\n\r\nMissing creation or update dates in older XML files use the "
+            L"file's last modified time. All dates use local time and the selected interface language. XML "
+            L"exports preserve dates and counts.\r\n\r\nHISTORY\r\n"
             L"Ctrl+Shift+H — Show All History\r\nCtrl+Shift+Del — Clear Data\r\nCtrl+Shift+T — Reopen Closed "
             L"Tab\r\nHistory → Recently Closed Tabs\r\n\r\nFILES, DOWNLOADS AND PRINTING\r\nPress Ctrl+O to "
             L"open a local HTML file or Ctrl+S to save the current page. To download a file without opening "
@@ -2778,6 +2832,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"The Firefox bookmark backup could not be imported." },
         LocalizedText{ TXT_LINKS_ADDED, L"Links added:  " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Date Added" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Last Updated" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Visit Count" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Last Visit" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Import Bookmarks" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Bookmark export" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Update" },
@@ -3167,7 +3225,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Aktualisierung stoppen (Esc)\r\n\r\nF5 lädt den Baum aus bookmarks.xml neu. Ctrl+F5 ruft die "
             L"Titel und Adressen der ausgewählten Lesezeichen erneut aus dem Web ab. Esc bricht eine "
             L"laufende Bearbeitung oder einen Ziehvorgang ab. Andernfalls stoppt Esc die Aktualisierung.\r\n"
-            L"\r\nVERLAUF\r\nCtrl+Shift+H — Gesamte Chronik anzeigen\r\nCtrl+Shift+Del — Daten löschen\r\n"
+            L"\r\nMit einem Doppelklick an einer beliebigen Stelle in der Zeile öffnen Sie das Lesezeichen. "
+            L"Die Angaben in den Spalten „Besuche“ und „Letzter Besuch“ stammen aus dem Browserverlauf des "
+            L"Profils. WebScape speichert sie in bookmarks.xml, sodass sie beim Löschen des Verlaufs "
+            L"erhalten bleiben. Ist der Zeitpunkt des letzten Besuchs unbekannt, bleibt das Feld leer. Bei "
+            L"Ordnern bleiben beide Felder leer.\r\n\r\nDie Spalten „Hinzugefügt“ und „Zuletzt aktualisiert“ "
+            L"gelten für Lesezeichen und Ordner. Wenn Sie ein Lesezeichen umbenennen, seine Adresse ändern "
+            L"oder es erfolgreich aktualisieren, ändert sich der Zeitpunkt der letzten Aktualisierung für "
+            L"das Lesezeichen und den Ordner, in dem es liegt. Das gilt auch dann, wenn Titel und Adresse "
+            L"bei der Aktualisierung gleich bleiben. Ein Besuch der Seite ändert diesen Zeitpunkt nicht. Bei "
+            L"einem Ordner ändert er sich auch, wenn Sie den Ordner umbenennen oder verschieben oder direkt "
+            L"darin einen Eintrag hinzufügen oder entfernen.\r\n\r\nFehlt in einer älteren XML-Datei das "
+            L"Erstellungs- oder Aktualisierungsdatum, verwendet WebScape den Zeitpunkt der letzten "
+            L"Dateiänderung. Alle Zeitangaben erscheinen in Ortszeit und in der gewählten Sprache der "
+            L"Benutzeroberfläche. Beim XML-Export bleiben Datumsangaben und Besuchszahlen erhalten.\r\n\r\n"
+            L"VERLAUF\r\nCtrl+Shift+H — Gesamte Chronik anzeigen\r\nCtrl+Shift+Del — Daten löschen\r\n"
             L"Ctrl+Shift+T — Geschlossenen Tab wieder öffnen\r\nVerlauf → Kürzlich geschlossene Tabs\r\n\r\n"
             L"DATEI · DOWNLOADS\r\nCtrl+O öffnet eine HTML-Datei und Ctrl+S speichert die Seite. Mit Ctrl+P "
             L"drucken Sie die Seite. Klicken Sie mit der rechten Maustaste auf ein Bild oder einen Link, um "
@@ -3509,6 +3581,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Das Firefox-Lebenszeichen-Backup konnte nicht importiert werden." },
         LocalizedText{ TXT_LINKS_ADDED, L"Hinzugefügte Links: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Hinzugefügt" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Zuletzt aktualisiert" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Besuche" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Letzter Besuch" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Lesezeichenimport" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Lesezeichenexport" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Aktualisieren" },
@@ -3916,7 +3992,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"(F5) · Mettre à jour (Ctrl+F5) · Arrêter la mise à jour (Esc)\r\n\r\nF5 recharge "
             L"l’arborescence à partir de bookmarks.xml. Ctrl+F5 met à jour les titres et les adresses des "
             L"marque-pages sélectionnés à partir du Web. Esc annule la modification ou le glisser-déposer en "
-            L"cours. Sinon, Esc arrête la mise à jour.\r\n\r\nHISTORIQUE\r\nCtrl+Shift+H — Afficher "
+            L"cours. Sinon, Esc arrête la mise à jour.\r\n\r\nDouble-cliquez n’importe où sur la ligne d’un "
+            L"marque-page pour l’ouvrir. Les données des colonnes « Visites » et « Dernière visite » "
+            L"proviennent de l’historique de navigation du profil. WebScape les enregistre dans "
+            L"bookmarks.xml et les conserve même si vous effacez l’historique. Si la date de la dernière "
+            L"visite est inconnue, le champ reste vide. Pour les dossiers, les deux champs restent vides.\r\n"
+            L"\r\nLes colonnes « Ajouté le » et « Dernière mise à jour » concernent les marque-pages et les "
+            L"dossiers. Si vous renommez un marque-page, modifiez son adresse ou le mettez à jour avec "
+            L"succès, la date de dernière mise à jour change pour le marque-page et le dossier qui le "
+            L"contient. C’est le cas même si le titre et l’adresse restent identiques après la mise à jour. "
+            L"Consulter la page ne change pas cette date. Pour un dossier, la date change aussi si vous le "
+            L"renommez, le déplacez ou ajoutez ou supprimez un élément directement dans ce dossier.\r\n\r\n"
+            L"Si la date de création ou de mise à jour manque dans un ancien fichier XML, WebScape utilise "
+            L"la date et l’heure de la dernière modification du fichier. Les dates s’affichent à l’heure "
+            L"locale et dans la langue choisie pour l’interface. L’exportation au format XML conserve les "
+            L"dates et le nombre de visites.\r\n\r\nHISTORIQUE\r\nCtrl+Shift+H — Afficher "
             L"l’historique\r\nCtrl+Shift+Del — Effacer les données\r\nCtrl+Shift+T — Rouvrir l’onglet "
             L"fermé\r\nHistorique → Onglets récemment fermés\r\n\r\nFICHIER · TÉLÉCHARGEMENTS\r\nCtrl+O "
             L"ouvre un fichier HTML, Ctrl+S enregistre la page. Ctrl+P permet d’imprimer la page. Faites un "
@@ -4266,6 +4356,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"La sauvegarde du fichier de fichier Firefox n'a pas pu être importée." },
         LocalizedText{ TXT_LINKS_ADDED, L"Liens ajoutés : " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Ajouté le" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Dernière mise à jour" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Visites" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Dernière visite" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Importation des marque-pages" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Exportation des marque-pages" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Mettre à jour" },
@@ -4666,7 +4760,22 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"(Del) · Eliminar duplicados\r\nVer → Recargar (F5) · Actualizar (Ctrl+F5) · Detener "
             L"actualización (Esc)\r\n\r\nF5 vuelve a cargar el árbol desde bookmarks.xml. Ctrl+F5 actualiza "
             L"los títulos y las direcciones de los marcadores seleccionados con los datos de la web. Esc "
-            L"cancela la edición o el arrastre en curso. En otro caso, detiene la actualización.\r\n\r\n"
+            L"cancela la edición o el arrastre en curso. En otro caso, detiene la actualización.\r\n\r\nHaga "
+            L"doble clic en cualquier punto de la fila de un marcador para abrirlo. Los datos de las "
+            L"columnas «Visitas» y «Última visita» proceden del historial de navegación del perfil. WebScape "
+            L"los guarda en bookmarks.xml, por lo que se conservan aunque borre el historial. Si se "
+            L"desconoce cuándo se visitó la página por última vez, el campo «Última visita» queda en blanco. "
+            L"En las carpetas, ambos campos quedan en blanco.\r\n\r\nLas columnas «Fecha de adición» y "
+            L"«Última actualización» se aplican tanto a los marcadores como a las carpetas. Al cambiar el "
+            L"nombre o la dirección de un marcador o al actualizarlo correctamente, cambia la fecha de la "
+            L"última actualización del marcador y de la carpeta que lo contiene. Esto ocurre incluso si el "
+            L"título y la dirección siguen siendo los mismos tras la actualización. Visitar la página no "
+            L"altera esa fecha. La fecha de una carpeta también cambia si le cambia el nombre, la mueve o "
+            L"añade o elimina un elemento directamente en ella.\r\n\r\nSi en un archivo XML antiguo falta la "
+            L"fecha de creación o de actualización, WebScape utiliza la fecha y la hora de la última "
+            L"modificación del archivo. Todas las fechas se muestran en hora local y en el idioma "
+            L"seleccionado para la interfaz. Al exportar a XML se conservan las fechas y el número de "
+            L"visitas.\r\n\r\n"
             L"HISTORIAL\r\nCtrl+Shift+H — Mostrar todo el historial\r\nCtrl+Shift+Del — Borrar datos\r\n"
             L"Ctrl+Shift+T — Reabrir pestaña cerrada\r\nHistorial → Pestañas cerradas recientemente\r\n\r\n"
             L"ARCHIVO · DESCARGAS\r\nCtrl+O abre un archivo HTML, Ctrl+S guarda la página. Ctrl+P permite "
@@ -5011,6 +5120,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"No se pudo importar la copia de seguridad del marcador de Firefox." },
         LocalizedText{ TXT_LINKS_ADDED, L"Enlaces añadidos: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Fecha de adición" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Última actualización" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Visitas" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Última visita" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Importación de marcadores" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Exportación de marcadores" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Actualizar" },
@@ -5405,7 +5518,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Aggiorna (Ctrl+F5) · Interrompi aggiornamento (Esc)\r\n\r\nF5 ricarica l’albero da "
             L"bookmarks.xml. Ctrl+F5 aggiorna i titoli e gli indirizzi dei segnalibri selezionati con i dati "
             L"del Web. Esc annulla la modifica o il trascinamento in corso. In caso contrario, interrompe "
-            L"l’aggiornamento.\r\n\r\nCRONOLOGIA\r\nCtrl+Shift+H — Visualizza la cronologia\r\n"
+            L"l’aggiornamento.\r\n\r\nPer aprire un segnalibro, fare doppio clic in un punto qualsiasi della "
+            L"sua riga. I dati delle colonne «Visite» e «Ultima visita» provengono dalla cronologia di "
+            L"navigazione del profilo. WebScape li salva in bookmarks.xml e li conserva anche se si cancella "
+            L"la cronologia. Se non si conosce l’ora dell’ultima visita, il relativo campo rimane vuoto. Per "
+            L"le cartelle entrambi i campi rimangono vuoti.\r\n\r\nLe colonne «Data di aggiunta» e «Ultimo "
+            L"aggiornamento» riguardano sia i segnalibri sia le cartelle. Quando si rinomina un segnalibro, "
+            L"se ne modifica l’indirizzo o lo si aggiorna con successo, cambia la data dell’ultimo "
+            L"aggiornamento sia del segnalibro sia della cartella che lo contiene. Questo avviene anche se "
+            L"il titolo e l’indirizzo restano invariati dopo l’aggiornamento. Visitare la pagina non "
+            L"modifica la data. La data di una cartella cambia anche quando la si rinomina o la si sposta "
+            L"oppure si aggiunge o si rimuove un elemento direttamente al suo interno.\r\n\r\nSe in un "
+            L"vecchio file XML manca la data di creazione o di aggiornamento, WebScape usa la data e l’ora "
+            L"dell’ultima modifica del file. Tutte le date sono visualizzate nell’ora locale e nella lingua "
+            L"scelta per l’interfaccia. L’esportazione in XML conserva le date e il numero di visite.\r\n\r\n"
+            L"CRONOLOGIA\r\nCtrl+Shift+H — Visualizza la cronologia\r\n"
             L"Ctrl+Shift+Del — Cancella dati\r\nCtrl+Shift+T — Riapri scheda chiusa\r\nCronologia → Schede "
             L"chiuse di recente\r\n\r\nFILE · DOWNLOAD\r\nCtrl+O apre un file HTML, Ctrl+S salva la pagina. "
             L"Ctrl+P consente di stampare la pagina. Fai clic con il pulsante destro su un’immagine o un "
@@ -5750,6 +5877,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Il backup del segnale di riferimento Firefox non è stato possibile importare." },
         LocalizedText{ TXT_LINKS_ADDED, L"Collegamenti aggiunti: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Data di aggiunta" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Ultimo aggiornamento" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Visite" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Ultima visita" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Importazione dei segnalibri" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Esportazione dei segnalibri" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Aggiorna" },
@@ -6148,7 +6279,20 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"(Del) · Remover duplicados\r\nVer → Recarregar (F5) · Atualizar (Ctrl+F5) · Parar atualização "
             L"(Esc)\r\n\r\nF5 recarrega a árvore a partir de bookmarks.xml. Ctrl+F5 atualiza os títulos e "
             L"os endereços dos marcadores selecionados com dados da Web. Esc cancela a edição ou o "
-            L"arrastamento em curso. Caso contrário, para a atualização.\r\n\r\nHISTÓRICO\r\nCtrl+Shift+H "
+            L"arrastamento em curso. Caso contrário, para a atualização.\r\n\r\nFaça duplo clique em "
+            L"qualquer ponto da linha de um marcador para o abrir. Os dados das colunas «Visitas» e «Última "
+            L"visita» provêm do histórico de navegação do perfil. O WebScape guarda-os em bookmarks.xml, "
+            L"pelo que se mantêm mesmo que limpe o histórico. Se não se souber quando ocorreu a última "
+            L"visita, o respetivo campo fica em branco. Nas pastas, ambos os campos ficam em branco.\r\n\r\n"
+            L"As colunas «Data de adição» e «Última atualização» aplicam-se aos marcadores e às pastas. Se "
+            L"mudar o nome ou o endereço de um marcador ou se o atualizar com êxito, a data da última "
+            L"atualização muda tanto para o marcador como para a pasta que o contém. Isto acontece mesmo que "
+            L"o título e o endereço se mantenham após a atualização. Visitar a página não altera essa data. "
+            L"A data de uma pasta também muda se lhe mudar o nome, a mover ou adicionar ou remover um item "
+            L"diretamente nessa pasta.\r\n\r\nSe faltar a data de criação ou de atualização num ficheiro XML "
+            L"antigo, o WebScape utiliza a data e a hora da última alteração do ficheiro. Todas as datas são "
+            L"apresentadas à hora local e no idioma escolhido para a interface. A exportação para XML "
+            L"preserva as datas e o número de visitas.\r\n\r\nHISTÓRICO\r\nCtrl+Shift+H "
             L"— Mostrar todo o histórico\r\nCtrl+Shift+Del — Limpar dados\r\nCtrl+Shift+T — Reabrir "
             L"separador fechado\r\nHistórico → Separadores fechados recentemente\r\n\r\nFICHEIRO · "
             L"TRANSFERÊNCIAS\r\nCtrl+O abre um ficheiro HTML, Ctrl+S guarda a página. Use Ctrl+P para "
@@ -6492,6 +6636,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"O backup do marcador de Firefox não foi importado." },
         LocalizedText{ TXT_LINKS_ADDED, L"Ligações adicionadas: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Data de adição" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Última atualização" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Visitas" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Última visita" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Importação de marcadores" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Exportação de marcadores" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Atualizar" },
@@ -6876,7 +7024,20 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"duplikaty\r\nWidok → Wczytaj ponownie (F5) · Aktualizuj (Ctrl+F5) · Zatrzymaj aktualizację "
             L"(Esc)\r\n\r\nF5 ponownie wczytuje drzewo z pliku bookmarks.xml. Ctrl+F5 aktualizuje tytuły i "
             L"adresy zaznaczonych zakładek na podstawie danych z witryn. Esc anuluje edycję lub "
-            L"przeciąganie. Jeśli żadna z tych czynności nie trwa, zatrzymuje aktualizację.\r\n\r\n"
+            L"przeciąganie. Jeśli żadna z tych czynności nie trwa, zatrzymuje aktualizację.\r\n\r\nAby "
+            L"otworzyć zakładkę, kliknij dwukrotnie w dowolnym miejscu jej wiersza. Dane w kolumnach "
+            L"„Odwiedziny” i „Ostatnia wizyta” pochodzą z historii przeglądania w danym profilu. WebScape "
+            L"zapisuje je w pliku bookmarks.xml, dzięki czemu pozostają dostępne po wyczyszczeniu historii. "
+            L"Jeśli czas ostatniej wizyty jest nieznany, pole pozostaje puste. W przypadku folderów oba pola "
+            L"są puste.\r\n\r\nKolumny „Data dodania” i „Ostatnia aktualizacja” dotyczą zarówno zakładek, "
+            L"jak i folderów. Zmiana nazwy lub adresu zakładki oraz jej pomyślna aktualizacja zmieniają czas "
+            L"ostatniej aktualizacji zakładki i folderu, który ją zawiera. Dotyczy to również aktualizacji, "
+            L"po której tytuł i adres pozostają takie same. Samo odwiedzenie strony nie zmienia tego czasu. "
+            L"Czas aktualizacji folderu zmienia się także po zmianie jego nazwy, przeniesieniu go oraz "
+            L"dodaniu lub usunięciu elementu bezpośrednio w tym folderze.\r\n\r\nJeśli w starszym pliku XML "
+            L"brakuje daty utworzenia lub aktualizacji, WebScape używa daty i godziny ostatniej modyfikacji "
+            L"pliku. Wszystkie daty są wyświetlane według czasu lokalnego i w wybranym języku interfejsu. "
+            L"Eksport do pliku XML zachowuje daty i liczbę odwiedzin.\r\n\r\n"
             L"HISTORIA\r\nCtrl+Shift+H — Wyświetl całą historię\r\nCtrl+Shift+Del — Wyczyść dane\r\n"
             L"Ctrl+Shift+T — Otwórz ponownie zamkniętą kartę\r\nHistoria → Ostatnio zamknięte karty\r\n\r\n"
             L"PLIK · POBIERANIE PLIKÓW\r\nCtrl+O otwiera plik HTML, Ctrl+S zapisuje stronę. Ctrl+P pozwala "
@@ -7216,6 +7377,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Nie można było importować kopii zapasowej z zakładki Firefox." },
         LocalizedText{ TXT_LINKS_ADDED, L"Dodane odnośniki: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Data dodania" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Ostatnia aktualizacja" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Odwiedziny" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Ostatnia wizyta" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Import zakładek" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Eksport zakładek" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Aktualizuj" },
@@ -7604,7 +7769,19 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Zobraziť → Znovu načítať (F5) · Aktualizovať (Ctrl+F5) · Zastaviť aktualizáciu (Esc)\r\n\r\nF5 "
             L"znova načíta strom zo súboru bookmarks.xml. Ctrl+F5 aktualizuje názvy a adresy vybraných "
             L"záložiek podľa údajov z webu. Esc zruší prebiehajúcu úpravu alebo presúvanie myšou. Inak "
-            L"zastaví aktualizáciu.\r\n\r\nHISTÓRIA\r\nCtrl+Shift+H — Zobraziť celú históriu\r\n"
+            L"zastaví aktualizáciu.\r\n\r\nZáložku otvoríte dvojitým kliknutím kdekoľvek na jej riadku. "
+            L"Údaje v stĺpcoch Návštevy a Posledná návšteva pochádzajú z histórie prehliadania daného "
+            L"profilu. WebScape ich ukladá do súboru bookmarks.xml, takže sa zachovajú aj po vymazaní "
+            L"histórie. Ak čas poslednej návštevy nie je známy, príslušné pole zostane prázdne. Pri "
+            L"priečinkoch sú obe polia prázdne.\r\n\r\nStĺpce Pridané a Posledná aktualizácia sa vzťahujú na "
+            L"záložky aj priečinky. Pri premenovaní záložky, zmene jej adresy alebo úspešnej aktualizácii sa "
+            L"zmení čas poslednej aktualizácie záložky aj priečinka, ktorý ju obsahuje. Platí to aj vtedy, "
+            L"keď sa pri aktualizácii nezmení názov ani adresa. Samotná návšteva stránky tento čas nezmení. "
+            L"Pri priečinku sa čas zmení aj vtedy, keď ho premenujete alebo presuniete, pridáte položku "
+            L"priamo doň alebo ju z neho odstránite.\r\n\r\nAk v staršom súbore XML chýba dátum vytvorenia "
+            L"alebo poslednej aktualizácie, použije sa dátum a čas poslednej zmeny súboru. Všetky dátumy sa "
+            L"zobrazujú v miestnom čase a vo vybratom jazyku rozhrania. Pri exporte do XML sa dátumy aj "
+            L"počty návštev zachovajú.\r\n\r\nHISTÓRIA\r\nCtrl+Shift+H — Zobraziť celú históriu\r\n"
             L"Ctrl+Shift+Del — Vymazať údaje\r\nCtrl+Shift+T — Znovu otvoriť zatvorenú kartu\r\nHistória → "
             L"Nedávno zatvorené karty\r\n\r\nSÚBOR · SPRÁVCA SŤAHOVANIA SÚBOROV\r\nCtrl+O otvorí súbor HTML, "
             L"Ctrl+S uloží stránku. Pomocou Ctrl+P vytlačíte stránku. Ak chcete uložiť obrázok alebo cieľ "
@@ -7941,6 +8118,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Záložník pre záložky Firefox sa nemohol dovážať." },
         LocalizedText{ TXT_LINKS_ADDED, L"Pridané odkazy: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Pridané" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Posledná aktualizácia" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Návštevy" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Posledná návšteva" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Import záložiek" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Export záložiek" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Aktualizovať" },
@@ -8315,7 +8496,19 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"(F5) · Opdater (Ctrl+F5) · Stop opdatering (Esc)\r\n\r\nF5 genindlæser træet fra "
             L"bookmarks.xml. Ctrl+F5 opdaterer de valgte bogmærkers titler og adresser med oplysninger fra "
             L"nettet. Esc annullerer en igangværende redigering eller trækhandling. Ellers stopper Esc "
-            L"opdateringen.\r\n\r\nHISTORIK\r\nCtrl+Shift+H — Vis al historik\r\nCtrl+Shift+Del — Ryd "
+            L"opdateringen.\r\n\r\nDobbeltklik et vilkårligt sted på rækken for at åbne et bogmærke. "
+            L"Oplysningerne i kolonnerne Besøg og Seneste besøg kommer fra profilens browserhistorik. "
+            L"WebScape gemmer dem i bookmarks.xml, så de bevares, når du rydder historikken. Hvis "
+            L"tidspunktet for det seneste besøg er ukendt, er feltet tomt. For mapper er begge felter tomme."
+            L"\r\n\r\nKolonnerne Tilføjet og Senest opdateret gælder både bogmærker og mapper. Når du "
+            L"omdøber et bogmærke, ændrer dets adresse eller opdaterer det med succes, ændres tidspunktet "
+            L"for den seneste opdatering af både bogmærket og den mappe, det ligger i. Det gælder også, hvis "
+            L"titlen og adressen er uændrede efter opdateringen. Et besøg på siden ændrer ikke tidspunktet. "
+            L"Tidspunktet for en mappe ændres også, når du omdøber eller flytter den eller tilføjer eller "
+            L"fjerner et element direkte i mappen.\r\n\r\nHvis en ældre XML-fil mangler en oprettelses- "
+            L"eller opdateringsdato, bruger WebScape det tidspunkt, hvor filen sidst blev ændret. Alle "
+            L"datoer vises i lokal tid og på det valgte grænsefladesprog. Ved eksport til XML bevares datoer "
+            L"og besøgstal.\r\n\r\nHISTORIK\r\nCtrl+Shift+H — Vis al historik\r\nCtrl+Shift+Del — Ryd "
             L"data\r\nCtrl+Shift+T — Genåbn lukket faneblad\r\nHistorik → Senest lukkede faneblade\r\n\r\n"
             L"FILER · FILHENTNING\r\nCtrl+O åbner en HTML-fil, Ctrl+S gemmer siden. Brug Ctrl+P til at "
             L"udskrive siden. Højreklik på et billede eller et link for at gemme billedet eller filen, som "
@@ -8651,6 +8844,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Firefox-bogmærket backup kunne ikke importeres." },
         LocalizedText{ TXT_LINKS_ADDED, L"Tilføjede links: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Tilføjet" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Senest opdateret" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Besøg" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Seneste besøg" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Import af bogmærker" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Eksport af bogmærker" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Opdater" },
@@ -9030,7 +9227,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Päivitä (Ctrl+F5) · Pysäytä päivitys (Esc)\r\n\r\nF5 lataa puun uudelleen "
             L"bookmarks.xml-tiedostosta. Ctrl+F5 päivittää valittujen kirjanmerkkien otsikot ja osoitteet "
             L"verkosta. Esc peruuttaa meneillään olevan muokkauksen tai vetämisen. Muussa tapauksessa Esc "
-            L"pysäyttää päivityksen.\r\n\r\nHISTORIA\r\nCtrl+Shift+H — Näytä sivuhistoria\r\nCtrl+Shift+Del "
+            L"pysäyttää päivityksen.\r\n\r\nAvaa kirjanmerkki kaksoisnapsauttamalla mitä tahansa kohtaa sen "
+            L"rivillä. Käynnit- ja Viimeisin käynti -sarakkeiden tiedot ovat peräisin profiilin "
+            L"selaushistoriasta. WebScape tallentaa ne bookmarks.xml-tiedostoon, joten ne säilyvät, vaikka "
+            L"tyhjennät selaushistorian. Jos viimeisimmän käynnin ajankohtaa ei tiedetä, kenttä jää "
+            L"tyhjäksi. Kansioiden kohdalla molemmat kentät ovat tyhjiä.\r\n\r\nLisätty- ja Päivitetty "
+            L"viimeksi -sarakkeet koskevat sekä kirjanmerkkejä että kansioita. Kun nimeät kirjanmerkin "
+            L"uudelleen, muutat sen osoitetta tai päivität sen onnistuneesti, sekä kirjanmerkin että sen "
+            L"sisältävän kansion päivitysaika muuttuu. Näin käy myös silloin, kun otsikko ja osoite säilyvät "
+            L"päivityksessä ennallaan. Pelkkä käynti sivulla ei muuta päivitysaikaa. Kansion päivitysaika "
+            L"muuttuu myös, kun nimeät kansion uudelleen, siirrät sen, lisäät kohteen suoraan kansioon tai "
+            L"poistat kohteen suoraan kansiosta.\r\n\r\nJos vanhasta XML-tiedostosta puuttuu luonti- tai "
+            L"päivitysaika, WebScape käyttää tiedoston viimeisintä muokkausaikaa. Päivämäärät ja kellonajat "
+            L"näkyvät paikallisessa ajassa ja valitulla käyttöliittymän kielellä. Vienti XML-muotoon "
+            L"säilyttää päivämäärät ja käyntimäärät.\r\n\r\n"
+            L"HISTORIA\r\nCtrl+Shift+H — Näytä sivuhistoria\r\nCtrl+Shift+Del "
             L"— Poista tiedot\r\nCtrl+Shift+T — Avaa suljettu välilehti uudelleen\r\nHistoria → Suljetut "
             L"välilehdet\r\n\r\nTIEDOSTO · LATAUKSET\r\nCtrl+O avaa HTML-tiedoston, Ctrl+S tallentaa sivun. "
             L"Tulosta sivu painamalla Ctrl+P. Tallenna kuva tai linkin kohde napsauttamalla kuvaa tai "
@@ -9370,6 +9581,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Firefox-siirtokirjan varmuuskopiointia ei voitu tuoda." },
         LocalizedText{ TXT_LINKS_ADDED, L"Lisättyjä linkkejä: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Lisätty" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Päivitetty viimeksi" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Käynnit" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Viimeisin käynti" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Kirjanmerkkien tuonti" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Kirjanmerkkien vienti" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Päivitä" },
@@ -9747,7 +9962,20 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"tvítekningar\r\nSkoða → Endurhlaða (F5) · Uppfæra (Ctrl+F5) · Stöðva uppfærslu (Esc)\r\n\r\nF5 "
             L"endurhleður tréð úr bookmarks.xml. Ctrl+F5 uppfærir heiti og vistföng valinna bókamerkja með "
             L"gögnum af vefnum. Esc hættir við breytingu eða drátt sem stendur yfir. Annars stöðvar Esc "
-            L"uppfærsluna.\r\n\r\nFERILL\r\nCtrl+Shift+H — Skoða alla ferla\r\nCtrl+Shift+Del — Hreinsa "
+            L"uppfærsluna.\r\n\r\nTvísmelltu hvar sem er á línu bókamerkis til að opna það. Upplýsingarnar í "
+            L"dálkunum Heimsóknir og Síðasta heimsókn koma úr vafraferli notandasniðsins. WebScape vistar "
+            L"þær í skránni bookmarks.xml svo þær haldast þótt þú hreinsir ferilinn. Ef ekki er vitað hvenær "
+            L"síðan var síðast heimsótt er reiturinn auður. Báðir reitirnir eru auðir fyrir möppur.\r\n\r\n"
+            L"Dálkarnir Bætt við og Síðast uppfært eiga bæði við um bókamerki og möppur. Þegar þú breytir "
+            L"heiti eða vistfangi bókamerkis eða uppfærir það með góðum árangri breytist tími síðustu "
+            L"uppfærslu bæði fyrir bókamerkið og möppuna sem það er í. Þetta á líka við þótt heiti og "
+            L"vistfang haldist óbreytt við uppfærsluna. Tíminn breytist ekki þegar þú heimsækir síðuna. Tími "
+            L"síðustu uppfærslu möppu breytist einnig þegar þú endurnefnir hana, færir hana, bætir atriði "
+            L"beint í hana eða fjarlægir atriði beint úr henni.\r\n\r\nEf stofn- eða uppfærsludagsetningu "
+            L"vantar í eldri XML-skrá notar WebScape tímann þegar skránni var síðast breytt. Allar "
+            L"dagsetningar og tímasetningar birtast miðað við staðartíma og á því tungumáli sem valið er "
+            L"fyrir viðmótið. Dagsetningar og fjöldi heimsókna varðveitast við útflutning í XML.\r\n\r\n"
+            L"FERILL\r\nCtrl+Shift+H — Skoða alla ferla\r\nCtrl+Shift+Del — Hreinsa "
             L"gögn\r\nCtrl+Shift+T — Opna lokaðan flipa aftur\r\nFerill → Nýlega lokaðir flipar\r\n\r\nSKRÁ "
             L"· NIÐURHAL\r\nCtrl+O opnar HTML-skrá, Ctrl+S vistar síðuna. Notaðu Ctrl+P til að prenta "
             L"síðuna. Hægrismelltu á mynd eða tengil til að vista myndina eða skrána sem tengillinn vísar "
@@ -10080,6 +10308,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Var ekki hægt að flytja inn Firefox bókmenntaskrifninu." },
         LocalizedText{ TXT_LINKS_ADDED, L"Tenglar sem bætt var við: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Bætt við" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Síðast uppfært" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Heimsóknir" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Síðasta heimsókn" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Innflutningur bókamerkja" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Útflutningur bókamerkja" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Uppfæra" },
@@ -10454,7 +10686,19 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"duplikater\r\nVis → Last inn på nytt (F5) · Oppdater (Ctrl+F5) · Stopp oppdatering (Esc)\r\n"
             L"\r\nF5 laster inn treet på nytt fra bookmarks.xml. Ctrl+F5 oppdaterer titlene og adressene "
             L"til valgte bokmerker med data fra nettet. Esc avbryter en pågående redigering eller "
-            L"draoperasjon. Ellers stopper Esc oppdateringen.\r\n\r\nHISTORIKK\r\nCtrl+Shift+H — Vis all "
+            L"draoperasjon. Ellers stopper Esc oppdateringen.\r\n\r\nDobbeltklikk hvor som helst på raden "
+            L"til et bokmerke for å åpne det. Opplysningene i kolonnene Besøk og Siste besøk kommer fra "
+            L"nettleserhistorikken til profilen. WebScape lagrer dem i bookmarks.xml, slik at de beholdes "
+            L"når du sletter historikken. Hvis tidspunktet for siste besøk er ukjent, er feltet tomt. For "
+            L"mapper er begge feltene tomme.\r\n\r\nKolonnene Lagt til og Sist oppdatert gjelder både "
+            L"bokmerker og mapper. Når du gir et bokmerke nytt navn, endrer adressen eller fullfører en "
+            L"oppdatering av bokmerket, endres tidspunktet for siste oppdatering av både bokmerket og mappen "
+            L"det ligger i. Det gjelder også når tittelen og adressen er uendret etter oppdateringen. Et "
+            L"besøk på siden endrer ikke tidspunktet. Tidspunktet for en mappe endres også når du gir den "
+            L"nytt navn, flytter den eller legger til eller fjerner et element direkte i mappen.\r\n\r\nHvis "
+            L"en eldre XML-fil mangler en opprettelses- eller oppdateringsdato, bruker WebScape tidspunktet "
+            L"da filen sist ble endret. Alle datoer vises i lokal tid og på det valgte grensesnittspråket. "
+            L"Datoer og besøkstall beholdes ved eksport til XML.\r\n\r\nHISTORIKK\r\nCtrl+Shift+H — Vis all "
             L"historikk\r\nCtrl+Shift+Del — Slett data\r\nCtrl+Shift+T — Gjenåpne lukket fane\r\nHistorikk → "
             L"Nylig lukkede faner\r\n\r\nFIL · NEDLASTINGER\r\nCtrl+O åpner en HTML-fil, Ctrl+S lagrer "
             L"siden. Bruk Ctrl+P for å skrive ut siden. Høyreklikk på et bilde eller en lenke for å lagre "
@@ -10792,6 +11036,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Firefox-bokmerkebakken kunne ikke importeres." },
         LocalizedText{ TXT_LINKS_ADDED, L"Lenker lagt til: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Lagt til" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Sist oppdatert" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Besøk" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Siste besøk" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Import av bokmerker" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Eksport av bokmerker" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Oppdater" },
@@ -11168,7 +11416,19 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"(F5) · Uppdatera (Ctrl+F5) · Stoppa uppdatering (Esc)\r\n\r\nF5 läser in trädet på nytt från "
             L"bookmarks.xml. Ctrl+F5 uppdaterar de markerade bokmärkenas titlar och adresser med uppgifter "
             L"från webben. Esc avbryter pågående redigering eller dragning. Annars stoppar Esc "
-            L"uppdateringen.\r\n\r\nHISTORIK\r\nCtrl+Shift+H — Visa all historik\r\nCtrl+Shift+Del — Rensa "
+            L"uppdateringen.\r\n\r\nDubbelklicka var som helst på raden för ett bokmärke för att öppna det. "
+            L"Uppgifterna i kolumnerna Besök och Senaste besök hämtas från profilens webbhistorik. WebScape "
+            L"sparar dem i bookmarks.xml så att de finns kvar när du rensar historiken. Om tiden för det "
+            L"senaste besöket är okänd är fältet tomt. För mappar är båda fälten tomma.\r\n\r\nKolumnerna "
+            L"Tillagd och Senast uppdaterad gäller både bokmärken och mappar. När du byter namn på ett "
+            L"bokmärke, ändrar dess adress eller genomför en lyckad uppdatering ändras tiden för den senaste "
+            L"uppdateringen av både bokmärket och mappen där det ligger. Det gäller även om titeln och "
+            L"adressen är oförändrade efter uppdateringen. Ett besök på sidan ändrar inte tiden. Tiden för "
+            L"en mapp ändras också när du byter namn på den, flyttar den eller lägger till eller tar bort "
+            L"ett objekt direkt i mappen.\r\n\r\nOm ett datum för skapande eller uppdatering saknas i en "
+            L"äldre XML-fil använder WebScape den tidpunkt då filen senast ändrades. Alla datum visas i "
+            L"lokal tid och på det valda gränssnittsspråket. Datum och antal besök bevaras vid export till "
+            L"XML.\r\n\r\nHISTORIK\r\nCtrl+Shift+H — Visa all historik\r\nCtrl+Shift+Del — Rensa "
             L"data\r\nCtrl+Shift+T — Öppna stängd flik igen\r\nHistorik → Nyligen stängda flikar\r\n\r\n"
             L"ARKIV · FILHÄMTAREN\r\nCtrl+O öppnar en HTML-fil, Ctrl+S sparar sidan. Skriv ut sidan med "
             L"Ctrl+P. Högerklicka på en bild eller länk för att spara bilden eller filen som länken pekar "
@@ -11504,6 +11764,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Firefox-bokmärken kunde inte importeras." },
         LocalizedText{ TXT_LINKS_ADDED, L"Tillagda länkar: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Tillagd" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Senast uppdaterad" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Besök" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Senaste besök" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Import av bokmärken" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Export av bokmärken" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Uppdatera" },
@@ -11877,7 +12141,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"yükle (F5) · Güncelle (Ctrl+F5) · Güncellemeyi durdur (Esc)\r\n\r\nF5, ağacı bookmarks.xml "
             L"dosyasından yeniden yükler. Ctrl+F5, seçili yer imlerinin başlıklarını ve adreslerini web’den "
             L"alınan bilgilerle günceller. Esc, devam eden düzenleme veya sürükleme işlemini iptal eder. "
-            L"Böyle bir işlem yoksa güncellemeyi durdurur.\r\n\r\nGEÇMİŞ\r\nCtrl+Shift+H — Tüm geçmişi "
+            L"Böyle bir işlem yoksa güncellemeyi durdurur.\r\n\r\nBir yer imini açmak için satırında "
+            L"herhangi bir yere çift tıklayın. Ziyaretler ve Son ziyaret sütunlarındaki bilgiler profilin "
+            L"tarama geçmişinden alınır. WebScape bu bilgileri bookmarks.xml dosyasına kaydettiği için "
+            L"geçmişi temizlediğinizde de bilgiler korunur. Son ziyaretin zamanı bilinmiyorsa Son ziyaret "
+            L"alanı boş kalır. Klasörlerde her iki alan da boştur.\r\n\r\nEklenme tarihi ve Son güncelleme "
+            L"sütunları hem yer imleri hem de klasörler için geçerlidir. Bir yer iminin adını veya adresini "
+            L"değiştirdiğinizde ya da yer imini başarıyla güncellediğinizde hem yer iminin hem de bulunduğu "
+            L"klasörün son güncelleme zamanı değişir. Güncelleme sonucunda başlık ve adres aynı kalsa bile "
+            L"bu zaman değişir. Sayfayı ziyaret etmek güncelleme zamanını etkilemez. Bir klasörü yeniden "
+            L"adlandırdığınızda veya taşıdığınızda, doğrudan o klasöre bir öğe eklediğinizde ya da klasörden "
+            L"bir öğe kaldırdığınızda da klasörün güncelleme zamanı değişir.\r\n\r\nEski bir XML dosyasında "
+            L"oluşturulma veya güncelleme tarihi eksikse WebScape dosyanın son değiştirilme zamanını "
+            L"kullanır. Tüm tarihler yerel saate göre ve seçilen arayüz dilinde gösterilir. XML biçiminde "
+            L"dışa aktarma işlemi tarihleri ve ziyaret sayılarını korur.\r\n\r\n"
+            L"GEÇMİŞ\r\nCtrl+Shift+H — Tüm geçmişi "
             L"göster\r\nCtrl+Shift+Del — Verileri temizle\r\nCtrl+Shift+T — Kapatılan Sekmeyi Yeniden Aç\r\n"
             L"Geçmiş → Son kapatılan sekmeler\r\n\r\nDOSYA · İNDİRİLENLER\r\nCtrl+O HTML dosyası açar, "
             L"Ctrl+S sayfayı kaydeder. Sayfayı yazdırmak için Ctrl+P tuşlarına basın. Resmi veya bağlantının "
@@ -12212,6 +12490,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Firefox kaynak yedeklemeyi içeriye aktarılamadı." },
         LocalizedText{ TXT_LINKS_ADDED, L"Eklenen bağlantılar: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Eklenme tarihi" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Son güncelleme" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Ziyaretler" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Son ziyaret" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Yer imlerini içe aktarma" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Yer imlerini dışa aktarma" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Güncelle" },
@@ -12581,7 +12863,20 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Eemalda duplikaadid\r\nVaade → Laadi uuesti (F5) · Uuenda (Ctrl+F5) · Peata uuendamine "
             L"(Esc)\r\n\r\nF5 laadib puu uuesti failist bookmarks.xml. Ctrl+F5 uuendab valitud järjehoidjate "
             L"pealkirju ja aadresse veebist saadud andmetega. Esc tühistab poolelioleva muutmise või "
-            L"lohistamise. Muul juhul peatab Esc uuendamise.\r\n\r\nAJALUGU\r\nCtrl+Shift+H — Näita kogu "
+            L"lohistamise. Muul juhul peatab Esc uuendamise.\r\n\r\nJärjehoidja avamiseks tee topeltklõps "
+            L"selle rea mis tahes kohas. Veergude „Külastusi“ ja „Viimane külastus“ andmed pärinevad "
+            L"profiili sirvimisajaloost. WebScape salvestab need faili bookmarks.xml, nii et need säilivad "
+            L"ka pärast ajaloo kustutamist. Kui viimase külastuse aeg pole teada, jääb vastav väli tühjaks. "
+            L"Kaustade puhul on mõlemad väljad tühjad.\r\n\r\nVeerud „Lisatud“ ja „Viimati uuendatud“ "
+            L"kehtivad nii järjehoidjate kui ka kaustade kohta. Kui muudad järjehoidja nime või aadressi või "
+            L"uuendad järjehoidjat edukalt, muutub nii järjehoidja kui ka seda sisaldava kausta viimase "
+            L"uuendamise aeg. See kehtib ka siis, kui pealkiri ja aadress jäävad uuendamisel samaks. Lehe "
+            L"külastamine uuendamise aega ei muuda. Kausta uuendamise aeg muutub ka siis, kui muudad kausta "
+            L"nime, teisaldad kausta, lisad üksuse otse sellesse kausta või eemaldad üksuse otse sellest "
+            L"kaustast.\r\n\r\nKui vanemas XML-failis puudub loomise või uuendamise kuupäev, kasutab "
+            L"WebScape faili viimase muutmise aega. Kõik kuupäevad kuvatakse kohaliku aja järgi ja valitud "
+            L"kasutajaliidese keeles. XML-vormingusse eksportimisel säilivad kuupäevad ja külastuste arvud."
+            L"\r\n\r\nAJALUGU\r\nCtrl+Shift+H — Näita kogu "
             L"ajalugu\r\nCtrl+Shift+Del — Kustuta andmed\r\nCtrl+Shift+T — Ava suletud kaart uuesti\r\n"
             L"Ajalugu → Hiljuti suletud kaardid\r\n\r\nFAIL · ALLALAADIMISED\r\nCtrl+O avab HTML-faili, "
             L"Ctrl+S salvestab lehe. Lehe printimiseks vajuta Ctrl+P. Pildi või lingi sihtfaili "
@@ -12917,6 +13212,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Firefox'i raamatupidava varundust ei saanud importida." },
         LocalizedText{ TXT_LINKS_ADDED, L"Lisatud linke: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Lisatud" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Viimati uuendatud" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Külastusi" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Viimane külastus" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Järjehoidjate import" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Järjehoidjate eksport" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Uuenda" },
@@ -13299,6 +13598,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"an nuashonrú (Esc)\r\n\r\nAthlódálann F5 an crann ó bookmarks.xml. Nuashonraíonn Ctrl+F5 "
             L"teidil agus seoltaí na leabharmharcanna roghnaithe le sonraí ón nGréasán. Cealaíonn Esc "
             L"eagarthóireacht nó tarraingt atá ar siúl. Seachas sin, stopann Esc an nuashonrú.\r\n\r\n"
+            L"Cliceáil faoi dhó áit ar bith ar ró leabharmhairc chun é a oscailt. Is ó stair bhrabhsála na "
+            L"próifíle a thagann na sonraí sna colúin Cuairteanna agus Cuairt dheireanach. Sábhálann "
+            L"WebScape iad in bookmarks.xml, mar sin coinnítear iad fiú má ghlanann tú an stair. Mura bhfuil "
+            L"am na cuairte deireanaí ar eolas, fágtar an réimse sin bán. Bíonn an dá réimse bán i gcás "
+            L"fillteán.\r\n\r\nBaineann na colúin Dáta curtha leis agus Nuashonrú deireanach le "
+            L"leabharmharcanna agus le fillteáin araon. Má athraíonn tú ainm nó seoladh leabharmhairc nó má "
+            L"éiríonn leat é a nuashonrú, athraíonn am an nuashonraithe dheireanaigh don leabharmharc agus "
+            L"don fhillteán ina bhfuil sé. Tarlaíonn sé seo fiú má fhanann an teideal agus an seoladh mar a "
+            L"bhí siad tar éis an nuashonraithe. Ní athraíonn an t-am sin nuair a thugann tú cuairt ar an "
+            L"leathanach. Athraíonn am nuashonraithe fillteáin freisin má athainmníonn tú é, má bhogann tú "
+            L"é, má chuireann tú mír go díreach ann nó má bhaineann tú mír go díreach as.\r\n\r\nMá tá dáta "
+            L"cruthaithe nó nuashonraithe ar iarraidh i seanchomhad XML, úsáideann WebScape an dáta agus an "
+            L"t-am a athraíodh an comhad go deireanach. Taispeántar na dátaí go léir de réir an ama áitiúil "
+            L"agus i dteanga roghnaithe an chomhéadain. Coinnítear na dátaí agus líon na gcuairteanna nuair "
+            L"a easpórtálann tú go XML.\r\n\r\n"
             L"STAIR\r\nCtrl+Shift+H — Taispeáin an Stair Iomlán\r\nCtrl+Shift+Del — Glan sonraí\r\n"
             L"Ctrl+Shift+T — Athoscail an cluaisín dúnta\r\nStair → Cluaisíní a Dúnadh Le Déanaí\r\n\r\n"
             L"COMHAD · ÍOSLÓDÁLACHA\r\nOsclaíonn Ctrl+O comhad HTML, sábhálann Ctrl+S an leathanach. Brúigh "
@@ -13643,6 +13957,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Ní raibh an t-ardúbhall leabharmharc Firefox in ann a allmhairí." },
         LocalizedText{ TXT_LINKS_ADDED, L"Naisc curtha leis: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Dáta curtha leis" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Nuashonrú deireanach" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Cuairteanna" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Cuairt dheireanach" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Iompórtáil leabharmharcanna" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Easpórtáil leabharmharcanna" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Nuashonraigh" },
@@ -14039,7 +14357,20 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Pašalinti dublikatus\r\nRodymas → Įkelti iš naujo (F5) · Atnaujinti (Ctrl+F5) · Stabdyti "
             L"atnaujinimą (Esc)\r\n\r\nF5 iš naujo įkelia medį iš failo bookmarks.xml. Ctrl+F5 pagal "
             L"svetainių duomenis atnaujina pažymėtų adresyno įrašų pavadinimus ir adresus. Esc atšaukia "
-            L"vykstantį redagavimą arba vilkimą. Kitu atveju Esc sustabdo atnaujinimą.\r\n\r\nISTORIJA\r\n"
+            L"vykstantį redagavimą arba vilkimą. Kitu atveju Esc sustabdo atnaujinimą.\r\n\r\nNorėdami "
+            L"atverti adresyno įrašą, dukart spustelėkite bet kurią jo eilutės vietą. Stulpelių "
+            L"„Apsilankymai“ ir „Paskutinis apsilankymas“ duomenys gaunami iš profilio naršymo istorijos. "
+            L"WebScape juos įrašo į failą bookmarks.xml, todėl jie išlieka ir išvalius istoriją. Jei "
+            L"paskutinio apsilankymo laikas nežinomas, atitinkamas laukas lieka tuščias. Aplankų eilutėse "
+            L"abu laukai tušti.\r\n\r\nStulpeliai „Pridėta“ ir „Paskutinis naujinimas“ taikomi ir adresyno "
+            L"įrašams, ir aplankams. Pervadinus adresyno įrašą, pakeitus jo adresą arba sėkmingai jį "
+            L"atnaujinus, pasikeičia ir įrašo, ir aplanko, kuriame jis yra, paskutinio naujinimo laikas. "
+            L"Taip nutinka net tada, kai atnaujinus įrašą pavadinimas ir adresas nepasikeičia. Apsilankius "
+            L"puslapyje naujinimo laikas nesikeičia. Aplanko naujinimo laikas taip pat pasikeičia jį "
+            L"pervadinus ar perkėlus, pridėjus elementą tiesiai į šį aplanką arba pašalinus elementą tiesiai "
+            L"iš jo.\r\n\r\nJei senesniame XML faile trūksta sukūrimo arba naujinimo datos, WebScape naudoja "
+            L"paskutinio failo keitimo datą ir laiką. Visos datos rodomos vietos laiku ir pasirinkta sąsajos "
+            L"kalba. Eksportuojant į XML išsaugomos datos ir apsilankymų skaičius.\r\n\r\nISTORIJA\r\n"
             L"Ctrl+Shift+H — Rodyti visą žurnalą\r\nCtrl+Shift+Del — Išvalyti duomenis\r\nCtrl+Shift+T — "
             L"Atverti užvertą kortelę\r\nIstorija → Paskiausiai užvertos kortelės\r\n\r\nFAILAS · "
             L"ATSIUNTIMAI\r\nCtrl+O atveria HTML failą, Ctrl+S įrašo puslapį. Puslapį spausdinkite paspaudę "
@@ -14378,6 +14709,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"\"Firefox\" knygų žymeklių atsarginę kopiją negalima importuoti." },
         LocalizedText{ TXT_LINKS_ADDED, L"Pridėta nuorodų: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Pridėta" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Paskutinis naujinimas" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Apsilankymai" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Paskutinis apsilankymas" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Adresyno importas" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Adresyno eksportas" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Atnaujinti" },
@@ -14759,7 +15094,20 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Atjaunināt (Ctrl+F5) · Apturēt atjaunināšanu (Esc)\r\n\r\nF5 atkārtoti ielādē koku no datnes "
             L"bookmarks.xml. Ctrl+F5 atjaunina atlasīto grāmatzīmju nosaukumus un adreses, izmantojot vietņu "
             L"datus. Esc atceļ iesākto rediģēšanu vai vilkšanu. Pretējā gadījumā Esc aptur atjaunināšanu.\r\n"
-            L"\r\nVĒSTURE\r\nCtrl+Shift+H — Parādīt visu vēsturi\r\nCtrl+Shift+Del — Notīrīt datus\r\n"
+            L"\r\nLai atvērtu grāmatzīmi, veiciet dubultklikšķi jebkurā vietā tās rindā. Kolonnu "
+            L"“Apmeklējumi” un “Pēdējais apmeklējums” dati tiek iegūti no profila pārlūkošanas vēstures. "
+            L"WebScape tos saglabā datnē bookmarks.xml, tāpēc tie saglabājas arī pēc vēstures notīrīšanas. "
+            L"Ja pēdējā apmeklējuma laiks nav zināms, attiecīgais lauks paliek tukšs. Mapēm abi lauki ir "
+            L"tukši.\r\n\r\nKolonnas “Pievienots” un “Pēdējā atjaunināšana” attiecas gan uz grāmatzīmēm, gan "
+            L"mapēm. Pārdēvējot grāmatzīmi, mainot tās adresi vai sekmīgi atjauninot grāmatzīmi, mainās gan "
+            L"grāmatzīmes, gan tās mapes pēdējās atjaunināšanas laiks. Tas mainās arī tad, ja pēc "
+            L"atjaunināšanas nosaukums un adrese paliek nemainīgi. Lapas apmeklēšana šo laiku nemaina. Mapes "
+            L"atjaunināšanas laiks mainās arī tad, ja mapi pārdēvējat vai pārvietojat, pievienojat vienumu "
+            L"tieši šai mapei vai noņemat to tieši no šīs mapes.\r\n\r\nJa vecākā XML datnē trūkst izveides "
+            L"vai atjaunināšanas datuma, WebScape izmanto datnes pēdējo izmaiņu datumu un laiku. Visi datumi "
+            L"tiek rādīti pēc vietējā laika un izvēlētajā saskarnes valodā. Eksportējot XML formātā, tiek "
+            L"saglabāti datumi un apmeklējumu skaits.\r\n\r\n"
+            L"VĒSTURE\r\nCtrl+Shift+H — Parādīt visu vēsturi\r\nCtrl+Shift+Del — Notīrīt datus\r\n"
             L"Ctrl+Shift+T — Atvērt aizvērto cilni\r\nVēsture → Nesen aizvērtās cilnes\r\n\r\nFAILS · "
             L"LEJUPIELĀDES\r\nCtrl+O atver HTML failu, Ctrl+S saglabā lapu. Lai drukātu lapu, nospiediet "
             L"Ctrl+P. Ar peles labo pogu noklikšķiniet uz attēla vai saites, lai saglabātu attēlu vai saites "
@@ -15096,6 +15444,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Firefox rezervju zīmes nevar importēt." },
         LocalizedText{ TXT_LINKS_ADDED, L"Pievienotās saites: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Pievienots" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Pēdējā atjaunināšana" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Apmeklējumi" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Pēdējais apmeklējums" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Grāmatzīmju importēšana" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Grāmatzīmju eksportēšana" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Atjaunināt" },
@@ -15472,7 +15824,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Törlés (Del) · Ismétlődések eltávolítása\r\nNézet → Újratöltés (F5) · Frissítés (Ctrl+F5) · "
             L"Frissítés leállítása (Esc)\r\n\r\nAz F5 újratölti a fát a bookmarks.xml fájlból. A Ctrl+F5 a "
             L"webhelyek adatai alapján frissíti a kijelölt könyvjelzők címét és webcímét. Az Esc megszakítja "
-            L"a folyamatban lévő szerkesztést vagy húzást. Egyébként leállítja a frissítést.\r\n\r\n"
+            L"a folyamatban lévő szerkesztést vagy húzást. Egyébként leállítja a frissítést.\r\n\r\nA "
+            L"könyvjelző megnyitásához kattintson duplán a sor bármely pontjára. A Látogatások és az Utolsó "
+            L"látogatás oszlop adatai a profil böngészési előzményeiből származnak. A WebScape a "
+            L"bookmarks.xml fájlba menti ezeket, így az előzmények törlése után is megmaradnak. Ha az utolsó "
+            L"látogatás időpontja ismeretlen, a megfelelő mező üres marad. A mappáknál mindkét mező üres.\r\n"
+            L"\r\nA Hozzáadva és az Utolsó frissítés oszlop a könyvjelzőkre és a mappákra is vonatkozik. A "
+            L"könyvjelző átnevezése, webcímének módosítása vagy sikeres frissítése a könyvjelző és az azt "
+            L"tartalmazó mappa utolsó frissítési időpontját is módosítja. Ez akkor is megtörténik, ha a "
+            L"frissítés során a cím és a webcím változatlan marad. Az oldal meglátogatása nem módosítja ezt "
+            L"az időpontot. A mappa frissítési időpontja akkor is változik, ha átnevezi vagy áthelyezi a "
+            L"mappát, közvetlenül hozzáad egy elemet a mappához, vagy közvetlenül belőle távolít el egy "
+            L"elemet.\r\n\r\nHa egy régebbi XML-fájlból hiányzik a létrehozás vagy a frissítés dátuma, a "
+            L"WebScape a fájl utolsó módosításának időpontját használja. Minden dátum helyi idő szerint, a "
+            L"kezelőfelület kiválasztott nyelvén jelenik meg. Az XML-formátumú exportálás megőrzi a "
+            L"dátumokat és a látogatások számát.\r\n\r\n"
             L"ELŐZMÉNYEK\r\nCtrl+Shift+H — Minden előzmény megjelenítése\r\nCtrl+Shift+Del — Adatok "
             L"törlése\r\nCtrl+Shift+T — Bezárt lap újranyitása\r\nElőzmények → Nemrég bezárt lapok\r\n\r\n"
             L"FÁJL · LETÖLTÉSEK\r\nA Ctrl+O HTML-fájlt nyit meg, a Ctrl+S menti az oldalt. A Ctrl+P az oldal "
@@ -15815,6 +16181,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"A Firefox búkuszjegy biztonsági mentését nem lehet importálni." },
         LocalizedText{ TXT_LINKS_ADDED, L"Hozzáadott hivatkozások: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Hozzáadva" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Utolsó frissítés" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Látogatások" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Utolsó látogatás" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Könyvjelzők importálása" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Könyvjelzők exportálása" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Frissítés" },
@@ -16203,7 +16573,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"(Del) · Neħħi d-duplikati\r\nAra → Erġa’ tella’ (F5) · Aġġorna (Ctrl+F5) · Waqqaf "
             L"l-aġġornament (Esc)\r\n\r\nF5 jerġa’ jtella’ s-siġra mill-fajl bookmarks.xml. Ctrl+F5 jaġġorna "
             L"t-titli u l-indirizzi tal-bookmarks magħżula bid-data mill-web. Esc jikkanċella l-editjar jew "
-            L"it-tkaxkir li jkun għaddej. Inkella jwaqqaf l-aġġornament.\r\n\r\nKRONOLOĠIJA\r\nCtrl+Shift+H "
+            L"it-tkaxkir li jkun għaddej. Inkella jwaqqaf l-aġġornament.\r\n\r\nIkklikkja darbtejn fi "
+            L"kwalunkwe post fir-ringiela ta’ bookmark biex tiftħu. Id-data fil-kolonni Żjarat u L-aħħar "
+            L"żjara tiġi mill-kronoloġija tal-ibbrawżjar tal-profil. WebScape jaħżinha fil-fajl "
+            L"bookmarks.xml, u għalhekk tibqa’ hemm anki jekk tħassar il-kronoloġija. Jekk il-ħin tal-aħħar "
+            L"żjara ma jkunx magħruf, il-kamp jibqa’ vojt. Għall-folders, iż-żewġ kampijiet ikunu vojta.\r\n"
+            L"\r\nIl-kolonni Data taż-żieda u L-aħħar aġġornament japplikaw kemm għall-bookmarks kif ukoll "
+            L"għall-folders. Meta tibdel l-isem jew l-indirizz ta’ bookmark jew taġġornah b’suċċess, "
+            L"jinbidel il-ħin tal-aħħar aġġornament kemm tal-bookmark kif ukoll tal-folder li jinsab fih. "
+            L"Dan jiġri anki jekk it-titlu u l-indirizz jibqgħu l-istess wara l-aġġornament. Żjara fil-paġna "
+            L"ma tbiddilx dan il-ħin. Il-ħin tal-aġġornament ta’ folder jinbidel ukoll meta tibdillu ismu, "
+            L"iċċaqilqu, iżżid element direttament fih jew tneħħi element direttament minnu.\r\n\r\nJekk "
+            L"f’fajl XML antik tkun nieqsa d-data tal-ħolqien jew tal-aġġornament, WebScape juża d-data u "
+            L"l-ħin tal-aħħar bidla fil-fajl. Id-dati kollha jintwerew skont il-ħin lokali u bil-lingwa "
+            L"magħżula għall-interfaċċa. L-esportazzjoni fil-format XML iżżomm id-dati u l-għadd ta’ żjarat."
+            L"\r\n\r\nKRONOLOĠIJA\r\nCtrl+Shift+H "
             L"— Uri l-kronoloġija kollha\r\nCtrl+Shift+Del — Ħassar id-data\r\nCtrl+Shift+T — Erġa’ iftaħ "
             L"tab magħluq\r\nKronoloġija → Tabs magħluqa dan l-aħħar\r\n\r\nFAJL · TNIŻŻIL\r\nCtrl+O jiftaħ "
             L"fajl HTML, Ctrl+S issejvja l-paġna. Agħfas Ctrl+P biex tipprintja l-paġna. Ikklikkja "
@@ -16547,6 +16931,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Il- backup tal- Firefox bookmark ma setax jiġi importat." },
         LocalizedText{ TXT_LINKS_ADDED, L"Links miżjuda: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Data taż-żieda" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"L-aħħar aġġornament" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Żjarat" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"L-aħħar żjara" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Importazzjoni ta’ bookmarks" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Esportazzjoni tal-bookmarks" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Aġġorna" },
@@ -16940,7 +17328,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"verwijderen\r\nBeeld → Opnieuw laden (F5) · Bijwerken (Ctrl+F5) · Bijwerken stoppen (Esc)\r\n"
             L"\r\nF5 laadt de boomstructuur opnieuw uit bookmarks.xml. Ctrl+F5 werkt de titels en adressen "
             L"van de geselecteerde bladwijzers bij met gegevens van het web. Esc annuleert het bewerken of "
-            L"slepen. Anders stopt Esc het bijwerken.\r\n\r\nGESCHIEDENIS\r\nCtrl+Shift+H — Alle "
+            L"slepen. Anders stopt Esc het bijwerken.\r\n\r\nDubbelklik ergens op de rij van een bladwijzer "
+            L"om deze te openen. De gegevens in de kolommen Bezoeken en Laatste bezoek komen uit de "
+            L"browsegeschiedenis van het profiel. WebScape slaat ze op in bookmarks.xml, zodat ze behouden "
+            L"blijven als u de geschiedenis wist. Als het tijdstip van het laatste bezoek onbekend is, "
+            L"blijft dat veld leeg. Bij mappen blijven beide velden leeg.\r\n\r\nDe kolommen Toegevoegd en "
+            L"Laatst bijgewerkt gelden voor zowel bladwijzers als mappen. Als u de naam of het adres van een "
+            L"bladwijzer wijzigt of de bladwijzer met succes bijwerkt, verandert het tijdstip van de laatste "
+            L"wijziging voor zowel de bladwijzer als de map waarin deze staat. Dit geldt ook als de titel en "
+            L"het adres na het bijwerken hetzelfde blijven. Een bezoek aan de pagina verandert dit tijdstip "
+            L"niet. Het tijdstip van een map verandert ook als u de map hernoemt of verplaatst of als u "
+            L"rechtstreeks in die map een item toevoegt of verwijdert.\r\n\r\nAls de aanmaakdatum of "
+            L"wijzigingsdatum in een ouder XML-bestand ontbreekt, gebruikt WebScape het tijdstip waarop het "
+            L"bestand voor het laatst is gewijzigd. Alle datums worden weergegeven in de lokale tijd en in "
+            L"de gekozen interfacetaal. Bij het exporteren naar XML blijven de datums en de aantallen "
+            L"bezoeken behouden.\r\n\r\nGESCHIEDENIS\r\nCtrl+Shift+H — Alle "
             L"geschiedenis tonen\r\nCtrl+Shift+Del — Gegevens wissen\r\nCtrl+Shift+T — Gesloten tabblad "
             L"heropenen\r\nGeschiedenis → Onlangs gesloten tabbladen\r\n\r\nBESTAND · DOWNLOADS\r\nCtrl+O "
             L"opent een HTML-bestand, Ctrl+S slaat de pagina op. Druk op Ctrl+P om de pagina af te drukken. "
@@ -17282,6 +17684,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"De Firefox-boekwijzer-backup kon niet worden ingevoerd." },
         LocalizedText{ TXT_LINKS_ADDED, L"Toegevoegde koppelingen: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Toegevoegd" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Laatst bijgewerkt" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Bezoeken" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Laatste bezoek" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Bladwijzers importeren" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Bladwijzers exporteren" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Bijwerken" },
@@ -17669,7 +18075,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Elimină duplicatele\r\nVizualizare → Reîncarcă (F5) · Actualizează (Ctrl+F5) · Oprește "
             L"actualizarea (Esc)\r\n\r\nF5 reîncarcă arborele din bookmarks.xml. Ctrl+F5 actualizează "
             L"titlurile și adresele marcajelor selectate cu date de pe web. Esc anulează editarea sau "
-            L"tragerea în curs. În caz contrar, oprește actualizarea.\r\n\r\nISTORIC\r\nCtrl+Shift+H — Arată "
+            L"tragerea în curs. În caz contrar, oprește actualizarea.\r\n\r\nFaceți dublu clic oriunde pe "
+            L"rândul unui marcaj pentru a-l deschide. Datele din coloanele „Vizite” și „Ultima vizită” "
+            L"provin din istoricul de navigare al profilului. WebScape le salvează în bookmarks.xml, astfel "
+            L"încât se păstrează și după ștergerea istoricului. Dacă nu se cunoaște momentul ultimei vizite, "
+            L"câmpul respectiv rămâne necompletat. Pentru dosare, ambele câmpuri sunt goale.\r\n\r\n"
+            L"Coloanele „Data adăugării” și „Ultima actualizare” se aplică atât marcajelor, cât și "
+            L"dosarelor. Când redenumiți un marcaj, îi schimbați adresa sau îl actualizați cu succes, se "
+            L"modifică data ultimei actualizări atât pentru marcaj, cât și pentru dosarul în care se află. "
+            L"Acest lucru se întâmplă chiar dacă titlul și adresa rămân neschimbate după actualizare. "
+            L"Vizitarea paginii nu modifică această dată. Data unui dosar se schimbă și când îl redenumiți, "
+            L"îl mutați sau adăugați ori eliminați un element direct în acel dosar.\r\n\r\nDacă într-un "
+            L"fișier XML mai vechi lipsește data creării sau a actualizării, WebScape folosește data și ora "
+            L"ultimei modificări a fișierului. Toate datele sunt afișate la ora locală și în limba aleasă "
+            L"pentru interfață. La exportul în format XML se păstrează datele și numărul de vizite.\r\n\r\n"
+            L"ISTORIC\r\nCtrl+Shift+H — Arată "
             L"tot istoricul\r\nCtrl+Shift+Del — Șterge datele\r\nCtrl+Shift+T — Redeschide fila închisă\r\n"
             L"Istoric → File închise recent\r\n\r\nFIȘIER · DESCĂRCĂRI\r\nCtrl+O deschide un fișier HTML, "
             L"Ctrl+S salvează pagina. Apasă Ctrl+P pentru a imprima pagina. Fă clic dreapta pe o imagine sau "
@@ -18010,6 +18430,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Backupul de referință Firefox nu a putut fi importat." },
         LocalizedText{ TXT_LINKS_ADDED, L"Linkuri adăugate: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Data adăugării" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Ultima actualizare" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Vizite" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Ultima vizită" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Importul marcajelor" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Exportul marcajelor" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Actualizează" },
@@ -18401,7 +18825,23 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"→ Επαναφόρτωση (F5) · Ενημέρωση (Ctrl+F5) · Διακοπή ενημέρωσης (Esc)\r\n\r\nΤο F5 φορτώνει "
             L"ξανά το δέντρο από το αρχείο bookmarks.xml. Το Ctrl+F5 ενημερώνει τους τίτλους και τις "
             L"διευθύνσεις των επιλεγμένων σελιδοδεικτών με στοιχεία από τον ιστό. Το Esc ακυρώνει την "
-            L"επεξεργασία ή τη μεταφορά με το ποντίκι. Διαφορετικά, διακόπτει την ενημέρωση.\r\n\r\n"
+            L"επεξεργασία ή τη μεταφορά με το ποντίκι. Διαφορετικά, διακόπτει την ενημέρωση.\r\n\r\nΚάντε "
+            L"διπλό κλικ οπουδήποτε στη γραμμή ενός σελιδοδείκτη για να τον ανοίξετε. Τα στοιχεία στις "
+            L"στήλες «Επισκέψεις» και «Τελευταία επίσκεψη» προέρχονται από το ιστορικό περιήγησης του "
+            L"προφίλ. Το WebScape τα αποθηκεύει στο αρχείο bookmarks.xml, οπότε διατηρούνται ακόμη και αν "
+            L"διαγράψετε το ιστορικό. Αν ο χρόνος της τελευταίας επίσκεψης είναι άγνωστος, το αντίστοιχο "
+            L"πεδίο παραμένει κενό. Για τους φακέλους και τα δύο πεδία είναι κενά.\r\n\r\nΟι στήλες "
+            L"«Προστέθηκε» και «Τελευταία ενημέρωση» ισχύουν τόσο για τους σελιδοδείκτες όσο και για τους "
+            L"φακέλους. Όταν μετονομάζετε έναν σελιδοδείκτη, αλλάζετε τη διεύθυνσή του ή τον ενημερώνετε με "
+            L"επιτυχία, αλλάζει ο χρόνος της τελευταίας ενημέρωσης τόσο για τον σελιδοδείκτη όσο και για τον "
+            L"φάκελο που τον περιέχει. Αυτό ισχύει ακόμη και αν ο τίτλος και η διεύθυνση παραμείνουν ίδια "
+            L"μετά την ενημέρωση. Η επίσκεψη στη σελίδα δεν αλλάζει τον χρόνο ενημέρωσης. Ο χρόνος "
+            L"ενημέρωσης ενός φακέλου αλλάζει επίσης όταν τον μετονομάζετε, τον μετακινείτε ή προσθέτετε ή "
+            L"αφαιρείτε ένα στοιχείο απευθείας σε αυτόν τον φάκελο.\r\n\r\nΑν σε παλαιότερο αρχείο XML "
+            L"λείπει η ημερομηνία δημιουργίας ή ενημέρωσης, το WebScape χρησιμοποιεί την ημερομηνία και την "
+            L"ώρα της τελευταίας τροποποίησης του αρχείου. Όλες οι ημερομηνίες εμφανίζονται σε τοπική ώρα "
+            L"και στη γλώσσα που επιλέξατε για το περιβάλλον χρήστη. Κατά την εξαγωγή σε XML διατηρούνται οι "
+            L"ημερομηνίες και ο αριθμός των επισκέψεων.\r\n\r\n"
             L"ΙΣΤΟΡΙΚΌ\r\nCtrl+Shift+H — Προβολή όλου του ιστορικού\r\nCtrl+Shift+Del — Εκκαθάριση "
             L"δεδομένων\r\nCtrl+Shift+T — Εκ νέου άνοιγμα κλειστής καρτέλας\r\nΙστορικό → Πρόσφατα "
             L"κλεισμένες καρτέλες\r\n\r\nΑΡΧΕΙΟ · ΛΗΨΕΙΣ\r\nΤο Ctrl+O ανοίγει αρχείο HTML, το Ctrl+S "
@@ -18749,6 +19189,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Το αντίγραφο ασφαλείας του Firefox δεν μπορούσε να εισαχθεί." },
         LocalizedText{ TXT_LINKS_ADDED, L"Σύνδεσμοι που προστέθηκαν: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Προστέθηκε" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Τελευταία ενημέρωση" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Επισκέψεις" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Τελευταία επίσκεψη" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Εισαγωγή σελιδοδεικτών" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Εξαγωγή σελιδοδεικτών" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Ενημέρωση" },
@@ -19148,7 +19592,20 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"(Del) · Ukloni duplikate\r\nPrikaz → Ponovo učitaj (F5) · Ažuriraj (Ctrl+F5) · Zaustavi "
             L"ažuriranje (Esc)\r\n\r\nF5 ponovo učitava stablo iz datoteke bookmarks.xml. Ctrl+F5 ažurira "
             L"naslove i adrese odabranih zabilješki podacima s weba. Esc prekida uređivanje ili povlačenje "
-            L"mišem. U suprotnom zaustavlja ažuriranje.\r\n\r\nHISTORIJA\r\nCtrl+Shift+H — Prikaz cijele "
+            L"mišem. U suprotnom zaustavlja ažuriranje.\r\n\r\nDa biste otvorili zabilješku, dvaput kliknite "
+            L"bilo gdje u njenom redu. Podaci u kolonama „Posjete“ i „Posljednja posjeta“ potiču iz "
+            L"historije pregledavanja profila. WebScape ih čuva u datoteci bookmarks.xml pa ostaju sačuvani "
+            L"i nakon brisanja historije. Ako vrijeme posljednje posjete nije poznato, odgovarajuće polje "
+            L"ostaje prazno. Za fascikle su oba polja prazna.\r\n\r\nKolone „Dodano“ i „Posljednje "
+            L"ažuriranje“ odnose se i na zabilješke i na fascikle. Kad preimenujete zabilješku, promijenite "
+            L"joj adresu ili je uspješno ažurirate, mijenja se vrijeme posljednjeg ažuriranja zabilješke i "
+            L"fascikle u kojoj se nalazi. To vrijedi i ako naslov i adresa nakon ažuriranja ostanu isti. "
+            L"Posjeta stranici ne mijenja to vrijeme. Vrijeme ažuriranja fascikle mijenja se i kad je "
+            L"preimenujete ili premjestite, dodate stavku direktno u nju ili uklonite stavku direktno iz nje."
+            L"\r\n\r\nAko u starijoj XML datoteci nedostaje datum kreiranja ili ažuriranja, WebScape koristi "
+            L"datum i vrijeme posljednje izmjene datoteke. Svi datumi prikazuju se prema lokalnom vremenu i "
+            L"na odabranom jeziku interfejsa. Pri izvozu u XML čuvaju se datumi i broj posjeta.\r\n\r\n"
+            L"HISTORIJA\r\nCtrl+Shift+H — Prikaz cijele "
             L"historije\r\nCtrl+Shift+Del — Obriši podatke\r\nCtrl+Shift+T — Ponovo otvori zatvorenu "
             L"karticu\r\nHistorija → Nedavno zatvoreni tabovi\r\n\r\nDATOTEKA · PREUZIMANJA\r\nCtrl+O otvara "
             L"HTML datoteku, Ctrl+S sprema stranicu. Pritisnite Ctrl+P za štampanje stranice. Desnim klikom "
@@ -19486,6 +19943,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Firefox rezervni znak za upisivanje nije mogao biti importiran." },
         LocalizedText{ TXT_LINKS_ADDED, L"Dodane veze: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Dodano" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Posljednje ažuriranje" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Posjete" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Posljednja posjeta" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Uvoz zabilješki" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Izvoz zabilješki" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Ažuriraj" },
@@ -19863,7 +20324,20 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Uredi → Preimenuj (F2) · Premjesti · Izbriši (Del) · Ukloni duplikate\r\nPogled → Ponovno "
             L"učitaj (F5) · Ažuriraj (Ctrl+F5) · Zaustavi ažuriranje (Esc)\r\n\r\nF5 ponovno učitava stablo "
             L"iz datoteke bookmarks.xml. Ctrl+F5 ažurira naslove i adrese odabranih zabilješki podacima s "
-            L"weba. Esc prekida uređivanje ili povlačenje mišem. Inače zaustavlja ažuriranje.\r\n\r\n"
+            L"weba. Esc prekida uređivanje ili povlačenje mišem. Inače zaustavlja ažuriranje.\r\n\r\nDa "
+            L"biste otvorili zabilješku, dvaput kliknite bilo gdje u njezinu retku. Podaci u stupcima "
+            L"„Posjeti” i „Posljednji posjet” preuzimaju se iz povijesti pregledavanja profila. WebScape ih "
+            L"sprema u datoteku bookmarks.xml pa ostaju sačuvani i nakon brisanja povijesti. Ako vrijeme "
+            L"posljednjeg posjeta nije poznato, odgovarajuće polje ostaje prazno. Za mape su oba polja "
+            L"prazna.\r\n\r\nStupci „Dodano” i „Posljednje ažuriranje” odnose se na zabilješke i mape. Kad "
+            L"preimenujete zabilješku, promijenite joj adresu ili je uspješno ažurirate, mijenja se vrijeme "
+            L"posljednjeg ažuriranja zabilješke i mape u kojoj se nalazi. To vrijedi i ako naslov i adresa "
+            L"nakon ažuriranja ostanu isti. Posjet stranici ne mijenja to vrijeme. Vrijeme ažuriranja mape "
+            L"mijenja se i kad je preimenujete ili premjestite, dodate stavku izravno u nju ili uklonite "
+            L"stavku izravno iz nje.\r\n\r\nAko u starijoj XML datoteci nedostaje datum stvaranja ili "
+            L"ažuriranja, WebScape upotrebljava datum i vrijeme posljednje izmjene datoteke. Svi se datumi "
+            L"prikazuju prema lokalnom vremenu i na odabranom jeziku sučelja. Pri izvozu u XML čuvaju se "
+            L"datumi i broj posjeta.\r\n\r\n"
             L"POVIJEST\r\nCtrl+Shift+H — Prikaži svu povijest\r\nCtrl+Shift+Del — Obriši podatke\r\n"
             L"Ctrl+Shift+T — Ponovno otvori zatvorenu karticu\r\nPovijest → Nedavno zatvorene kartice\r\n\r\n"
             L"DATOTEKA · PREUZIMANJA\r\nCtrl+O otvara HTML datoteku, Ctrl+S sprema stranicu. Pritisnite "
@@ -20203,6 +20677,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Firefox rezervni znak za upisivanje nije mogao biti uvožen." },
         LocalizedText{ TXT_LINKS_ADDED, L"Dodane poveznice: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Dodano" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Posljednje ažuriranje" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Posjeti" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Posljednji posjet" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Uvoz zabilješki" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Izvoz zabilješki" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Ažuriraj" },
@@ -20578,7 +21056,19 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Znova naloži (F5) · Posodobi (Ctrl+F5) · Ustavi posodabljanje (Esc)\r\n\r\nF5 znova naloži "
             L"drevo iz datoteke bookmarks.xml. Ctrl+F5 posodobi naslove in spletne naslove izbranih "
             L"zaznamkov s podatki s spleta. Esc prekliče urejanje ali vlečenje z miško. Sicer ustavi "
-            L"posodabljanje.\r\n\r\nZGODOVINA\r\nCtrl+Shift+H — Prikaži vso zgodovino\r\nCtrl+Shift+Del — "
+            L"posodabljanje.\r\n\r\nZaznamek odprete tako, da dvokliknete kjer koli v njegovi vrstici. "
+            L"Podatki v stolpcih »Obiski« in »Zadnji obisk« izvirajo iz zgodovine brskanja v profilu. "
+            L"WebScape jih shrani v datoteko bookmarks.xml, zato se ohranijo tudi po brisanju zgodovine. Če "
+            L"čas zadnjega obiska ni znan, ostane ustrezno polje prazno. Pri mapah sta obe polji prazni.\r\n"
+            L"\r\nStolpca »Dodano« in »Zadnja posodobitev« veljata za zaznamke in mape. Ko zaznamek "
+            L"preimenujete, spremenite njegov spletni naslov ali ga uspešno posodobite, se spremeni čas "
+            L"zadnje posodobitve zaznamka in mape, v kateri je. To velja tudi, če naslov in spletni naslov "
+            L"po posodobitvi ostaneta enaka. Obisk strani ne spremeni časa posodobitve. Čas posodobitve mape "
+            L"se spremeni tudi, ko mapo preimenujete ali premaknete, dodate element neposredno vanjo ali ga "
+            L"odstranite neposredno iz nje.\r\n\r\nČe v starejši datoteki XML manjka datum nastanka ali "
+            L"posodobitve, WebScape uporabi datum in čas zadnje spremembe datoteke. Vsi datumi so prikazani "
+            L"po lokalnem času in v izbranem jeziku vmesnika. Pri izvozu v XML se ohranijo datumi in število "
+            L"obiskov.\r\n\r\nZGODOVINA\r\nCtrl+Shift+H — Prikaži vso zgodovino\r\nCtrl+Shift+Del — "
             L"Počisti podatke\r\nCtrl+Shift+T — Znova odpri zaprti zavihek\r\nZgodovina → Nedavno zaprti "
             L"zavihki\r\n\r\nDATOTEKA · PRENOSI\r\nCtrl+O odpre datoteko HTML, Ctrl+S shrani stran. Za "
             L"tiskanje strani pritisnite Ctrl+P. Z desno tipko miške kliknite sliko ali povezavo, da "
@@ -20915,6 +21405,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Za varnostno kopiranje Firefox imeniknega znamka ni bilo mogoče uvoziti." },
         LocalizedText{ TXT_LINKS_ADDED, L"Dodane povezave: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Dodano" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Zadnja posodobitev" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Obiski" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Zadnji obisk" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Uvoz zaznamkov" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Izvoz zaznamkov" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Posodobi" },
@@ -21295,7 +21789,20 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Izbriši (Del) · Ukloni duplikate\r\nPrikaz → Ponovo učitaj (F5) · Ažuriraj (Ctrl+F5) · "
             L"Zaustavi ažuriranje (Esc)\r\n\r\nF5 ponovo učitava stablo iz datoteke bookmarks.xml. Ctrl+F5 "
             L"ažurira naslove i adrese izabranih zabilješki podacima s veba. Esc prekida uređivanje ili "
-            L"prevlačenje mišem. U suprotnom zaustavlja ažuriranje.\r\n\r\nISTORIJA\r\nCtrl+Shift+H — "
+            L"prevlačenje mišem. U suprotnom zaustavlja ažuriranje.\r\n\r\nDa biste otvorili zabilješku, "
+            L"dvaput kliknite bilo đe u njenom redu. Podaci u kolonama „Posjete“ i „Posljednja posjeta“ "
+            L"potiču iz istorije pregledanja profila. WebScape ih čuva u datoteci bookmarks.xml pa ostaju "
+            L"sačuvani i nakon brisanja istorije. Ako vrijeme posljednje posjete nije poznato, odgovarajuće "
+            L"polje ostaje prazno. Za fascikle su oba polja prazna.\r\n\r\nKolone „Dodato“ i „Posljednje "
+            L"ažuriranje“ odnose se i na zabilješke i na fascikle. Kad preimenujete zabilješku, promijenite "
+            L"joj adresu ili je uspješno ažurirate, mijenja se vrijeme posljednjeg ažuriranja zabilješke i "
+            L"fascikle u kojoj se nalazi. To važi i ako naslov i adresa nakon ažuriranja ostanu isti. "
+            L"Posjeta stranici ne mijenja to vrijeme. Vrijeme ažuriranja fascikle mijenja se i kad je "
+            L"preimenujete ili premjestite, dodate stavku direktno u nju ili uklonite stavku direktno iz nje."
+            L"\r\n\r\nAko u starijoj XML datoteci nedostaje datum pravljenja ili ažuriranja, WebScape "
+            L"koristi datum i vrijeme posljednje izmjene datoteke. Svi datumi prikazuju se po lokalnom "
+            L"vremenu i na izabranom jeziku interfejsa. Pri izvozu u XML čuvaju se datumi i broj posjeta.\r\n"
+            L"\r\nISTORIJA\r\nCtrl+Shift+H — "
             L"Prikaži cijelu istoriju\r\nCtrl+Shift+Del — Obriši podatke\r\nCtrl+Shift+T — Ponovo otvori "
             L"zatvorenu karticu\r\nIstorija → Nedavno zatvorene kartice\r\n\r\nDATOTEKA · PREUZIMANJA\r\n"
             L"Ctrl+O otvara HTML datoteku, Ctrl+S čuva stranicu. Pritisnite Ctrl+P za štampanje stranice. "
@@ -21631,6 +22138,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Firefox rezervni znak za upisivanje nije mogao biti importiran." },
         LocalizedText{ TXT_LINKS_ADDED, L"Dodate veze: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Dodato" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Posljednje ažuriranje" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Posjete" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Posljednja posjeta" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Uvoz zabilješki" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Izvoz zabilješki" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Ažuriraj" },
@@ -22008,6 +22519,19 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Спыніць абнаўленне (Esc)\r\n\r\nF5 нанова загружае дрэва з файла bookmarks.xml. Ctrl+F5 "
             L"абнаўляе назвы і адрасы выбраных закладак паводле звестак з сайтаў. Esc скасоўвае рэдагаванне "
             L"або перацягванне. Калі ніводнае з гэтых дзеянняў не выконваецца, Esc спыняе абнаўленне.\r\n\r\n"
+            L"Каб адкрыць закладку, двойчы пстрыкніце ў любым месцы яе радка. Звесткі ў слупках «Наведванні» "
+            L"і «Апошняе наведванне» паходзяць з гісторыі прагляду ў гэтым профілі. WebScape запісвае іх у "
+            L"файл bookmarks.xml, таму яны захоўваюцца і пасля ачысткі гісторыі. Калі час апошняга "
+            L"наведвання невядомы, адпаведнае поле застаецца пустым. Для папак абодва палі пустыя.\r\n\r\n"
+            L"Слупкі «Дададзена» і «Апошняе абнаўленне» датычацца як закладак, так і папак. Калі вы "
+            L"пераймяноўваеце закладку, змяняеце яе адрас або паспяхова абнаўляеце яе, змяняецца час "
+            L"апошняга абнаўлення і закладкі, і папкі, у якой яна знаходзіцца. Гэта адбываецца, нават калі "
+            L"пасля абнаўлення назва і адрас засталіся ранейшымі. Наведванне старонкі не змяняе гэты час. "
+            L"Час абнаўлення папкі змяняецца таксама тады, калі вы пераймяноўваеце ці перамяшчаеце папку, "
+            L"дадаяце элемент непасрэдна ў яе або выдаляеце элемент непасрэдна з яе.\r\n\r\nКалі ў старым "
+            L"файле XML няма даты стварэння або абнаўлення, WebScape выкарыстоўвае дату і час апошняй змены "
+            L"файла. Усе даты паказваюцца паводле мясцовага часу і на выбранай мове інтэрфейсу. Пры экспарце "
+            L"ў XML захоўваюцца даты і колькасць наведванняў.\r\n\r\n"
             L"ГІСТОРЫЯ\r\nCtrl+Shift+H — Паказаць усю гісторыю\r\nCtrl+Shift+Del — Ачысціць даныя\r\n"
             L"Ctrl+Shift+T — Зноў адкрыць закрытую картку\r\nГісторыя → Нядаўна закрытыя карткі\r\n\r\nФАЙЛ "
             L"· СЦЯГВАННІ\r\nCtrl+O адкрывае файл HTML, Ctrl+S захоўвае старонку. Каб надрукаваць старонку, "
@@ -22346,6 +22870,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Запіс закладкі Firefox не можа быць імпартаваны." },
         LocalizedText{ TXT_LINKS_ADDED, L"Дададзена спасылак: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Дададзена" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Апошняе абнаўленне" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Наведванні" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Апошняе наведванне" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Імпарт закладак" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Экспарт закладак" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Абнавіць" },
@@ -22725,7 +23253,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Актуализиране (Ctrl+F5) · Спиране на актуализирането (Esc)\r\n\r\nF5 презарежда дървото от "
             L"файла bookmarks.xml. Ctrl+F5 актуализира заглавията и адресите на избраните отметки с данни от "
             L"сайтовете. Esc отменя текущото редактиране или плъзгане. В останалите случаи спира "
-            L"актуализирането.\r\n\r\nИСТОРИЯ\r\nCtrl+Shift+H — Цялата история\r\nCtrl+Shift+Del — "
+            L"актуализирането.\r\n\r\nЗа да отворите отметка, щракнете двукратно където и да е върху нейния "
+            L"ред. Данните в колоните „Посещения“ и „Последно посещение“ идват от историята на сърфирането в "
+            L"профила. WebScape ги записва във файла bookmarks.xml, така че се запазват и след изчистване на "
+            L"историята. Ако часът на последното посещение е неизвестен, съответното поле остава празно. За "
+            L"папките и двете полета са празни.\r\n\r\nКолоните „Добавено“ и „Последна актуализация“ се "
+            L"отнасят както за отметките, така и за папките. Когато преименувате отметка, промените адреса ѝ "
+            L"или я актуализирате успешно, се променя времето на последната актуализация както на отметката, "
+            L"така и на папката, която я съдържа. Това важи и когато заглавието и адресът останат същите "
+            L"след актуализацията. Посещението на страницата не променя това време. Времето на актуализация "
+            L"на папката се променя и когато я преименувате или преместите, добавите елемент пряко в нея или "
+            L"премахнете елемент пряко от нея.\r\n\r\nАко в по-стар XML файл липсва дата на създаване или "
+            L"актуализация, WebScape използва датата и часа на последната промяна на файла. Всички дати се "
+            L"показват по местно време и на избрания език на интерфейса. При експортиране в XML се запазват "
+            L"датите и броят на посещенията.\r\n\r\n"
+            L"ИСТОРИЯ\r\nCtrl+Shift+H — Цялата история\r\nCtrl+Shift+Del — "
             L"Изчистване на данните\r\nCtrl+Shift+T — Повторно отваряне на затворен раздел\r\nИстория → "
             L"Последно затворени раздели\r\n\r\nФАЙЛ · ИЗТЕГЛЯНИЯ\r\nCtrl+O отваря HTML файл, Ctrl+S запазва "
             L"страницата. Натиснете Ctrl+P за печат на страницата. Щракнете с десния бутон върху изображение "
@@ -23072,6 +23614,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Не може да се импортира резервната копие на Firefox." },
         LocalizedText{ TXT_LINKS_ADDED, L"Добавени връзки: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Добавено" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Последна актуализация" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Посещения" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Последно посещение" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Импортиране на отметки" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Експортиране на отметки" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Актуализиране" },
@@ -23463,7 +24009,21 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Поглед → Вчитај повторно (F5) · Ажурирај (Ctrl+F5) · Запри ажурирање (Esc)\r\n\r\nF5 повторно "
             L"го вчитува стеблото од датотеката bookmarks.xml. Ctrl+F5 ги ажурира насловите и адресите на "
             L"избраните обележувачи со податоци од веб-страниците. Esc го откажува тековното уредување или "
-            L"влечење. Инаку го запира ажурирањето.\r\n\r\nИСТОРИЈА\r\nCtrl+Shift+H — Прикажи ја сета "
+            L"влечење. Инаку го запира ажурирањето.\r\n\r\nЗа да отворите обележувач, кликнете двапати каде "
+            L"било во неговиот ред. Податоците во колоните „Посети“ и „Последна посета“ се преземаат од "
+            L"историјата на прелистување на профилот. WebScape ги зачувува во датотеката bookmarks.xml, па "
+            L"остануваат зачувани и откако ќе ја избришете историјата. Ако времето на последната посета не е "
+            L"познато, соодветното поле останува празно. Кај папките и двете полиња се празни.\r\n\r\n"
+            L"Колоните „Додадено“ и „Последно ажурирање“ важат и за обележувачите и за папките. Кога ќе "
+            L"преименувате обележувач, ќе му ја промените адресата или успешно ќе го ажурирате, се менува "
+            L"времето на последното ажурирање и на обележувачот и на папката во која се наоѓа. Ова важи и "
+            L"кога насловот и адресата ќе останат исти по ажурирањето. Посетата на страницата не го менува "
+            L"ова време. Времето на ажурирање на папката се менува и кога ќе ја преименувате или преместите, "
+            L"ќе додадете ставка директно во неа или ќе отстраните ставка директно од неа.\r\n\r\nАко во "
+            L"постара XML-датотека недостига датумот на создавање или ажурирање, WebScape ги користи датумот "
+            L"и времето на последната измена на датотеката. Сите датуми се прикажуваат според локалното "
+            L"време и на избраниот јазик на интерфејсот. При извоз во XML се зачувуваат датумите и бројот на "
+            L"посети.\r\n\r\nИСТОРИЈА\r\nCtrl+Shift+H — Прикажи ја сета "
             L"историја\r\nCtrl+Shift+Del — Избриши податоци\r\nCtrl+Shift+T — Отвори го затвореното јазиче "
             L"повторно\r\nИсторија → Скоро затворени јазичиња\r\n\r\nДАТОТЕКА · ПРЕЗЕМАЊА\r\nCtrl+O отвора "
             L"HTML-датотека, Ctrl+S ја зачувува страницата. Притиснете Ctrl+P за печатење на страницата. "
@@ -23807,6 +24367,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Не може да се внесе Firefox резервна копија на ознаката." },
         LocalizedText{ TXT_LINKS_ADDED, L"Додадени врски: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Додадено" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Последно ажурирање" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Посети" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Последна посета" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Увоз на обележувачи" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Извоз на обележувачи" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Ажурирај" },
@@ -24192,7 +24756,19 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"→ Поново учитај (F5) · Ажурирај (Ctrl+F5) · Заустави ажурирање (Esc)\r\n\r\nF5 поново учитава "
             L"стабло из датотеке bookmarks.xml. Ctrl+F5 ажурира наслове и адресе изабраних обележивача "
             L"подацима са веба. Esc отказује уређивање или превлачење које је у току. У супротном зауставља "
-            L"ажурирање.\r\n\r\nИСТОРИЈА\r\nCtrl+Shift+H — Преглед целог историјата\r\nCtrl+Shift+Del — "
+            L"ажурирање.\r\n\r\nДа бисте отворили обележивач, двапут кликните било где у његовом реду. "
+            L"Подаци у колонама „Посете“ и „Последња посета“ потичу из историје прегледања профила. WebScape "
+            L"их чува у датотеци bookmarks.xml па остају сачувани и након брисања историје. Ако време "
+            L"последње посете није познато, одговарајуће поље остаје празно. За фасцикле су оба поља празна."
+            L"\r\n\r\nКолоне „Додато“ и „Последње ажурирање“ односе се и на обележиваче и на фасцикле. Када "
+            L"преименујете обележивач, промените му адресу или га успешно ажурирате, мења се време последњег "
+            L"ажурирања обележивача и фасцикле у којој се налази. То важи и ако наслов и адреса након "
+            L"ажурирања остану исти. Посета страници не мења то време. Време ажурирања фасцикле мења се и "
+            L"када је преименујете или преместите, додате ставку директно у њу или уклоните ставку директно "
+            L"из ње.\r\n\r\nАко у старијој XML датотеци недостаје датум прављења или ажурирања, WebScape "
+            L"користи датум и време последње измене датотеке. Сви датуми се приказују по локалном времену и "
+            L"на изабраном језику интерфејса. При извозу у XML чувају се датуми и број посета.\r\n\r\n"
+            L"ИСТОРИЈА\r\nCtrl+Shift+H — Преглед целог историјата\r\nCtrl+Shift+Del — "
             L"Обриши податке\r\nCtrl+Shift+T — Поново отвори затворени језичак\r\nИсторија → Недавно "
             L"затворени језичци\r\n\r\nДАТОТЕКА · ПРЕУЗИМАЊА\r\nCtrl+O отвара HTML датотеку, Ctrl+S чува "
             L"страницу. Притисните Ctrl+P за штампање странице. Кликните десним тастером миша на слику или "
@@ -24529,6 +25105,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Резервна копия Firefox ознаке није могла бити увезена." },
         LocalizedText{ TXT_LINKS_ADDED, L"Додато веза: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Додато" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Последње ажурирање" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Посете" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Последња посета" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Увоз обележивача" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Извоз обележивача" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Ажурирај" },
@@ -24909,7 +25489,20 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Видалити (Del) · Видалити дублікати\r\nВигляд → Перезавантажити (F5) · Оновити (Ctrl+F5) · "
             L"Зупинити оновлення (Esc)\r\n\r\nF5 знову завантажує дерево з файлу bookmarks.xml. Ctrl+F5 "
             L"оновлює назви й адреси вибраних закладок за даними із сайтів. Esc скасовує поточне редагування "
-            L"або перетягування. В інших випадках Esc зупиняє оновлення.\r\n\r\nІСТОРІЯ\r\nCtrl+Shift+H — "
+            L"або перетягування. В інших випадках Esc зупиняє оновлення.\r\n\r\nЩоб відкрити закладку, двічі "
+            L"клацніть будь-де в її рядку. Дані в стовпцях «Відвідування» й «Останнє відвідування» надходять "
+            L"з історії перегляду профілю. WebScape записує їх у файл bookmarks.xml, тому вони зберігаються "
+            L"й після очищення історії. Якщо час останнього відвідування невідомий, відповідне поле "
+            L"залишається порожнім. Для папок обидва поля порожні.\r\n\r\nСтовпці «Додано» й «Останнє "
+            L"оновлення» стосуються як закладок, так і папок. Коли ви перейменовуєте закладку, змінюєте її "
+            L"адресу або успішно оновлюєте її, змінюється час останнього оновлення і закладки, і папки, що "
+            L"її містить. Це відбувається, навіть якщо після оновлення назва й адреса залишилися без змін. "
+            L"Відвідування сторінки не змінює цей час. Час оновлення папки також змінюється, коли ви "
+            L"перейменовуєте чи переміщуєте папку, додаєте елемент безпосередньо до неї або видаляєте "
+            L"елемент безпосередньо з неї.\r\n\r\nЯкщо в старому файлі XML немає дати створення або "
+            L"оновлення, WebScape використовує дату й час останньої зміни файлу. Усі дати відображаються за "
+            L"місцевим часом і вибраною мовою інтерфейсу. Під час експорту у формат XML зберігаються дати й "
+            L"кількість відвідувань.\r\n\r\nІСТОРІЯ\r\nCtrl+Shift+H — "
             L"Показати всю історію\r\nCtrl+Shift+Del — Очистити дані\r\nCtrl+Shift+T — Відкрити закриту "
             L"вкладку\r\nІсторія → Недавно закриті вкладки\r\n\r\nФАЙЛ · ЗАВАНТАЖЕННЯ\r\nCtrl+O відкриває "
             L"HTML-файл, Ctrl+S зберігає сторінку. Щоб надрукувати сторінку, натисніть Ctrl+P. Клацніть "
@@ -25248,6 +25841,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Запіс файлу Firefox не міг бути імпортований." },
         LocalizedText{ TXT_LINKS_ADDED, L"Додано посилань: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Додано" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Останнє оновлення" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Відвідування" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Останнє відвідування" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Імпорт закладок" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Експорт закладок" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Оновити" },
@@ -25628,6 +26225,19 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
             L"Остановить обновление (Esc)\r\n\r\nF5 заново загружает дерево из файла bookmarks.xml. Ctrl+F5 "
             L"обновляет названия и адреса выбранных закладок по данным с сайтов. Esc отменяет текущее "
             L"редактирование или перетаскивание. В остальных случаях Esc останавливает обновление.\r\n\r\n"
+            L"Чтобы открыть закладку, дважды щёлкните в любом месте её строки. Данные в столбцах «Посещения» "
+            L"и «Последнее посещение» берутся из истории просмотров профиля. WebScape записывает их в файл "
+            L"bookmarks.xml, поэтому они сохраняются и после очистки истории. Если время последнего "
+            L"посещения неизвестно, соответствующее поле остаётся пустым. У папок оба поля пусты.\r\n\r\n"
+            L"Столбцы «Добавлено» и «Последнее обновление» относятся и к закладкам, и к папкам. При "
+            L"переименовании закладки, изменении её адреса или успешном обновлении меняется время последнего "
+            L"обновления и самой закладки, и папки, в которой она находится. Это происходит, даже если после "
+            L"обновления название и адрес остались прежними. Посещение страницы не меняет это время. Время "
+            L"обновления папки также меняется, когда вы переименовываете или перемещаете папку, добавляете "
+            L"элемент непосредственно в неё или удаляете элемент непосредственно из неё.\r\n\r\nЕсли в "
+            L"старом файле XML нет даты создания или обновления, WebScape использует дату и время последнего "
+            L"изменения файла. Все даты отображаются по местному времени и на выбранном языке интерфейса. "
+            L"При экспорте в XML сохраняются даты и количество посещений.\r\n\r\n"
             L"ИСТОРИЯ\r\nCtrl+Shift+H — Показать весь журнал\r\nCtrl+Shift+Del — Удалить данные\r\n"
             L"Ctrl+Shift+T — Вновь открыть закрытую вкладку\r\nИстория → Недавно закрытые вкладки\r\n\r\n"
             L"ФАЙЛ · ЗАГРУЗКИ\r\nCtrl+O открывает HTML-файл, Ctrl+S сохраняет страницу. Для печати страницы "
@@ -25967,6 +26577,10 @@ constexpr std::initializer_list<LocalizedLanguage> languageDefinitions{
         LocalizedText{ TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
             L"Запись файла Firefox не могла быть импортирована." },
         LocalizedText{ TXT_LINKS_ADDED, L"Добавлено ссылок: " },
+        LocalizedText{ TXT_BOOKMARK_ADDED, L"Добавлено" },
+        LocalizedText{ TXT_BOOKMARK_UPDATED, L"Последнее обновление" },
+        LocalizedText{ TXT_BOOKMARK_VISITS, L"Посещения" },
+        LocalizedText{ TXT_BOOKMARK_LAST_VISIT, L"Последнее посещение" },
         LocalizedText{ TXT_IMPORT_BOOKMARKS, L"Импорт закладок" },
         LocalizedText{ TXT_EXPORT_BOOKMARKS, L"Экспорт закладок" },
         LocalizedText{ TXT_BOOKMARK_REFRESH, L"Обновить" },
@@ -26605,6 +27219,21 @@ const wchar_t* T(TextId id) {
 /// Formats a localized window caption with the application name.
 std::wstring FormatWindowTitle(TextId id) {
     return std::wstring(PRODUCT_NAME) + L" — " + T(id);
+}
+
+/// Formats a local date and optional time in the active interface language.
+std::wstring FormatLocalDateTime(const SYSTEMTIME& value, bool includeTime) {
+    const wchar_t* locale = LanguageLocale(interfaceLanguage.load());
+    wchar_t date[128] = {};
+    if (!GetDateFormatEx(locale, DATE_SHORTDATE, &value, nullptr, date, ARRAYSIZE(date), nullptr)) {
+        return {};
+    }
+    wchar_t clock[128] = {};
+    if (!includeTime
+            || !GetTimeFormatEx(locale, LOCALE_NOUSEROVERRIDE, &value, nullptr, clock, ARRAYSIZE(clock))) {
+        return date;
+    }
+    return std::wstring(date) + L" " + clock;
 }
 
 /// Returns the locale name for the requested application language.

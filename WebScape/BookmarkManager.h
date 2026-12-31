@@ -95,6 +95,8 @@ inline constexpr size_t BookmarkRootReservedItems = 5;
 /// Returns the item capacity of a folder, allowing for commands in the root menu.
 size_t BookmarkFolderCapacity(unsigned int folder);
 
+struct VisitCounts;
+
 struct Bookmark {
     std::wstring url;
     std::wstring title;
@@ -103,6 +105,12 @@ struct Bookmark {
     bool folder = false;
     PageContent content = PageContent::Unknown;
     bool expanded = true;
+    INT64 added = 0;
+    INT64 updated = added;
+    INT64 visits = 0;
+    INT64 lastVisit = 0;
+    INT64 lastVisitTime = 0;
+    bool CountVisits(const VisitCounts& counts);
     const wchar_t* Label() const;
     BookmarkIcon Icon(const BookmarkFolders& populated) const;
 };
@@ -115,6 +123,8 @@ class BookmarkManager {
 
 public:
     bool Load(bool loadLegacy = true);
+    bool UpdateVisits();
+    bool SaveVisits();
 
     /// Exports the whole tree when the selection is empty. The optional count excludes folders.
     HRESULT ExportXml(const std::wstring& path, std::span<const unsigned int> selection = {},
@@ -142,7 +152,8 @@ public:
     bool HasRoom(unsigned int parent) const;
     bool CreateItem(bool folder, const std::wstring& title, unsigned int parent, unsigned int& created);
     bool Rename(unsigned int id, const std::wstring& title);
-    bool SetAddress(unsigned int id, const std::wstring& address, PageContent content = PageContent::Unknown);
+    bool SetAddress(unsigned int id, const std::wstring& address, PageContent content = PageContent::Unknown,
+        bool refreshed = false);
     void BeginEdit();
     bool Apply(const BookmarkManager& original, BookmarkManager edited);
     void UpdateExpansion(const BookmarkExpansion& expansion);
@@ -174,6 +185,7 @@ private:
     std::wstring loadedFile;
     BY_HANDLE_FILE_INFORMATION loadedInformation = {};
     std::uint64_t revision = 0;
+    bool metadataPending = false;
     bool deferredSave = false;
     bool rootExpanded = true;
 };

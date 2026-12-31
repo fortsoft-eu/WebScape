@@ -35,6 +35,22 @@ Athlódálann F5 an crann ó `bookmarks.xml`. Nuashonraíonn Ctrl+F5 teidil agus
 roghnaithe le sonraí ón nGréasán. Cealaíonn Esc eagarthóireacht nó tarraingt atá ar siúl. Seachas sin, stopann
 Esc an nuashonrú.
 
+Cliceáil faoi dhó áit ar bith ar ró leabharmhairc chun é a oscailt. Is ó stair bhrabhsála na próifíle a
+thagann na sonraí sna colúin Cuairteanna agus Cuairt dheireanach. Sábhálann WebScape iad in `bookmarks.xml`,
+mar sin coinnítear iad fiú má ghlanann tú an stair. Mura bhfuil am na cuairte deireanaí ar eolas, fágtar an
+réimse sin bán. Bíonn an dá réimse bán i gcás fillteán.
+
+Baineann na colúin Dáta curtha leis agus Nuashonrú deireanach le leabharmharcanna agus le fillteáin araon. Má
+athraíonn tú ainm nó seoladh leabharmhairc nó má éiríonn leat é a nuashonrú, athraíonn am an nuashonraithe
+dheireanaigh don leabharmharc agus don fhillteán ina bhfuil sé. Tarlaíonn sé seo fiú má fhanann an teideal
+agus an seoladh mar a bhí siad tar éis an nuashonraithe. Ní athraíonn an t-am sin nuair a thugann tú cuairt ar
+an leathanach. Athraíonn am nuashonraithe fillteáin freisin má athainmníonn tú é, má bhogann tú é, má
+chuireann tú mír go díreach ann nó má bhaineann tú mír go díreach as.
+
+Má tá dáta cruthaithe nó nuashonraithe ar iarraidh i seanchomhad XML, úsáideann WebScape an dáta agus an t-am
+a athraíodh an comhad go deireanach. Taispeántar na dátaí go léir de réir an ama áitiúil agus i dteanga
+roghnaithe an chomhéadain. Coinnítear na dátaí agus líon na gcuairteanna nuair a easpórtálann tú go XML.
+
 ## RIACHTANAIS
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

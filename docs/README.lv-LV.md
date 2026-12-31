@@ -35,6 +35,21 @@ F5 atkārtoti ielādē koku no datnes `bookmarks.xml`. Ctrl+F5 atjaunina atlasī
 adreses, izmantojot vietņu datus. Esc atceļ iesākto rediģēšanu vai vilkšanu. Pretējā gadījumā Esc aptur
 atjaunināšanu.
 
+Lai atvērtu grāmatzīmi, veiciet dubultklikšķi jebkurā vietā tās rindā. Kolonnu “Apmeklējumi” un “Pēdējais
+apmeklējums” dati tiek iegūti no profila pārlūkošanas vēstures. WebScape tos saglabā datnē `bookmarks.xml`,
+tāpēc tie saglabājas arī pēc vēstures notīrīšanas. Ja pēdējā apmeklējuma laiks nav zināms, attiecīgais lauks
+paliek tukšs. Mapēm abi lauki ir tukši.
+
+Kolonnas “Pievienots” un “Pēdējā atjaunināšana” attiecas gan uz grāmatzīmēm, gan mapēm. Pārdēvējot grāmatzīmi,
+mainot tās adresi vai sekmīgi atjauninot grāmatzīmi, mainās gan grāmatzīmes, gan tās mapes pēdējās
+atjaunināšanas laiks. Tas mainās arī tad, ja pēc atjaunināšanas nosaukums un adrese paliek nemainīgi. Lapas
+apmeklēšana šo laiku nemaina. Mapes atjaunināšanas laiks mainās arī tad, ja mapi pārdēvējat vai pārvietojat,
+pievienojat vienumu tieši šai mapei vai noņemat to tieši no šīs mapes.
+
+Ja vecākā XML datnē trūkst izveides vai atjaunināšanas datuma, WebScape izmanto datnes pēdējo izmaiņu datumu
+un laiku. Visi datumi tiek rādīti pēc vietējā laika un izvēlētajā saskarnes valodā. Eksportējot XML formātā,
+tiek saglabāti datumi un apmeklējumu skaits.
+
 ## PRASĪBAS
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

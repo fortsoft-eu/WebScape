@@ -35,6 +35,21 @@ F5 iš naujo įkelia medį iš failo `bookmarks.xml`. Ctrl+F5 pagal svetainių d
 įrašų pavadinimus ir adresus. Esc atšaukia vykstantį redagavimą arba vilkimą. Kitu atveju Esc sustabdo
 atnaujinimą.
 
+Norėdami atverti adresyno įrašą, dukart spustelėkite bet kurią jo eilutės vietą. Stulpelių „Apsilankymai“ ir
+„Paskutinis apsilankymas“ duomenys gaunami iš profilio naršymo istorijos. WebScape juos įrašo į failą
+`bookmarks.xml`, todėl jie išlieka ir išvalius istoriją. Jei paskutinio apsilankymo laikas nežinomas,
+atitinkamas laukas lieka tuščias. Aplankų eilutėse abu laukai tušti.
+
+Stulpeliai „Pridėta“ ir „Paskutinis naujinimas“ taikomi ir adresyno įrašams, ir aplankams. Pervadinus adresyno
+įrašą, pakeitus jo adresą arba sėkmingai jį atnaujinus, pasikeičia ir įrašo, ir aplanko, kuriame jis yra,
+paskutinio naujinimo laikas. Taip nutinka net tada, kai atnaujinus įrašą pavadinimas ir adresas nepasikeičia.
+Apsilankius puslapyje naujinimo laikas nesikeičia. Aplanko naujinimo laikas taip pat pasikeičia jį pervadinus
+ar perkėlus, pridėjus elementą tiesiai į šį aplanką arba pašalinus elementą tiesiai iš jo.
+
+Jei senesniame XML faile trūksta sukūrimo arba naujinimo datos, WebScape naudoja paskutinio failo keitimo datą
+ir laiką. Visos datos rodomos vietos laiku ir pasirinkta sąsajos kalba. Eksportuojant į XML išsaugomos datos
+ir apsilankymų skaičius.
+
 ## REIKALAVIMAI
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

@@ -35,6 +35,21 @@ F5 läser in trädet på nytt från `bookmarks.xml`. Ctrl+F5 uppdaterar de marke
 adresser med uppgifter från webben. Esc avbryter pågående redigering eller dragning. Annars stoppar Esc
 uppdateringen.
 
+Dubbelklicka var som helst på raden för ett bokmärke för att öppna det. Uppgifterna i kolumnerna Besök och
+Senaste besök hämtas från profilens webbhistorik. WebScape sparar dem i `bookmarks.xml` så att de finns kvar
+när du rensar historiken. Om tiden för det senaste besöket är okänd är fältet tomt. För mappar är båda fälten
+tomma.
+
+Kolumnerna Tillagd och Senast uppdaterad gäller både bokmärken och mappar. När du byter namn på ett bokmärke,
+ändrar dess adress eller genomför en lyckad uppdatering ändras tiden för den senaste uppdateringen av både
+bokmärket och mappen där det ligger. Det gäller även om titeln och adressen är oförändrade efter
+uppdateringen. Ett besök på sidan ändrar inte tiden. Tiden för en mapp ändras också när du byter namn på den,
+flyttar den eller lägger till eller tar bort ett objekt direkt i mappen.
+
+Om ett datum för skapande eller uppdatering saknas i en äldre XML-fil använder WebScape den tidpunkt då filen
+senast ändrades. Alla datum visas i lokal tid och på det valda gränssnittsspråket. Datum och antal besök
+bevaras vid export till XML.
+
 ## SYSTEMKRAV
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

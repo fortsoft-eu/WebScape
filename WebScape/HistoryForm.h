@@ -32,6 +32,7 @@
 #include <commctrl.h>
 #include <map>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 class Favicon;
@@ -110,6 +111,19 @@ struct HistoryEntry {
     int day = 0;
 };
 
+inline constexpr UINT HistoryChanged = WM_APP + 107;
+
+struct VisitCounts {
+    struct AddressVisits {
+        std::vector<INT64> ids;
+        INT64 lastVisitTime = 0;
+    };
+
+    using AddressIndex = std::unordered_map<std::wstring, AddressVisits>;
+    INT64 lastVisit = 0;
+    AddressIndex byAddress;
+};
+
 class BrowsingHistory {
 
 public:
@@ -123,17 +137,19 @@ public:
     std::wstring ReadIcon(const std::wstring& site) const;
     void UpdateTitle(INT64 visit, const std::wstring& address, const std::wstring& title);
     bool Read(std::vector<HistoryEntry>& entries, bool recent);
+    const VisitCounts* ReadVisitCounts();
     bool Clear();
     void Attach(HWND viewer);
     void Detach(HWND viewer);
 
 private:
     bool Open();
-    void Notify(bool cleared) const;
+    void Notify(bool cleared, bool newVisit = false) const;
 
     sqlite3* database = nullptr;
     std::wstring directory;
     std::vector<HWND> viewers;
+    VisitCounts counts;
 };
 
 class HistoryForm {

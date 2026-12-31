@@ -35,6 +35,21 @@ F5 genindlæser træet fra `bookmarks.xml`. Ctrl+F5 opdaterer de valgte bogmærk
 oplysninger fra nettet. Esc annullerer en igangværende redigering eller trækhandling. Ellers stopper Esc
 opdateringen.
 
+Dobbeltklik et vilkårligt sted på rækken for at åbne et bogmærke. Oplysningerne i kolonnerne Besøg og Seneste
+besøg kommer fra profilens browserhistorik. WebScape gemmer dem i `bookmarks.xml`, så de bevares, når du
+rydder historikken. Hvis tidspunktet for det seneste besøg er ukendt, er feltet tomt. For mapper er begge
+felter tomme.
+
+Kolonnerne Tilføjet og Senest opdateret gælder både bogmærker og mapper. Når du omdøber et bogmærke, ændrer
+dets adresse eller opdaterer det med succes, ændres tidspunktet for den seneste opdatering af både bogmærket
+og den mappe, det ligger i. Det gælder også, hvis titlen og adressen er uændrede efter opdateringen. Et besøg
+på siden ændrer ikke tidspunktet. Tidspunktet for en mappe ændres også, når du omdøber eller flytter den eller
+tilføjer eller fjerner et element direkte i mappen.
+
+Hvis en ældre XML-fil mangler en oprettelses- eller opdateringsdato, bruger WebScape det tidspunkt, hvor filen
+sidst blev ændret. Alle datoer vises i lokal tid og på det valgte grænsefladesprog. Ved eksport til XML
+bevares datoer og besøgstal.
+
 ## SYSTEMKRAV
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

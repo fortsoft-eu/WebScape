@@ -805,20 +805,19 @@ void BrowserFrame::CloseTab(int index, TabCloseReason reason) {
         RememberClosedTab(*pages[index].Get(), index);
     }
     bool closingSelected = selected == index;
+    if (closingSelected) {
+        int next = index + 1 < static_cast<int>(pages.size()) ? index + 1 : index - 1;
+        SelectTab(next);
+    }
     DestroyWindow(pages[index]->GetWindow());
     pages.erase(pages.begin() + index);
-    TabCtrl_DeleteItem(tabs, index);
-    UpdateIcons();
-    if (closingSelected) {
-        selected = -1;
-        SelectTab(std::min(index, static_cast<int>(pages.size()) - 1), true);
-    } else {
-        if (selected > index) {
-            --selected;
-        }
-        TabCtrl_SetCurSel(tabs, selected);
-        Layout();
+    if (selected > index) {
+        --selected;
     }
+    TabCtrl_DeleteItem(tabs, index);
+    TabCtrl_SetCurSel(tabs, selected);
+    UpdateIcons();
+    Layout();
     tabStrip.FinishClose(first, closingSelected);
     UpdateMenu();
 }
@@ -1899,6 +1898,12 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
             }
             tabStrip.Reset();
             bookmarksForm.Close(false);
+            if (Frames.size() == 1 && startupComplete) {
+                FinishBookmarkLoad();
+                if (!bookmarks.SaveVisits()) {
+                    OutputDebugStringW(PRODUCT_NAME L": could not save bookmark visit counts.\n");
+                }
+            }
             CloseInformationForms();
             networkLog.Close();
             historyForm.Close();
@@ -2075,8 +2080,15 @@ void BrowserFrame::ClearData(UINT control) {
                 return;
             }
         }
-        if (browsing && !GetBrowserProfile().visits.Clear()) {
-            preferencesForm.ReportClearError(control, E_FAIL);
+        if (browsing) {
+            FinishBookmarkLoad();
+            for (BrowserFrame* frame : Frames) {
+                frame->bookmarksForm.UpdateVisits();
+            }
+            if (!bookmarks.SaveVisits() || !GetBrowserProfile().visits.Clear()) {
+                preferencesForm.ReportClearError(control, E_FAIL);
+                return;
+            }
         }
         for (BrowserFrame* frame : Frames) {
             if (browsing) {
@@ -2648,7 +2660,11 @@ void BrowserFrame::ManageBookmarks() {
         MessageBoxW(window, T(TXT_BOOKMARKS_COULD_NOT_BE_LOADED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
         return;
     }
+    bool saved = bookmarks.SaveVisits();
     bookmarksForm.Show(window, instance, bookmarks);
+    if (!saved) {
+        MessageBoxW(window, T(TXT_THE_BOOKMARK_COULD_NOT_BE_SAVED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
+    }
     if (bookmarksForm.GetWindow()) {
         ConnectInformationForm(bookmarksForm.GetWindow());
         UpdateFindTarget(bookmarksForm.GetWindow());

@@ -35,6 +35,22 @@ F5 vuelve a cargar el árbol desde `bookmarks.xml`. Ctrl+F5 actualiza los títul
 marcadores seleccionados con los datos de la web. Esc cancela la edición o el arrastre en curso. En otro caso,
 detiene la actualización.
 
+Haga doble clic en cualquier punto de la fila de un marcador para abrirlo. Los datos de las columnas «Visitas»
+y «Última visita» proceden del historial de navegación del perfil. WebScape los guarda en `bookmarks.xml`, por
+lo que se conservan aunque borre el historial. Si se desconoce cuándo se visitó la página por última vez, el
+campo «Última visita» queda en blanco. En las carpetas, ambos campos quedan en blanco.
+
+Las columnas «Fecha de adición» y «Última actualización» se aplican tanto a los marcadores como a las
+carpetas. Al cambiar el nombre o la dirección de un marcador o al actualizarlo correctamente, cambia la fecha
+de la última actualización del marcador y de la carpeta que lo contiene. Esto ocurre incluso si el título y la
+dirección siguen siendo los mismos tras la actualización. Visitar la página no altera esa fecha. La fecha de
+una carpeta también cambia si le cambia el nombre, la mueve o añade o elimina un elemento directamente en
+ella.
+
+Si en un archivo XML antiguo falta la fecha de creación o de actualización, WebScape utiliza la fecha y la
+hora de la última modificación del archivo. Todas las fechas se muestran en hora local y en el idioma
+seleccionado para la interfaz. Al exportar a XML se conservan las fechas y el número de visitas.
+
 ## REQUISITOS
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

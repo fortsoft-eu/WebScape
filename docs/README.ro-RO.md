@@ -34,6 +34,21 @@ Comenzi rapide — .url, .website, .lnk, .webloc, .inetloc, .desktop
 F5 reîncarcă arborele din `bookmarks.xml`. Ctrl+F5 actualizează titlurile și adresele marcajelor selectate cu
 date de pe web. Esc anulează editarea sau tragerea în curs. În caz contrar, oprește actualizarea.
 
+Faceți dublu clic oriunde pe rândul unui marcaj pentru a-l deschide. Datele din coloanele „Vizite” și „Ultima
+vizită” provin din istoricul de navigare al profilului. WebScape le salvează în `bookmarks.xml`, astfel încât
+se păstrează și după ștergerea istoricului. Dacă nu se cunoaște momentul ultimei vizite, câmpul respectiv
+rămâne necompletat. Pentru dosare, ambele câmpuri sunt goale.
+
+Coloanele „Data adăugării” și „Ultima actualizare” se aplică atât marcajelor, cât și dosarelor. Când
+redenumiți un marcaj, îi schimbați adresa sau îl actualizați cu succes, se modifică data ultimei actualizări
+atât pentru marcaj, cât și pentru dosarul în care se află. Acest lucru se întâmplă chiar dacă titlul și adresa
+rămân neschimbate după actualizare. Vizitarea paginii nu modifică această dată. Data unui dosar se schimbă și
+când îl redenumiți, îl mutați sau adăugați ori eliminați un element direct în acel dosar.
+
+Dacă într-un fișier XML mai vechi lipsește data creării sau a actualizării, WebScape folosește data și ora
+ultimei modificări a fișierului. Toate datele sunt afișate la ora locală și în limba aleasă pentru interfață.
+La exportul în format XML se păstrează datele și numărul de vizite.
+
 ## CERINȚE
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

@@ -35,6 +35,21 @@ F5 lataa puun uudelleen `bookmarks.xml`-tiedostosta. Ctrl+F5 päivittää valitt
 osoitteet verkosta. Esc peruuttaa meneillään olevan muokkauksen tai vetämisen. Muussa tapauksessa Esc
 pysäyttää päivityksen.
 
+Avaa kirjanmerkki kaksoisnapsauttamalla mitä tahansa kohtaa sen rivillä. Käynnit- ja Viimeisin käynti
+-sarakkeiden tiedot ovat peräisin profiilin selaushistoriasta. WebScape tallentaa ne
+`bookmarks.xml`-tiedostoon, joten ne säilyvät, vaikka tyhjennät selaushistorian. Jos viimeisimmän käynnin
+ajankohtaa ei tiedetä, kenttä jää tyhjäksi. Kansioiden kohdalla molemmat kentät ovat tyhjiä.
+
+Lisätty- ja Päivitetty viimeksi -sarakkeet koskevat sekä kirjanmerkkejä että kansioita. Kun nimeät
+kirjanmerkin uudelleen, muutat sen osoitetta tai päivität sen onnistuneesti, sekä kirjanmerkin että sen
+sisältävän kansion päivitysaika muuttuu. Näin käy myös silloin, kun otsikko ja osoite säilyvät päivityksessä
+ennallaan. Pelkkä käynti sivulla ei muuta päivitysaikaa. Kansion päivitysaika muuttuu myös, kun nimeät kansion
+uudelleen, siirrät sen, lisäät kohteen suoraan kansioon tai poistat kohteen suoraan kansiosta.
+
+Jos vanhasta XML-tiedostosta puuttuu luonti- tai päivitysaika, WebScape käyttää tiedoston viimeisintä
+muokkausaikaa. Päivämäärät ja kellonajat näkyvät paikallisessa ajassa ja valitulla käyttöliittymän kielellä.
+Vienti XML-muotoon säilyttää päivämäärät ja käyntimäärät.
+
 ## JÄRJESTELMÄVAATIMUKSET
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

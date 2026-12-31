@@ -28,6 +28,7 @@
 
 #include "BookmarkManager.h"
 #include "BookmarkRequest.h"
+#include "HistoryForm.h"
 #include "PersistWindowState.h"
 #include "SiblingTreeView.h"
 #include <windows.h>
@@ -103,10 +104,19 @@ private:
         void Advance(size_t next);
     };
 
+    static constexpr TextId BookmarkColumns[] = {
+        TXT_ITEM_NAME,
+        TXT_BOOKMARK_VISITS,
+        TXT_BOOKMARK_LAST_VISIT,
+        TXT_BOOKMARK_ADDED,
+        TXT_BOOKMARK_UPDATED
+    };
+
     HWND window = nullptr;
     HWND browserWindow = nullptr;
     HWND status = nullptr;
     HWND findTarget = nullptr;
+    HWND columnHeader = nullptr;
     HWND reloadTree = nullptr;
     HWND reloadFocus = nullptr;
     HINSTANCE instance = nullptr;
@@ -120,6 +130,11 @@ private:
     PersistWindowState placement;
     LONG minimumWidth = 0;
     LONG minimumHeight = 0;
+    int columnInset = 0;
+    int minimumColumnsWidth = 0;
+    int columnWidths[ARRAYSIZE(BookmarkColumns)] = {};
+    int preferredWidths[ARRAYSIZE(BookmarkColumns)] = {};
+    bool sizingColumns = false;
     std::shared_ptr<const BookmarkManager> original;
     BookmarkManager edited;
     BookmarkManager* savedBookmarks = nullptr;
@@ -167,6 +182,7 @@ public:
     void RefreshLanguage();
     void UpdateStatus() const;
     void UpdateContent(const std::wstring& address, PageContent content);
+    void UpdateVisits();
 
 private:
     static INT_PTR CALLBACK DialogProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
@@ -195,6 +211,12 @@ private:
     void Initialize();
     void SetFonts();
     void UpdateImages();
+    bool CreateColumns(HWND tree);
+    void MeasureColumns();
+    void FitColumns(HWND tree);
+    bool ResizeColumn(const NMHEADERW& change);
+    const Bookmark* RowBookmark(HWND tree, HTREEITEM node, unsigned int id) const;
+    LRESULT DrawTreeRow(NMTVCUSTOMDRAW& draw) const;
     BookmarkIcon TreeIcon(const Bookmark& item) const;
     void UpdateBookmarkIcon(HWND tree, HTREEITEM node, const Bookmark& item) const;
     void UpdateFolderIcon(HWND tree, HTREEITEM folder) const;

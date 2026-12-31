@@ -424,6 +424,10 @@ enum TextId : int {
     TXT_FIREFOX_BOOKMARK_BACKUP_JSON,
     TXT_THE_FIREFOX_BOOKMARK_BACKUP_COULD_NOT_BE_IMPORTED,
     TXT_LINKS_ADDED,
+    TXT_BOOKMARK_ADDED,
+    TXT_BOOKMARK_UPDATED,
+    TXT_BOOKMARK_VISITS,
+    TXT_BOOKMARK_LAST_VISIT,
     TXT_IMPORT_BOOKMARKS,
     TXT_EXPORT_BOOKMARKS,
     TXT_BOOKMARK_REFRESH,
@@ -699,6 +703,7 @@ struct LocalizedLanguage {
 const wchar_t* T(TextId id);
 
 std::wstring FormatWindowTitle(TextId id);
+std::wstring FormatLocalDateTime(const SYSTEMTIME& value, bool includeTime = true);
 
 /// Returns the interface language currently used by shared components.
 int GetApplicationLanguage();

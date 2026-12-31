@@ -35,6 +35,21 @@ F5 laadib puu uuesti failist `bookmarks.xml`. Ctrl+F5 uuendab valitud järjehoid
 veebist saadud andmetega. Esc tühistab poolelioleva muutmise või lohistamise. Muul juhul peatab Esc
 uuendamise.
 
+Järjehoidja avamiseks tee topeltklõps selle rea mis tahes kohas. Veergude „Külastusi“ ja „Viimane külastus“
+andmed pärinevad profiili sirvimisajaloost. WebScape salvestab need faili `bookmarks.xml`, nii et need
+säilivad ka pärast ajaloo kustutamist. Kui viimase külastuse aeg pole teada, jääb vastav väli tühjaks.
+Kaustade puhul on mõlemad väljad tühjad.
+
+Veerud „Lisatud“ ja „Viimati uuendatud“ kehtivad nii järjehoidjate kui ka kaustade kohta. Kui muudad
+järjehoidja nime või aadressi või uuendad järjehoidjat edukalt, muutub nii järjehoidja kui ka seda sisaldava
+kausta viimase uuendamise aeg. See kehtib ka siis, kui pealkiri ja aadress jäävad uuendamisel samaks. Lehe
+külastamine uuendamise aega ei muuda. Kausta uuendamise aeg muutub ka siis, kui muudad kausta nime, teisaldad
+kausta, lisad üksuse otse sellesse kausta või eemaldad üksuse otse sellest kaustast.
+
+Kui vanemas XML-failis puudub loomise või uuendamise kuupäev, kasutab WebScape faili viimase muutmise aega.
+Kõik kuupäevad kuvatakse kohaliku aja järgi ja valitud kasutajaliidese keeles. XML-vormingusse eksportimisel
+säilivad kuupäevad ja külastuste arvud.
+
 ## SÜSTEEMINÕUDED
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

@@ -35,6 +35,22 @@ F5 ricarica l’albero da `bookmarks.xml`. Ctrl+F5 aggiorna i titoli e gli indir
 con i dati del Web. Esc annulla la modifica o il trascinamento in corso. In caso contrario, interrompe
 l’aggiornamento.
 
+Per aprire un segnalibro, fare doppio clic in un punto qualsiasi della sua riga. I dati delle colonne «Visite»
+e «Ultima visita» provengono dalla cronologia di navigazione del profilo. WebScape li salva in `bookmarks.xml`
+e li conserva anche se si cancella la cronologia. Se non si conosce l’ora dell’ultima visita, il relativo
+campo rimane vuoto. Per le cartelle entrambi i campi rimangono vuoti.
+
+Le colonne «Data di aggiunta» e «Ultimo aggiornamento» riguardano sia i segnalibri sia le cartelle. Quando si
+rinomina un segnalibro, se ne modifica l’indirizzo o lo si aggiorna con successo, cambia la data dell’ultimo
+aggiornamento sia del segnalibro sia della cartella che lo contiene. Questo avviene anche se il titolo e
+l’indirizzo restano invariati dopo l’aggiornamento. Visitare la pagina non modifica la data. La data di una
+cartella cambia anche quando la si rinomina o la si sposta oppure si aggiunge o si rimuove un elemento
+direttamente al suo interno.
+
+Se in un vecchio file XML manca la data di creazione o di aggiornamento, WebScape usa la data e l’ora
+dell’ultima modifica del file. Tutte le date sono visualizzate nell’ora locale e nella lingua scelta per
+l’interfaccia. L’esportazione in XML conserva le date e il numero di visite.
+
 ## REQUISITI
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

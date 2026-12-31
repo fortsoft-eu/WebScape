@@ -35,6 +35,18 @@ Shortcuts — .url, .website, .lnk, .webloc, .inetloc, .desktop
 F5 reloads the tree from `bookmarks.xml`. Ctrl+F5 updates the titles and addresses of selected bookmarks from
 the web. Esc cancels an edit or a drag in progress. Otherwise, it stops the update.
 
+Double-click anywhere on a bookmark row to open it. Visit Count and Last Visit come from the profile's
+browsing history. WebScape saves both in `bookmarks.xml`, so clearing history keeps them. Last Visit stays
+blank when the visit time is unknown. Folders show neither visit field.
+
+Date Added and Last Updated apply to bookmarks and folders. Renaming a bookmark, changing its address, or
+successfully refreshing it updates both the bookmark and its containing folder. A refresh counts even when
+the title and address stay the same. Visiting the page leaves Last Updated unchanged. A folder's timestamp
+also changes when you rename or move it or add or remove a direct child.
+
+Missing creation or update dates in older XML files use the file's last modified time. All dates use local
+time and the selected interface language. XML exports preserve dates and counts.
+
 ## REQUIREMENTS
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

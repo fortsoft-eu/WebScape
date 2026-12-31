@@ -34,6 +34,21 @@ Odkazy — .url, .website, .lnk, .webloc, .inetloc, .desktop
 F5 znova načíta strom zo súboru `bookmarks.xml`. Ctrl+F5 aktualizuje názvy a adresy vybraných záložiek podľa
 údajov z webu. Esc zruší prebiehajúcu úpravu alebo presúvanie myšou. Inak zastaví aktualizáciu.
 
+Záložku otvoríte dvojitým kliknutím kdekoľvek na jej riadku. Údaje v stĺpcoch Návštevy a Posledná návšteva
+pochádzajú z histórie prehliadania daného profilu. WebScape ich ukladá do súboru `bookmarks.xml`, takže sa
+zachovajú aj po vymazaní histórie. Ak čas poslednej návštevy nie je známy, príslušné pole zostane prázdne. Pri
+priečinkoch sú obe polia prázdne.
+
+Stĺpce Pridané a Posledná aktualizácia sa vzťahujú na záložky aj priečinky. Pri premenovaní záložky, zmene jej
+adresy alebo úspešnej aktualizácii sa zmení čas poslednej aktualizácie záložky aj priečinka, ktorý ju
+obsahuje. Platí to aj vtedy, keď sa pri aktualizácii nezmení názov ani adresa. Samotná návšteva stránky tento
+čas nezmení. Pri priečinku sa čas zmení aj vtedy, keď ho premenujete alebo presuniete, pridáte položku priamo
+doň alebo ju z neho odstránite.
+
+Ak v staršom súbore XML chýba dátum vytvorenia alebo poslednej aktualizácie, použije sa dátum a čas poslednej
+zmeny súboru. Všetky dátumy sa zobrazujú v miestnom čase a vo vybratom jazyku rozhrania. Pri exporte do XML sa
+dátumy aj počty návštev zachovajú.
+
 ## POŽIADAVKY
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

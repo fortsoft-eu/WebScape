@@ -35,6 +35,21 @@ F5 ponownie wczytuje drzewo z pliku `bookmarks.xml`. Ctrl+F5 aktualizuje tytuły
 na podstawie danych z witryn. Esc anuluje edycję lub przeciąganie. Jeśli żadna z tych czynności nie trwa,
 zatrzymuje aktualizację.
 
+Aby otworzyć zakładkę, kliknij dwukrotnie w dowolnym miejscu jej wiersza. Dane w kolumnach „Odwiedziny” i
+„Ostatnia wizyta” pochodzą z historii przeglądania w danym profilu. WebScape zapisuje je w pliku
+`bookmarks.xml`, dzięki czemu pozostają dostępne po wyczyszczeniu historii. Jeśli czas ostatniej wizyty jest
+nieznany, pole pozostaje puste. W przypadku folderów oba pola są puste.
+
+Kolumny „Data dodania” i „Ostatnia aktualizacja” dotyczą zarówno zakładek, jak i folderów. Zmiana nazwy lub
+adresu zakładki oraz jej pomyślna aktualizacja zmieniają czas ostatniej aktualizacji zakładki i folderu, który
+ją zawiera. Dotyczy to również aktualizacji, po której tytuł i adres pozostają takie same. Samo odwiedzenie
+strony nie zmienia tego czasu. Czas aktualizacji folderu zmienia się także po zmianie jego nazwy,
+przeniesieniu go oraz dodaniu lub usunięciu elementu bezpośrednio w tym folderze.
+
+Jeśli w starszym pliku XML brakuje daty utworzenia lub aktualizacji, WebScape używa daty i godziny ostatniej
+modyfikacji pliku. Wszystkie daty są wyświetlane według czasu lokalnego i w wybranym języku interfejsu.
+Eksport do pliku XML zachowuje daty i liczbę odwiedzin.
+
 ## WYMAGANIA
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

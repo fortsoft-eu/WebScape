@@ -35,6 +35,22 @@ Az F5 újratölti a fát a `bookmarks.xml` fájlból. A Ctrl+F5 a webhelyek adat
 könyvjelzők címét és webcímét. Az Esc megszakítja a folyamatban lévő szerkesztést vagy húzást. Egyébként
 leállítja a frissítést.
 
+A könyvjelző megnyitásához kattintson duplán a sor bármely pontjára. A Látogatások és az Utolsó látogatás
+oszlop adatai a profil böngészési előzményeiből származnak. A WebScape a `bookmarks.xml` fájlba menti ezeket,
+így az előzmények törlése után is megmaradnak. Ha az utolsó látogatás időpontja ismeretlen, a megfelelő mező
+üres marad. A mappáknál mindkét mező üres.
+
+A Hozzáadva és az Utolsó frissítés oszlop a könyvjelzőkre és a mappákra is vonatkozik. A könyvjelző
+átnevezése, webcímének módosítása vagy sikeres frissítése a könyvjelző és az azt tartalmazó mappa utolsó
+frissítési időpontját is módosítja. Ez akkor is megtörténik, ha a frissítés során a cím és a webcím
+változatlan marad. Az oldal meglátogatása nem módosítja ezt az időpontot. A mappa frissítési időpontja akkor
+is változik, ha átnevezi vagy áthelyezi a mappát, közvetlenül hozzáad egy elemet a mappához, vagy közvetlenül
+belőle távolít el egy elemet.
+
+Ha egy régebbi XML-fájlból hiányzik a létrehozás vagy a frissítés dátuma, a WebScape a fájl utolsó
+módosításának időpontját használja. Minden dátum helyi idő szerint, a kezelőfelület kiválasztott nyelvén
+jelenik meg. Az XML-formátumú exportálás megőrzi a dátumokat és a látogatások számát.
+
 ## KÖVETELMÉNYEK
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

@@ -34,6 +34,21 @@ Flýtileiðir — .url, .website, .lnk, .webloc, .inetloc, .desktop
 F5 endurhleður tréð úr `bookmarks.xml`. Ctrl+F5 uppfærir heiti og vistföng valinna bókamerkja með gögnum af
 vefnum. Esc hættir við breytingu eða drátt sem stendur yfir. Annars stöðvar Esc uppfærsluna.
 
+Tvísmelltu hvar sem er á línu bókamerkis til að opna það. Upplýsingarnar í dálkunum Heimsóknir og Síðasta
+heimsókn koma úr vafraferli notandasniðsins. WebScape vistar þær í skránni `bookmarks.xml` svo þær haldast
+þótt þú hreinsir ferilinn. Ef ekki er vitað hvenær síðan var síðast heimsótt er reiturinn auður. Báðir
+reitirnir eru auðir fyrir möppur.
+
+Dálkarnir Bætt við og Síðast uppfært eiga bæði við um bókamerki og möppur. Þegar þú breytir heiti eða
+vistfangi bókamerkis eða uppfærir það með góðum árangri breytist tími síðustu uppfærslu bæði fyrir bókamerkið
+og möppuna sem það er í. Þetta á líka við þótt heiti og vistfang haldist óbreytt við uppfærsluna. Tíminn
+breytist ekki þegar þú heimsækir síðuna. Tími síðustu uppfærslu möppu breytist einnig þegar þú endurnefnir
+hana, færir hana, bætir atriði beint í hana eða fjarlægir atriði beint úr henni.
+
+Ef stofn- eða uppfærsludagsetningu vantar í eldri XML-skrá notar WebScape tímann þegar skránni var síðast
+breytt. Allar dagsetningar og tímasetningar birtast miðað við staðartíma og á því tungumáli sem valið er fyrir
+viðmótið. Dagsetningar og fjöldi heimsókna varðveitast við útflutning í XML.
+
 ## KERFISKRÖFUR
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

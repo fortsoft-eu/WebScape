@@ -35,6 +35,22 @@ F5 laadt de boomstructuur opnieuw uit `bookmarks.xml`. Ctrl+F5 werkt de titels e
 geselecteerde bladwijzers bij met gegevens van het web. Esc annuleert het bewerken of slepen. Anders stopt Esc
 het bijwerken.
 
+Dubbelklik ergens op de rij van een bladwijzer om deze te openen. De gegevens in de kolommen Bezoeken en
+Laatste bezoek komen uit de browsegeschiedenis van het profiel. WebScape slaat ze op in `bookmarks.xml`, zodat
+ze behouden blijven als u de geschiedenis wist. Als het tijdstip van het laatste bezoek onbekend is, blijft
+dat veld leeg. Bij mappen blijven beide velden leeg.
+
+De kolommen Toegevoegd en Laatst bijgewerkt gelden voor zowel bladwijzers als mappen. Als u de naam of het
+adres van een bladwijzer wijzigt of de bladwijzer met succes bijwerkt, verandert het tijdstip van de laatste
+wijziging voor zowel de bladwijzer als de map waarin deze staat. Dit geldt ook als de titel en het adres na
+het bijwerken hetzelfde blijven. Een bezoek aan de pagina verandert dit tijdstip niet. Het tijdstip van een
+map verandert ook als u de map hernoemt of verplaatst of als u rechtstreeks in die map een item toevoegt of
+verwijdert.
+
+Als de aanmaakdatum of wijzigingsdatum in een ouder XML-bestand ontbreekt, gebruikt WebScape het tijdstip
+waarop het bestand voor het laatst is gewijzigd. Alle datums worden weergegeven in de lokale tijd en in de
+gekozen interfacetaal. Bij het exporteren naar XML blijven de datums en de aantallen bezoeken behouden.
+
 ## SYSTEEMVEREISTEN
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

@@ -37,6 +37,7 @@
 #include <algorithm>
 #include <exception>
 #include <functional>
+#include <numeric>
 #include "resource.h"
 #include <roapi.h>
 #include <shellapi.h>
@@ -53,6 +54,7 @@ static constexpr UINT_PTR BookmarkEditTimer = 513;
 static constexpr UINT_PTR BookmarkRefreshTimer = 514;
 static constexpr UINT_PTR BookmarkNoticeTimer = 515;
 static constexpr DWORD TreeUpdateSliceMilliseconds = 8;
+
 static constexpr int BookmarkActions[] = {
     IDC_BOOKMARK_OPEN,
     IDC_BOOKMARK_REFRESH,
@@ -114,13 +116,27 @@ BookmarkIcon BookmarksForm::TreeIcon(const Bookmark& item) const {
     return item.Icon(populatedFolders);
 }
 
+/// Redraws the timestamps of the edited entry and its containing folder.
+static void InvalidateBookmarkRows(HWND tree, HTREEITEM node) {
+    for (HTREEITEM item : { node, TreeView_GetParent(tree, node) }) {
+        RECT row = {};
+        if (item && TreeView_GetItemRect(tree, item, &row, FALSE)) {
+            InvalidateRect(tree, &row, FALSE);
+        }
+    }
+}
+
 /// Updates the bookmark icon and the visible ancestors of a loaded or collapsed entry.
 void BookmarksForm::UpdateBookmarkIcon(HWND tree, HTREEITEM node, const Bookmark& item) const {
     if (node) {
         SetBookmarkTreeIcon(tree, node, TreeIcon(item));
+        InvalidateBookmarkRows(tree, node);
         node = TreeView_GetParent(tree, node);
     } else {
         node = FindTreeItem(tree, item.parent, TreeLookup::Nearest);
+        if (node) {
+            InvalidateBookmarkRows(tree, node);
+        }
     }
     UpdateFolderBranch(tree, node);
 }
@@ -245,6 +261,19 @@ void BookmarksForm::UpdateContent(const std::wstring& address, PageContent conte
             UpdateBookmarkIcon(tree, FindTreeItem(tree, item.id), item);
         }
     }
+}
+
+/// Updates both visit columns without changing the selection or marking the tree as edited.
+void BookmarksForm::UpdateVisits() {
+    if (!window || destination || !edited.UpdateVisits()) {
+        return;
+    }
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    RECT column = {};
+    GetClientRect(tree, &column);
+    column.left = columnWidths[0];
+    column.right = column.left + columnWidths[1] + columnWidths[2];
+    InvalidateRect(tree, &column, FALSE);
 }
 
 /// Returns the handle of the bookmarks manager window.
@@ -559,6 +588,7 @@ bool BookmarksForm::ApplyReload() {
         reloadFocus = reloadTree;
     }
     reloadTree = nullptr;
+    FitColumns(GetDlgItem(window, IDC_BOOKMARK_TREE));
     CompletePopulation();
     DestroyWindow(tree);
     PostMessageW(browserWindow, BOOKMARKS_CHANGED, 0, 0);
@@ -864,9 +894,10 @@ void BookmarksForm::ApplyRefresh(const Bookmark& previous, const Bookmark& resul
     PageContent content = item->content;
     if (item->url == previous.url
             && (!current || GetControlText(addressField) == displayedAddress)
-            && bookmarks->SetAddress(item->id, result.url, result.content)
-            && (item->url != previous.url || item->content != content)) {
-        treeChildren = bookmarks->IndexChildren(&populatedFolders);
+            && bookmarks->SetAddress(item->id, result.url, result.content, true)) {
+        if (item->url != previous.url || item->content != content) {
+            treeChildren = bookmarks->IndexChildren(&populatedFolders);
+        }
         UpdateBookmarkIcon(tree, node, *item);
     } else if (cleared && node) {
         SetBookmarkTreeIcon(tree, node, item->Icon(populatedFolders));
@@ -1089,7 +1120,8 @@ void BookmarksForm::SetFonts() {
         font = replacement;
     }
     UpdateImages();
-    if (!destination) {
+    if (!destination && columnHeader) {
+        MeasureColumns();
         Layout();
     }
 }
@@ -1101,9 +1133,223 @@ void BookmarksForm::UpdateStatus() const {
     }
 }
 
+/// Displays local time using the date and time formats of the selected interface language.
+static std::wstring BookmarkDateTime(INT64 stamp) {
+    FILETIME time = {};
+    memcpy(&time, &stamp, sizeof(time));
+    SYSTEMTIME utc = {};
+    SYSTEMTIME local = {};
+    if (!stamp
+            || !FileTimeToSystemTime(&time, &utc)
+            || !SystemTimeToTzSpecificLocalTime(nullptr, &utc, &local)) {
+        return {};
+    }
+    return FormatLocalDateTime(local);
+}
+
+/// Creates a native header for the manager without changing the destination picker.
+bool BookmarksForm::CreateColumns(HWND tree) {
+    columnHeader = CreateWindowExW(0, WC_HEADERW, L"", WS_CHILD | WS_VISIBLE | HDS_FULLDRAG,
+        0, 0, 0, 0, window, nullptr, instance, nullptr);
+    if (!columnHeader) {
+        return false;
+    }
+    WPARAM treeFont = SendMessageW(tree, WM_GETFONT, 0, 0);
+    SendMessageW(columnHeader, WM_SETFONT, treeFont, FALSE);
+    for (int index = 0; index < ARRAYSIZE(BookmarkColumns); ++index) {
+        HDITEMW column = {};
+        column.mask = HDI_FORMAT | HDI_TEXT;
+        column.fmt = index == 1 ? HDF_STRING | HDF_RIGHT : HDF_STRING | HDF_LEFT;
+        if (index == ARRAYSIZE(BookmarkColumns) - 1) {
+            column.fmt |= HDF_FIXEDWIDTH;
+        }
+        column.pszText = const_cast<PWSTR>(T(BookmarkColumns[index]));
+        if (Header_InsertItem(columnHeader, index, &column) < 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// Measures the header labels and a full local timestamp in the current dialog font.
+void BookmarksForm::MeasureColumns() {
+    HDC dc = GetDC(columnHeader);
+    if (!dc) {
+        return;
+    }
+    HFONT current = reinterpret_cast<HFONT>(SendMessageW(columnHeader, WM_GETFONT, 0, 0));
+    HGDIOBJ previous = SelectObject(dc, current);
+    TEXTMETRICW metrics = {};
+    GetTextMetricsW(dc, &metrics);
+    columnInset = Header_GetBitmapMargin(columnHeader);
+    SYSTEMTIME example = { 2000, 12, 0, 31, 22, 59, 59 };
+    std::wstring sample = FormatLocalDateTime(example);
+    SIZE date = {};
+    GetTextExtentPoint32W(dc, sample.c_str(), static_cast<int>(sample.size()), &date);
+    for (int index = 0; index < ARRAYSIZE(BookmarkColumns); ++index) {
+        const wchar_t* caption = T(BookmarkColumns[index]);
+        SIZE size = {};
+        GetTextExtentPoint32W(dc, caption, lstrlenW(caption), &size);
+        if (index >= 2) {
+            size.cx = std::max(size.cx, date.cx + 2 * metrics.tmAveCharWidth);
+        }
+        preferredWidths[index] = size.cx + 2 * columnInset + metrics.tmAveCharWidth;
+    }
+    minimumColumnsWidth = std::accumulate(std::begin(preferredWidths), std::end(preferredWidths), 0);
+    SelectObject(dc, previous);
+    ReleaseDC(columnHeader, dc);
+}
+
+/// Keeps the header aligned with the tree client area when a vertical scrollbar appears.
+void BookmarksForm::FitColumns(HWND tree) {
+    RECT client = {};
+    GetClientRect(tree, &client);
+    int details = std::accumulate(preferredWidths + 1, std::end(preferredWidths), 0);
+    if (client.right <= 0 || !details) {
+        return;
+    }
+    int nameWidth = preferredWidths[0] + 2 * TreeView_GetIndent(tree);
+    int available = client.right - std::min<int>(client.right / 3, nameWidth);
+    columnWidths[0] = client.right;
+    for (int index = 1; index < ARRAYSIZE(BookmarkColumns); ++index) {
+        columnWidths[index] = MulDiv(preferredWidths[index], std::min(details, available), details);
+        columnWidths[0] -= columnWidths[index];
+    }
+    sizingColumns = true;
+    for (int index = 0; index < ARRAYSIZE(BookmarkColumns); ++index) {
+        HDITEMW column = {};
+        column.mask = HDI_WIDTH;
+        column.cxy = columnWidths[index];
+        Header_SetItem(columnHeader, index, &column);
+    }
+    sizingColumns = false;
+    InvalidateRect(tree, nullptr, FALSE);
+}
+
+/// Resizes the column on the other side of a dragged divider to keep the row width constant.
+bool BookmarksForm::ResizeColumn(const NMHEADERW& change) {
+    int index = change.iItem;
+    if (sizingColumns
+            || index < 0
+            || index >= ARRAYSIZE(BookmarkColumns) - 1
+            || !change.pitem
+            || !(change.pitem->mask & HDI_WIDTH)) {
+        return false;
+    }
+    int width = change.pitem->cxy;
+    int next = columnWidths[index] + columnWidths[index + 1] - width;
+    if (change.hdr.code == HDN_ITEMCHANGINGW) {
+        int minimum = index == 0 ? preferredWidths[0] : 4 * columnInset;
+        return width < minimum || next < 4 * columnInset;
+    }
+    columnWidths[index] = width;
+    columnWidths[index + 1] = next;
+    for (int detail = 1; detail < ARRAYSIZE(BookmarkColumns); ++detail) {
+        preferredWidths[detail] = columnWidths[detail];
+    }
+    HDITEMW column = {};
+    column.mask = HDI_WIDTH;
+    column.cxy = next;
+    sizingColumns = true;
+    Header_SetItem(columnHeader, index + 1, &column);
+    sizingColumns = false;
+    InvalidateRect(GetDlgItem(window, IDC_BOOKMARK_TREE), nullptr, FALSE);
+    return false;
+}
+
+/// Uses the loaded sibling index for painting, except while a replacement tree is being populated.
+const Bookmark* BookmarksForm::RowBookmark(HWND tree, HTREEITEM node, unsigned int id) const {
+    if (!id) {
+        return nullptr;
+    }
+    if (populating) {
+        return bookmarks->Find(id);
+    }
+    unsigned int parent = ItemId(TreeView_GetParent(tree, node));
+    BookmarkChildren::const_iterator children = treeChildren.find(parent);
+    if (children != treeChildren.end()) {
+        for (const Bookmark* item : children->second) {
+            if (item->id == id) {
+                return item;
+            }
+        }
+    }
+    return nullptr;
+}
+
+/// Paints bookmark details on the same baseline as the native tree label and selection.
+LRESULT BookmarksForm::DrawTreeRow(NMTVCUSTOMDRAW& draw) const {
+    LRESULT result = selection->CustomDraw(draw);
+    if (draw.nmcd.dwDrawStage == CDDS_ITEMPREPAINT) {
+        return result | CDRF_NOTIFYPOSTPAINT;
+    }
+    if (draw.nmcd.dwDrawStage != CDDS_ITEMPOSTPAINT || !columnWidths[0]) {
+        return result;
+    }
+    HWND tree = draw.nmcd.hdr.hwndFrom;
+    HTREEITEM node = reinterpret_cast<HTREEITEM>(draw.nmcd.dwItemSpec);
+    RECT label = {};
+    if (!TreeView_GetItemRect(tree, node, &label, TRUE)) {
+        return result;
+    }
+    const Bookmark* item = RowBookmark(tree, node, static_cast<unsigned int>(draw.nmcd.lItemlParam));
+    if (!item && (label.right <= columnWidths[0] || label.left + 2 * columnInset >= columnWidths[0])) {
+        return result;
+    }
+    if (item && label.left + 2 * columnInset >= columnWidths[0]) {
+        label.left = columnWidths[0] - preferredWidths[0];
+    }
+    bool selected = selection->IsSelected(node);
+    HWND focus = GetFocus();
+    bool active = node == dropTarget || selected && (focus == tree || IsChild(tree, focus));
+    int background = COLOR_WINDOW;
+    if (active) {
+        background = COLOR_HIGHLIGHT;
+    } else if (selected) {
+        background = COLOR_BTNFACE;
+    }
+    HDC dc = draw.nmcd.hdc;
+    int saved = SaveDC(dc);
+    SetBkMode(dc, TRANSPARENT);
+    SetTextColor(dc, GetSysColor(active ? COLOR_HIGHLIGHTTEXT : COLOR_WINDOWTEXT));
+    RECT row = label;
+    row.left = columnWidths[0];
+    row.right = std::accumulate(std::begin(columnWidths), std::end(columnWidths), 0);
+    if (label.right > columnWidths[0]) {
+        row.left = label.left;
+    }
+    FillRect(dc, &row, GetSysColorBrush(background));
+    constexpr UINT format = DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS;
+    if (label.right > columnWidths[0]) {
+        label.left += GetUiSystemMetric(SM_CXEDGE, GetSystemDialogDpi(tree));
+        label.right = columnWidths[0] - columnInset;
+        const wchar_t* title = item ? item->Label() : T(TXT_BOOKMARKS);
+        DrawTextW(dc, title, -1, &label, format);
+    }
+    if (item) {
+        std::wstring values[ARRAYSIZE(BookmarkColumns) - 1];
+        if (!item->folder && !item->url.empty()) {
+            values[0] = std::to_wstring(item->visits);
+            values[1] = BookmarkDateTime(item->lastVisitTime);
+        }
+        values[2] = BookmarkDateTime(item->added);
+        values[3] = BookmarkDateTime(item->updated);
+        int left = columnWidths[0];
+        for (int index = 1; index < ARRAYSIZE(BookmarkColumns); ++index) {
+            int right = left + columnWidths[index];
+            RECT field = { left + columnInset, row.top, right - columnInset, row.bottom };
+            UINT alignment = index == 1 ? DT_RIGHT : DT_LEFT;
+            DrawTextW(dc, values[index - 1].c_str(), -1, &field, format | alignment);
+            left += columnWidths[index];
+        }
+    }
+    RestoreDC(dc, saved);
+    return result;
+}
+
 /// Sizes the bookmark tree, editing fields and action buttons.
 void BookmarksForm::Layout() {
-    if (!window || destination || !status || IsIconic(window)) {
+    if (!window || destination || !status || !columnHeader || IsIconic(window)) {
         return;
     }
     RECT client = {};
@@ -1177,18 +1423,31 @@ void BookmarksForm::Layout() {
         PlaceControl(GetDlgItem(window, id), actionLeft, actionTop, actionSize.cx, actionSize.cy);
         actionTop += actionSize.cy + units.top;
     }
-    PlaceControl(GetDlgItem(window, IDC_BOOKMARK_TREE), units.left, commandUnits.top,
-        actionLeft - 2 * units.left, fieldTop - units.top - commandUnits.top);
+    HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
+    int width = actionLeft - 2 * units.left;
+    RECT bounds = { units.left, commandUnits.top, units.left + width, fieldTop - units.top };
+    WINDOWPOS position = {};
+    HDLAYOUT layout = { &bounds, &position };
+    Header_Layout(columnHeader, &layout);
+    PlaceControl(tree, bounds.left, bounds.top, width, bounds.bottom - bounds.top);
+    POINT origin = {};
+    MapWindowPoints(tree, window, &origin, 1);
+    int border = origin.x - bounds.left;
+    PlaceControl(columnHeader, origin.x, position.y, width - 2 * border, position.cy);
+    FitColumns(tree);
     RECT minimum = { 0, 0, 380, 258 };
     MapDialogRect(window, &minimum);
     minimum.right += actionSize.cx - units.right;
+    int scrollbar = GetUiSystemMetric(SM_CXVSCROLL, GetSystemDialogDpi(tree));
+    int treeWidth = minimumColumnsWidth + 2 * TreeView_GetIndent(tree) + 2 * border + scrollbar;
+    minimum.right = std::max(minimum.right, client.right - width + treeWidth);
     int commandsWidth = commandCount * commandSize.cx + (commandCount - 1) * units.top;
     minimum.right = std::max(minimum.right, commandsWidth + 2 * units.left);
     RECT outer = {};
     GetWindowRect(window, &outer);
     minimumWidth = minimum.right + outer.right - outer.left - client.right;
     int contentHeight = std::max(minimum.bottom + statusHeight, actionTop + client.bottom - fieldTop);
-    minimumHeight = contentHeight + outer.bottom - outer.top - client.bottom;
+    minimumHeight = contentHeight + position.cy + outer.bottom - outer.top - client.bottom;
     RedrawWindow(window, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_NOCHILDREN);
 }
 
@@ -1210,6 +1469,13 @@ void BookmarksForm::RefreshLanguage() {
         root.hItem = TreeView_GetRoot(reloadTree);
         TreeView_SetItem(reloadTree, &root);
     }
+    for (int index = 0; index < ARRAYSIZE(BookmarkColumns); ++index) {
+        HDITEMW column = {};
+        column.mask = HDI_TEXT;
+        column.pszText = const_cast<PWSTR>(T(BookmarkColumns[index]));
+        Header_SetItem(columnHeader, index, &column);
+    }
+    MeasureColumns();
     std::wstring title = FormatWindowTitle(TXT_MANAGE_BOOKMARKS);
     SetWindowTextW(window, title.c_str());
     SetDlgItemTextW(window, IDC_BOOKMARK_OPEN, T(TXT_OPEN));
@@ -1310,7 +1576,8 @@ void BookmarksForm::Initialize() {
     HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
     SendMessageW(tree, TVM_SETEXTENDEDSTYLE, TVS_EX_DOUBLEBUFFER, TVS_EX_DOUBLEBUFFER);
     if (!destination
-        && (!selection->Attach(tree)
+        && (!CreateColumns(tree)
+            || !selection->Attach(tree)
             || !SetWindowSubclass(tree, TreeProc, 1, reinterpret_cast<DWORD_PTR>(this)))) {
         Failure();
         Close(false);
@@ -1318,6 +1585,10 @@ void BookmarksForm::Initialize() {
     }
     UpdateImages();
     if (!destination) {
+        LONG_PTR style = GetWindowLongPtrW(tree, GWL_STYLE);
+        SetWindowLongPtrW(tree, GWL_STYLE, style | TVS_INFOTIP);
+        GetBrowserProfile().visits.Attach(window);
+        edited.UpdateVisits();
         for (int id : BookmarkFields) {
             HWND field = GetDlgItem(window, id);
             UpdateEditMetrics(field);
@@ -1904,6 +2175,7 @@ void BookmarksForm::FinishEdit() {
         UpdateContent(update.first, update.second);
     }
     pendingContent.clear();
+    edited.UpdateVisits();
     SetEditBusy(false);
     if (job->reload) {
         HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
@@ -2023,8 +2295,25 @@ LRESULT CALLBACK BookmarksForm::TreeProc(HWND tree, UINT message, WPARAM wParam,
         if (!(hit.flags & TVHT_ONITEMBUTTON) && !form->StageEdits()) {
             return 0;
         }
+        if (message == WM_LBUTTONDBLCLK
+                && hit.hItem
+                && hit.flags & (TVHT_ONITEM | TVHT_ONITEMRIGHT | TVHT_ONITEMINDENT)) {
+            form->lastClickedItem = nullptr;
+            form->selection->SelectNode(hit.hItem, false, false);
+            form->SelectionChanged();
+            const Bookmark* item = form->bookmarks->Find(form->ItemId(hit.hItem));
+            if (item && !item->folder) {
+                form->Open();
+            } else {
+                TreeView_Expand(tree, hit.hItem, TVE_TOGGLE);
+            }
+            return 0;
+        }
         HTREEITEM clicked = nullptr;
-        if (message == WM_LBUTTONDOWN && hit.flags & TVHT_ONITEM && !(wParam & (MK_CONTROL | MK_SHIFT))) {
+        if (message == WM_LBUTTONDOWN
+                && hit.pt.x < form->columnWidths[0]
+                && hit.flags & TVHT_ONITEM
+                && !(wParam & (MK_CONTROL | MK_SHIFT))) {
             clicked = hit.hItem;
         }
         if (clicked == form->lastClickedItem
@@ -2043,6 +2332,11 @@ LRESULT CALLBACK BookmarksForm::TreeProc(HWND tree, UINT message, WPARAM wParam,
         form->lastClickedItem = nullptr;
     }
     LRESULT result = DefSubclassProc(tree, message, wParam, lParam);
+    if (message == WM_SIZE && tree != form->reloadTree) {
+        form->FitColumns(tree);
+    } else if (message == WM_HSCROLL) {
+        InvalidateRect(tree, nullptr, FALSE);
+    }
     if (message == TVM_EXPAND && result) {
         HTREEITEM folder = reinterpret_cast<HTREEITEM>(lParam);
         form->UpdateFolderIcon(tree, folder);
@@ -2294,6 +2588,7 @@ void BookmarksForm::BookmarkFileCommand(UINT command) {
     }
     std::wstring detail;
     if (SUCCEEDED(result) && !importing) {
+        bookmarks->UpdateVisits();
         result = files.Export(*bookmarks, ids, detail);
     }
     if (FAILED(result)) {
@@ -2320,6 +2615,7 @@ void BookmarksForm::BookmarkFileCommand(UINT command) {
     if (bookmarks->Revision() != revision) {
         HWND tree = GetDlgItem(window, IDC_BOOKMARK_TREE);
         SendMessageW(tree, WM_SETREDRAW, FALSE, 0);
+        bookmarks->UpdateVisits();
         BeginMergePopulation(SelectedId());
         while (InsertNextItem(tree)) {
         }
@@ -2450,6 +2746,7 @@ INT_PTR CALLBACK BookmarksForm::DialogProc(HWND handle, UINT message, WPARAM wPa
             label.pszText = const_cast<PWSTR>(item->Label());
             if (label.hItem) {
                 TreeView_SetItem(tree, &label);
+                InvalidateBookmarkRows(tree, label.hItem);
             }
         }
         return TRUE;
@@ -2500,16 +2797,45 @@ INT_PTR CALLBACK BookmarksForm::DialogProc(HWND handle, UINT message, WPARAM wPa
             DeleteObject(form->font);
             form->font = nullptr;
         }
+        if (!form->destination) {
+            GetBrowserProfile().visits.Detach(handle);
+            form->columnHeader = nullptr;
+        }
         form->status = nullptr;
         form->window = nullptr;
         form->browserWindow = nullptr;
     }
+    if (message == HistoryChanged && !form->destination && (wParam || lParam)) {
+        form->UpdateVisits();
+        if (lParam && !form->savedBookmarks->SaveVisits()) {
+            form->ShowNotice(T(TXT_THE_BOOKMARK_COULD_NOT_BE_SAVED));
+        }
+        return TRUE;
+    }
     if (message == WM_NOTIFY) {
         NMHDR* header = reinterpret_cast<NMHDR*>(lParam);
+        if (header->hwndFrom == form->columnHeader
+                && (header->code == HDN_ITEMCHANGINGW || header->code == HDN_ITEMCHANGEDW)) {
+            bool reject = form->ResizeColumn(*reinterpret_cast<NMHEADERW*>(lParam));
+            SetWindowLongPtrW(handle, DWLP_MSGRESULT, reject);
+            return TRUE;
+        }
         if (header->idFrom == IDC_BOOKMARK_TREE) {
+            if (header->code == TVN_GETINFOTIPW && !form->destination) {
+                NMTVGETINFOTIPW& tip = *reinterpret_cast<NMTVGETINFOTIPW*>(lParam);
+                RECT label = {};
+                if (TreeView_GetItemRect(header->hwndFrom, tip.hItem, &label, TRUE)
+                        && label.right > form->columnWidths[0]) {
+                    const Bookmark* item = form->bookmarks->Find(form->ItemId(tip.hItem));
+                    if (item) {
+                        wcsncpy_s(tip.pszText, tip.cchTextMax, item->Label(), _TRUNCATE);
+                    }
+                }
+                return TRUE;
+            }
             if (header->code == NM_CUSTOMDRAW && !form->destination) {
                 NMTVCUSTOMDRAW* draw = reinterpret_cast<NMTVCUSTOMDRAW*>(lParam);
-                SetWindowLongPtrW(handle, DWLP_MSGRESULT, form->selection->CustomDraw(*draw));
+                SetWindowLongPtrW(handle, DWLP_MSGRESULT, form->DrawTreeRow(*draw));
                 return TRUE;
             }
             if (form->editJob
@@ -2574,6 +2900,7 @@ INT_PTR CALLBACK BookmarksForm::DialogProc(HWND handle, UINT message, WPARAM wPa
                     form->labelEditRejected = !accepted;
                 }
                 if (accepted) {
+                    InvalidateBookmarkRows(header->hwndFrom, display.item.hItem);
                     const Bookmark* item = form->bookmarks->Find(id);
                     if (item && id == form->editedItem) {
                         form->displayedName = item->title;
@@ -2599,15 +2926,6 @@ INT_PTR CALLBACK BookmarksForm::DialogProc(HWND handle, UINT message, WPARAM wPa
                     if (form->selection->SelectionChanged(*notification)) {
                         form->SelectionChanged();
                     }
-                }
-            } else if (header->code == NM_DBLCLK && !form->destination) {
-                DWORD position = GetMessagePos();
-                TVHITTESTINFO hit = {};
-                hit.pt.x = GET_X_LPARAM(position);
-                hit.pt.y = GET_Y_LPARAM(position);
-                ScreenToClient(header->hwndFrom, &hit.pt);
-                if (TreeView_HitTest(header->hwndFrom, &hit) && hit.flags & TVHT_ONITEM) {
-                    form->Open();
                 }
             }
         }

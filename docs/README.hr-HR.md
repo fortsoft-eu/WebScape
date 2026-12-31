@@ -34,6 +34,21 @@ Prečaci — .url, .website, .lnk, .webloc, .inetloc, .desktop
 F5 ponovno učitava stablo iz datoteke `bookmarks.xml`. Ctrl+F5 ažurira naslove i adrese odabranih zabilješki
 podacima s weba. Esc prekida uređivanje ili povlačenje mišem. Inače zaustavlja ažuriranje.
 
+Da biste otvorili zabilješku, dvaput kliknite bilo gdje u njezinu retku. Podaci u stupcima „Posjeti” i
+„Posljednji posjet” preuzimaju se iz povijesti pregledavanja profila. WebScape ih sprema u datoteku
+`bookmarks.xml` pa ostaju sačuvani i nakon brisanja povijesti. Ako vrijeme posljednjeg posjeta nije poznato,
+odgovarajuće polje ostaje prazno. Za mape su oba polja prazna.
+
+Stupci „Dodano” i „Posljednje ažuriranje” odnose se na zabilješke i mape. Kad preimenujete zabilješku,
+promijenite joj adresu ili je uspješno ažurirate, mijenja se vrijeme posljednjeg ažuriranja zabilješke i mape
+u kojoj se nalazi. To vrijedi i ako naslov i adresa nakon ažuriranja ostanu isti. Posjet stranici ne mijenja
+to vrijeme. Vrijeme ažuriranja mape mijenja se i kad je preimenujete ili premjestite, dodate stavku izravno u
+nju ili uklonite stavku izravno iz nje.
+
+Ako u starijoj XML datoteci nedostaje datum stvaranja ili ažuriranja, WebScape upotrebljava datum i vrijeme
+posljednje izmjene datoteke. Svi se datumi prikazuju prema lokalnom vremenu i na odabranom jeziku sučelja. Pri
+izvozu u XML čuvaju se datumi i broj posjeta.
+
 ## ZAHTJEVI
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

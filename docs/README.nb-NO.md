@@ -34,6 +34,21 @@ Snarveier — .url, .website, .lnk, .webloc, .inetloc, .desktop
 F5 laster inn treet på nytt fra `bookmarks.xml`. Ctrl+F5 oppdaterer titlene og adressene til valgte bokmerker
 med data fra nettet. Esc avbryter en pågående redigering eller draoperasjon. Ellers stopper Esc oppdateringen.
 
+Dobbeltklikk hvor som helst på raden til et bokmerke for å åpne det. Opplysningene i kolonnene Besøk og Siste
+besøk kommer fra nettleserhistorikken til profilen. WebScape lagrer dem i `bookmarks.xml`, slik at de beholdes
+når du sletter historikken. Hvis tidspunktet for siste besøk er ukjent, er feltet tomt. For mapper er begge
+feltene tomme.
+
+Kolonnene Lagt til og Sist oppdatert gjelder både bokmerker og mapper. Når du gir et bokmerke nytt navn,
+endrer adressen eller fullfører en oppdatering av bokmerket, endres tidspunktet for siste oppdatering av både
+bokmerket og mappen det ligger i. Det gjelder også når tittelen og adressen er uendret etter oppdateringen. Et
+besøk på siden endrer ikke tidspunktet. Tidspunktet for en mappe endres også når du gir den nytt navn, flytter
+den eller legger til eller fjerner et element direkte i mappen.
+
+Hvis en eldre XML-fil mangler en opprettelses- eller oppdateringsdato, bruker WebScape tidspunktet da filen
+sist ble endret. Alle datoer vises i lokal tid og på det valgte grensesnittspråket. Datoer og besøkstall
+beholdes ved eksport til XML.
+
 ## SYSTEMKRAV
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

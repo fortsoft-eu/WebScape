@@ -35,6 +35,22 @@ F5, ağacı `bookmarks.xml` dosyasından yeniden yükler. Ctrl+F5, seçili yer i
 adreslerini web’den alınan bilgilerle günceller. Esc, devam eden düzenleme veya sürükleme işlemini iptal eder.
 Böyle bir işlem yoksa güncellemeyi durdurur.
 
+Bir yer imini açmak için satırında herhangi bir yere çift tıklayın. Ziyaretler ve Son ziyaret sütunlarındaki
+bilgiler profilin tarama geçmişinden alınır. WebScape bu bilgileri `bookmarks.xml` dosyasına kaydettiği için
+geçmişi temizlediğinizde de bilgiler korunur. Son ziyaretin zamanı bilinmiyorsa Son ziyaret alanı boş kalır.
+Klasörlerde her iki alan da boştur.
+
+Eklenme tarihi ve Son güncelleme sütunları hem yer imleri hem de klasörler için geçerlidir. Bir yer iminin
+adını veya adresini değiştirdiğinizde ya da yer imini başarıyla güncellediğinizde hem yer iminin hem de
+bulunduğu klasörün son güncelleme zamanı değişir. Güncelleme sonucunda başlık ve adres aynı kalsa bile bu
+zaman değişir. Sayfayı ziyaret etmek güncelleme zamanını etkilemez. Bir klasörü yeniden adlandırdığınızda veya
+taşıdığınızda, doğrudan o klasöre bir öğe eklediğinizde ya da klasörden bir öğe kaldırdığınızda da klasörün
+güncelleme zamanı değişir.
+
+Eski bir XML dosyasında oluşturulma veya güncelleme tarihi eksikse WebScape dosyanın son değiştirilme zamanını
+kullanır. Tüm tarihler yerel saate göre ve seçilen arayüz dilinde gösterilir. XML biçiminde dışa aktarma
+işlemi tarihleri ve ziyaret sayılarını korur.
+
 ## GEREKSİNİMLER
 - Windows 10 / Windows 11
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
