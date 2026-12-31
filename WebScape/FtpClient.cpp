@@ -61,6 +61,7 @@ HRESULT FtpCredentials::ReadPassword(std::vector<char>& buffer) const {
     return S_OK;
 }
 
+/// Converts a temporary UTF-8 password to UTF-16 and clears the intermediate buffer.
 HRESULT FtpCredentials::ReadPassword(std::vector<wchar_t>& buffer) const {
     buffer.resize(protectedPassword.size());
     std::vector<char> password;
@@ -293,7 +294,7 @@ HRESULT FtpClient::Login(const NativeAddress& target) {
             return ResponseError(result);
         }
     }
-    result = Command("TYPE I");
+    result = Command(target.netAscii ? "TYPE A" : "TYPE I");
     if (FAILED(result) || code != 200) {
         return ResponseError(result);
     }
@@ -1025,6 +1026,7 @@ HRESULT SshClient::FinishScp() const {
     return S_OK;
 }
 
+/// Receives the directory tree on a thread with a single-threaded COM apartment for shell operations.
 void SshClient::SaveScpTree(HRESULT& result) {
     result = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(result)) {
@@ -1041,6 +1043,7 @@ void SshClient::SaveScpTree(HRESULT& result) {
     CoUninitialize();
 }
 
+/// Checks the requested SCP name and type before accepting a file or prompting for a directory destination.
 HRESULT SshClient::ReadScp(const std::string& path, HANDLE file) {
     channel = libssh2_channel_open_session(session);
     if (!channel) {
@@ -1095,6 +1098,7 @@ HRESULT SshClient::ReadScp(const std::string& path, HANDLE file) {
     return transfer.DescribeFtpFile(path);
 }
 
+/// Configures host key preferences and timeouts before starting the SSH handshake.
 int SshClient::Handshake(SOCKET connection) {
     transfer.SetSshConnection(connection);
     session = libssh2_session_init();

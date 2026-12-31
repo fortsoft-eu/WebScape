@@ -59,6 +59,7 @@ static DWORD ReadNumber(const char* data) {
     return ntohl(value);
 }
 
+/// Tries resolved UDP endpoints until an FSP session starts or a nonrecoverable error occurs.
 HRESULT FspClient::Fetch(const NativeAddress& target, HANDLE file) {
     transfer.ReportProgress(TXT_LOOKING_UP_SERVER, target.host);
     ADDRINFOEXW* addresses = nullptr;
@@ -370,6 +371,7 @@ static bool SameServer(const SOCKADDR_INET& first, const SOCKADDR_INET& second, 
         && (!checkPort || first.Ipv6.sin6_port == second.Ipv6.sin6_port);
 }
 
+/// Sends a TFTP error to the packet sender without changing the current transfer endpoint.
 static void SendTransferError(SOCKET connection, const sockaddr* address, int length, WORD code,
         const char* message) {
     std::string error("\0\5", 2);

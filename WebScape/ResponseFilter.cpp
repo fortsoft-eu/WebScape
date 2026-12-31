@@ -103,6 +103,7 @@ static std::wstring ResponseResourceType(const std::wstring& type, bool mainFram
     return L"other";
 }
 
+/// Checks a feed's path and query separately after removing the URL fragment.
 bool ResponseFilter::IsFeedAddress(const std::wstring& address, bool includeXml) {
     std::wstring_view target(address);
     target = target.substr(0, target.find(L'#'));
@@ -709,10 +710,12 @@ PageContent ResponseFilter::PreviewContent(bool includeMime) const {
     return previewContent;
 }
 
+/// Returns the HTTP status captured for the current main document.
 int ResponseFilter::HttpStatus() const {
     return httpStatus;
 }
 
+/// Maps the recorded network failure to the corresponding WebView navigation error.
 bool ResponseFilter::GetNavigationError(COREWEBVIEW2_WEB_ERROR_STATUS& error) const {
     if (navigationError.empty()) {
         return false;

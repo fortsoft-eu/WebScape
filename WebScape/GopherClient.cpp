@@ -240,7 +240,7 @@ std::wstring GopherClient::Normalize(const std::wstring& address) {
     } else if (!IsGopher(target.protocol)) {
         normalized += DecodeText(EncodeSelector(target.selector));
         if (target.netAscii) {
-            normalized += L";mode=netascii";
+            normalized += target.protocol == NativeProtocol::Tftp ? L";mode=netascii" : L";type=a";
         } else if (target.type == '9' && IsFtpAddress(normalized)) {
             normalized += L";type=i";
         }
@@ -331,6 +331,7 @@ winrt::Windows::Foundation::IAsyncOperation<int32_t> GopherClient::ContinueDownl
     return downloadTask;
 }
 
+/// Requests a file or directory destination and waits for the UI to supply it or cancel the transfer.
 HRESULT GopherClient::WaitForDownloadTarget() {
     downloadStatus = S_OK;
     if (!PostMessageW(downloadWindow, DownloadPromptMessage, TRUE, 0)) {
@@ -689,6 +690,7 @@ bool GopherClient::NextProgress(GopherProgress& update) {
     return true;
 }
 
+/// Configures TCP retransmissions and starts a nonblocking connection to one resolved address.
 static int BeginConnection(const ADDRINFOEXW& entry, SOCKET& candidate) {
     candidate = socket(entry.ai_family, SOCK_STREAM, IPPROTO_TCP);
     if (candidate == INVALID_SOCKET) {
@@ -713,6 +715,7 @@ static int BeginConnection(const ADDRINFOEXW& entry, SOCKET& candidate) {
     return error;
 }
 
+/// Reads the pending socket error after a nonblocking connection attempt finishes.
 static int ConnectionError(SOCKET connection) {
     int error = 0;
     int length = sizeof(error);
@@ -722,6 +725,7 @@ static int ConnectionError(SOCKET connection) {
     return error;
 }
 
+/// Waits for TCP to connect and optionally tries implicit FTPS if the first attempt stalls or fails.
 static HRESULT ConnectAddress(const ADDRINFOEXW& entry, SOCKET& connection, const std::atomic_bool& canceled,
         unsigned short* selectedPort) {
     WSAPOLLFD pending[2] = {};
@@ -1968,6 +1972,7 @@ HRESULT GopherClient::OpenConnection(NativeAddress& target, SOCKET& connection) 
     return result;
 }
 
+/// Tries implicit FTPS when automatic selection permits it and retains the chosen port for login retries.
 HRESULT GopherClient::FetchFtp(NativeAddress& target, SOCKET& connection, HANDLE file) {
     bool automatic = target.automaticFtps && !ftpsPort;
     while (!canceled) {
@@ -2099,6 +2104,7 @@ HRESULT GopherClient::Fetch(HANDLE file) {
             return E_INVALIDARG;
         }
         mime = L"text/html; charset=utf-8";
+        inputForm = true;
         std::string submit = Utf8(T(TXT_GOPHER_SUBMIT));
         body = PageHeader(target) + "<form method=get><input name=q autofocus required>"
             " <button type=submit>" + Escape(submit) + "</button></form>";
@@ -2180,6 +2186,7 @@ void GopherClient::ResumeLogin() const {
     }
 }
 
+/// Tracks the SSH socket so cancellation can interrupt a blocking library call.
 void GopherClient::SetSshConnection(SOCKET connection) {
     std::lock_guard<std::mutex> guard(progressLock);
     sshConnection = connection;
@@ -2204,8 +2211,23 @@ HRESULT GopherClient::PageResult() const {
     return pageResult;
 }
 
+/// Returns the last HTTP status from a WebDAV request, or zero if no response is available.
 int GopherClient::HttpStatus() const {
     return httpStatus.load();
+}
+
+/// Returns the Gemini or Spartan status shown in place of a successful document.
+const std::wstring& GopherClient::CapsuleStatus() const {
+    return capsuleStatus;
+}
+
+/// Allows a generated search or input form to change only the query of its original resource.
+bool GopherClient::AllowsFormTarget(std::wstring_view target) const {
+    if (!inputForm) {
+        return true;
+    }
+    std::wstring_view resource(address);
+    return resource.substr(0, resource.find_first_of(L"?#")) == target.substr(0, target.find_first_of(L"?#"));
 }
 
 /// Returns the number of bytes received by the transfer so far.
@@ -2247,7 +2269,13 @@ HRESULT GopherClient::Respond(HRESULT result, const std::string& content, const 
     if (contentType.starts_with(L"audio/") || contentType.starts_with(L"video/")) {
         headers += L"; media-src 'self'";
     }
-    headers += L"; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+    headers += L"; base-uri 'none'; form-action ";
+    if (inputForm) {
+        headers.append(address, 0, address.find(L':') + 1);
+    } else {
+        headers += L"'self'";
+    }
+    headers += L"; frame-ancestors 'none'";
     headers += L"\r\nContent-Disposition: inline";
     ComPtr<IStream> stream;
     if (pageResult != E_PENDING) {
@@ -2607,6 +2635,7 @@ void GopherClient::ClearPageCache() {
 void GopherClient::CachePage(const std::wstring& url) const {
     if (pageResult != S_OK
             || transferResult != S_OK
+            || inputForm
             || IsBinaryPage()
             || !renderedPage && !ftpStream) {
         return;

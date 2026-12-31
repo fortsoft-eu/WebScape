@@ -77,7 +77,12 @@ HRESULT DownloadsForm::DownloadItem::StartGopher(const DownloadRecord& source,
 static COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON NativeDownloadError(HRESULT result) {
     if (result == TRUST_E_SUBJECT_NOT_TRUSTED
             || result == SEC_E_WRONG_PRINCIPAL
-            || result == CERT_E_CN_NO_MATCH) {
+            || result == SEC_E_UNTRUSTED_ROOT
+            || result == SEC_E_CERT_EXPIRED
+            || result == CERT_E_CN_NO_MATCH
+            || result == CERT_E_REVOKED
+            || result == CERT_E_EXPIRED
+            || result == HRESULT_FROM_WIN32(ERROR_WINHTTP_SECURE_FAILURE)) {
         return COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_CERTIFICATE_PROBLEM;
     }
     if (HRESULT_FACILITY(result) != FACILITY_WIN32) {

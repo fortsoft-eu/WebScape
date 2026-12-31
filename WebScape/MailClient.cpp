@@ -74,6 +74,7 @@ static constexpr size_t NewsSubjectLimit = 110;
 static constexpr HRESULT InvalidReply = HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP);
 static constexpr HRESULT LoginRequired = HRESULT_FROM_WIN32(ERROR_LOGON_FAILURE);
 
+/// Builds the root URL used by mailbox and newsgroup links.
 static std::string MailBase(const NativeAddress& target) {
     return Utf8(AddressPrefix(target)) + Utf8(Authority(target)) + "/";
 }
@@ -321,6 +322,7 @@ HRESULT MailClient::Login() {
     return S_OK;
 }
 
+/// Opens a message link with its icon class and escaped destination.
 static std::string MessageLink(const std::string& address, int icon) {
     return "<a class=i" + std::to_string(icon) + " href=\"" + Escape(address) + "\">";
 }
@@ -1044,6 +1046,7 @@ void NewsGroup::SetAvailable(bool found) const {
     std::atomic_ref(status).store(found ? NewsStatus::Full : empty);
 }
 
+/// Finds the lowest article number on a page ending at the specified article.
 static unsigned int ArticleLow(unsigned int first, unsigned int last) {
     if (last > MailClient::PageSize) {
         return std::max(first, last - MailClient::PageSize + 1);
@@ -1051,6 +1054,7 @@ static unsigned int ArticleLow(unsigned int first, unsigned int last) {
     return first;
 }
 
+/// Combines the NNTP GROUP reply with the requested page range and detects an empty selection.
 static HRESULT ArticleRange(const std::string& response, std::string_view query, NewsRange& range) {
     std::istringstream fields(response);
     unsigned int status = 0;
@@ -1361,6 +1365,7 @@ static void LinkArticles(std::map<unsigned int, NewsArticle>& articles) {
     }
 }
 
+/// Unquotes a display name when present and decodes encoded words in the From field.
 static std::string NewsAuthor(std::string_view from) {
     while (from.starts_with(' ') || from.starts_with('\t')) {
         from.remove_prefix(1);
@@ -1377,6 +1382,7 @@ static std::string NewsAuthor(std::string_view from) {
     return MimeMessage::DecodeWords(from);
 }
 
+/// Shortens a long subject with an ellipsis without splitting a UTF-16 surrogate pair.
 static void ShortenNewsSubject(std::string& subject) {
     if (subject.size() <= NewsSubjectLimit) {
         return;
@@ -1403,6 +1409,7 @@ static void ShortenNewsSubject(std::string& subject) {
     }
 }
 
+/// Estimates the column width of news text, accounting for combining marks and wide characters.
 static size_t NewsWidth(std::string_view text) {
     size_t width = 0;
     for (wchar_t ch : DecodeText(text)) {
@@ -1417,6 +1424,7 @@ static size_t NewsWidth(std::string_view text) {
     return width;
 }
 
+/// Pads single-digit days so dates align with or without a leading weekday.
 static void PadNewsDay(std::string& date) {
     std::string_view fields = date;
     std::string_view day = NextField(fields, ' ');
@@ -1428,6 +1436,7 @@ static void PadNewsDay(std::string& date) {
     }
 }
 
+/// Measures the space before the first four-digit year to align article dates.
 static size_t NewsYearOffset(std::string_view date) {
     std::string_view fields = date;
     while (!fields.empty()) {
@@ -1441,6 +1450,7 @@ static size_t NewsYearOffset(std::string_view date) {
     return std::string::npos;
 }
 
+/// Tracks the widest columns and retains the article in display order.
 static void AddNewsRow(NewsListing& listing, const NewsArticle& article) {
     listing.subjectWidth = std::max(listing.subjectWidth, article.indent + article.subjectWidth);
     listing.authorWidth = std::max(listing.authorWidth, article.authorWidth);
@@ -1450,6 +1460,7 @@ static void AddNewsRow(NewsListing& listing, const NewsArticle& article) {
     listing.rows.push_back(&article);
 }
 
+/// Appends aligned article links starting at the requested row and enforces the listing size limit.
 static HRESULT AppendNewsRows(std::string& page, const NewsListing& listing, size_t first) {
     for (size_t index = first; index < listing.rows.size(); ++index) {
         const NewsArticle& article = *listing.rows[index];
@@ -1473,6 +1484,7 @@ static HRESULT AppendNewsRows(std::string& page, const NewsListing& listing, siz
     return S_OK;
 }
 
+/// Prepares an article for display and replaces earlier rows if the new entry widens a column.
 HRESULT MailClient::PublishArticle(NewsListing& listing, NewsArticle& article, const std::string& path) {
     if (article.subject.empty()) {
         article.subject = "—";
@@ -1509,6 +1521,7 @@ HRESULT MailClient::PublishArticle(NewsListing& listing, NewsArticle& article, c
     return transfer.PublishRows(target, rows, replace);
 }
 
+/// Adds an article and its replies in depth-first order with one extra indent per level.
 static void AddThread(NewsListing& listing, NewsArticle& article, size_t indent) {
     article.indent = indent;
     AddNewsRow(listing, article);
@@ -1623,12 +1636,14 @@ HRESULT MailClient::ReadArticles(const std::string& group, const NewsRange& rang
     return S_FALSE;
 }
 
+/// Starts the header table shared by newsgroup listings and individual articles.
 static void StartNewsHeader(std::string& page) {
     page += "<style>#news-header{border-collapse:collapse;max-width:100%}#news-header th,#news-header td{"
         "padding:0;vertical-align:baseline}#news-header th{text-align:start;white-space:nowrap;padding-"
         "inline-end:2ch}#news-header td{overflow-wrap:anywhere}</style><table id=news-header>";
 }
 
+/// Appends a labeled header row with an escaped field value.
 static void AppendNewsField(std::string& page, std::string_view name, std::string_view value) {
     page += "<tr><th scope=row>";
     page += name;
@@ -1760,6 +1775,7 @@ HRESULT MailClient::ShowMessage(HANDLE file) {
     return RenderMessage(file, raw);
 }
 
+/// Decodes the selected article headers and omits fields missing from the message.
 static void AppendNewsHeader(std::string& page, std::string_view raw) {
     StartNewsHeader(page);
     for (std::string_view name : { "From", "Organization", "Date", "Newsgroups", "Followup-To", "Subject" }) {

@@ -50,6 +50,7 @@ private:
     const std::atomic_bool& canceled;
     bool registered = false;
     HRESULT result = S_OK;
+    std::atomic<DWORD> secureFailure = 0;
     DWORD received = 0;
 };
 

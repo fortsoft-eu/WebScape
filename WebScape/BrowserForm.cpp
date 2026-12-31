@@ -238,6 +238,12 @@ static std::wstring NavigationResultDescription(HRESULT result) {
     if (result == SEC_E_WRONG_PRINCIPAL || result == CERT_E_CN_NO_MATCH) {
         return T(TXT_THE_SERVER_CERTIFICATE_DOES_NOT_MATCH_THE_SERVER);
     }
+    if (result == CERT_E_REVOKED) {
+        return T(TXT_THE_SERVER_CERTIFICATE_HAS_BEEN_REVOKED);
+    }
+    if (result == HRESULT_FROM_WIN32(ERROR_WINHTTP_SECURE_FAILURE)) {
+        return T(TXT_THE_SERVER_CERTIFICATE_IS_INVALID);
+    }
     if (result == HRESULT_FROM_WIN32(ERROR_TIMEOUT)
             || result == HRESULT_FROM_WIN32(ERROR_WINHTTP_TIMEOUT)
             || result == HRESULT_FROM_WIN32(WSAETIMEDOUT)) {
@@ -702,6 +708,7 @@ void BrowserForm::Layout() {
     RedrawNavigation();
 }
 
+/// Positions the navigation buttons, address bar and search box within the available client width.
 void BrowserForm::LayoutNavigation(const RECT& client) {
     SIZE toolbarSize = {};
     bool showButtons = GetBrowserSettings().showNavigationButtons && !fullScreen;
@@ -2994,7 +3001,7 @@ void BrowserForm::UpdateSource(bool readSource, bool forceAddress) {
     const std::wstring& current = downloadAddress.empty() ? navigationTarget : downloadAddress;
     if (addressCombo
             && !addressEdited
-            && !keepAddress
+            && (!keepAddress || navigationQueued || loading)
             && (forceAddress || !addressFocused && current != InitialPage)) {
         const wchar_t* displayed = current == InitialPage ? L"" : current.c_str();
         SetWindowTextW(addressCombo, displayed);
@@ -3005,6 +3012,7 @@ void BrowserForm::UpdateSource(bool readSource, bool forceAddress) {
     }
 }
 
+/// Updates the window caption and notifies the frame that the tab title has changed.
 void BrowserForm::UpdateCaption() const {
     std::wstring caption = GetTitle() + L" — " PRODUCT_NAME;
     SetWindowTextW(window, caption.c_str());
@@ -3314,6 +3322,7 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
     return result;
 }
 
+/// Defers a WebView authentication challenge until the originating tab can show its login dialog.
 HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         ICoreWebView2BasicAuthenticationRequestedEventArgs* arguments) {
     HRESULT result = arguments->put_Cancel(TRUE);
@@ -3336,6 +3345,7 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
     return result;
 }
 
+/// Builds the HTTP or HTTPS login prompt's server address without embedded credentials.
 static HRESULT AuthenticationServer(ICoreWebView2BasicAuthenticationRequestedEventArgs* arguments,
         std::wstring& server) {
     PWSTR address = nullptr;
@@ -3378,6 +3388,7 @@ static HRESULT AuthenticationServer(ICoreWebView2BasicAuthenticationRequestedEve
     return result;
 }
 
+/// Prompts for credentials and applies them only if the original navigation is still current.
 HRESULT BrowserForm::ShowAuthenticationDialog(const WebDialogRequest& request) {
     if (request.navigation != activeNavigation || navigationQueued || navigationFailed) {
         return S_FALSE;
@@ -3422,6 +3433,7 @@ HRESULT BrowserForm::ShowAuthenticationDialog(const WebDialogRequest& request) {
     return result;
 }
 
+/// Clears the login state and completes outstanding authentication deferrals for the previous navigation.
 void BrowserForm::CancelAuthentication() {
     authenticationNavigation = 0;
     loginServer.clear();
@@ -3972,7 +3984,11 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
     if (!navigationQueued && (IsNativeAddress(navigationTarget) || IsNativeSource(navigationTarget))) {
         BOOL initiated = FALSE;
         result = arguments->get_IsUserInitiated(&initiated);
-        if (FAILED(result) || !initiated || !NativeText::IsSafeLink(NativeText::Utf8(requested), false)) {
+        std::shared_ptr<GopherClient> client = policy->CurrentGopher();
+        if (FAILED(result)
+                || !initiated
+                || client && !client->AllowsFormTarget(requested)
+                || !NativeText::IsSafeLink(NativeText::Utf8(requested), false)) {
             arguments->put_Cancel(TRUE);
             ResolvePopup(false);
             return S_OK;
@@ -4106,7 +4122,7 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
     if (connectionStatus) {
         connectionStatus->Begin(requested, restoredDocument, textMode);
     }
-    UpdateSource(false);
+    UpdateSource(false, redirected != FALSE);
     UpdateCaption();
     UpdateNavigation();
     return S_OK;
@@ -4380,6 +4396,13 @@ void BrowserForm::FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWE
         return;
     }
     if (pageLoaded) {
+        std::shared_ptr<GopherClient> client;
+        if (!restoredDocument && IsNativeAddress(navigationTarget)) {
+            client = policy->CurrentGopher();
+            if (client && !client->CapsuleStatus().empty()) {
+                recordVisit = false;
+            }
+        }
         if (recordVisit) {
             keepAddress = false;
         }
@@ -4389,11 +4412,8 @@ void BrowserForm::FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWE
         downloads->SetRestoredAddress(L"");
         restoredTitle = false;
         SetContentReady(true);
-        if (!restoredDocument && IsNativeAddress(navigationTarget)) {
-            std::shared_ptr<GopherClient> client = policy->CurrentGopher();
-            if (client) {
-                client->CachePage(navigationTarget);
-            }
+        if (client && recordVisit) {
+            client->CachePage(navigationTarget);
         }
         if (!IsNativeAddress(navigationTarget)) {
             ApplyPageStyle();
@@ -4403,7 +4423,7 @@ void BrowserForm::FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWE
             connectionStatus->CompletePage();
         }
         pageHistory.RestoreScroll(webView.Get(), navigationTarget);
-        if (recordVisit) {
+        if (recordVisit || client) {
             UpdateNavigationStatus();
         }
         ReadPageFeatures(activeNavigation);
@@ -4442,6 +4462,7 @@ void BrowserForm::FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWE
     RequestHistory(0);
 }
 
+/// Stores the final address of a typed navigation and refreshes the address suggestions.
 void BrowserForm::RememberAddress(const std::wstring& target) {
     if (typedAddress.empty() || IsBlankPage(target)) {
         return;
@@ -4454,6 +4475,7 @@ void BrowserForm::RememberAddress(const std::wstring& target) {
     }
 }
 
+/// Records a download response and decides whether its address should replace the displayed page address.
 bool BrowserForm::RecordDownload(const std::wstring& target) {
     if (connectionStatus && (target.starts_with(L"https://") || target.starts_with(L"http://"))) {
         winrt::Windows::Data::Json::JsonObject response = connectionStatus->GetDocumentResponse(target);
@@ -4490,9 +4512,16 @@ void BrowserForm::UpdateNavigationStatus() {
         if (!restoredDocument) {
             connectionStatus->SetProgress(TXT_NAVIGATION_LOADING);
         }
-    } else {
-        connectionStatus->End(T(TXT_NAVIGATION_COMPLETE));
+        return;
     }
+    if (IsNativeAddress(navigationTarget)) {
+        std::shared_ptr<GopherClient> client = policy->CurrentGopher();
+        if (client && !client->CapsuleStatus().empty()) {
+            connectionStatus->End(client->CapsuleStatus().c_str());
+            return;
+        }
+    }
+    connectionStatus->End(T(TXT_NAVIGATION_COMPLETE));
 }
 
 /// Handles requests to launch an external scheme and updates popup state.

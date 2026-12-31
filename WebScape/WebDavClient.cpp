@@ -47,17 +47,21 @@ struct DavResponse {
 static constexpr wchar_t DavNamespace[] = L"DAV:";
 static constexpr char Properties[] = "<propfind xmlns=\"DAV:\"><prop><resourcetype/></prop></propfind>";
 
+/// Takes ownership of the WinHTTP request and shares the transfer's cancellation flag.
 WebDavRequest::WebDavRequest(HINTERNET handle, const std::atomic_bool& canceled)
         : handle(handle), canceled(canceled) {}
 
+/// Closes the request before releasing the events used by its callbacks.
 WebDavRequest::~WebDavRequest() {
     Close();
 }
 
+/// Returns the request handle for WinHTTP operations that inspect the response.
 HINTERNET WebDavRequest::Get() const {
     return handle;
 }
 
+/// Creates completion events and registers the request as the context for WinHTTP callbacks.
 HRESULT WebDavRequest::Initialize() {
     ready.attach(CreateEventW(nullptr, FALSE, FALSE, nullptr));
     if (!ready) {
@@ -72,6 +76,7 @@ HRESULT WebDavRequest::Initialize() {
         | WINHTTP_CALLBACK_FLAG_SENDREQUEST_COMPLETE
         | WINHTTP_CALLBACK_FLAG_HEADERS_AVAILABLE
         | WINHTTP_CALLBACK_FLAG_READ_COMPLETE
+        | WINHTTP_CALLBACK_FLAG_SECURE_FAILURE
         | WINHTTP_CALLBACK_FLAG_REQUEST_ERROR;
     if (WinHttpSetStatusCallback(handle, Notify, flags, 0) == WINHTTP_INVALID_STATUS_CALLBACK) {
         return HRESULT_FROM_WIN32(GetLastError());
@@ -80,14 +85,32 @@ HRESULT WebDavRequest::Initialize() {
     return S_OK;
 }
 
+/// Signals completion, read progress or failure and reports when WinHTTP releases the request handle.
 void CALLBACK WebDavRequest::Notify(HINTERNET, DWORD_PTR context, DWORD status, void* info, DWORD length) {
     WebDavRequest* request = reinterpret_cast<WebDavRequest*>(context);
     if (status == WINHTTP_CALLBACK_STATUS_HANDLE_CLOSING) {
         SetEvent(request->closed.get());
         return;
     }
+    if (status == WINHTTP_CALLBACK_STATUS_SECURE_FAILURE) {
+        request->secureFailure = *static_cast<DWORD*>(info);
+        return;
+    }
     if (status == WINHTTP_CALLBACK_STATUS_REQUEST_ERROR) {
-        request->result = HRESULT_FROM_WIN32(static_cast<WINHTTP_ASYNC_RESULT*>(info)->dwError);
+        DWORD error = static_cast<WINHTTP_ASYNC_RESULT*>(info)->dwError;
+        request->result = HRESULT_FROM_WIN32(error);
+        if (error == ERROR_WINHTTP_SECURE_FAILURE) {
+            DWORD flags = request->secureFailure.load();
+            if (flags & WINHTTP_CALLBACK_STATUS_FLAG_CERT_REVOKED) {
+                request->result = CERT_E_REVOKED;
+            } else if (flags & WINHTTP_CALLBACK_STATUS_FLAG_CERT_CN_INVALID) {
+                request->result = CERT_E_CN_NO_MATCH;
+            } else if (flags & WINHTTP_CALLBACK_STATUS_FLAG_CERT_DATE_INVALID) {
+                request->result = CERT_E_EXPIRED;
+            } else if (flags & WINHTTP_CALLBACK_STATUS_FLAG_INVALID_CA) {
+                request->result = SEC_E_UNTRUSTED_ROOT;
+            }
+        }
     } else if (status == WINHTTP_CALLBACK_STATUS_READ_COMPLETE) {
         request->received = length;
     } else if (status != WINHTTP_CALLBACK_STATUS_SENDREQUEST_COMPLETE
@@ -97,6 +120,7 @@ void CALLBACK WebDavRequest::Notify(HINTERNET, DWORD_PTR context, DWORD status, 
     SetEvent(request->ready.get());
 }
 
+/// Waits for the final handle notification so callbacks cannot outlive the request object.
 void WebDavRequest::Close() {
     if (handle) {
         if (WinHttpCloseHandle(handle) && registered) {
@@ -106,6 +130,7 @@ void WebDavRequest::Close() {
     }
 }
 
+/// Waits for the current WinHTTP operation and closes the request if the transfer is canceled.
 HRESULT WebDavRequest::Wait() {
     while (!canceled) {
         DWORD wait = WaitForSingleObject(ready.get(), 150);
@@ -122,6 +147,7 @@ HRESULT WebDavRequest::Wait() {
     return HRESULT_FROM_WIN32(ERROR_CANCELLED);
 }
 
+/// Sends the optional PROPFIND body and waits for the response headers.
 HRESULT WebDavRequest::Send(bool list) {
     DWORD size = list ? sizeof(Properties) - 1 : 0;
     void* data = list ? const_cast<char*>(Properties) : nullptr;
@@ -138,6 +164,7 @@ HRESULT WebDavRequest::Send(bool list) {
     return Wait();
 }
 
+/// Reads one response chunk and returns the byte count reported by WinHTTP.
 HRESULT WebDavRequest::Read(void* data, DWORD count, DWORD& bytes) {
     if (canceled) {
         return HRESULT_FROM_WIN32(ERROR_CANCELLED);
@@ -237,6 +264,7 @@ HRESULT STDMETHODCALLTYPE WebDavStream::Write(const void*, ULONG, ULONG* written
     return STG_E_ACCESSDENIED;
 }
 
+/// Extracts the three-digit HTTP status from a DAV response or property status line.
 static DWORD DavStatus(std::wstring_view line) {
     size_t start = line.find_first_not_of(L" \t\r\n");
     if (start == line.npos || !line.substr(start).starts_with(L"HTTP/")) {
@@ -264,6 +292,7 @@ static DWORD DavStatus(std::wstring_view line) {
     return code;
 }
 
+/// Maps a failed WebDAV status to the corresponding transfer error.
 static HRESULT DavError(DWORD status) {
     switch (status) {
         case 401:
@@ -286,6 +315,7 @@ static HRESULT DavError(DWORD status) {
     }
 }
 
+/// Resolves an absolute path or HTTP URL and checks the transport, host and port against the DAV server.
 static bool ParseDavUrl(const NativeAddress& target, std::wstring_view url, NativeAddress& resource) {
     if (url.empty() || url.starts_with(L"//") || url.find_first_of(L"\\\t\r\n") != url.npos) {
         return false;
@@ -305,6 +335,7 @@ static bool ParseDavUrl(const NativeAddress& target, std::wstring_view url, Nati
     return ParseAddress(address, resource) && target.host == resource.host && target.port == resource.port;
 }
 
+/// Checks the requested resource's status and adds only its immediate children to the listing.
 HRESULT WebDavClient::AddResource(const NativeAddress& target, const std::string& base,
         const DavResponse& response, bool& found, bool& collection) {
     NativeAddress resource;
@@ -524,6 +555,7 @@ HRESULT WebDavClient::ReadBody(WebDavRequest& request, const NativeAddress& targ
     return HRESULT_FROM_WIN32(ERROR_CANCELLED);
 }
 
+/// Resolves the redirect against the current request and rejects a different origin or a direct loop.
 static HRESULT DavRedirect(HINTERNET request, NativeAddress& target, const std::wstring& path, bool secure) {
     std::wstring location(MaximumAddressLength, L'\0');
     DWORD size = static_cast<DWORD>(location.size() * sizeof(wchar_t));

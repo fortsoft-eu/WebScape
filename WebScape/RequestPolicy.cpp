@@ -435,6 +435,7 @@ HRESULT RequestPolicy::RefreshMainFrame() {
     return responses->RefreshMainFrame();
 }
 
+/// Determines when a request must bypass the service worker for filtering or document conversion.
 static bool BypassServiceWorker(const std::wstring& address, bool textMode) {
     return GetBrowserSettings().blockThirdParty
         || textMode
@@ -505,6 +506,7 @@ PageContent RequestPolicy::PreviewContent() const {
     return PageContent::Unknown;
 }
 
+/// Returns the HTTP status from the current native transfer or the WebView response filter.
 int RequestPolicy::HttpStatus() const {
     if (gopher) {
         return gopher->HttpStatus();
@@ -515,6 +517,7 @@ int RequestPolicy::HttpStatus() const {
     return 0;
 }
 
+/// Retrieves the main document's network failure from the response filter.
 bool RequestPolicy::GetNavigationError(COREWEBVIEW2_WEB_ERROR_STATUS& error) const {
     return responses && responses->GetNavigationError(error);
 }

@@ -128,6 +128,8 @@ public:
     INT64 Received() const;
     HRESULT PageResult() const;
     int HttpStatus() const;
+    const std::wstring& CapsuleStatus() const;
+    bool AllowsFormTarget(std::wstring_view target) const;
 
 private:
     friend class FtpChannel;
@@ -200,6 +202,8 @@ private:
     std::wstring address;
     std::wstring serverAddress;
     std::wstring serverKey;
+    std::wstring capsuleStatus;
+    std::atomic_bool inputForm = false;
     unsigned short ftpsPort = 0;
     std::wstring downloadDirectory;
     std::wstring downloadExtension;

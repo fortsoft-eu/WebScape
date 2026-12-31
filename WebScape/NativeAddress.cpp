@@ -213,7 +213,9 @@ static bool ParseFtpPath(std::string_view path, NativeAddress& target) {
     if (path.size() >= 7) {
         const char* type = path.data() + path.size() - 7;
         directory = _strnicmp(type, ";type=d", 7) == 0;
-        file = _strnicmp(type, ";type=i", 7) == 0 || _strnicmp(type, ";type=a", 7) == 0;
+        bool ascii = _strnicmp(type, ";type=a", 7) == 0;
+        file = ascii || _strnicmp(type, ";type=i", 7) == 0;
+        target.netAscii = ascii && target.protocol != NativeProtocol::Sftp;
         if (file || directory) {
             path.remove_suffix(7);
         }
@@ -578,6 +580,7 @@ bool NativeText::ParseAddress(const std::wstring& value, NativeAddress& target) 
     return target.query.find('\t') == std::string::npos;
 }
 
+/// Builds the page title from the host, nondefault port and decoded selector with a separating slash.
 std::wstring NativeText::PageTitle(const NativeAddress& target) {
     unsigned short standard = NativeServices[static_cast<size_t>(target.protocol)].port;
     std::wstring title = Authority(target, target.port != standard && !target.automaticFtps);
@@ -600,6 +603,7 @@ std::wstring NativeText::Authority(const NativeAddress& target, bool includePort
     return result;
 }
 
+/// Omits default ports but keeps an explicit FTPS port to prevent automatic port selection.
 std::wstring NativeText::Authority(const NativeAddress& target) {
     if (target.protocol == NativeProtocol::Ftps) {
         return Authority(target, !target.automaticFtps);

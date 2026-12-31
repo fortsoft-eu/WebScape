@@ -372,6 +372,7 @@ void ConnectionStatus::HandleTimer(UINT_PTR timer) {
     }
 }
 
+/// Formats an HTTP status code with its description for the browser status bar.
 std::wstring ConnectionStatus::HttpStatusMessage(int status) {
     std::wstring code = std::to_wstring(status);
     std::wstring message = L"HTTP " + code;
