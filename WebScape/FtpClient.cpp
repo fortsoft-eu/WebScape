@@ -106,6 +106,9 @@ HRESULT FtpClient::ResponseError(HRESULT result) const {
     }
     switch (code) {
         case 421:
+            transfer.serverStatus = transfer.address.starts_with(FtpsPrefix) ? L"FTPS 421 — " : L"FTP 421 — ";
+            transfer.serverStatus += T(TXT_THE_SERVER_IS_UNAVAILABLE);
+            return HRESULT_FROM_WIN32(ERROR_CONNECTION_ABORTED);
         case 425:
         case 426:
             return HRESULT_FROM_WIN32(ERROR_CONNECTION_ABORTED);

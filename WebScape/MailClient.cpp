@@ -268,6 +268,13 @@ HRESULT MailClient::Login() {
         return result;
     }
     if (code != 200 && (pop || code != 201)) {
+        if (pop) {
+            transfer.serverStatus = tls ? L"POP3S " : L"POP3 ";
+            transfer.serverStatus += DecodeText(response);
+        } else if (code == 400) {
+            transfer.serverStatus = L"NNTP 400 — ";
+            transfer.serverStatus += T(TXT_THE_SERVER_IS_UNAVAILABLE);
+        }
         return E_ACCESSDENIED;
     }
     result = Capabilities();
@@ -601,6 +608,10 @@ HRESULT MailClient::ImapLogin() {
         return S_OK;
     }
     if (!ImapEquals(status, "OK")) {
+        if (ImapEquals(status, "BYE")) {
+            transfer.serverStatus = implicit ? L"IMAPS " : L"IMAP ";
+            transfer.serverStatus += DecodeText(response);
+        }
         return E_ACCESSDENIED;
     }
     if (!implicit) {

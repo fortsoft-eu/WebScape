@@ -244,6 +244,13 @@ static std::wstring NavigationResultDescription(HRESULT result) {
     if (result == HRESULT_FROM_WIN32(ERROR_WINHTTP_SECURE_FAILURE)) {
         return T(TXT_THE_SERVER_CERTIFICATE_IS_INVALID);
     }
+    if (result == HRESULT_FROM_WIN32(ERROR_BAD_NET_RESP)) {
+        return T(TXT_THE_SERVER_SENT_AN_INVALID_RESPONSE);
+    }
+    if (result == HRESULT_FROM_WIN32(ERROR_CONNECTION_ABORTED)
+            || result == HRESULT_FROM_WIN32(WSAECONNABORTED)) {
+        return T(TXT_THE_CONNECTION_TO_THE_SERVER_WAS_INTERRUPTED);
+    }
     if (result == HRESULT_FROM_WIN32(ERROR_TIMEOUT)
             || result == HRESULT_FROM_WIN32(ERROR_WINHTTP_TIMEOUT)
             || result == HRESULT_FROM_WIN32(WSAETIMEDOUT)) {
@@ -4400,6 +4407,9 @@ void BrowserForm::FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWE
             detail = client->ServerStatus();
         }
         policy->StopGopher();
+        if (detail.empty() && gopherResult == HRESULT_FROM_WIN32(ERROR_HANDLE_EOF)) {
+            detail = T(TXT_THE_SERVER_CLOSED_THE_CONNECTION);
+        }
         if (detail.empty()) {
             detail = NavigationResultDescription(gopherResult);
         }

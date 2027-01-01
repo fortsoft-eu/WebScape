@@ -2216,7 +2216,7 @@ int GopherClient::HttpStatus() const {
     return httpStatus.load();
 }
 
-/// Returns the status line supplied by Gemini, Spartan or SCP for this request.
+/// Returns the protocol status to display instead of a generic navigation result.
 const std::wstring& GopherClient::ServerStatus() const {
     return serverStatus;
 }
