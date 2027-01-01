@@ -72,7 +72,6 @@ static constexpr PreferencesPageInfo PreferencesPages[] = {
     { IDD_PREFERENCES_HISTORY, TXT_HISTORY_TAB }
 };
 
-static constexpr UINT ClearDataMetricsMessage = WM_APP + 105;
 static constexpr TextId ClearDataCancel = TXT_CANCEL_ZRUSIT;
 static constexpr HistoryControl HistoryControls[] = {
     { IDC_ADDRESS_HISTORY_LABEL, IDC_CLEAR_ADDRESS_HISTORY, TXT_ADDRESS_HISTORY },
@@ -175,81 +174,6 @@ static void LayoutProxyPage(HWND proxy);
 static void UpdateProxyControls(HWND page);
 static void ReadProxyPage(HWND proxy, ProxySettings& updated);
 
-/// Skips a native dialog-template string or ordinal resource identifier.
-static const WORD* SkipDialogTemplateString(const WORD* value) {
-    if (*value == 0xFFFF) {
-        return value + 2;
-    }
-    while (*value != 0) {
-        value++;
-    }
-    return value + 1;
-}
-
-/// Lets Windows map a control's authored minimum width using the current native dialog font.
-static LONG DialogResourceControlWidth(HWND window, int resourceId, int id) {
-    HINSTANCE hInstance = GetModuleHandleW(nullptr);
-    HRSRC resource = FindResourceW(hInstance, MAKEINTRESOURCEW(resourceId), RT_DIALOG);
-    HGLOBAL loaded = resource == nullptr ? nullptr : LoadResource(hInstance, resource);
-    const WORD* definition = loaded == nullptr ? nullptr : static_cast<const WORD*>(LockResource(loaded));
-    if (definition == nullptr || SizeofResource(hInstance, resource) < 26 || definition[1] != 0xFFFF) {
-        return 0;
-    }
-    WORD count = definition[8];
-    const WORD* item = SkipDialogTemplateString(definition + 13);
-    item = SkipDialogTemplateString(item);
-    item = SkipDialogTemplateString(item);
-    if ((definition[6] & DS_SETFONT) != 0) {
-        item = SkipDialogTemplateString(item + 3);
-    }
-    for (WORD index = 0; index < count; index++) {
-        item = reinterpret_cast<const WORD*>(reinterpret_cast<UINT_PTR>(item) + 3 & ~UINT_PTR{ 3 });
-        int controlId = item[10] | item[11] << 16;
-        if (controlId == id) {
-            RECT bounds = RECT{ 0, 0, static_cast<short>(item[8]), 0 };
-            MapDialogRect(window, &bounds);
-            return bounds.right;
-        }
-        item = SkipDialogTemplateString(item + 12);
-        item = SkipDialogTemplateString(item);
-        WORD bytes = *item++;
-        item = reinterpret_cast<const WORD*>(reinterpret_cast<const BYTE*>(item) + bytes);
-    }
-    return 0;
-}
-
-/// Fits localized button text above its template width while preserving the current native height.
-static SIZE DialogButtonSize(HWND button, int resourceId) {
-    HWND parent = GetParent(button);
-    LONG width = DialogResourceControlWidth(parent, resourceId, GetDlgCtrlID(button));
-    SIZE size{};
-    if (!SendMessageW(button, BCM_GETIDEALSIZE, 0, reinterpret_cast<LPARAM>(&size))) {
-        HDC dc = GetDC(button);
-        if (dc != nullptr) {
-            HFONT font = reinterpret_cast<HFONT>(SendMessageW(button, WM_GETFONT, 0, 0));
-            HGDIOBJ previous = font == nullptr ? nullptr : SelectObject(dc, font);
-            std::wstring text(GetWindowTextLengthW(button) + 1, L'\0');
-            GetWindowTextW(button, &text[0], static_cast<int>(text.size()));
-            RECT bounds{};
-            DrawTextW(dc, text.c_str(), -1, &bounds, DT_CALCRECT | DT_SINGLELINE);
-            RECT padding = RECT{ 0, 0, 12, 0 };
-            MapDialogRect(parent, &padding);
-            size.cx = bounds.right + padding.right + 2 * GetSystemMetrics(SM_CXEDGE);
-            if (previous != nullptr) {
-                SelectObject(dc, previous);
-            }
-            ReleaseDC(button, dc);
-        }
-    }
-    if (size.cx < width) {
-        size.cx = width;
-    }
-    RECT bounds{};
-    GetWindowRect(button, &bounds);
-    size.cy = bounds.bottom - bounds.top;
-    return size;
-}
-
 /// Returns the selected cleanup commands only after the user confirms the dialog.
 bool ClearDataForm::Show(HWND owner, DWORD& selection, std::vector<int>& controls, bool hasProfile) {
     checked = selection;
@@ -274,23 +198,6 @@ bool ClearDataForm::Show(HWND owner, DWORD& selection, std::vector<int>& control
     return true;
 }
 
-/// Fits both localized buttons to the available space and aligns their text.
-void ClearDataForm::Layout(HWND window) {
-    HWND accept = GetDlgItem(window, IDOK);
-    HWND cancel = GetDlgItem(window, IDCANCEL);
-    SIZE first = DialogButtonSize(accept, IDD_CLEAR_DATA);
-    SIZE second = DialogButtonSize(cancel, IDD_CLEAR_DATA);
-    LONG width = std::max(first.cx, second.cx);
-    RECT bounds = ControlRect(accept, window);
-    RECT gap = { 0, 0, 5, 0 };
-    MapDialogRect(window, &gap);
-    LONG right = ControlRect(GetDlgItem(window, IDC_CLEAR_ADDRESS_HISTORY), window).right;
-    UINT flags = SWP_NOZORDER | SWP_NOACTIVATE;
-    SetWindowPos(accept, nullptr, right - 2 * width - gap.right, bounds.top, width, first.cy, flags);
-    SetWindowPos(cancel, nullptr, right - width, bounds.top, width, first.cy, flags);
-    AlignControlBaseline(cancel, accept);
-}
-
 /// Restores the saved checkboxes using the same categories as the History page.
 void ClearDataForm::Initialize(HWND window) const {
     ApplyBrowserWindowIcons(window);
@@ -309,7 +216,7 @@ void ClearDataForm::Initialize(HWND window) const {
         EnableWindow(GetDlgItem(window, row.button), enabled);
         bit <<= 1;
     }
-    Layout(window);
+    LayoutDialogButtons(window, IDD_CLEAR_DATA, IDC_CLEAR_ADDRESS_HISTORY);
     CenterBrowserDialog(window);
 }
 
@@ -360,9 +267,9 @@ INT_PTR CALLBACK ClearDataForm::DialogProc(HWND window, UINT message, WPARAM wPa
         }
     }
     if (message == WM_DPICHANGED) {
-        PostMessageW(window, ClearDataMetricsMessage, 0, 0);
-    } else if (message == WM_THEMECHANGED || message == WM_SETFONT || message == ClearDataMetricsMessage) {
-        Layout(window);
+        PostMessageW(window, DialogMetricsMessage, 0, 0);
+    } else if (message == WM_THEMECHANGED || message == WM_SETFONT || message == DialogMetricsMessage) {
+        LayoutDialogButtons(window, IDD_CLEAR_DATA, IDC_CLEAR_ADDRESS_HISTORY);
     }
     return FALSE;
 }
@@ -2654,14 +2561,20 @@ INT_PTR CALLBACK ContainerForm::DialogProc(HWND window, UINT message, WPARAM wPa
     } else if (!form) {
         return FALSE;
     }
+    if (message == WM_DPICHANGED) {
+        PostMessageW(window, DialogMetricsMessage, 0, 0);
+        return FALSE;
+    }
     if (message == WM_INITDIALOG
-            || message == WM_DPICHANGED
             || message == WM_THEMECHANGED
-            || message == WM_SETTINGCHANGE) {
+            || message == WM_SETTINGCHANGE
+            || message == WM_SETFONT
+            || message == DialogMetricsMessage) {
         HWND name = GetDlgItem(window, IDC_CONTAINER_NAME);
         UpdateEditMetrics(name);
         AlignSettingsControl(name, GetDlgItem(window, IDC_CONTAINER_LABEL));
         LayoutProxyPage(window);
+        LayoutDialogButtons(window, IDD_CONTAINER, IDC_PROXY_BYPASS);
         return message == WM_INITDIALOG;
     }
     if (message == WM_COMMAND) {

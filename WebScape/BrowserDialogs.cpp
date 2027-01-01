@@ -309,6 +309,108 @@ void SendPageLink(HWND owner, const std::wstring& title, const std::wstring& add
     }
 }
 
+/// Skips a native dialog-template string or ordinal resource identifier.
+static const WORD* SkipDialogTemplateString(const WORD* value) {
+    if (*value == 0xFFFF) {
+        return value + 2;
+    }
+    while (*value != 0) {
+        value++;
+    }
+    return value + 1;
+}
+
+/// Lets Windows map a control's authored minimum width using the current native dialog font.
+static LONG DialogResourceControlWidth(HWND window, int resourceId, int id) {
+    HINSTANCE hInstance = GetModuleHandleW(nullptr);
+    HRSRC resource = FindResourceW(hInstance, MAKEINTRESOURCEW(resourceId), RT_DIALOG);
+    HGLOBAL loaded;
+    if (resource == nullptr) {
+        loaded = nullptr;
+    } else {
+        loaded = LoadResource(hInstance, resource);
+    }
+    const WORD* definition;
+    if (loaded == nullptr) {
+        definition = nullptr;
+    } else {
+        definition = static_cast<const WORD*>(LockResource(loaded));
+    }
+    if (definition == nullptr || SizeofResource(hInstance, resource) < 26 || definition[1] != 0xFFFF) {
+        return 0;
+    }
+    WORD count = definition[8];
+    const WORD* item = SkipDialogTemplateString(definition + 13);
+    item = SkipDialogTemplateString(item);
+    item = SkipDialogTemplateString(item);
+    if ((definition[6] & DS_SETFONT) != 0) {
+        item = SkipDialogTemplateString(item + 3);
+    }
+    for (WORD index = 0; index < count; index++) {
+        item = reinterpret_cast<const WORD*>(reinterpret_cast<UINT_PTR>(item) + 3 & ~UINT_PTR{ 3 });
+        int controlId = item[10] | item[11] << 16;
+        if (controlId == id) {
+            RECT bounds = RECT{ 0, 0, static_cast<short>(item[8]), 0 };
+            MapDialogRect(window, &bounds);
+            return bounds.right;
+        }
+        item = SkipDialogTemplateString(item + 12);
+        item = SkipDialogTemplateString(item);
+        WORD bytes = *item++;
+        item = reinterpret_cast<const WORD*>(reinterpret_cast<const BYTE*>(item) + bytes);
+    }
+    return 0;
+}
+
+/// Fits localized button text above its template width while preserving the current native height.
+SIZE DialogButtonSize(HWND button, int resourceId) {
+    HWND parent = GetParent(button);
+    LONG width = DialogResourceControlWidth(parent, resourceId, GetDlgCtrlID(button));
+    SIZE size{};
+    if (!SendMessageW(button, BCM_GETIDEALSIZE, 0, reinterpret_cast<LPARAM>(&size))) {
+        HDC dc = GetDC(button);
+        if (dc != nullptr) {
+            HFONT font = reinterpret_cast<HFONT>(SendMessageW(button, WM_GETFONT, 0, 0));
+            HGDIOBJ previous = font == nullptr ? nullptr : SelectObject(dc, font);
+            std::wstring text(GetWindowTextLengthW(button) + 1, L'\0');
+            GetWindowTextW(button, &text[0], static_cast<int>(text.size()));
+            RECT bounds{};
+            DrawTextW(dc, text.c_str(), -1, &bounds, DT_CALCRECT | DT_SINGLELINE);
+            RECT padding = RECT{ 0, 0, 12, 0 };
+            MapDialogRect(parent, &padding);
+            size.cx = bounds.right + padding.right + 2 * GetSystemMetrics(SM_CXEDGE);
+            if (previous != nullptr) {
+                SelectObject(dc, previous);
+            }
+            ReleaseDC(button, dc);
+        }
+    }
+    if (size.cx < width) {
+        size.cx = width;
+    }
+    RECT bounds{};
+    GetWindowRect(button, &bounds);
+    size.cy = bounds.bottom - bounds.top;
+    return size;
+}
+
+/// Fits both localized buttons to the available space and aligns their text.
+void LayoutDialogButtons(HWND window, int resourceId, int referenceId) {
+    HWND accept = GetDlgItem(window, IDOK);
+    HWND cancel = GetDlgItem(window, IDCANCEL);
+    SIZE first = DialogButtonSize(accept, resourceId);
+    SIZE second = DialogButtonSize(cancel, resourceId);
+    LONG width = std::max(first.cx, second.cx);
+    RECT bounds = ControlRect(accept, window);
+    RECT gap = { 0, 0, 4, 0 };
+    MapDialogRect(window, &gap);
+    LONG right = ControlRect(GetDlgItem(window, referenceId), window).right;
+    UINT flags = SWP_NOZORDER | SWP_NOACTIVATE;
+    SetWindowPos(accept, nullptr, right - 2 * width - gap.right, bounds.top, width, first.cy, flags);
+    SetWindowPos(cancel, nullptr, right - width, bounds.top, width, first.cy, flags);
+    AlignControlBaseline(cancel, accept);
+}
+
 /// Centers a modal dialog over its owner and keeps it within the monitor work area.
 void CenterBrowserDialog(HWND window) {
     HWND owner = GetWindow(window, GW_OWNER);
@@ -368,7 +470,7 @@ INT_PTR CALLBACK ScriptPromptForm::DialogProc(HWND window, UINT message, WPARAM 
         HWND edit = GetDlgItem(window, IDC_SCRIPT_VALUE);
         SetWindowTextW(edit, form->value.c_str());
         UpdateEditMetrics(edit, nullptr);
-        AlignControlBaseline(GetDlgItem(window, IDCANCEL), GetDlgItem(window, IDOK));
+        LayoutDialogButtons(window, IDD_SCRIPT_PROMPT, IDC_SCRIPT_VALUE);
         CenterBrowserDialog(window);
         if (!InstallBrowserEditHandler(GetDlgItem(window, IDC_SCRIPT_MESSAGE))
                 || !InstallBrowserEditHandler(edit)) {
@@ -395,7 +497,7 @@ INT_PTR CALLBACK ScriptPromptForm::DialogProc(HWND window, UINT message, WPARAM 
     }
     if (message == WM_SETFONT || message == WM_THEMECHANGED || message == InputMetricsMessage) {
         UpdateEditMetrics(GetDlgItem(window, IDC_SCRIPT_VALUE), nullptr);
-        AlignControlBaseline(GetDlgItem(window, IDCANCEL), GetDlgItem(window, IDOK));
+        LayoutDialogButtons(window, IDD_SCRIPT_PROMPT, IDC_SCRIPT_VALUE);
     }
     return FALSE;
 }

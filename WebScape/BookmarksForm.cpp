@@ -1120,7 +1120,9 @@ void BookmarksForm::SetFonts() {
         font = replacement;
     }
     UpdateImages();
-    if (!destination && columnHeader) {
+    if (destination) {
+        LayoutDialogButtons(window, IDD_BOOKMARK_DESTINATION, IDC_BOOKMARK_TREE);
+    } else if (columnHeader) {
         MeasureColumns();
         Layout();
     }
@@ -1354,19 +1356,19 @@ void BookmarksForm::Layout() {
     }
     RECT client = {};
     GetClientRect(window, &client);
-    RECT units = { 8, 6, 80, 12 };
+    RECT units = { 8, 4, 80, 13 };
     MapDialogRect(window, &units);
     SIZE actionSize = { units.right, units.bottom };
     for (int id : BookmarkActions) {
-        SIZE size = PreferredButtonSize(GetDlgItem(window, id), actionSize);
+        SIZE size = DialogButtonSize(GetDlgItem(window, id), IDD_BOOKMARKS);
         actionSize.cx = std::max(actionSize.cx, size.cx);
         actionSize.cy = std::max(actionSize.cy, size.cy);
     }
-    RECT commandUnits = { 0, 8, 43, 12 };
+    RECT commandUnits = { 4, 8, 43, 13 };
     MapDialogRect(window, &commandUnits);
     SIZE commandSize = { commandUnits.right, commandUnits.bottom };
     for (int id : BookmarkCommands) {
-        SIZE size = PreferredButtonSize(GetDlgItem(window, id), commandSize);
+        SIZE size = DialogButtonSize(GetDlgItem(window, id), IDD_BOOKMARKS);
         commandSize.cx = std::max(commandSize.cx, size.cx);
         commandSize.cy = std::max(commandSize.cy, size.cy);
     }
@@ -1384,7 +1386,7 @@ void BookmarksForm::Layout() {
         HWND button = GetDlgItem(window, BookmarkCommands[index]);
         SetWindowPos(button, nullptr, commandLeft, commandTop, commandSize.cx, commandSize.cy,
             SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS);
-        commandLeft -= units.top;
+        commandLeft -= commandUnits.left;
     }
     AlignControlBaseline(GetDlgItem(window, IDCANCEL), GetDlgItem(window, IDC_BOOKMARK_SAVE));
     RECT labelUnits = { 0, 0, 44, 10 };
@@ -1441,7 +1443,7 @@ void BookmarksForm::Layout() {
     int scrollbar = GetUiSystemMetric(SM_CXVSCROLL, GetSystemDialogDpi(tree));
     int treeWidth = minimumColumnsWidth + 2 * TreeView_GetIndent(tree) + 2 * border + scrollbar;
     minimum.right = std::max(minimum.right, client.right - width + treeWidth);
-    int commandsWidth = commandCount * commandSize.cx + (commandCount - 1) * units.top;
+    int commandsWidth = commandCount * commandSize.cx + (commandCount - 1) * commandUnits.left;
     minimum.right = std::max(minimum.right, commandsWidth + 2 * units.left);
     RECT outer = {};
     GetWindowRect(window, &outer);
@@ -2659,6 +2661,7 @@ INT_PTR CALLBACK BookmarksForm::DialogProc(HWND handle, UINT message, WPARAM wPa
         SetWindowLongPtrW(handle, DWLP_USER, reinterpret_cast<LONG_PTR>(form));
         form->Initialize();
         if (form->destination) {
+            LayoutDialogButtons(handle, IDD_BOOKMARK_DESTINATION, IDC_BOOKMARK_TREE);
             CenterBrowserDialog(handle);
         }
         return TRUE;

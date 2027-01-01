@@ -1225,26 +1225,11 @@ bool FtpLoginForm::Show(HWND owner, const std::wstring& server, FtpCredentials& 
 void FtpLoginForm::Layout(HWND window) {
     HWND user = GetDlgItem(window, IDC_FTP_USER);
     HWND password = GetDlgItem(window, IDC_FTP_PASSWORD);
-    HWND ok = GetDlgItem(window, IDOK);
-    HWND cancel = GetDlgItem(window, IDCANCEL);
     UpdateEditMetrics(user);
     UpdateEditMetrics(password);
     AlignSettingsControl(user, GetDlgItem(window, IDC_FTP_USER_LABEL));
     AlignSettingsControl(password, GetDlgItem(window, IDC_FTP_PASSWORD_LABEL));
-    HFONT font = reinterpret_cast<HFONT>(SendMessageW(ok, WM_GETFONT, 0, 0));
-    SIZE minimum = DialogUnits(font, 43, 12);
-    SIZE confirm = PreferredButtonSize(ok, minimum);
-    SIZE dismiss = PreferredButtonSize(cancel, minimum);
-    LONG width = std::max(confirm.cx, dismiss.cx);
-    LONG height = std::max(confirm.cy, dismiss.cy);
-    SIZE gap = DialogUnits(font, 5, 8);
-    RECT client = {};
-    GetClientRect(window, &client);
-    LONG right = ControlRect(password, window).right;
-    LONG top = client.bottom - gap.cy - height;
-    PlaceControl(cancel, right - width, top, width, height);
-    PlaceControl(ok, right - 2 * width - gap.cx, top, width, height);
-    AlignControlBaseline(cancel, ok);
+    LayoutDialogButtons(window, IDD_FTP_LOGIN, IDC_FTP_PASSWORD);
 }
 
 /// Initializes the login dialog and restores the previously entered user name.

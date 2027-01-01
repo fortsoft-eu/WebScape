@@ -41,7 +41,6 @@ public:
 
 private:
     static INT_PTR CALLBACK DialogProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
-    static void Layout(HWND window);
     void Initialize(HWND window) const;
     void ReadSelection(HWND window);
 

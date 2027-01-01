@@ -34,6 +34,8 @@
 #include <string>
 #include <vector>
 
+inline constexpr UINT DialogMetricsMessage = WM_APP + 105;
+
 struct PrintJob;
 class BrowserForm;
 class PrintSettings;
@@ -41,6 +43,8 @@ class PrintSettings;
 void ShowBrowserEditMenu(HWND input, LPARAM position, bool* canRedo = nullptr);
 bool InstallBrowserEditMenu(HWND input, bool* canRedo = nullptr);
 bool InstallBrowserEditHandler(HWND input, bool* canRedo = nullptr);
+SIZE DialogButtonSize(HWND button, int resourceId);
+void LayoutDialogButtons(HWND window, int resourceId, int referenceId);
 void CenterBrowserDialog(HWND window);
 void SendPageLink(HWND owner, const std::wstring& title, const std::wstring& address);
 PrintJob* CapturePrintJob(HWND owner, HWND edit, const wchar_t* title, const RECT& margins);

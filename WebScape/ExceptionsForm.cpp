@@ -181,25 +181,37 @@ void ExceptionsForm::Layout() const {
     int bottom = std::max(0L, client.bottom - statusBounds.bottom + statusBounds.top);
     SetWindowPos(tabs, nullptr, 0, 0, client.right, bottom, SWP_NOZORDER | SWP_NOACTIVATE);
     RECT page = GetTabContentRect(tabs);
-    RECT units = { 8, 6, 126, 14 };
+    RECT units = { 8, 4, 4, 0 };
     MapDialogRect(window, &units);
-    int buttonY = std::max(page.top, page.bottom - units.top - units.bottom);
+    const int commands[] = {
+        IDC_NETWORK_ALLOW_DOMAINS,
+        IDC_NETWORK_ADD_DOMAIN,
+        IDC_NETWORK_EDIT_DOMAIN,
+        IDC_NETWORK_REVOKE_DOMAINS
+    };
+    SIZE button = {};
+    for (int id : commands) {
+        SIZE preferred = DialogButtonSize(GetDlgItem(window, id), IDD_NETWORK_EXCEPTIONS);
+        button.cx = std::max(button.cx, preferred.cx);
+        button.cy = std::max(button.cy, preferred.cy);
+    }
+    int buttonY = std::max(page.top, page.bottom - units.top - button.cy);
     int listHeight = buttonY - units.top - page.top;
     PositionExceptionControl(blocked, page.left, page.top, page.right - page.left, listHeight);
     PositionExceptionControl(allowed, page.left, page.top, page.right - page.left, listHeight);
-    int buttonX = std::max(units.left, page.right - units.left - units.right);
-    PositionExceptionControl(GetDlgItem(window, IDC_NETWORK_ALLOW_DOMAINS), buttonX, buttonY, units.right,
-        units.bottom);
-    PositionExceptionControl(GetDlgItem(window, IDC_NETWORK_REVOKE_DOMAINS), buttonX, buttonY, units.right,
-        units.bottom);
-    RECT editButton = { 0, 0, 64, 0 };
-    MapDialogRect(window, &editButton);
-    int editX = buttonX - units.top - editButton.right;
-    int addX = editX - units.top - editButton.right;
-    PositionExceptionControl(GetDlgItem(window, IDC_NETWORK_ADD_DOMAIN), addX, buttonY, editButton.right,
-        units.bottom);
-    PositionExceptionControl(GetDlgItem(window, IDC_NETWORK_EDIT_DOMAIN), editX, buttonY, editButton.right,
-        units.bottom);
+    int buttonX = std::max(units.left, page.right - units.left - button.cx);
+    HWND allow = GetDlgItem(window, IDC_NETWORK_ALLOW_DOMAINS);
+    HWND revoke = GetDlgItem(window, IDC_NETWORK_REVOKE_DOMAINS);
+    HWND edit = GetDlgItem(window, IDC_NETWORK_EDIT_DOMAIN);
+    HWND add = GetDlgItem(window, IDC_NETWORK_ADD_DOMAIN);
+    PositionExceptionControl(allow, buttonX, buttonY, button.cx, button.cy);
+    PositionExceptionControl(revoke, buttonX, buttonY, button.cx, button.cy);
+    buttonX -= units.right + button.cx;
+    PositionExceptionControl(edit, buttonX, buttonY, button.cx, button.cy);
+    buttonX -= units.right + button.cx;
+    PositionExceptionControl(add, buttonX, buttonY, button.cx, button.cy);
+    AlignControlBaseline(edit, revoke);
+    AlignControlBaseline(add, revoke);
 }
 
 /// Selects the network exceptions tab and displays its controls.
@@ -302,7 +314,8 @@ void ExceptionsForm::RefreshBlocked() {
     }
     int count = static_cast<int>(visibleRequests.size());
     if (previous != visibleRequests.size()) {
-        ListView_SetItemCountEx(blocked, count, LVSICF_NOINVALIDATEALL | LVSICF_NOSCROLL);
+        ListView_SetItemCountEx(blocked, count, LVSICF_NOINVALIDATEALL);
+        ListView_EnsureVisible(blocked, count - 1, FALSE);
     }
     if (count && IsWindowVisible(blocked)) {
         int first = ListView_GetTopIndex(blocked);
