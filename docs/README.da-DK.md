@@ -15,11 +15,120 @@
 WebScape er en browser til Windows med faneblade, indholdsfiltre og teksttilstand. Du kan også gennemse mapper
 på en server og hente filer. WebScape viser også RSS- og Atom-feeds.
 
+## TASTATURGENVEJE
+- Ctrl+L — Åbn adresse
+- Ctrl+K / Ctrl+E — Søg
+- Ctrl+T — Nyt faneblad
+- Ctrl+W — Luk faneblad
+- Ctrl+Shift+T — Genåbn lukket faneblad
+- Alt+Up — Et niveau op
+- F5 / Ctrl+R — Genindlæs
+- Ctrl+F5 — Gennemtving genindlæsning
+- Ctrl+F — Find
+- Ctrl+D — Bogmærk dette faneblad
+- Ctrl+Shift+B — Håndter bogmærker
+- Ctrl+Shift+H — Vis al historik
+- Ctrl+Shift+Del — Ryd data
+- Ctrl+O — Åbn fil
+- Ctrl+S — Gem side som
+- Ctrl+P — Udskriv
+- Ctrl+I — Sideoplysninger
+- Ctrl+Shift+S — Tag billede af det synlige område
+- Ctrl+J — Downloads
+- Ctrl+G — Indstillinger
+- F1 — Hjælp
+
+## ADRESSE OG SØGNING
+Skriv en adresse til venstre, og tryk på Enter. Uden et skema bestemmer den angivne port protokollen. Hvis
+porten mangler eller er ukendt, bruges HTTPS. Tidligere indtastninger findes i rullemenuerne. Tryk på Esc for
+at gendanne den aktuelle adresse. Hvis listen er åben, lukker det første tryk på Esc den.
+
+Vælg en søgemaskine under Valgmuligheder → Vælg søgemaskine. Valget gemmes. Skriv i feltet til højre, og tryk
+på Enter for at åbne resultaterne i et nyt faneblad.
+
+Når siden er indlæst, gemmes den endelige adresse efter eventuelle omdirigeringer i historikken.
+
+## FANEBLADE
+Ctrl+T åbner et faneblad, Ctrl+W lukker det, og Ctrl+Shift+T genåbner det senest lukkede faneblad. Ctrl+klik
+åbner et link i et nyt faneblad.
+
+Højreklik på et faneblad for at kopiere sidens titel eller adresse.
+
+## VIS
+**Vis → Vis kun som tekst**
+
+Valget gælder det aktuelle domæne. Vælg standardtilstanden i indstillingerne. Du kan udfylde og sende
+formularer, der ikke kræver JavaScript. Lyden er slået fra. I teksttilstand vises billeder som links.
+
+Ctrl+M slår lyden fra eller til på det aktive faneblad. MUT viser, at lyden er slået fra.
+
+**SKÆRMBILLEDER**
+
+Brug menuen Funktioner til at tage et billede af det synlige område (Ctrl+Shift+S), hele siden eller hele
+browservinduet. Vælg format og placering i Windows-dialogen.
+
+## NETVÆRK OG INDSTILLINGER
+Statuslinjen viser indlæsning og linkets adresse under markøren. Netværksloggen viser blokerede anmodninger. I
+netværksundtagelser kan du tillade domæner for det aktuelle websted. Føj webstedernes domæner til samme gruppe
+for at tillade forbindelser mellem dem.
+
+- Fil → Arbejd offline
+- Funktioner → Opdater filterlister nu
+
+## INDSTILLINGER
+Ctrl+G åbner indstillingerne. Under Generelt kan du vise det aktive faneblads titel med fed skrift og bruge
+Windows’ udskriftsdialog i stedet for en forhåndsvisning.
+
+**Udvidelser og undtagelser fra domæne**
+
+En fyldt boks arver indstilling fra moders domæne eller standard.
+
+I indstillingerne for historik kan du vælge, hvor mange besøgte sider og lukkede faneblade der vises i menuen.
+
+Genstart WebScape, når du har ændret proxyindstillingerne.
+
 ## UNDERSTØTTEDE PROTOKOLLER
-HTTP, HTTPS, Gopher, Gopher over TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
-FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher over TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, WebDAV (TLS), NNTP, POP3, POP3S, IMAP, IMAPS.
+
+Med FTP, FTPS, SFTP, FSP og WebDAV kan du gennemse mapper og hente filer. Du har kun læseadgang. Ved TFTP skal
+du angive hele filstien. Afslut adressen med en skråstreg for at hente en hel mappe via SCP.
+
+**Eksempler på adresser**
+
+- `gemini://example.org/` · `nex://example.org/` · `spartan://example.org/` · `finger://example.org/alex`
+- `ftp://example.org/` · `ftps://example.org/` · `sftp://example.org/` · `fsp://example.org/`
+- `webdav://example.org/docs/` · `dav://example.org/docs/`
+- `webdavs://example.org/docs/` · `davs://example.org/docs/`
+- `scp://example.org/docs/file.txt` · `scp://example.org/docs/` · `tftp://example.org/file.bin`
+- `imaps://example.org/` · `pop3s://example.org/` · `nntp://example.org/`
+
+**E-MAIL · NNTP**
+
+Vælg først en mappe, hvis du bruger IMAP eller IMAPS. Ulæste beskeder forbliver ulæste på serveren. Klik på en
+besked for at læse den som med POP3 eller POP3S. Åbn et NNTP-indlæg fra listen. Klik på linket til en
+vedhæftet fil for at hente den.
+
+## DOWNLOADS
+Skriver du en filadresse, bliver den stående i adresselinjen under overførslen. Henter du filen via et link,
+bliver sidens adresse stående.
+
+Hvis en fil hentes i baggrunden, vises dialogboksen til lagring først, når du vælger fanebladet. Når du
+gendanner et faneblad, bliver du ikke bedt om at gemme filen igen, hvis overførslen står som fuldført i
+historikken. Tryk på F5 på fanebladet med filadressen for at hente den igen.
+
+Vælg placering for hver hentning. Ctrl+J åbner listen over hentede filer. En fil bliver på disken, når dens
+post fjernes.
+
+Du kan også trække et billede fra siden til en mappe i Stifinder.
 
 ## BOGMÆRKER
+Ctrl+D tilføjer et bogmærke. Bogmærker kan ordnes i mapper eller importeres fra Firefox.
+
+**Bogmærker → Føj et feed til bogmærker**
+
+Vælg et af sidens RSS- eller Atom-feeds. Skift af teksttilstand genindlæser ikke det åbne feed.
+
 **Bogmærker → Håndter bogmærker** (Ctrl+Shift+B)
 
 - Fil → Åbn (Enter) · Nyt bogmærke (Ctrl+N) · Ny mappe (Ctrl+Shift+N)
@@ -31,14 +140,13 @@ FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 Genveje — .url, .website, .lnk, .webloc, .inetloc, .desktop
 
-F5 genindlæser træet fra `bookmarks.xml`. Ctrl+F5 opdaterer de valgte bogmærkers titler og adresser med
-oplysninger fra nettet. Esc annullerer en igangværende redigering eller trækhandling. Ellers stopper Esc
-opdateringen.
+F5 genindlæser bogmærkelisten. Ctrl+F5 opdaterer titlerne på de valgte bogmærker og gemmer de endelige
+adresser efter omdirigeringer. Et almindeligt besøg ændrer ikke bogmærkets adresse. Esc annullerer en
+igangværende redigering eller trækhandling. Ellers stopper Esc opdateringen.
 
-Dobbeltklik et vilkårligt sted på rækken for at åbne et bogmærke. Oplysningerne i kolonnerne Besøg og Seneste
-besøg kommer fra profilens browserhistorik. WebScape gemmer dem i `bookmarks.xml`, så de bevares, når du
-rydder historikken. Hvis tidspunktet for det seneste besøg er ukendt, er feltet tomt. For mapper er begge
-felter tomme.
+Dobbeltklik et vilkårligt sted på rækken for at åbne et bogmærke. Når du rydder historikken, bevares antal
+besøg og tidspunktet for sidste besøg for hvert bogmærke. Hvis tidspunktet for det seneste besøg er ukendt, er
+feltet tomt. For mapper er begge felter tomme.
 
 Kolonnerne Tilføjet og Senest opdateret gælder både bogmærker og mapper. Når du omdøber et bogmærke, ændrer
 dets adresse eller opdaterer det med succes, ændres tidspunktet for den seneste opdatering af både bogmærket
@@ -75,10 +183,12 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## GEMTE DATA
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Indstillinger
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Domænegrupper, indstillinger for websteder og gemte faneblade
+  - Adresselinjens historik · Søgehistorik
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Bogmærker
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Browserhistorik
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Downloadhistorik
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Webstedsdata
+  - `FormHistory.dat` — Gemte formulardata
 - `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Krypteret kopi af sessionscookies
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Netværkslog
 
@@ -89,5 +199,9 @@ WebScape er tilgængeligt under [MIT-licensen](../license.txt).
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
 - [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
+- [libwebp](https://github.com/webmproject/libwebp) · [BSD 3-Clause](../license.txt)
+- [Microsoft WebView2 Loader](../WebScape/packages.config) · [BSD 3-Clause](../license.txt)
+- [PS-SFTA](https://github.com/DanysysTeam/PS-SFTA) · [MIT](../license.txt)
+- [UserChoiceLatestHash](https://github.com/cssxn/UserChoiceLatestHash) · [MIT](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

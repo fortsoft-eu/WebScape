@@ -15,11 +15,127 @@
 O WebScape é um navegador para Windows com separadores, filtros de conteúdo e modo de texto. Também permite
 explorar pastas remotas e transferir ficheiros. Também apresenta feeds RSS e Atom.
 
+## ATALHOS DE TECLADO
+- Ctrl+L — Abrir endereço
+- Ctrl+K / Ctrl+E — Pesquisar
+- Ctrl+T — Novo separador
+- Ctrl+W — Fechar separador
+- Ctrl+Shift+T — Reabrir separador fechado
+- Alt+Up — Subir um nível
+- F5 / Ctrl+R — Recarregar
+- Ctrl+F5 — Forçar recarregamento
+- Ctrl+F — Localizar
+- Ctrl+D — Adicionar separador atual aos marcadores
+- Ctrl+Shift+B — Gerir marcadores
+- Ctrl+Shift+H — Mostrar todo o histórico
+- Ctrl+Shift+Del — Limpar dados
+- Ctrl+O — Abrir ficheiro
+- Ctrl+S — Guardar página como
+- Ctrl+P — Imprimir
+- Ctrl+I — Informação da página
+- Ctrl+Shift+S — Capturar área visível
+- Ctrl+J — Transferências
+- Ctrl+G — Preferências
+- F1 — Ajuda
+
+## ENDEREÇO E PESQUISA
+Introduza um endereço à esquerda e prima Enter. Se omitir o esquema, o navegador determina o protocolo pela
+porta indicada. Se a porta for desconhecida ou não for indicada, utiliza HTTPS. Consulte as entradas
+anteriores nas listas pendentes. Prima Esc para repor o endereço da página atual. Se a lista estiver aberta, a
+primeira pressão de Esc fecha a lista.
+
+Escolha o motor de pesquisa em Opções → Escolher motor de pesquisa. A escolha fica guardada. Escreva a
+pesquisa no campo à direita e prima Enter para abrir os resultados num novo separador.
+
+Quando a página é carregada com êxito, o histórico guarda o endereço final após eventuais redirecionamentos.
+
+## SEPARADORES
+Ctrl+T abre um separador, Ctrl+W fecha-o e Ctrl+Shift+T reabre o último separador fechado. Também pode fazer
+duplo clique no espaço livre da barra. Ctrl+Tab / Ctrl+Shift+Tab muda de separador. Prima Ctrl ao clicar numa
+ligação para a abrir noutro separador. As preferências permitem repor os separadores no arranque.
+
+Clique com o botão direito num separador para copiar o título ou o endereço da página.
+
+## VER
+**Ver → Mostrar apenas como texto**
+
+Este comando aplica-se ao domínio atual. Escolha o modo predefinido nas preferências. Pode preencher e enviar
+formulários que não exijam JavaScript. O som está desligado. No modo de texto, as imagens aparecem como
+ligações.
+
+Ctrl+M desativa ou reativa o som do separador atual. MUT indica que o som está desativado.
+
+**CAPTURAS DE ECRÃ**
+
+No menu Ferramentas pode capturar a área visível (Ctrl+Shift+S), a página inteira ou toda a janela do
+navegador. Escolha o formato e a localização na caixa de diálogo do Windows.
+
+## PROTEÇÃO DE REDE E PREFERÊNCIAS
+A barra de estado mostra o carregamento, o IP do servidor quando disponível e o destino da ligação apontada. O
+registo de rede lista os pedidos bloqueados. Nas exceções de rede pode autorizar domínios para o sítio atual
+ou revogar uma permissão. Para permitir ligações entre vários sites, adicione os respetivos domínios ao mesmo
+grupo.
+
+- Ficheiro → Trabalhar em modo desligado
+- Ferramentas → Atualizar as listas de filtros agora
+
+## PREFERÊNCIAS
+Ctrl+G abre as preferências. Em Geral pode apresentar o título do separador ativo a negrito e usar a janela de
+impressão do Windows em vez da pré-visualização.
+
+**Extenções e exceções de domínio**
+
+Uma caixa preenchida herda a configuração do domínio principal ou o padrão.
+
+Nas preferências do histórico, escolha quantas páginas visitadas e quantos separadores fechados aparecem no
+menu.
+
+Reinicie o WebScape depois de alterar as definições do proxy.
+
 ## PROTOCOLOS SUPORTADOS
-HTTP, HTTPS, Gopher, Gopher sobre TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
-FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher sobre TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
+TFTP, FSP, WebDAV, WebDAV (TLS), NNTP, POP3, POP3S, IMAP, IMAPS.
+
+Com FTP, FTPS, SFTP, FSP e WebDAV pode percorrer pastas e transferir ficheiros. O acesso é só de leitura. Para
+TFTP, introduza o caminho completo do ficheiro. Para transferir uma pasta inteira por SCP, termine o endereço
+com uma barra.
+
+**Exemplos de endereços**
+
+- `gemini://example.org/` · `nex://example.org/` · `spartan://example.org/` · `finger://example.org/alex`
+- `ftp://example.org/` · `ftps://example.org/` · `sftp://example.org/` · `fsp://example.org/`
+- `webdav://example.org/docs/` · `dav://example.org/docs/`
+- `webdavs://example.org/docs/` · `davs://example.org/docs/`
+- `scp://example.org/docs/file.txt` · `scp://example.org/docs/` · `tftp://example.org/file.bin`
+- `imaps://example.org/` · `pop3s://example.org/` · `nntp://example.org/`
+
+**CORREIO · NNTP**
+
+Com IMAP ou IMAPS, escolha primeiro uma pasta. As mensagens não lidas mantêm esse estado no servidor. Clique
+na mensagem para a ler, tal como com POP3 ou POP3S. Abra um artigo NNTP na lista. Clique na ligação de um
+anexo para o transferir.
+
+## TRANSFERÊNCIAS
+Se introduzir o endereço de um ficheiro, este permanece na barra de endereços durante a transferência. Se
+iniciar a transferência através de uma ligação, mantém-se o endereço da página.
+
+Se a transferência começar em segundo plano, a janela para guardar o ficheiro só aparece ao selecionar o
+separador. Ao restaurar o separador, o WebScape não volta a pedir para guardar o ficheiro se o histórico
+indicar que a transferência foi concluída. Para o transferir novamente, prima F5 no separador com o respetivo
+endereço.
+
+Escolha um destino para cada transferência. Ctrl+J abre o gestor de transferências. Remover um registo mantém
+o ficheiro no disco.
+
+Também pode arrastar uma imagem da página para uma pasta no Explorador de Ficheiros.
 
 ## MARCADORES
+Ctrl+D adiciona um marcador. Pode organizar marcadores em pastas e importar uma cópia de segurança do Firefox.
+
+**Marcadores → Adicionar um canal aos marcadores**
+
+Escolha um dos canais RSS ou Atom da página. A mudança do modo de texto não recarrega o canal aberto.
+
 **Marcadores → Gerir marcadores** (Ctrl+Shift+B)
 
 - Ficheiro → Abrir (Enter) · Novo marcador (Ctrl+N) · Nova pasta (Ctrl+Shift+N)
@@ -31,14 +147,13 @@ FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 Atalhos — .url, .website, .lnk, .webloc, .inetloc, .desktop
 
-F5 recarrega a árvore a partir de `bookmarks.xml`. Ctrl+F5 atualiza os títulos e os endereços dos marcadores
-selecionados com dados da Web. Esc cancela a edição ou o arrastamento em curso. Caso contrário, para a
-atualização.
+F5 recarrega a lista de marcadores. Ctrl+F5 atualiza os títulos dos marcadores selecionados e guarda os
+endereços finais após os redirecionamentos. Visitar uma página não altera o endereço guardado. Esc cancela a
+edição ou o arrastamento em curso. Caso contrário, para a atualização.
 
-Faça duplo clique em qualquer ponto da linha de um marcador para o abrir. Os dados das colunas «Visitas» e
-«Última visita» provêm do histórico de navegação do perfil. O WebScape guarda-os em `bookmarks.xml`, pelo que
-se mantêm mesmo que limpe o histórico. Se não se souber quando ocorreu a última visita, o respetivo campo fica
-em branco. Nas pastas, ambos os campos ficam em branco.
+Faça duplo clique em qualquer ponto da linha de um marcador para o abrir. Ao limpar o histórico, cada marcador
+mantém o número de visitas e a data da última visita. Se não se souber quando ocorreu a última visita, o
+respetivo campo fica em branco. Nas pastas, ambos os campos ficam em branco.
 
 As colunas «Data de adição» e «Última atualização» aplicam-se aos marcadores e às pastas. Se mudar o nome ou o
 endereço de um marcador ou se o atualizar com êxito, a data da última atualização muda tanto para o marcador
@@ -75,10 +190,12 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## DADOS GUARDADOS
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Preferências
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Grupos de domínios, definições dos sites e separadores guardados
+  - Histórico da barra de endereços · Histórico de pesquisas
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Marcadores
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Histórico de navegação
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Histórico de transferências
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Dados dos sites
+  - `FormHistory.dat` — Dados de formulários guardados
 - `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Cópia encriptada dos cookies de sessão
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Registo de rede
 
@@ -89,5 +206,9 @@ O WebScape está disponível sob a [licença MIT](../license.txt).
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
 - [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
+- [libwebp](https://github.com/webmproject/libwebp) · [BSD 3-Clause](../license.txt)
+- [Microsoft WebView2 Loader](../WebScape/packages.config) · [BSD 3-Clause](../license.txt)
+- [PS-SFTA](https://github.com/DanysysTeam/PS-SFTA) · [MIT](../license.txt)
+- [UserChoiceLatestHash](https://github.com/cssxn/UserChoiceLatestHash) · [MIT](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

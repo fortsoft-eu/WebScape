@@ -15,11 +15,123 @@
 WebScape, Windows için sekmeli bir web tarayıcısıdır. İçerik filtreleme ve metin modu sunar. Uzak dizinlere
 göz atabilir ve dosya indirebilirsiniz. RSS ve Atom akışlarını da görüntüler.
 
+## KLAVYE KISAYOLLARI
+- Ctrl+L — Konumu aç
+- Ctrl+K / Ctrl+E — Ara
+- Ctrl+T — Yeni sekme
+- Ctrl+W — Sekmeyi kapat
+- Ctrl+Shift+T — Kapatılan Sekmeyi Yeniden Aç
+- Alt+Up — Bir Üst Düzeye Çık
+- F5 / Ctrl+R — Tazele
+- Ctrl+F5 — Yenilemeye Zorla
+- Ctrl+F — Bul
+- Ctrl+D — Bu sekmeyi yer imlerine ekle
+- Ctrl+Shift+B — Yer imlerini yönet
+- Ctrl+Shift+H — Tüm geçmişi göster
+- Ctrl+Shift+Del — Verileri temizle
+- Ctrl+O — Dosya aç
+- Ctrl+S — Sayfayı farklı kaydet
+- Ctrl+P — Yazdır
+- Ctrl+I — Sayfa bilgileri
+- Ctrl+Shift+S — Görünür Alanı Yakala
+- Ctrl+J — İndirilenler
+- Ctrl+G — Tercihler
+- F1 — Yardım
+
+## ADRES VE WEB ARAMASI
+Sol alana adresi yazıp Enter tuşuna basın. Şemayı yazmazsanız tarayıcı protokolü bağlantı noktası numarasına
+göre belirler. Numara belirtilmezse veya tanınmazsa HTTPS kullanılır. Önceki girişler açılır listelerde
+bulunur. Esc geçerli adresi geri getirir. Liste açıksa Esc tuşuna ilk basışınızda liste kapanır.
+
+Seçenekler → Arama motoru seç menüsünden arama motorunu seçin. Seçiminiz kaydedilir. Sağdaki alana sorguyu
+yazıp Enter tuşuna basın. Sonuçlar yeni bir sekmede açılır.
+
+Sayfa başarıyla yüklendiğinde yönlendirmelerden sonraki son adres geçmişe kaydedilir.
+
+## SEKMELER
+Ctrl+T sekme açar, Ctrl+W sekmeyi kapatır ve Ctrl+Shift+T son kapatılan sekmeyi yeniden açar. Bağlantıya Ctrl
+tuşuyla tıklamak bağlantıyı yeni sekmede açar.
+
+Sayfanın başlığını veya adresini kopyalamak için sekmeye sağ tıklayın.
+
+## GÖRÜNÜM
+**Görünüm → Yalnızca metin olarak göster**
+
+Bu seçim geçerli alan adı için uygulanır. Varsayılan modu tercihlerden seçebilirsiniz. JavaScript
+gerektirmeyen formları doldurup gönderebilirsiniz. Ses kapalıdır. Metin modunda resimler bağlantı olarak
+görünür.
+
+Ctrl+M etkin sekmenin sesini kapatır veya açar. MUT, sesin kapalı olduğunu gösterir.
+
+**EKRAN GÖRÜNTÜLERİ**
+
+Araçlar menüsünden görünür alanı (Ctrl+Shift+S), tüm sayfayı veya tarayıcı penceresinin tamamını
+yakalayabilirsiniz. Biçimi ve konumu Windows iletişim kutusunda seçin.
+
+## AĞ KORUMASI VE TERCİHLER
+Durum çubuğu yükleme durumunu ve işaretçinin altındaki bağlantının adresini gösterir. Ağ günlüğünde engellenen
+istekler listelenir. Ağ istisnalarında geçerli site için alan adlarına izin verebilirsiniz. Siteler arasında
+bağlantıya izin vermek için alan adlarını aynı gruba ekleyin.
+
+- Dosya → Çevrim dışı çalış
+- Araçlar → Filtre listelerini şimdi güncelle
+
+## TERCİHLER
+Ctrl+G tercihleri açar. Genel bölümünde etkin sekmenin başlığını kalın gösterebilir ve baskı önizlemesi yerine
+Windows yazdırma iletişim kutusunu kullanabilirsiniz.
+
+**Genişlemeler ve Daire İstifaları**
+
+Dolmuş bir kutu, ana alanından veya varsayılantan ayarları miras alır.
+
+Geçmiş ayarlarında menüde kaç ziyaret edilen sayfanın ve kapatılan sekmenin gösterileceğini seçebilirsiniz.
+
+Vekil sunucu ayarlarını değiştirdikten sonra WebScape’i yeniden başlatın.
+
 ## DESTEKLENEN PROTOKOLLER
-HTTP, HTTPS, Gopher, TLS üzerinden Gopher (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
-TFTP, FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
+HTTP, HTTPS, Gopher, TLS üzerinden Gopher (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
+TFTP, FSP, WebDAV, WebDAV (TLS), NNTP, POP3, POP3S, IMAP, IMAPS.
+
+FTP, FTPS, SFTP, FSP ve WebDAV ile klasörlere göz atabilir ve dosya indirebilirsiniz. Erişim salt okunurdur.
+TFTP için dosyanın tam yolunu girin. SCP ile bir klasörün tamamını indirmek için adresin sonuna eğik çizgi
+ekleyin.
+
+**Adres örnekleri**
+
+- `gemini://example.org/` · `nex://example.org/` · `spartan://example.org/` · `finger://example.org/alex`
+- `ftp://example.org/` · `ftps://example.org/` · `sftp://example.org/` · `fsp://example.org/`
+- `webdav://example.org/docs/` · `dav://example.org/docs/`
+- `webdavs://example.org/docs/` · `davs://example.org/docs/`
+- `scp://example.org/docs/file.txt` · `scp://example.org/docs/` · `tftp://example.org/file.bin`
+- `imaps://example.org/` · `pop3s://example.org/` · `nntp://example.org/`
+
+**E-POSTA · NNTP**
+
+IMAP veya IMAPS kullanıyorsanız önce bir klasör seçin. Okunmamış iletiler sunucuda okunmamış olarak kalır.
+POP3 veya POP3S ile olduğu gibi iletiyi okumak için üzerine tıklayın. Listeden bir NNTP iletisi açın. Eki
+indirmek için bağlantısına tıklayın.
+
+## İNDİRİLENLER
+Dosya adresini doğrudan girerseniz indirme sırasında adres çubuğunda kalır. İndirmeyi bir bağlantıdan
+başlatırsanız sayfanın adresi görünmeye devam eder.
+
+İndirme arka planda başlarsa kaydetme penceresi ilgili sekmeyi seçtiğinizde açılır. Sekme geri yüklendiğinde
+indirme geçmişinde bu adresten tamamlanmış bir indirme varsa WebScape dosyayı tekrar kaydetmenizi istemez.
+Yeniden indirmek için dosya adresinin göründüğü sekmede F5 tuşuna basın.
+
+Her indirme için hedef klasörü seçin. Ctrl+J indirme yöneticisini açar. Bir kaydı kaldırdığınızda dosya diskte
+kalır.
+
+Bir resmi sayfadan Dosya Gezgini’ndeki bir klasöre de sürükleyebilirsiniz.
 
 ## YER İMLERİ
+Ctrl+D yer imi ekler. Yer imlerini klasörlerde düzenleyebilir veya Firefox yedeğini içe aktarabilirsiniz.
+
+**Yer imleri → Akışı yer imlerine ekle**
+
+Sayfanın sunduğu RSS veya Atom akışlarından birini seçin. Metin modunu değiştirmek açık akışı yeniden
+yüklemez.
+
 **Yer imleri → Yer imlerini yönet** (Ctrl+Shift+B)
 
 - Dosya → Aç (Enter) · Yeni yer imi (Ctrl+N) · Yeni klasör (Ctrl+Shift+N)
@@ -31,13 +143,12 @@ TFTP, FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 Kısayollar — .url, .website, .lnk, .webloc, .inetloc, .desktop
 
-F5, ağacı `bookmarks.xml` dosyasından yeniden yükler. Ctrl+F5, seçili yer imlerinin başlıklarını ve
-adreslerini web’den alınan bilgilerle günceller. Esc, devam eden düzenleme veya sürükleme işlemini iptal eder.
-Böyle bir işlem yoksa güncellemeyi durdurur.
+F5 yer imi listesini yeniden yükler. Ctrl+F5 seçilen yer imlerinin başlıklarını günceller ve yönlendirmelerden
+sonraki son adresleri kaydeder. Sayfayı ziyaret etmek yer iminin adresini değiştirmez. Esc, devam eden
+düzenleme veya sürükleme işlemini iptal eder. Böyle bir işlem yoksa güncellemeyi durdurur.
 
-Bir yer imini açmak için satırında herhangi bir yere çift tıklayın. Ziyaretler ve Son ziyaret sütunlarındaki
-bilgiler profilin tarama geçmişinden alınır. WebScape bu bilgileri `bookmarks.xml` dosyasına kaydettiği için
-geçmişi temizlediğinizde de bilgiler korunur. Son ziyaretin zamanı bilinmiyorsa Son ziyaret alanı boş kalır.
+Bir yer imini açmak için satırında herhangi bir yere çift tıklayın. Geçmişi temizlediğinizde her yer iminin
+ziyaret sayısı ve son ziyaret zamanı korunur. Son ziyaretin zamanı bilinmiyorsa Son ziyaret alanı boş kalır.
 Klasörlerde her iki alan da boştur.
 
 Eklenme tarihi ve Son güncelleme sütunları hem yer imleri hem de klasörler için geçerlidir. Bir yer iminin
@@ -76,10 +187,12 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## KAYITLI VERİLER
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Tercihler
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Etki alanı grupları, site ayarları ve kayıtlı sekmeler
+  - Adres çubuğu geçmişi · Arama geçmişi
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Yer imleri
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Tarama geçmişi
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — İndirme geçmişi
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Site verileri
+  - `FormHistory.dat` — Kaydedilen form verileri
 - `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Oturum çerezlerinin şifreli kopyası
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Ağ Günlüğü
 
@@ -90,5 +203,9 @@ WebScape, [MIT Lisansı](../license.txt) altında sunulur.
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
 - [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
+- [libwebp](https://github.com/webmproject/libwebp) · [BSD 3-Clause](../license.txt)
+- [Microsoft WebView2 Loader](../WebScape/packages.config) · [BSD 3-Clause](../license.txt)
+- [PS-SFTA](https://github.com/DanysysTeam/PS-SFTA) · [MIT](../license.txt)
+- [UserChoiceLatestHash](https://github.com/cssxn/UserChoiceLatestHash) · [MIT](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

@@ -15,11 +15,125 @@
 WebScape to przeglądarka dla systemu Windows z kartami, filtrowaniem treści i trybem tekstowym. Pozwala też
 przeglądać zdalne katalogi i pobierać pliki. Wyświetla też kanały RSS i Atom.
 
+## SKRÓTY KLAWISZOWE
+- Ctrl+L — Otwórz adres
+- Ctrl+K / Ctrl+E — Szukaj
+- Ctrl+T — Nowa karta
+- Ctrl+W — Zamknij kartę
+- Ctrl+Shift+T — Otwórz ponownie zamkniętą kartę
+- Alt+Up — Przejdź o poziom wyżej
+- F5 / Ctrl+R — Odśwież
+- Ctrl+F5 — Wymuś odświeżenie
+- Ctrl+F — Znajdź
+- Ctrl+D — Dodaj zakładkę do tej karty
+- Ctrl+Shift+B — Zarządzaj zakładkami
+- Ctrl+Shift+H — Wyświetl całą historię
+- Ctrl+Shift+Del — Wyczyść dane
+- Ctrl+O — Otwórz plik
+- Ctrl+S — Zapisz stronę jako
+- Ctrl+P — Drukuj
+- Ctrl+I — Informacje o stronie
+- Ctrl+Shift+S — Zapisz widoczny obszar
+- Ctrl+J — Pobieranie plików
+- Ctrl+G — Preferencje
+- F1 — Pomoc
+
+## ADRES I WYSZUKIWANIE
+Wpisz adres w lewym polu i naciśnij Enter. Jeśli pominiesz schemat, przeglądarka wybierze protokół na
+podstawie portu. Gdy nie podasz portu lub nie zostanie on rozpoznany, użyje HTTPS. Poprzednie wpisy znajdziesz
+na listach rozwijanych. Naciśnij Esc, aby przywrócić adres bieżącej strony. Jeśli lista jest rozwinięta,
+pierwsze naciśnięcie Esc ją zamyka.
+
+Wybierz wyszukiwarkę w menu Opcje → Wybierz wyszukiwarkę. Wybór zostanie zapamiętany. Wpisz zapytanie po
+prawej stronie i naciśnij Enter, aby otworzyć wyniki w nowej karcie.
+
+Po pomyślnym wczytaniu strony w historii zapisywany jest końcowy adres po ewentualnych przekierowaniach.
+
+## KARTY
+Ctrl+T otwiera kartę, Ctrl+W ją zamyka, a Ctrl+Shift+T ponownie otwiera ostatnią zamkniętą kartę. Kartę
+otworzysz również dwukrotnym kliknięciem w wolne miejsce na pasku kart. Ctrl+Tab / Ctrl+Shift+Tab przełącza
+karty. Przytrzymaj Ctrl podczas klikania odnośnika, aby otworzyć go w nowej karcie. Przywracanie kart po
+uruchomieniu można włączyć w preferencjach.
+
+Kliknij kartę prawym przyciskiem myszy, aby skopiować tytuł lub adres strony.
+
+## WIDOK
+**Widok → Wyświetlaj tylko jako tekst**
+
+Polecenie dotyczy bieżącej domeny. Tryb domyślny można ustawić w preferencjach. Można wypełniać i wysyłać
+formularze, które nie wymagają JavaScriptu. Dźwięk jest wyłączony. W trybie tekstowym obrazy mają postać
+odnośników.
+
+Ctrl+M wycisza bieżącą kartę lub przywraca dźwięk. Wskaźnik MUT oznacza wyciszenie karty.
+
+**ZRZUTY EKRANU**
+
+W menu Narzędzia możesz zapisać widoczny obszar (Ctrl+Shift+S), całą stronę lub całe okno przeglądarki.
+Wybierz format i miejsce zapisu w oknie dialogowym systemu Windows.
+
+## OCHRONA SIECI I PREFERENCJE
+Pasek stanu pokazuje postęp wczytywania, dostępny adres IP serwera i cel wskazanego odnośnika. Dziennik
+sieciowy zawiera zablokowane żądania. W oknie wyjątków można zezwolić na domenę dla bieżącej witryny lub
+cofnąć zgodę. Aby zezwolić na połączenia między witrynami, dodaj ich domeny do tej samej grupy.
+
+- Plik → Pracuj w trybie offline
+- Narzędzia → Aktualizuj listy filtrów teraz
+
+## PREFERENCJE
+Ctrl+G otwiera ustawienia. Na karcie Ogólne możesz włączyć pogrubienie tytułu aktywnej karty i zastąpić
+podgląd wydruku oknem drukowania systemu Windows.
+
+**Rozszerzenia i wyjątki z domeny**
+
+Wypełnione pole dziedziczy ustawienie z domeny domeny lub domeny domen.
+
+W ustawieniach historii wybierz, ile odwiedzonych stron i zamkniętych kart wyświetlać w menu.
+
+Po zmianie ustawień serwera proxy uruchom WebScape ponownie.
+
 ## OBSŁUGIWANE PROTOKOŁY
-HTTP, HTTPS, Gopher, Gopher przez TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
-FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher przez TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
+TFTP, FSP, WebDAV, WebDAV (TLS), NNTP, POP3, POP3S, IMAP, IMAPS.
+
+Przez FTP, FTPS, SFTP, FSP i WebDAV można przeglądać foldery i pobierać pliki. Dostęp jest tylko do odczytu. W
+przypadku TFTP podaj pełną ścieżkę do pliku. Aby pobrać cały folder przez SCP, zakończ jego adres ukośnikiem.
+
+**Przykładowe adresy**
+
+- `gemini://example.org/` · `nex://example.org/` · `spartan://example.org/` · `finger://example.org/alex`
+- `ftp://example.org/` · `ftps://example.org/` · `sftp://example.org/` · `fsp://example.org/`
+- `webdav://example.org/docs/` · `dav://example.org/docs/`
+- `webdavs://example.org/docs/` · `davs://example.org/docs/`
+- `scp://example.org/docs/file.txt` · `scp://example.org/docs/` · `tftp://example.org/file.bin`
+- `imaps://example.org/` · `pop3s://example.org/` · `nntp://example.org/`
+
+**POCZTA · NNTP**
+
+W przypadku IMAP lub IMAPS najpierw wybierz folder. Nieprzeczytane wiadomości zachowają ten stan na serwerze.
+Kliknij wiadomość, aby ją przeczytać, tak jak w przypadku POP3 lub POP3S. Otwórz artykuł NNTP z listy. Kliknij
+odnośnik do załącznika, aby go pobrać.
+
+## POBIERANIE PLIKÓW
+Po wpisaniu adresu pliku pozostaje on na pasku adresu podczas pobierania. Jeśli pobieranie rozpocznie się po
+kliknięciu odnośnika, na pasku pozostanie adres strony.
+
+Jeśli pobieranie rozpocznie się w tle, okno zapisu pojawi się po wybraniu odpowiedniej karty. Przy
+przywracaniu karty WebScape nie pyta ponownie o zapis, jeśli historia pobierania zawiera wpis o ukończonym
+pobraniu z tego adresu. Aby pobrać plik ponownie, naciśnij F5 na karcie z jego adresem.
+
+Wskaż miejsce zapisu dla każdego pobieranego pliku. Ctrl+J otwiera menedżer pobierania. Usunięcie wpisu
+pozostawia plik na dysku.
+
+Możesz też przeciągnąć obraz ze strony do folderu w Eksploratorze plików.
 
 ## ZAKŁADKI
+Ctrl+D dodaje zakładkę. Zakładki można porządkować w folderach i importować z kopii zapasowej Firefoksa.
+
+**Zakładki → Dodaj kanał do zakładek**
+
+Wybierz jeden z kanałów RSS lub Atom dostępnych na stronie. Zmiana trybu tekstowego nie powoduje ponownego
+wczytania otwartego kanału.
+
 **Zakładki → Zarządzaj zakładkami** (Ctrl+Shift+B)
 
 - Plik → Otwórz (Enter) · Nowa zakładka (Ctrl+N) · Nowy folder (Ctrl+Shift+N)
@@ -31,14 +145,13 @@ FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 Skróty — .url, .website, .lnk, .webloc, .inetloc, .desktop
 
-F5 ponownie wczytuje drzewo z pliku `bookmarks.xml`. Ctrl+F5 aktualizuje tytuły i adresy zaznaczonych zakładek
-na podstawie danych z witryn. Esc anuluje edycję lub przeciąganie. Jeśli żadna z tych czynności nie trwa,
-zatrzymuje aktualizację.
+F5 ponownie wczytuje listę zakładek. Ctrl+F5 aktualizuje tytuły wybranych zakładek i zapisuje adresy docelowe
+po przekierowaniach. Zwykłe otwarcie strony nie zmienia adresu zakładki. Esc anuluje edycję lub przeciąganie.
+Jeśli żadna z tych czynności nie trwa, zatrzymuje aktualizację.
 
-Aby otworzyć zakładkę, kliknij dwukrotnie w dowolnym miejscu jej wiersza. Dane w kolumnach „Odwiedziny” i
-„Ostatnia wizyta” pochodzą z historii przeglądania w danym profilu. WebScape zapisuje je w pliku
-`bookmarks.xml`, dzięki czemu pozostają dostępne po wyczyszczeniu historii. Jeśli czas ostatniej wizyty jest
-nieznany, pole pozostaje puste. W przypadku folderów oba pola są puste.
+Aby otworzyć zakładkę, kliknij dwukrotnie w dowolnym miejscu jej wiersza. Wyczyszczenie historii zachowuje
+liczbę odwiedzin i czas ostatniej wizyty dla każdej zakładki. Jeśli czas ostatniej wizyty jest nieznany, pole
+pozostaje puste. W przypadku folderów oba pola są puste.
 
 Kolumny „Data dodania” i „Ostatnia aktualizacja” dotyczą zarówno zakładek, jak i folderów. Zmiana nazwy lub
 adresu zakładki oraz jej pomyślna aktualizacja zmieniają czas ostatniej aktualizacji zakładki i folderu, który
@@ -75,10 +188,12 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## ZAPISANE DANE
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Preferencje
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Grupy domen, ustawienia witryn i zapisane karty
+  - Historia paska adresu · Historia wyszukiwania
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Zakładki
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Historia przeglądania
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Historia pobierania
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Dane witryn
+  - `FormHistory.dat` — Historia formularzy
 - `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Zaszyfrowana kopia sesyjnych plików cookie
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Dziennik sieciowy
 
@@ -89,5 +204,9 @@ WebScape jest dostępny na [licencji MIT](../license.txt).
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
 - [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
+- [libwebp](https://github.com/webmproject/libwebp) · [BSD 3-Clause](../license.txt)
+- [Microsoft WebView2 Loader](../WebScape/packages.config) · [BSD 3-Clause](../license.txt)
+- [PS-SFTA](https://github.com/DanysysTeam/PS-SFTA) · [MIT](../license.txt)
+- [UserChoiceLatestHash](https://github.com/cssxn/UserChoiceLatestHash) · [MIT](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

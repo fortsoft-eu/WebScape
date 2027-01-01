@@ -15,11 +15,124 @@
 WebScape je web-preglednik za Windows s karticama, filtrima sadržaja i tekstualnim načinom prikaza. Omogućuje
 i pregled udaljenih mapa i preuzimanje datoteka. Prikazuje i RSS i Atom kanale.
 
+## TIPKOVNI PREČACI
+- Ctrl+L — Otvori lokaciju
+- Ctrl+K / Ctrl+E — Traži
+- Ctrl+T — Nova kartica
+- Ctrl+W — Zatvori karticu
+- Ctrl+Shift+T — Ponovno otvori zatvorenu karticu
+- Alt+Up — Jednu razinu gore
+- F5 / Ctrl+R — Učitaj ponovo
+- Ctrl+F5 — Prisilno ponovo učitaj
+- Ctrl+F — Pronađi
+- Ctrl+D — Dodaj zabilješku
+- Ctrl+Shift+B — Upravljaj zabilješkama
+- Ctrl+Shift+H — Prikaži svu povijest
+- Ctrl+Shift+Del — Obriši podatke
+- Ctrl+O — Otvori datoteku
+- Ctrl+S — Spremi stranicu kao
+- Ctrl+P — Ispiši
+- Ctrl+I — Informacije o stranici
+- Ctrl+Shift+S — Snimi vidljivo područje
+- Ctrl+J — Preuzimanja
+- Ctrl+G — Postavke
+- F1 — Pomoć
+
+## ADRESA I PRETRAŽIVANJE
+Unesite adresu u lijevo polje i pritisnite Enter. Ako izostavite protokol, preglednik ga određuje prema
+priključku. Ako priključak nije naveden ili nije poznat, upotrebljava HTTPS. Prethodni su unosi u padajućim
+popisima. Esc vraća trenutačnu adresu. Ako je popis otvoren, prvi pritisak na Esc ga zatvara.
+
+Odaberite tražilicu u izborniku Mogućnosti → Odaberi tražilicu. Odabir se sprema. Unesite upit u desno polje i
+pritisnite Enter za otvaranje rezultata u novoj kartici.
+
+Nakon uspješnog učitavanja stranice u povijest se sprema konačna adresa nakon mogućih preusmjeravanja.
+
+## KARTICE
+Ctrl+T otvara karticu, Ctrl+W je zatvara, a Ctrl+Shift+T ponovno otvara zadnju zatvorenu karticu. Držite Ctrl
+dok klikate poveznicu da biste je otvorili u novoj kartici.
+
+Desnom tipkom miša kliknite karticu da biste kopirali naslov ili adresu stranice.
+
+## POGLED
+**Pogled → Prikaži samo kao tekst**
+
+Ova se postavka odnosi na trenutačnu domenu. Zadani način rada odaberite u postavkama. Možete ispuniti i
+poslati obrasce koji ne zahtijevaju JavaScript. Zvuk je isključen. U tekstualnom prikazu slike se pojavljuju
+kao poveznice.
+
+Ctrl+M isključuje ili ponovno uključuje zvuk aktivne kartice. MUT označava da je zvuk isključen.
+
+**SNIMKE ZASLONA**
+
+U izborniku Alati možete snimiti vidljivo područje (Ctrl+Shift+S), cijelu stranicu ili cijeli prozor
+preglednika. Odaberite format i mjesto u dijaloškom okviru sustava Windows.
+
+## MREŽNA ZAŠTITA I POSTAVKE
+Traka stanja prikazuje tijek učitavanja i adresu poveznice ispod pokazivača. Mrežni zapisnik prikazuje
+blokirane zahtjeve. U mrežnim iznimkama možete dopustiti domene za trenutačnu stranicu. Da biste dopustili
+veze između web-mjesta, dodajte njihove domene u istu grupu.
+
+- Datoteka → Izvanmrežni rad
+- Alati → Ažuriraj popise filtara sada
+
+## POSTAVKE
+Ctrl+G otvara postavke. U općim postavkama možete podebljati naslov aktivne kartice i umjesto pretpregleda
+ispisa koristiti dijaloški okvir za ispis u sustavu Windows.
+
+**Iznimke domena**
+
+Popunjeni okvir naslijedi postavku iz matične domene ili podrazumevano.
+
+U postavkama povijesti odaberite koliko će se posjećenih stranica i zatvorenih kartica prikazivati u
+izborniku.
+
+Nakon promjene postavki proxyja ponovno pokrenite WebScape.
+
 ## PODRŽANI PROTOKOLI
-HTTP, HTTPS, Gopher, Gopher preko TLS-a (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
-TFTP, FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher preko TLS-a (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
+TFTP, FSP, WebDAV, WebDAV (TLS), NNTP, POP3, POP3S, IMAP, IMAPS.
+
+Putem FTP-a, FTPS-a, SFTP-a, FSP-a i WebDAV-a možete pregledavati mape i preuzimati datoteke. Pristup je samo
+za čitanje. Za TFTP unesite cijelu putanju do datoteke. Za preuzimanje cijele mape putem SCP-a dodajte kosu
+crtu na kraj adrese.
+
+**Primjeri adresa**
+
+- `gemini://example.org/` · `nex://example.org/` · `spartan://example.org/` · `finger://example.org/alex`
+- `ftp://example.org/` · `ftps://example.org/` · `sftp://example.org/` · `fsp://example.org/`
+- `webdav://example.org/docs/` · `dav://example.org/docs/`
+- `webdavs://example.org/docs/` · `davs://example.org/docs/`
+- `scp://example.org/docs/file.txt` · `scp://example.org/docs/` · `tftp://example.org/file.bin`
+- `imaps://example.org/` · `pop3s://example.org/` · `nntp://example.org/`
+
+**POŠTA · NNTP**
+
+Ako upotrebljavate IMAP ili IMAPS, najprije odaberite mapu. Nepročitane poruke ostaju nepročitane na
+poslužitelju. Kliknite na poruku da biste je pročitali, kao i uz POP3 ili POP3S. Otvorite članak NNTP-a s
+popisa. Kliknite poveznicu privitka da biste ga preuzeli.
+
+## PREUZIMANJA
+Ako upišete adresu datoteke, ona ostaje u adresnoj traci tijekom preuzimanja. Ako preuzimanje pokrenete putem
+poveznice, ostaje adresa stranice.
+
+Ako preuzimanje počne u pozadini, dijaloški okvir za spremanje prikazuje se tek kad odaberete tu karticu. Pri
+vraćanju kartice WebScape ne traži ponovno spremanje ako je preuzimanje u povijesti označeno kao dovršeno. Za
+ponovno preuzimanje pritisnite F5 na kartici s adresom datoteke.
+
+Odaberite odredište za svako preuzimanje. Ctrl+J otvara upravitelj preuzimanja. Uklanjanjem zapisa datoteka
+ostaje na disku.
+
+Sliku možete i povući sa stranice u mapu u Eksploreru za datoteke.
 
 ## ZABILJEŠKE
+Ctrl+D dodaje zabilješku. Zabilješke možete složiti u mape ili uvesti sigurnosnu kopiju iz Firefoxa.
+
+**Zabilješke → Dodaj kanal u zabilješke**
+
+Odaberite jedan od RSS ili Atom kanala koje stranica nudi. Promjena tekstualnog prikaza ne učitava ponovno
+otvoreni kanal.
+
 **Zabilješke → Upravljaj zabilješkama** (Ctrl+Shift+B)
 
 - Datoteka → Otvori (Enter) · Nova zabilješka (Ctrl+N) · Nova mapa (Ctrl+Shift+N)
@@ -31,12 +144,12 @@ TFTP, FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 Prečaci — .url, .website, .lnk, .webloc, .inetloc, .desktop
 
-F5 ponovno učitava stablo iz datoteke `bookmarks.xml`. Ctrl+F5 ažurira naslove i adrese odabranih zabilješki
-podacima s weba. Esc prekida uređivanje ili povlačenje mišem. Inače zaustavlja ažuriranje.
+F5 ponovno učitava popis zabilješki. Ctrl+F5 ažurira naslove odabranih zabilješki i sprema konačne adrese
+nakon preusmjeravanja. Uobičajen posjet stranici ne mijenja adresu zabilješke. Esc prekida uređivanje ili
+povlačenje mišem. Inače zaustavlja ažuriranje.
 
-Da biste otvorili zabilješku, dvaput kliknite bilo gdje u njezinu retku. Podaci u stupcima „Posjeti” i
-„Posljednji posjet” preuzimaju se iz povijesti pregledavanja profila. WebScape ih sprema u datoteku
-`bookmarks.xml` pa ostaju sačuvani i nakon brisanja povijesti. Ako vrijeme posljednjeg posjeta nije poznato,
+Da biste otvorili zabilješku, dvaput kliknite bilo gdje u njezinu retku. Nakon brisanja povijesti svaka
+zabilješka zadržava broj posjeta i vrijeme posljednjeg posjeta. Ako vrijeme posljednjeg posjeta nije poznato,
 odgovarajuće polje ostaje prazno. Za mape su oba polja prazna.
 
 Stupci „Dodano” i „Posljednje ažuriranje” odnose se na zabilješke i mape. Kad preimenujete zabilješku,
@@ -74,10 +187,12 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## SPREMLJENI PODACI
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Postavke
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Grupe domena, postavke web-mjesta i spremljene kartice
+  - Povijest adresne trake · Povijest pretraživanja
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Zabilješke
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Povijest pregledavanja
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Povijest preuzimanja
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Podaci web-mjesta
+  - `FormHistory.dat` — Spremljeni podaci obrazaca
 - `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Šifrirana kopija kolačića sesije
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Mrežni zapisnik
 
@@ -88,5 +203,9 @@ WebScape je dostupan pod [licencijom MIT](../license.txt).
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
 - [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
+- [libwebp](https://github.com/webmproject/libwebp) · [BSD 3-Clause](../license.txt)
+- [Microsoft WebView2 Loader](../WebScape/packages.config) · [BSD 3-Clause](../license.txt)
+- [PS-SFTA](https://github.com/DanysysTeam/PS-SFTA) · [MIT](../license.txt)
+- [UserChoiceLatestHash](https://github.com/cssxn/UserChoiceLatestHash) · [MIT](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026

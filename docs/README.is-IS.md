@@ -15,11 +15,121 @@
 WebScape er vafri fyrir Windows með flipum, efnissíum og textaham. Einnig er hægt að skoða möppur á fjarlægum
 þjónum og sækja skrár. Vafrinn birtir einnig RSS- og Atom-strauma.
 
+## FLÝTILYKLAR
+- Ctrl+L — Opna tengil
+- Ctrl+K / Ctrl+E — Leita
+- Ctrl+T — Nýr flipi
+- Ctrl+W — Loka flipa
+- Ctrl+Shift+T — Opna lokaðan flipa aftur
+- Alt+Up — Upp um eitt stig
+- F5 / Ctrl+R — Endurnýja
+- Ctrl+F5 — Þvinga endurhleðslu
+- Ctrl+F — Finna
+- Ctrl+D — Bókamerkja núverandi flipa
+- Ctrl+Shift+B — Sýsla með bókamerki
+- Ctrl+Shift+H — Skoða alla ferla
+- Ctrl+Shift+Del — Hreinsa gögn
+- Ctrl+O — Opna skrá
+- Ctrl+S — Vista síðu sem
+- Ctrl+P — Prenta
+- Ctrl+I — Síðuupplýsingar
+- Ctrl+Shift+S — Taka mynd af sýnilegu svæði
+- Ctrl+J — Niðurhal
+- Ctrl+G — Stillingar
+- F1 — Hjálp
+
+## VEFFANG OG LEIT
+Sláðu inn veffang vinstra megin og ýttu á Enter. Ef samskiptareglu er sleppt ræður gáttin sem þú slærð inn
+valinu. Ef gátt vantar eða er óþekkt er HTTPS notað. Fyrri færslur eru í fellilistunum. Esc endurheimtir
+núverandi veffang. Ef listinn er opinn lokast hann þegar þú ýtir fyrst á Esc.
+
+Veldu leitarvél undir Valkostir → Velja leitarvél. Valið er vistað. Sláðu inn leit í reitinn hægra megin og
+ýttu á Enter til að opna niðurstöðurnar í nýjum flipa.
+
+Þegar síða hefur hlaðist vistast endanleg slóð hennar í ferlinum eftir hugsanlegar áframsendingar.
+
+## FLIPAR
+Ctrl+T opnar flipa, Ctrl+W lokar honum og Ctrl+Shift+T opnar síðast lokaða flipann aftur. Haltu Ctrl niðri
+þegar þú smellir á tengil til að opna hann í nýjum flipa.
+
+Hægrismelltu á flipa til að afrita titil eða slóð síðunnar.
+
+## SKOÐA
+**Skoða → Sýna eingöngu sem texta**
+
+Valið gildir fyrir núverandi lén. Veldu sjálfgefna stillingu í kjörstillingunum. Þú getur fyllt út og sent
+eyðublöð sem þurfa ekki JavaScript. Slökkt er á hljóði. Í textaham birtast myndir sem tenglar.
+
+Ctrl+M slekkur eða kveikir á hljóði í virka flipanum. MUT sýnir að slökkt er á hljóðinu.
+
+**SKJÁMYNDIR**
+
+Í valmyndinni Verkfæri er hægt að taka mynd af sýnilega svæðinu (Ctrl+Shift+S), allri síðunni eða öllum
+vafraglugganum. Veldu snið og staðsetningu í vistunarglugga Windows.
+
+## NETVERND OG STILLINGAR
+Stöðustikan sýnir framvindu hleðslu og veffang tengils undir bendlinum. Netskráin sýnir lokaðar beiðnir. Í
+netundanþágum er hægt að leyfa lén fyrir núverandi vef. Settu lén vefsvæðanna í sama hóp til að leyfa
+tengingar á milli þeirra.
+
+- Skrá → Vinna án nettengingar
+- Verkfæri → Uppfæra síulista núna
+
+## STILLINGAR
+Ctrl+G opnar stillingar. Í almennum stillingum geturðu feitletrað heiti virka flipans og notað prentglugga
+Windows í stað forskoðunar.
+
+**Fjárframlengingar og undanþágur**
+
+Fyllt reit erfðir stillingu frá móðurdóminu eða sjálfgefið.
+
+Í stillingum ferilsins velurðu hversu margar heimsóttar síður og lokaðir flipar birtast í valmyndinni.
+
+Endurræstu WebScape eftir að þú breytir stillingum milliþjóns.
+
 ## SAMSKIPTAREGLUR
-HTTP, HTTPS, Gopher, Gopher yfir TLS (gophers://), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
-FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
+HTTP, HTTPS, Gopher, Gopher yfir TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
+FSP, WebDAV, WebDAV (TLS), NNTP, POP3, POP3S, IMAP, IMAPS.
+
+Með FTP, FTPS, SFTP, FSP og WebDAV geturðu skoðað möppur og sótt skrár. Aðgangurinn er skrifvarinn. Tilgreindu
+alla slóð skráarinnar fyrir TFTP. Ljúktu slóð möppu með skástriki til að sækja alla möppuna með SCP.
+
+**Dæmi um slóðir**
+
+- `gemini://example.org/` · `nex://example.org/` · `spartan://example.org/` · `finger://example.org/alex`
+- `ftp://example.org/` · `ftps://example.org/` · `sftp://example.org/` · `fsp://example.org/`
+- `webdav://example.org/docs/` · `dav://example.org/docs/`
+- `webdavs://example.org/docs/` · `davs://example.org/docs/`
+- `scp://example.org/docs/file.txt` · `scp://example.org/docs/` · `tftp://example.org/file.bin`
+- `imaps://example.org/` · `pop3s://example.org/` · `nntp://example.org/`
+
+**TÖLVUPÓSTUR · NNTP**
+
+Veldu fyrst möppu ef þú notar IMAP eða IMAPS. Ólesin skeyti eru áfram merkt sem ólesin á þjóninum. Smelltu á
+skeyti til að lesa það eins og með POP3 eða POP3S. Opnaðu NNTP-færslu af listanum. Smelltu á tengil viðhengis
+til að sækja það.
+
+## NIÐURHAL
+Ef þú slærð inn slóð skráar helst hún í vistfangastikunni meðan á niðurhali stendur. Ef þú sækir skrána með
+tengli helst slóð síðunnar þar.
+
+Ef niðurhal hefst í bakgrunni birtist vistunarglugginn ekki fyrr en þú velur flipann. Þegar flipi er
+endurheimtur er ekki spurt aftur um vistun ef niðurhalsferillinn sýnir að niðurhali lauk. Ýttu á F5 á flipanum
+með slóð skráarinnar til að sækja hana aftur.
+
+Veldu vistunarstað fyrir hvert niðurhal. Ctrl+J opnar niðurhalsstjórann. Þegar færsla er fjarlægð helst skráin
+á disknum.
+
+Þú getur líka dregið mynd af síðunni í möppu í skráavafranum.
 
 ## BÓKAMERKI
+Ctrl+D bætir við bókamerki. Þú getur flokkað bókamerki í möppur og flutt inn öryggisafrit frá Firefox.
+
+**Bókamerki → Bæta straumi við bókamerki**
+
+Veldu einn af RSS- eða Atom-straumum síðunnar. Opni straumurinn er ekki endurhlaðinn þegar skipt er um
+textaham.
+
 **Bókamerki → Sýsla með bókamerki** (Ctrl+Shift+B)
 
 - Skrá → Opna (Enter) · Nýtt bókamerki (Ctrl+N) · Ný mappa (Ctrl+Shift+N)
@@ -31,13 +141,13 @@ FSP, WebDAV, NNTP, POP3, POP3S, IMAP, IMAPS.
 
 Flýtileiðir — .url, .website, .lnk, .webloc, .inetloc, .desktop
 
-F5 endurhleður tréð úr `bookmarks.xml`. Ctrl+F5 uppfærir heiti og vistföng valinna bókamerkja með gögnum af
-vefnum. Esc hættir við breytingu eða drátt sem stendur yfir. Annars stöðvar Esc uppfærsluna.
+F5 endurhleður bókamerkjalistann. Ctrl+F5 uppfærir titla valinna bókamerkja og vistar lokaslóðir eftir
+áframsendingu. Venjuleg heimsókn á síðu breytir ekki slóð bókamerkisins. Esc hættir við breytingu eða drátt
+sem stendur yfir. Annars stöðvar Esc uppfærsluna.
 
-Tvísmelltu hvar sem er á línu bókamerkis til að opna það. Upplýsingarnar í dálkunum Heimsóknir og Síðasta
-heimsókn koma úr vafraferli notandasniðsins. WebScape vistar þær í skránni `bookmarks.xml` svo þær haldast
-þótt þú hreinsir ferilinn. Ef ekki er vitað hvenær síðan var síðast heimsótt er reiturinn auður. Báðir
-reitirnir eru auðir fyrir möppur.
+Tvísmelltu hvar sem er á línu bókamerkis til að opna það. Þótt ferillinn sé hreinsaður varðveitast fjöldi
+heimsókna og tími síðustu heimsóknar fyrir hvert bókamerki. Ef ekki er vitað hvenær síðan var síðast heimsótt
+er reiturinn auður. Báðir reitirnir eru auðir fyrir möppur.
 
 Dálkarnir Bætt við og Síðast uppfært eiga bæði við um bókamerki og möppur. Þegar þú breytir heiti eða
 vistfangi bókamerkis eða uppfærir það með góðum árangri breytist tími síðustu uppfærslu bæði fyrir bókamerkið
@@ -74,10 +184,12 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## VISTUÐ GÖGN
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Stillingar
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Lénahópar, stillingar vefsvæða og vistaðir flipar
+  - Ferill veffangastikunnar · Leitarferill
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Bókamerki
 - `%APPDATA%\FortSoft\WebScape\History.sqlite` — Vafraferill
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Niðurhalsferill
 - `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Gögn vefsvæða
+  - `FormHistory.dat` — Vistaðar færslur í eyðublöðum
 - `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Dulkóðað afrit af setuvafrakökum
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Netskrá
 
@@ -88,5 +200,9 @@ WebScape er í boði samkvæmt [MIT-leyfinu](../license.txt).
 - [Public Suffix List](../WebScape/Resources/PublicSuffixList.txt) · [MPL 2.0](https://mozilla.org/MPL/2.0/)
 - [miniz](https://github.com/richgel999/miniz) · [MIT](../license.txt)
 - [libssh2](https://libssh2.org/) · [BSD 3-Clause](../license.txt)
+- [libwebp](https://github.com/webmproject/libwebp) · [BSD 3-Clause](../license.txt)
+- [Microsoft WebView2 Loader](../WebScape/packages.config) · [BSD 3-Clause](../license.txt)
+- [PS-SFTA](https://github.com/DanysysTeam/PS-SFTA) · [MIT](../license.txt)
+- [UserChoiceLatestHash](https://github.com/cssxn/UserChoiceLatestHash) · [MIT](../license.txt)
 
 Copyright © Petr Červinka — FortSoft 2026
