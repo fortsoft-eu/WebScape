@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -49,7 +49,7 @@ public:
     ConnectionStatus();
     ~ConnectionStatus();
     HRESULT Initialize(ICoreWebView2* browser, HWND status, HWND owner);
-    void Begin(const std::wstring& uri, bool fromCache, bool text);
+    void Begin(const std::wstring& uri, bool fromCache, bool text, bool direct);
     void SetProgress(TextId text, const std::wstring& detail = L"");
     void End(const wchar_t* message, bool persistent = false);
     static std::wstring HttpStatusMessage(int status);

@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -118,17 +118,20 @@ struct Bookmark {
 using BookmarkChildren = std::unordered_map<unsigned int, std::vector<const Bookmark*>>;
 using BookmarkExpansion = std::unordered_map<unsigned int, bool>;
 
+class BrowsingHistory;
+
 /// Maintains the bookmark tree, its saved revision and the edits made before the next save.
 class BookmarkManager {
 
 public:
     bool Load(bool loadLegacy = true);
+    BrowsingHistory* history = nullptr;
     bool UpdateVisits();
-    bool SaveVisits();
+    bool RetainVisits(BrowsingHistory& scope) const;
 
     /// Exports the whole tree when the selection is empty. The optional count excludes folders.
     HRESULT ExportXml(const std::wstring& path, std::span<const unsigned int> selection = {},
-        size_t* exported = nullptr) const;
+        size_t* exported = nullptr, bool shared = false) const;
 
     /// Returns a view of the selected branches whose pointers refer to this manager's bookmarks.
     BookmarkChildren ExportChildren(std::span<const unsigned int> selection) const;

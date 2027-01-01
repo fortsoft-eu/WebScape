@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -39,7 +39,7 @@ class SessionCookies final
         ICoreWebView2GetCookiesCompletedHandler> {
 
 public:
-    HRESULT Initialize(ICoreWebView2* browser);
+    HRESULT Initialize(ICoreWebView2* browser, const std::wstring& directory, bool restore = true);
     bool SaveBeforeClose(HWND owner);
     HRESULT Clear();
     void Close();
@@ -47,13 +47,13 @@ public:
 
 private:
     HRESULT Restore();
-    HRESULT Save(ICoreWebView2CookieList* cookies);
+    HRESULT Save(ICoreWebView2CookieList* cookies) const;
     HWND closingOwner = nullptr;
     std::wstring path;
     Microsoft::WRL::ComPtr<ICoreWebView2CookieManager> manager;
 };
 
-HRESULT InitializeSessionCookies(ICoreWebView2* browser);
-HRESULT ClearBrowserCookies();
+HRESULT InitializeSessionCookies(ICoreWebView2* browser, const std::wstring& directory);
+HRESULT ClearBrowserCookies(const std::wstring& directory, ICoreWebView2* browser);
 bool SaveSessionCookiesBeforeClose(HWND owner);
 void CloseSessionCookies();

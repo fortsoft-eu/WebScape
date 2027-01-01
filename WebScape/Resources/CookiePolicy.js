@@ -1,7 +1,7 @@
 /**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -372,20 +372,24 @@ async function initializeCookiePolicy() {
                 continue;
             }
             for (const rule of exception.domains) {
-                const subdomains = rule.startsWith("*.");
-                const domain = subdomains ? rule.slice(2) : rule;
-                const hostname = domain.includes(":") ? "[" + domain + "]" : domain;
-                const prefix = subdomains ? "([a-z0-9_-]+\\.)*" : "";
-                const host = hostname.replace(/[.*+?^\$\{\}()|[\]\\]/g, "\\$&");
+                const condition = {
+                    tabIds: tabIds.get(exception.source),
+                    topDomains: [exception.source]
+                };
+                if (rule !== "*") {
+                    const subdomains = rule.startsWith("*.");
+                    const domain = subdomains ? rule.slice(2) : rule;
+                    const hostname = domain.includes(":") ? "[" + domain + "]" : domain;
+                    const prefix = subdomains ? "([a-z0-9_-]+\\.)*" : "";
+                    const host = hostname.replace(/[.*+?^\$\{\}()|[\]\\]/g, "\\$&");
+                    condition.regexFilter = "^(https?|wss?)://([^/?#@]*@)?" + prefix + host
+                        + "(:[0-9]+)?([/?#]|$)";
+                }
                 addRules.push({
                     id: addRules.length + 1,
                     priority: 2,
                     action: { type: "allow" },
-                    condition: {
-                        tabIds: tabIds.get(exception.source),
-                        topDomains: [exception.source],
-                        regexFilter: "^(https?|wss?)://([^/?#@]*@)?" + prefix + host + "(:[0-9]+)?([/?#]|$)"
-                    }
+                    condition
                 });
             }
         }
@@ -641,11 +645,15 @@ async function initializeCookiePolicy() {
                     condition: { urlFilter: "|file:///", resourceTypes: ["media"] }
                 });
                 for (const group of configuration.groups) {
+                    const condition = { topDomains: group.sites };
+                    if (!group.domains.includes("*")) {
+                        condition.requestDomains = group.domains;
+                    }
                     rules.push({
                         id: refererRuleId + rules.length,
                         priority: 2,
                         action: { type: "allow" },
-                        condition: { topDomains: group.sites, requestDomains: group.domains }
+                        condition
                     });
                 }
             }

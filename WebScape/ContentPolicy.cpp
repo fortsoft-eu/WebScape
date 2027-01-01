@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -81,7 +81,8 @@ static constexpr const wchar_t* POLICY_REQUIRED_FILES[] = {
 
 static std::atomic_bool workingOffline = false;
 static std::shared_ptr<PolicyPreparation> Preparation;
-static ComPtr<ContentPolicy> SharedPolicy;
+using PolicyMap = std::map<std::wstring, ComPtr<ContentPolicy>>;
+static PolicyMap Policies;
 
 /// Compares the installed blocker file with the bundled data.
 static bool BlockerFileMatches(const std::wstring& path, const BYTE* data, DWORD size) {
@@ -508,7 +509,7 @@ HRESULT STDMETHODCALLTYPE ContentPolicy::Invoke(HRESULT result, ICoreWebView2Con
         result = controller->get_CoreWebView2(&browser);
     }
     if (SUCCEEDED(result)) {
-        HRESULT restored = InitializeSessionCookies(browser.Get());
+        HRESULT restored = InitializeSessionCookies(browser.Get(), container->directory);
         if (FAILED(restored)) {
             for (HWND client : clients) {
                 PostMessageW(client, SessionCookiesRestoreFailedMessage, 0, static_cast<LPARAM>(restored));
@@ -629,7 +630,12 @@ void ContentPolicy::Configure() {
             JsonArray sites;
             for (const std::wstring& domain : group.domains) {
                 domains.Append(JsonValue::CreateStringValue(domain));
-                sites.Append(JsonValue::CreateStringValue(RegistrableDomain(domain)));
+                if (domain != L"*") {
+                    sites.Append(JsonValue::CreateStringValue(RegistrableDomain(domain)));
+                }
+            }
+            if (!sites.Size()) {
+                continue;
             }
             entry.SetNamedValue(L"domains", domains);
             entry.SetNamedValue(L"sites", sites);
@@ -797,7 +803,7 @@ HRESULT STDMETHODCALLTYPE ContentPolicy::Invoke(ICoreWebView2*,
             appliedConfiguration.clear();
             Configure();
         } else if (SUCCEEDED(result) && wcsncmp(message, L"download:", 9) == 0) {
-            GetDownloadsForm().ReceiveTransfer(message + 9);
+            GetDownloadsForm().ReceiveTransfer(container->id, message + 9);
         } else if (SUCCEEDED(result) && wcsncmp(message, L"version:", 8) == 0) {
             UpdateBrowserVersion(message + 8);
         } else if (SUCCEEDED(result) && wcsncmp(message, L"blocker:", 8) == 0) {
@@ -840,7 +846,7 @@ HRESULT STDMETHODCALLTYPE ContentPolicy::Invoke(ICoreWebView2*,
             }
         } else if (SUCCEEDED(result) && wcsncmp(message, L"open:", 5) == 0) {
             if (!clients.empty()) {
-                BrowserFrame::OpenTab(GetAncestor(clients.front(), GA_ROOT), message + 5, true);
+                BrowserFrame::OpenTab(GetAncestor(clients.front(), GA_ROOT), message + 5, true, container);
             }
         } else if (SUCCEEDED(result) && wcsncmp(message, L"diagnostic:", 11) == 0) {
             OutputDebugStringW(message + 11);
@@ -945,9 +951,10 @@ HRESULT ContentPolicy::PostDownloadMessage(const std::wstring& json, bool start)
 }
 
 /// Sends a download command using the current browser profile.
-HRESULT PostDownloadMessage(const std::wstring& json, bool start) {
-    if (SharedPolicy) {
-        return SharedPolicy->PostDownloadMessage(json, start);
+HRESULT PostDownloadMessage(const std::wstring& id, const std::wstring& json, bool start) {
+    PolicyMap::const_iterator found = Policies.find(id);
+    if (found != Policies.end()) {
+        return found->second->PostDownloadMessage(json, start);
     }
     return E_PENDING;
 }
@@ -980,7 +987,9 @@ HRESULT STDMETHODCALLTYPE ContentPolicy::Invoke(ICoreWebView2*,
                 CoTaskMemFree(marker);
                 marker = nullptr;
                 found = headers->GetHeader(DownloadHeader, &marker);
-                if (SUCCEEDED(found) && marker && GetDownloadsForm().AllowsTransfer(marker, address)) {
+                if (SUCCEEDED(found)
+                        && marker
+                        && GetDownloadsForm().AllowsTransfer(container->id, marker, address)) {
                     result = headers->RemoveHeader(DownloadHeader);
                     const BrowserSettings& settings = GetBrowserSettings();
                     std::wstring agent = UserAgent();
@@ -1013,7 +1022,7 @@ void ContentPolicy::Close() {
     HWND window = owner;
     owner = nullptr;
     Complete(E_ABORT);
-    GetDownloadsForm().InterruptTransfers();
+    GetDownloadsForm().InterruptTransfers(container->id);
     if (browser) {
         browser->remove_WebMessageReceived(messageToken);
         browser->remove_NavigationCompleted(navigationToken);
@@ -1034,21 +1043,30 @@ void ContentPolicy::Close() {
 
 /// Obtains a content policy associated with the WebView environment.
 ComPtr<ContentPolicy> AcquireContentPolicy(ICoreWebView2* browser, ICoreWebView2Environment* environment,
-    HRESULT& result) {
-    result = S_OK;
-    if (!SharedPolicy) {
-        SharedPolicy = Microsoft::WRL::Make<ContentPolicy>();
-        if (!SharedPolicy) {
-            result = E_OUTOFMEMORY;
-        } else {
-            result = SharedPolicy->Initialize(browser, environment, nullptr);
-            if (FAILED(result)) {
-                SharedPolicy->Close();
-                SharedPolicy.Reset();
-            }
-        }
+        HRESULT& result) {
+    BrowserContainer* scope = GetBrowserProfile().ForEnvironment(environment);
+    if (!scope) {
+        result = E_ACCESSDENIED;
+        return {};
     }
-    return SharedPolicy;
+    result = S_OK;
+    PolicyMap::iterator found = Policies.find(scope->id);
+    if (found != Policies.end()) {
+        return found->second;
+    }
+    ComPtr<ContentPolicy> policy = Microsoft::WRL::Make<ContentPolicy>();
+    if (!policy) {
+        result = E_OUTOFMEMORY;
+        return {};
+    }
+    policy->container = scope;
+    result = policy->Initialize(browser, environment, nullptr);
+    if (FAILED(result)) {
+        policy->Close();
+        return {};
+    }
+    Policies.emplace(scope->id, policy);
+    return policy;
 }
 
 /// Reports whether the current browser session is working offline.
@@ -1059,8 +1077,8 @@ bool IsWorkingOffline() {
 /// Switches every browser profile to the requested network mode without navigating its tabs.
 void SetWorkingOffline(bool offline) {
     workingOffline.store(offline);
-    if (SharedPolicy) {
-        SharedPolicy->UpdateOfflineMode();
+    for (const PolicyMap::value_type& entry : Policies) {
+        entry.second->UpdateOfflineMode();
     }
 }
 
@@ -1102,24 +1120,25 @@ void ContentPolicy::RequestFilterUpdate() {
 
 /// Forwards a filter update request to the active content policy.
 void RequestContentFilterUpdate() {
-    if (SharedPolicy) {
-        SharedPolicy->RequestFilterUpdate();
+    for (const PolicyMap::value_type& entry : Policies) {
+        entry.second->RequestFilterUpdate();
     }
 }
 
 /// Releases the application-managed content policy instance.
 void CloseContentPolicy() {
-    if (SharedPolicy) {
-        SharedPolicy->Close();
-        SharedPolicy.Reset();
+    for (const PolicyMap::value_type& entry : Policies) {
+        entry.second->Close();
     }
+    Policies.clear();
     Preparation.reset();
 }
 
 /// Returns the options address for Enhancer for YouTube.
-std::wstring EnhancerOptionsUrl() {
-    if (!SharedPolicy) {
+std::wstring EnhancerOptionsUrl(const std::wstring& id) {
+    PolicyMap::const_iterator found = Policies.find(id);
+    if (found == Policies.end()) {
         return {};
     }
-    return SharedPolicy->OptionsUrl();
+    return found->second->OptionsUrl();
 }

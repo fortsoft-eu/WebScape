@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -42,6 +42,7 @@ struct ICoreWebView2;
 using ScrollPositions = std::map<int, POINT>;
 
 struct BrowserTabState {
+    std::wstring containerId;
     std::wstring address;
     std::wstring title;
     std::wstring favicon;
@@ -125,6 +126,14 @@ struct VisitCounts {
     AddressIndex byAddress;
 };
 
+struct BookmarkVisits {
+    INT64 total = 0;
+    INT64 last = 0;
+    INT64 time = 0;
+};
+
+using BookmarkVisitIndex = std::map<std::wstring, BookmarkVisits>;
+
 class BrowsingHistory {
 
 public:
@@ -138,6 +147,7 @@ public:
     std::wstring ReadIcon(const std::wstring& site) const;
     void UpdateTitle(INT64 visit, const std::wstring& address, const std::wstring& title);
     bool Read(std::vector<HistoryEntry>& entries, bool recent);
+    BookmarkVisitIndex retained;
     const VisitCounts* ReadVisitCounts();
     bool Clear();
     void Attach(HWND viewer);

@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -30,6 +30,7 @@
 #include "PersistWindowState.h"
 #include <windows.h>
 #include <commctrl.h>
+#include <map>
 
 inline constexpr UINT PreferencesAppliedMessage = WM_APP + 82;
 
@@ -49,11 +50,28 @@ private:
     std::vector<int> selected;
 };
 
+struct BrowserContainer;
+
+class ContainerForm {
+
+public:
+    BrowserContainer* Show(HWND owner, HINSTANCE instance);
+
+private:
+    static INT_PTR CALLBACK DialogProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
+    std::wstring Name(HWND window) const;
+    void UpdateName(HWND window) const;
+    bool Accept(HWND window);
+    BrowserContainer* created = nullptr;
+};
+
 class PreferencesForm {
 
 public:
     ~PreferencesForm();
-    HWND Show(HWND owner, HINSTANCE instance);
+    HWND Show(HWND owner, HINSTANCE instance, BrowserContainer& scope, bool proxyPage);
+    BrowserContainer& Target() const;
+    void RefreshContainers() const;
     bool Close(bool confirm = true);
     HWND Owner() const;
     bool Translate(MSG& message);
@@ -88,25 +106,22 @@ private:
     bool InitializePage(int index);
     void CapturePageLayout(HWND page);
     bool InitializeGeneralPage() const;
-    bool InitializeProxyPage();
     void RefreshWindowLanguage() const;
     void RefreshGeneralLanguage() const;
-    void RefreshProxyLanguage() const;
     void RefreshHistoryLanguage() const;
     void Layout();
     void LayoutPage(int index) const;
     void LayoutGeneralPage() const;
-    void LayoutProxyPage() const;
     void LayoutHistoryPage(LONG gap) const;
     void EnableHistoryButton(int id, bool enabled) const;
     bool RestorePage();
     void SavePage();
     bool SelectPage(int selected);
+    bool SelectContainer(BrowserContainer& scope);
+    void SwapProxies();
     void UpdateSystemFont();
-    void UpdateProxyControls() const;
     BrowserSettings ReadControls() const;
     void ReadGeneralPage(BrowserSettings& updated) const;
-    void ReadProxyPage(BrowserSettings& updated) const;
     bool UsesXml() const;
     bool HasChanges() const;
     void UpdateActions();
@@ -159,6 +174,8 @@ private:
     HFONT font = nullptr;
     HANDLE registrationProcess = nullptr;
     HANDLE registrationWait = nullptr;
+    BrowserContainer* container = nullptr;
+    std::map<BrowserContainer*, ProxySettings> proxies;
     BrowserSettings settings;
     BrowserSettings original;
     UINT_PTR registrationCheck = 0;

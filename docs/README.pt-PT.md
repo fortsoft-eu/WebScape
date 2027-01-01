@@ -21,11 +21,24 @@ explorar pastas remotas e transferir ficheiros. Também apresenta feeds RSS e At
 - Ctrl+T — Novo separador
 - Ctrl+W — Fechar separador
 - Ctrl+Shift+T — Reabrir separador fechado
+- Ctrl+N — Nova janela
+- Alt+Left — Anterior
+- Alt+Right — Seguinte
 - Alt+Up — Subir um nível
+- Ctrl+Alt+Up — Subir um nível (Novo separador)
 - F5 / Ctrl+R — Recarregar
-- Ctrl+F5 — Forçar recarregamento
+- Ctrl+F5 / Ctrl+Shift+R — Forçar recarregamento
+- Esc — Parar
+- Alt+Home — Início
+- Ctrl+U — Código-fonte
+- Ctrl+0 — Tamanho real
+- F11 — Ecrã completo
+- F12 — Ferramentas de programador
 - Ctrl+F — Localizar
+- F3 — Localizar seguinte
+- Shift+F3 — Localizar anterior
 - Ctrl+D — Adicionar separador atual aos marcadores
+- Ctrl+Shift+D — Adicionar todos os separadores aos marcadores
 - Ctrl+Shift+B — Gerir marcadores
 - Ctrl+Shift+H — Mostrar todo o histórico
 - Ctrl+Shift+Del — Limpar dados
@@ -44,8 +57,16 @@ porta indicada. Se a porta for desconhecida ou não for indicada, utiliza HTTPS.
 anteriores nas listas pendentes. Prima Esc para repor o endereço da página atual. Se a lista estiver aberta, a
 primeira pressão de Esc fecha a lista.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Escolha o motor de pesquisa em Opções → Escolher motor de pesquisa. A escolha fica guardada. Escreva a
 pesquisa no campo à direita e prima Enter para abrir os resultados num novo separador.
+
+Se o separador ativo estiver vazio, o WebScape utiliza-o para os resultados de pesquisa e os marcadores.
 
 Quando a página é carregada com êxito, o histórico guarda o endereço final após eventuais redirecionamentos.
 
@@ -54,7 +75,22 @@ Ctrl+T abre um separador, Ctrl+W fecha-o e Ctrl+Shift+T reabre o último separad
 duplo clique no espaço livre da barra. Ctrl+Tab / Ctrl+Shift+Tab muda de separador. Prima Ctrl ao clicar numa
 ligação para a abrir noutro separador. As preferências permitem repor os separadores no arranque.
 
+Arraste o separador para a esquerda ou para a direita para o mover. O botão do meio fecha-o. Pode ativar o
+fecho com duplo clique nas preferências.
+
 Clique com o botão direito num separador para copiar o título ou o endereço da página.
+
+## CONTENTOR
+**Ficheiro → Novo contentor → Adicionar novo contentor…**
+
+Ctrl+T abre um separador em Default. As ligações ficam no contentor atual. Clique com o botão direito numa
+ligação para escolher outro. As sessões, os dados dos sites, o histórico e o proxy são separados. Os
+marcadores e as regras de proteção de rede são comuns. Faça duplo clique no nome na barra de estado para
+configurar o proxy. Default não aparece na barra.
+
+Ctrl+Shift+T reabre o último separador fechado no contentor atual.
+
+**Abrir ligação num novo separador de contentor** → [Contentor]
 
 ## VER
 **Ver → Mostrar apenas como texto**
@@ -65,19 +101,62 @@ ligações.
 
 Ctrl+M desativa ou reativa o som do separador atual. MUT indica que o som está desativado.
 
+O nível de zoom é guardado para o domínio atual. Os subdomínios herdam esse nível, a menos que defina outro
+para eles.
+
+Ver → Estilo de página
+O navegador memoriza o estilo escolhido para páginas do mesmo domínio com a mesma lista de estilos. A
+desativação dos estilos é temporária.
+
 **CAPTURAS DE ECRÃ**
 
 No menu Ferramentas pode capturar a área visível (Ctrl+Shift+S), a página inteira ou toda a janela do
 navegador. Escolha o formato e a localização na caixa de diálogo do Windows.
 
+## EDITAR
+Os comandos de edição atuam no campo ativo ou na página. Ctrl+F pesquisa na página e F3 passa à ocorrência
+seguinte.
+Distinguir maiúsculas · Palavras inteiras · Expressão regular
+
 ## PROTEÇÃO DE REDE E PREFERÊNCIAS
 A barra de estado mostra o carregamento, o IP do servidor quando disponível e o destino da ligação apontada. O
 registo de rede lista os pedidos bloqueados. Nas exceções de rede pode autorizar domínios para o sítio atual
-ou revogar uma permissão. Para permitir ligações entre vários sites, adicione os respetivos domínios ao mesmo
-grupo.
+ou revogar uma permissão.
+
+Pode abrir ligações e resultados de pesquisa noutros sites sem adicionar exceções. Os pedidos da página a
+outros domínios continuam bloqueados. Para bloquear também as ligações que abre, selecione esta opção.
+
+**Ctrl+G → Geral → Bloquear também a navegação para outros domínios iniciada pelo utilizador**
+
+**Ferramentas → Exceções de rede**
+
+- Pedidos bloqueados → Permitir domínios selecionados
+- Domínios autorizados → Adicionar `*` · Edição (F2) · Eliminar a exceção
+
+O asterisco (`*`) permite que o site atual contacte qualquer domínio, mesmo em segundo plano. Para limitar o
+acesso, autorize apenas os domínios necessários. Prima F2 para editar a exceção selecionada.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Grupos de domínio**
+
+Adicionar → example.org, example.net
+
+Os domínios de um grupo podem carregar conteúdos uns dos outros. Com `*`, cada site da lista pode carregar
+conteúdos de qualquer domínio. Indique pelo menos um nome de domínio.
+
+Opções → Ativar JavaScript · Permitir cookies
 
 - Ficheiro → Trabalhar em modo desligado
 - Ferramentas → Atualizar as listas de filtros agora
+
+**Ferramentas → Registo de rede**
+
+- F9 — Pausar · Alt+F7 — Recarregar desde o início · F7 — Recarregar o fim do registo
+- Ctrl+Shift+L — Moldar texto · Ctrl+M — Copiar caminho do ficheiro
+- Ctrl+Shift+T — Sempre visível · Ctrl+U — Abrir com
+- Ctrl+J — Copiar nome do ficheiro · Ctrl+K — Copiar caminho da pasta
 
 ## PREFERÊNCIAS
 Ctrl+G abre as preferências. Em Geral pode apresentar o título do separador ativo a negrito e usar a janela de
@@ -87,10 +166,26 @@ impressão do Windows em vez da pré-visualização.
 
 Uma caixa preenchida herda a configuração do domínio principal ou o padrão.
 
+Reinicie o WebScape depois de alterar as definições do proxy.
+
+## HISTÓRICO
+- Ctrl+Shift+H — Mostrar todo o histórico
+- Ctrl+Shift+Del — Limpar dados
+- Ctrl+Shift+T — Reabrir separador fechado
+- Histórico → Separadores fechados recentemente → Restaurar todos os separadores
+
+Ctrl+Shift+Del permite eliminar os dados selecionados em todos os contentores. Para um só contentor,
+selecione-o em Ctrl+G → Histórico.
+
+A barra de estado mostra o tamanho total da cache de todos os contentores. Faça duplo clique no tamanho para
+limpar apenas a cache do contentor ativo.
+
 Nas preferências do histórico, escolha quantas páginas visitadas e quantos separadores fechados aparecem no
 menu.
 
-Reinicie o WebScape depois de alterar as definições do proxy.
+Em Histórico pode apagar separadamente o histórico, os cookies e os dados de formulários. Pode desativar em
+separado as sugestões nos formulários e o preenchimento automático de endereços e pesquisas. As sugestões não
+incluem palavras-passe. Se apagar os cookies, poderá ter de voltar a iniciar sessão em alguns sites.
 
 ## PROTOCOLOS SUPORTADOS
 HTTP, HTTPS, Gopher, Gopher sobre TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
@@ -132,6 +227,9 @@ Também pode arrastar uma imagem da página para uma pasta no Explorador de Fich
 ## MARCADORES
 Ctrl+D adiciona um marcador. Pode organizar marcadores em pastas e importar uma cópia de segurança do Firefox.
 
+A barra de estado mostra FAV quando o endereço completo da página, incluindo o esquema e os parâmetros da
+consulta, corresponde a um marcador.
+
 **Marcadores → Adicionar um canal aos marcadores**
 
 Escolha um dos canais RSS ou Atom da página. A mudança do modo de texto não recarrega o canal aberto.
@@ -170,7 +268,7 @@ interface. A exportação para XML preserva as datas e o número de visitas.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## COMPILAÇÃO
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -190,14 +288,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## DADOS GUARDADOS
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Preferências
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Grupos de domínios, definições dos sites e separadores guardados
+  - Contentor · Definições de proxy
   - Histórico da barra de endereços · Histórico de pesquisas
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Marcadores
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Histórico de navegação
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Histórico de navegação
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Histórico de transferências
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Dados dos sites
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Dados dos sites
   - `FormHistory.dat` — Dados de formulários guardados
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Cópia encriptada dos cookies de sessão
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Cópia encriptada dos cookies de sessão
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Registo de rede
+
+Default → `<id> = 0`
 
 ## LICENÇA
 O WebScape está disponível sob a [licença MIT](../license.txt).

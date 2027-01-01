@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -712,7 +712,11 @@ void UpdateInformationWindowsTopmost(HWND owner) {
     if (GetWindowLongPtrW(owner, GWL_EXSTYLE) & WS_EX_TOPMOST) {
         position = HWND_TOPMOST;
     }
-    const HWND windows[]{ form->help.GetWindow(), form->about.GetWindow(), form->find.GetWindow() };
+    const HWND windows[]{
+        form->help.GetWindow(),
+        form->about.GetWindow(),
+        form->findSession->find.GetWindow()
+    };
     for (HWND window : windows) {
         if (window != nullptr) {
             SetWindowPos(window, position, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);

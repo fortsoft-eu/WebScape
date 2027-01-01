@@ -21,11 +21,24 @@ parcourir des répertoires distants et de télécharger des fichiers. Il affiche
 - Ctrl+T — Nouvel onglet
 - Ctrl+W — Fermer l’onglet
 - Ctrl+Shift+T — Rouvrir l’onglet fermé
+- Ctrl+N — Nouvelle fenêtre
+- Alt+Left — Page précédente
+- Alt+Right — Page suivante
 - Alt+Up — Remonter d’un niveau
+- Ctrl+Alt+Up — Remonter d’un niveau (Nouvel onglet)
 - F5 / Ctrl+R — Actualiser
-- Ctrl+F5 — Forcer l’actualisation
+- Ctrl+F5 / Ctrl+Shift+R — Forcer l’actualisation
+- Esc — Arrêter
+- Alt+Home — Accueil
+- Ctrl+U — Code source
+- Ctrl+0 — Taille réelle
+- F11 — Plein écran
+- F12 — Outils de développement
 - Ctrl+F — Rechercher
+- F3 — Suivant
+- Shift+F3 — Précédent
 - Ctrl+D — Ajouter un marque-page
+- Ctrl+Shift+D — Marquer tous les onglets
 - Ctrl+Shift+B — Organiser les marque-pages
 - Ctrl+Shift+H — Afficher l’historique
 - Ctrl+Shift+Del — Effacer les données
@@ -44,8 +57,16 @@ port saisi. Si le port est absent ou inconnu, il utilise HTTPS. Les listes déro
 saisies précédentes. Appuyez sur Échap pour rétablir l’adresse de la page. Si la liste est ouverte, le premier
 appui sur Échap la ferme.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Choisissez un moteur de recherche dans Options → Choisir le moteur de recherche. Ce choix est mémorisé.
 Saisissez votre recherche à droite et appuyez sur Entrée pour ouvrir les résultats dans un nouvel onglet.
+
+Si l’onglet actif est vide, WebScape l’utilise pour les résultats de recherche et les marque-pages.
 
 Une fois la page chargée, l’historique retient l’adresse finale après les éventuelles redirections.
 
@@ -55,7 +76,22 @@ partie libre de la barre d’onglets ouvre aussi un onglet. Ctrl+Tab / Ctrl+Shif
 Ctrl en cliquant pour ouvrir un lien dans un nouvel onglet. Les préférences permettent de restaurer les
 onglets au démarrage.
 
+Faites glisser un onglet vers la gauche ou la droite pour le déplacer. Un clic du milieu le ferme. Vous pouvez
+aussi activer la fermeture par double-clic dans les préférences.
+
 Faites un clic droit sur un onglet pour copier le titre ou l’adresse de la page.
+
+## CONTENEUR
+**Fichier → Nouveau conteneur → Ajouter un conteneur…**
+
+Ctrl+T ouvre un onglet dans Default. Les liens restent dans le conteneur actif. Un clic droit sur un lien
+permet de choisir un autre conteneur. Les connexions, les données des sites, l’historique et le proxy sont
+distincts. Les marque-pages et les règles de protection réseau sont communs. Double-cliquez sur le nom dans
+la barre d’état pour régler le proxy. Default n’y apparaît pas.
+
+Ctrl+Shift+T rouvre le dernier onglet fermé dans le conteneur actuel.
+
+**Ouvrir le lien dans un nouvel onglet conteneur** → [Conteneur]
 
 ## AFFICHAGE
 **Affichage → Afficher en texte seul**
@@ -66,19 +102,63 @@ images sont remplacées par des liens.
 
 Ctrl+M coupe ou rétablit le son de l’onglet actif. MUT indique que le son est coupé.
 
+Le niveau de zoom est enregistré pour le domaine actuel. Les sous-domaines en héritent, sauf si vous leur
+attribuez un autre niveau de zoom.
+
+Affichage → Style de la page
+Le navigateur mémorise le style choisi pour les pages du même domaine qui proposent les mêmes styles. La
+désactivation des styles est temporaire.
+
 **CAPTURES D’ÉCRAN**
 
 Dans le menu Outils, capturez la zone visible (Ctrl+Shift+S), la page entière ou toute la fenêtre du
 navigateur. Choisissez le format et l’emplacement dans la boîte de dialogue Windows.
 
+## ÉDITION
+Les commandes d’édition agissent sur le champ actif ou la page. Ctrl+F recherche du texte dans la page et F3
+passe au résultat suivant.
+Respecter la casse · Mots entiers · Expression régulière
+
 ## PROTECTION RÉSEAU ET PRÉFÉRENCES
 La barre d’état indique la progression et, selon les données disponibles, l’adresse IP du serveur ou la
 destination du lien pointé. Le journal réseau répertorie les requêtes bloquées. Dans les exceptions réseau,
-vous pouvez autoriser un domaine pour le site courant ou révoquer une autorisation. Pour autoriser les
-connexions entre plusieurs sites, ajoutez leurs domaines au même groupe.
+vous pouvez autoriser un domaine pour le site courant ou révoquer une autorisation.
+
+Vous pouvez suivre un lien ou ouvrir un résultat de recherche sur un autre site sans ajouter d’exception. Les
+requêtes de la page vers d’autres domaines restent bloquées. Pour bloquer aussi les liens que vous suivez,
+cochez cette option.
+
+**Ctrl+G → Général → Bloquer aussi la navigation vers d’autres domaines à l’initiative de l’utilisateur**
+
+**Outils → Exceptions réseau**
+
+- Les demandes bloquées → Permettre les domaines sélectionnés
+- Domaines autorisés → Ajouter `*` · Modifier (F2) · Supprimer l'exception
+
+Un astérisque (`*`) autorise le site actuel à contacter tous les domaines, même en arrière-plan. Pour limiter
+l’accès, autorisez seulement les domaines nécessaires. Appuyez sur F2 pour modifier l’exception sélectionnée.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Groupe de domaine**
+
+Ajouter → example.org, example.net
+
+Les domaines d’un groupe peuvent charger du contenu les uns des autres. Avec `*`, chaque site indiqué peut
+charger du contenu de tous les domaines. Indiquez au moins un nom de domaine.
+
+Options → Activer JavaScript · Autoriser les cookies
 
 - Fichier → Travailler hors connexion
 - Outils → Actualiser les listes de filtres maintenant
+
+**Outils → Journal réseau**
+
+- F9 — Mettre en pause · Alt+F7 — Recharger depuis le début · F7 — Recharger la fin du journal
+- Ctrl+Shift+L — Retour à la ligne automatique · Ctrl+M — Copier le chemin du fichier
+- Ctrl+Shift+T — Toujours au premier plan · Ctrl+U — Ouvrir avec
+- Ctrl+J — Copier le nom du fichier · Ctrl+K — Copier le chemin du dossier
 
 ## PRÉFÉRENCES
 Ctrl+G ouvre les préférences. Dans Général, vous pouvez afficher le titre de l’onglet actif en gras et
@@ -88,10 +168,27 @@ remplacer l’aperçu avant impression par la boîte de dialogue d’impression 
 
 Une case remplie hérite du paramètre du domaine parent ou du domaine par défaut.
 
+Après avoir modifié les paramètres du proxy, redémarrez WebScape.
+
+## HISTORIQUE
+- Ctrl+Shift+H — Afficher l’historique
+- Ctrl+Shift+Del — Effacer les données
+- Ctrl+Shift+T — Rouvrir l’onglet fermé
+- Historique → Onglets récemment fermés → Restaurer tous les onglets
+
+Ctrl+Shift+Del permet d’effacer les données sélectionnées dans tous les conteneurs. Pour un seul conteneur,
+sélectionnez-le sous Ctrl+G → Historique.
+
+La barre d’état indique la taille totale du cache de tous les conteneurs. Un double-clic sur la taille vide
+uniquement le cache du conteneur actif.
+
 Dans les préférences de l’historique, choisissez le nombre de pages visitées et d’onglets fermés à afficher
 dans le menu.
 
-Après avoir modifié les paramètres du proxy, redémarrez WebScape.
+Dans Historique, vous pouvez effacer séparément l’historique, les cookies et les données de formulaire. Vous
+pouvez aussi désactiver séparément les suggestions de formulaire et la saisie automatique des adresses et des
+recherches. Les mots de passe ne figurent pas dans les suggestions. Si vous supprimez les cookies, certains
+sites vous demanderont de vous reconnecter.
 
 ## PROTOCOLES PRIS EN CHARGE
 HTTP, HTTPS, Gopher, Gopher sur TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
@@ -134,6 +231,9 @@ Vous pouvez aussi faire glisser une image de la page vers un dossier de l’Expl
 Ctrl+D ajoute un marque-page. Le gestionnaire permet de classer les marque-pages dans des dossiers et
 d’importer une sauvegarde Firefox.
 
+La barre d’état affiche FAV si l’adresse complète de la page, y compris le protocole et les paramètres de
+requête, correspond à un marque-page.
+
 **Marque-pages → Ajouter un flux aux marque-pages**
 
 Choisissez l’un des flux RSS ou Atom proposés par la page. Le changement de mode texte ne recharge pas le flux
@@ -173,7 +273,7 @@ choisie pour l’interface. L’exportation au format XML conserve les dates et 
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## COMPILATION
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -193,14 +293,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## DONNÉES ENREGISTRÉES
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Préférences
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Groupes de domaines, paramètres des sites et onglets enregistrés
+  - Conteneur · Paramètres du proxy
   - Historique de la barre d’adresse · Historique des recherches
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Marque-pages
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Historique de navigation
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Historique de navigation
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Historique des téléchargements
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Données des sites
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Données des sites
   - `FormHistory.dat` — Données de formulaire enregistrées
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Copie chiffrée des cookies de session
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Copie chiffrée des cookies de session
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Journal réseau
+
+Default → `<id> = 0`
 
 ## LICENCE
 WebScape est disponible sous [licence MIT](../license.txt).

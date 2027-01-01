@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -153,6 +153,10 @@ enum TextId : int {
     TXT_LEAVE_PAGE_CONFIRMATION,
     TXT_ALLOW_PERMISSION,
     TXT_MENU_FILE,
+    TXT_CONTAINER,
+    TXT_NEW_CONTAINER,
+    TXT_ADD_CONTAINER,
+    TXT_CONTAINER_LINK,
     TXT_MENU_TAB_NEW,
     TXT_MENU_TAB_REOPEN,
     TXT_MENU_FILE_NEW,
@@ -230,6 +234,7 @@ enum TextId : int {
     TXT_MENU_HELP_ABOUT,
     TXT_MENU_LOG_CLOSE,
     TXT_LOG_PAUSED,
+    TXT_LOG_COPIED,
     TXT_LOG_START,
     TXT_LOG_TAIL,
     TXT_LOG_TOP,
@@ -245,6 +250,7 @@ enum TextId : int {
     TXT_LOG_TRUNCATE,
     TXT_LOG_CONFIRM,
     TXT_BLOCK_REQUESTS_TO_OTHER_DOMAINS,
+    TXT_BLOCK_USER_NAVIGATION,
     TXT_ENABLE_JAVASCRIPT,
     TXT_ENABLE_COOKIES,
     TXT_SEND_FETCH_METADATA,
@@ -277,6 +283,7 @@ enum TextId : int {
     TXT_CLEAR_DATA_BUTTON,
     TXT_DELETE_DATA,
     TXT_CLEAR_DATA,
+    TXT_CLEAR_ALL_CONTAINERS,
     TXT_RENAME_GROUP,
     TXT_DOMAIN_GROUPS,
     TXT_EXCEPTIONS_APPLY_ONLY_BETWEEN_DOMAINS_IN_THE_SAME,

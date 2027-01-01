@@ -22,11 +22,24 @@ Atom feeds, browse remote directories, and download files.
 - Ctrl+T — New Tab
 - Ctrl+W — Close Tab
 - Ctrl+Shift+T — Reopen Closed Tab
+- Ctrl+N — New Window
+- Alt+Left — Back
+- Alt+Right — Forward
 - Alt+Up — Up One Level
+- Ctrl+Alt+Up — Up One Level (New Tab)
 - F5 / Ctrl+R — Reload
-- Ctrl+F5 — Force Reload
+- Ctrl+F5 / Ctrl+Shift+R — Force Reload
+- Esc — Stop
+- Alt+Home — Home
+- Ctrl+U — Source
+- Ctrl+0 — Actual Size
+- F11 — Full Screen
+- F12 — Developer Tools
 - Ctrl+F — Find
+- F3 — Find Next
+- Shift+F3 — Find Previous
 - Ctrl+D — Add Bookmark
+- Ctrl+Shift+D — Bookmark All Tabs
 - Ctrl+Shift+B — Manage Bookmarks
 - Ctrl+Shift+H — Show All History
 - Ctrl+Shift+Del — Clear Data
@@ -45,9 +58,15 @@ chooses the protocol by port number. If the port is missing or unrecognized, it 
 keeps your edits. Press Esc to restore the current page address. If the address list is open, the first press
 of Esc closes it.
 
-Press Ctrl+K or Ctrl+E to select the search field on the right. Enter a query and press Enter to open the
-results in a new tab. To switch search engines, use Options → Choose Search Engine. Your choice is saved. The
-two drop-down lists show your previous addresses and searches.
+Type example and press Ctrl+Enter for www.example.com, Shift+Enter for www.example.net or Ctrl+Shift+Enter for
+www.example.org. If you enter a scheme, these shortcuts keep it.
+
+Press Ctrl+K or Ctrl+E to select the search field on the right. Enter a query and press Enter. To switch
+search engines, use Options → Choose Search Engine. Your choice is saved. The two drop-down lists show your
+previous addresses and searches.
+
+Searches and bookmarks open in the current container. WebScape uses the active tab if it is blank. Otherwise,
+it opens a new tab.
 
 When a page loads successfully, browsing history records its final address after any redirects.
 
@@ -56,7 +75,26 @@ Press Ctrl+T or double-click empty space on the tab bar to open a tab. Hold Ctrl
 it in a new tab. Use Ctrl+Tab and Ctrl+Shift+Tab to switch tabs. If the tabs do not fit, scroll the tab bar
 with the mouse wheel.
 
+Drag a tab left or right to move it. Middle-click a tab to close it or press Ctrl+W to close the active tab.
+You can also enable double-click closing in Preferences.
+
 Right-click a tab to copy the page title or address.
+
+Ctrl+N opens another window. Alt+F4 closes the current window. In Preferences, choose whether to restore open
+tabs at startup.
+
+## CONTAINER
+**File → New Container → Add New Container…**
+
+Ctrl+T opens a tab in Default. Links stay in the current container. To open a link in another container,
+right-click it, choose Open Link in New Container Tab and select a container. You cannot move an existing tab
+between containers.
+
+Each container has its own sign-ins, site data, history, and proxy settings. Bookmarks and network
+protection rules are shared. Select a container on the proxy or history page in Preferences. Double-click a
+container name in the status bar to open its proxy settings. Default has no label in the status bar.
+
+Ctrl+Shift+T reopens the last tab closed in the current container.
 
 ## VIEW
 **View → Display as Text Only**
@@ -68,18 +106,61 @@ JavaScript do not work in the text view. Text mode is silent.
 Ctrl+M mutes the current web tab or restores its sound. MUT in the status bar marks a muted tab. The tab keeps
 its mute setting when you reopen it.
 
+Use Ctrl+Plus and Ctrl+Minus to zoom in and out. Ctrl+0 restores the actual size. Press F11 to enter or leave
+full screen.
+
+Zoom is saved for the current domain. Subdomains inherit it unless you set a different zoom level for them.
+
+View → Page Style
+The browser remembers your choice for sites on the same domain that offer the same set of styles. The choice
+to disable styles is temporary.
+
 **SCREENSHOTS**
 
 Use the Tools menu to capture the visible area (Ctrl+Shift+S), the full page, or the entire browser window.
 Choose the file format and location when saving the image.
 
+## FINDING TEXT
+Press Ctrl+F to search a page, Help, or the bookmark manager. Press F3 for the next match or Shift+F3 for the
+previous one. You can match case, search for whole words, or use a regular expression.
+
 ## NETWORK PROTECTION
 The status bar shows loading progress. Move the pointer over a link to see its destination. If part of a page
-is missing, choose Tools → Network Log to check for blocked requests. Open Network Exceptions to allow a
-domain for the current site or revoke an exception.
+is missing, choose Tools → Network Log to check for blocked requests.
+
+By default, you can follow links and open search results on other sites without adding an exception. The
+page’s own requests to other domains remain blocked. To restrict links you follow as well, select this option.
+
+**Ctrl+G → General → Also block user-initiated navigation to other domains**
+
+**Tools → Network Exceptions**
+
+Select the domains you need under Blocked Requests and allow them. Under Allowed Domains, press F2 to edit a
+selected exception or use the remove button to revoke it. Add `*` lets the current site contact any domain,
+even in the background.
+
+The rule `example.org` matches only that host. The rule `*.example.org` also covers subdomains such as
+`img.example.org`.
+
+**Ctrl+G → Domain Groups**
+
+Create a named group and add the domains one at a time, for example example.org and example.net.
+
+Domains in a group can load content from one another. Adding `*` lets each listed site load content from any
+domain. Include at least one named domain.
+
+Options → Enable JavaScript · Enable Cookies
 
 If no sites load, check File → Work Offline. This setting applies to all tabs. To refresh the filter lists,
 choose Tools → Update Filter Lists Now.
+
+**Tools → Network Log**
+
+- F9 — Pause · Alt+F7 — Reload from Start · F7 — Reload Tail
+- Ctrl+Shift+L — Word Wrap · Ctrl+M — Copy File Path
+- Ctrl+Shift+T — Always on Top · Ctrl+U — Open With
+- Ctrl+J — Copy File Name · Ctrl+K — Copy Folder Path
+- F8 clears the display. To clear the file, choose Tools → Truncate Log.
 
 ## PREFERENCES
 Press Ctrl+G to open Preferences. On the General tab, you can choose the interface language, home page, and
@@ -88,9 +169,27 @@ search engine, display the active tab title in bold, or set WebScape as your def
 On the Extensions and Domain Exceptions tab, choose filters for all sites, change them for individual domains,
 or add a personal filter list. A filled box inherits the setting from the parent domain or the default.
 
+After changing the proxy settings, close all WebScape windows and restart the browser.
+
+## HISTORY
+- Ctrl+Shift+H — Show All History
+- Ctrl+Shift+Del — Clear Data
+- Ctrl+Shift+T — Reopen Closed Tab
+- History → Recently Closed Tabs → Restore All Tabs
+
+Use Ctrl+Shift+Del to clear the selected types of data in all containers. To clear just one container, select
+it on the History tab in Preferences (Ctrl+G).
+
+The status bar at the bottom right shows the total cache size for all containers. Double-click the size to
+clear only the active container’s cache.
+
 Under Preferences → History, choose how many visited pages and closed tabs appear in the History menu.
 
-After changing the proxy settings, close all WebScape windows and restart the browser.
+On the History tab, you can clear the address, search, download and browsing histories separately. You can
+also clear the cache, cookies and saved form entries. Clearing cookies may sign you out of websites.
+
+You can turn off form suggestions independently of automatic completion for addresses and searches. Passwords
+are excluded from suggestions.
 
 ## SUPPORTED PROTOCOLS
 HTTP, HTTPS, Gopher, Gopher over TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
@@ -128,9 +227,12 @@ list. The file stays on disk. Right-click a download to open its folder, pause t
 Right-click an image to save it, copy it, or copy its address. You can also drag an image from a page into a
 folder in File Explorer.
 
+Ctrl+P opens print preview. To use the Windows print dialog instead, select the system print dialog on the
+General tab in Preferences.
+
 ## BOOKMARKS
-Press Ctrl+D to bookmark the current page. Choose a bookmark from the Bookmarks menu to open it in a new tab.
-FAV appears in the status bar when the full address, including the scheme and query, matches a bookmark.
+Press Ctrl+D to bookmark the current page. FAV appears in the status bar when the full address, including the
+scheme and query, matches a bookmark.
 
 **Bookmarks → Bookmark a Feed**
 
@@ -168,14 +270,15 @@ time and the selected interface language. XML exports preserve dates and counts.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## BUILD
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Install the Desktop development with C++ workload. Open the solution in Visual Studio and choose Build →
-Rebuild Solution. The build downloads missing dependencies automatically.
+Install the Desktop development with C++ workload and Node.js. Make sure `node` is on the build environment’s
+PATH. Open the solution in Visual Studio and choose Build → Rebuild Solution. The build downloads missing
+packages automatically.
 
 **Developer PowerShell**
 
@@ -188,14 +291,18 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## STORED DATA
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Preferences
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Domain groups, site settings and saved tabs
+  - Containers and their proxy settings
   - Address bar history · Search history
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Bookmarks
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Browsing history
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Browsing history
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Download history
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Site data
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Site data
   - `FormHistory.dat` — Saved form entries
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Encrypted copy of session cookies
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Encrypted copy of session cookies
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Network Log
+
+The Default container has ID `0`. See `profile.xml` for the other container IDs. Each container stores its own
+sign-ins and browsing history.
 
 ## LICENSE
 WebScape is available under the [MIT License](license.txt).

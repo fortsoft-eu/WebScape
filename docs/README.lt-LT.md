@@ -21,11 +21,24 @@ nuotolinius aplankus ir atsisiųsti failus. Taip pat rodomi RSS ir „Atom“ sk
 - Ctrl+T — Nauja kortelė
 - Ctrl+W — Užverti kortelę
 - Ctrl+Shift+T — Atverti užvertą kortelę
+- Ctrl+N — Naujas langas
+- Alt+Left — Atgal
+- Alt+Right — Pirmyn
 - Alt+Up — Vienu lygiu aukštyn
+- Ctrl+Alt+Up — Vienu lygiu aukštyn (Nauja kortelė)
 - F5 / Ctrl+R — Įkelti iš naujo
-- Ctrl+F5 — Įkelti iš naujo apeinant podėlį
+- Ctrl+F5 / Ctrl+Shift+R — Įkelti iš naujo apeinant podėlį
+- Esc — Stabdyti
+- Alt+Home — Pradžia
+- Ctrl+U — Pirminis kodas
+- Ctrl+0 — Tikras dydis
+- F11 — Visas ekranas
+- F12 — Kūrėjo įrankiai
 - Ctrl+F — Rasti
+- F3 — Rasti kitą
+- Shift+F3 — Rasti ankstesnį
 - Ctrl+D — Įrašyti šią kortelę į adresyną
+- Ctrl+Shift+D — Įrašyti į adresyną visas korteles
 - Ctrl+Shift+B — Tvarkyti adresyną
 - Ctrl+Shift+H — Rodyti visą žurnalą
 - Ctrl+Shift+Del — Išvalyti duomenis
@@ -44,8 +57,16 @@ prievadą. Jei prievadas nenurodytas arba nežinomas, naudojamas HTTPS. Ankstesn
 išskleidžiamuose sąrašuose. Esc grąžina dabartinį adresą. Jei sąrašas atvertas, pirmą kartą paspaudus Esc jis
 užveriamas.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Pasirinkite paieškos sistemą meniu Parinktys → Pasirinkti paieškos sistemą. Pasirinkimas įsimenamas. Įrašykite
 užklausą dešinėje ir paspauskite Enter. Rezultatai atsivers naujoje kortelėje.
+
+Jei aktyvi kortelė tuščia, „WebScape“ joje atveria paieškos rezultatus ir adresyno įrašus.
 
 Sėkmingai įkėlus puslapį, žurnale įrašomas galutinis adresas po galimų peradresavimų.
 
@@ -53,7 +74,22 @@ Sėkmingai įkėlus puslapį, žurnale įrašomas galutinis adresas po galimų p
 Ctrl+T atveria kortelę, Ctrl+W ją užveria, Ctrl+Shift+T grąžina paskutinę užvertą kortelę. Spustelėję nuorodą
 laikydami Ctrl atversite ją naujoje kortelėje.
 
+Kortelę perkelkite vilkdami į kairę arba į dešinę. Vidurinis pelės mygtukas ją užveria. Nuostatose galima
+įjungti užvėrimą dukart spustelėjus.
+
 Norėdami nukopijuoti puslapio pavadinimą arba adresą, spustelėkite kortelę dešiniuoju pelės mygtuku.
+
+## KONTEINERIS
+**Failas → Naujas konteineris → Pridėti naują konteinerį…**
+
+Ctrl+T atveria kortelę konteineryje Default. Nuorodos atveriamos tame pačiame konteineryje. Norėdami
+pasirinkti kitą, spustelėkite nuorodą dešiniuoju pelės mygtuku. Prisijungimai, svetainių duomenys, žurnalas
+ir įgaliotojo serverio nuostatos yra atskiri. Adresynas ir tinklo apsaugos taisyklės bendri. Dukart
+spustelėję pavadinimą būsenos juostoje atversite įgaliotojo serverio nuostatas. Default ten nerodomas.
+
+Ctrl+Shift+T vėl atveria paskutinę dabartiniame konteineryje užvertą kortelę.
+
+**Atverti saitą naujoje konteinerio kortelėje** → [Konteineris]
 
 ## RODYMAS
 **Rodymas → Rodyti tik kaip tekstą**
@@ -64,18 +100,60 @@ nuorodos.
 
 Ctrl+M nutildo aktyvią kortelę arba vėl įjungia garsą. MUT reiškia, kad garsas išjungtas.
 
+Mastelis įrašomas dabartiniam domenui. Padomeniai naudoja tą patį mastelį, nebent jiems nustatote kitą.
+
+Rodymas → Tinklalapio stilius
+Naršyklė įsimena pasirinktą stilių to paties domeno puslapiams, kuriuose siūlomi tie patys stiliai. Stiliai
+išjungiami tik laikinai.
+
 **EKRANO KOPIJOS**
 
 Meniu Priemonės galite fiksuoti matomą sritį (Ctrl+Shift+S), visą puslapį arba visą naršyklės langą. Formatą
 ir vietą pasirinkite „Windows“ įrašymo lange.
 
+## REDAGUOTI
+Ctrl+F ieško puslapyje, o F3 pereina prie kito atitikmens.
+Skirti didžiąsias ir mažąsias raides · Tik pilni žodžiai · Reguliarusis reiškinys
+
 ## TINKLO APSAUGA IR NUOSTATOS
 Būsenos juostoje rodoma įkėlimo eiga ir nuorodos po žymekliu adresas. Tinklo žurnale rodomos užblokuotos
-užklausos. Tinklo išimtyse galite leisti domenus dabartinei svetainei. Norėdami leisti ryšius tarp svetainių,
-įtraukite jų domenus į tą pačią grupę.
+užklausos. Tinklo išimtyse galite leisti domenus dabartinei svetainei.
+
+Nuorodas ir paieškos rezultatus kitose svetainėse galite atverti nepridėję išimties. Puslapio užklausos
+kitiems domenams ir toliau blokuojamos. Jei norite blokuoti ir savo atveriamas nuorodas, pažymėkite šią
+parinktį.
+
+**Ctrl+G → Bendrieji → Taip pat blokuoti naudotojo inicijuotus perėjimus į kitus domenus**
+
+**Priemonės → Tinklo išimtys**
+
+- Užblokuoti prašymai → Privalokite pasirinktus domenis
+- Leistinos domenos → Pridėti `*` · Paskaityti (F2) · Išimtį pašalinkite
+
+Žvaigždutė (`*`) leidžia dabartinei svetainei kreiptis į visus domenus, net fone. Jei norite apriboti prieigą,
+leiskite tik reikiamus domenus. Paspauskite F2, kad pakeistumėte pasirinktą išimtį.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Domeno grupės**
+
+Pridėti → example.org, example.net
+
+Tos pačios grupės domenai gali įkelti vieni kitų turinį. Pridėjus `*`, kiekviena sąrašo svetainė gali įkelti
+turinį iš visų domenų. Nurodykite bent vieną domeno vardą.
+
+Parinktys → Įjungti „JavaScript“ · Leisti slapukus
 
 - Failas → Atsijungti nuo tinklo
 - Priemonės → Atnaujinti filtrų sąrašus dabar
+
+**Priemonės → Tinklo žurnalas**
+
+- F9 — Pristabdyti · Alt+F7 — Įkelti iš naujo nuo pradžios · F7 — Įkelti žurnalo pabaigą iš naujo
+- Ctrl+Shift+L — Laužyti eilutes · Ctrl+M — Kopijuoti failo kelią
+- Ctrl+Shift+T — Visada viršuje · Ctrl+U — Atverti naudojant
+- Ctrl+J — Kopijuoti failo vardą · Ctrl+K — Kopijuoti aplanko kelią
 
 ## NUOSTATOS
 Ctrl+G atveria nuostatas. Bendrosiose nuostatose galite paryškinti aktyvios kortelės pavadinimą ir vietoj
@@ -85,9 +163,25 @@ spaudinio peržiūros naudoti „Windows“ spausdinimo langą.
 
 Užpildytas laukas paveldima nustatymą iš pagrindinės domenos arba numatytos.
 
+Pakeitę įgaliotojo serverio nuostatas, paleiskite „WebScape“ iš naujo.
+
+## ISTORIJA
+- Ctrl+Shift+H — Rodyti visą žurnalą
+- Ctrl+Shift+Del — Išvalyti duomenis
+- Ctrl+Shift+T — Atverti užvertą kortelę
+- Istorija → Paskiausiai užvertos kortelės → Atkurti visas korteles
+
+Ctrl+Shift+Del leidžia pašalinti pasirinktus duomenis iš visų konteinerių. Vieną konteinerį pasirinkite
+skiltyje Ctrl+G → Istorija.
+
+Būsenos juostoje rodomas bendras visų konteinerių podėlio dydis. Dukart spustelėjus dydį išvalomas tik
+aktyvaus konteinerio podėlis.
+
 Žurnalo nuostatose pasirinkite, kiek aplankytų puslapių ir užvertų kortelių rodyti meniu.
 
-Pakeitę įgaliotojo serverio nuostatas, paleiskite „WebScape“ iš naujo.
+Kortelėje „Istorija“ galite atskirai išvalyti istoriją, slapukus ir įrašytus formų duomenis. Galite atskirai
+išjungti pasiūlymus formose ir automatinį adresų bei paieškų užbaigimą. Slaptažodžiai nesiūlomi. Pašalinus
+slapukus, kai kuriose svetainėse gali reikėti prisijungti iš naujo.
 
 ## PALAIKOMI PROTOKOLAI
 HTTP, HTTPS, Gopher, Gopher per TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
@@ -128,6 +222,8 @@ Paveikslą taip pat galite nuvilkti iš puslapio į aplanką failų naršyklėje
 ## ADRESYNAS
 Ctrl+D įrašo adresyno įrašą. Juos galima tvarkyti aplankuose ir importuoti iš Firefox atsarginės kopijos.
 
+Būsenos juostoje rodoma FAV, jei visas puslapio adresas su protokolu ir užklausa atitinka adresyno įrašą.
+
 **Adresynas → Įtraukti kanalą į adresyną**
 
 Pasirinkite vieną iš puslapyje siūlomų RSS arba „Atom“ kanalų. Pakeitus teksto režimą, atvertas kanalas
@@ -167,7 +263,7 @@ ir apsilankymų skaičius.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## KOMPILIAVIMAS
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -187,14 +283,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## ĮRAŠYTI DUOMENYS
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Nuostatos
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Domenų grupės, svetainių nuostatos ir įrašytos kortelės
+  - Konteineris · Tarpinio serverio nuostatos
   - Adreso juostos istorija · Paieškos istorija
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Adresynas
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Naršymo istorija
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Naršymo istorija
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Atsiuntimų istorija
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Svetainių duomenys
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Svetainių duomenys
   - `FormHistory.dat` — Įrašyti formų duomenys
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Užšifruota seanso slapukų kopija
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Užšifruota seanso slapukų kopija
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Tinklo žurnalas
+
+Default → `<id> = 0`
 
 ## LICENCIJA
 „WebScape“ platinamas pagal [MIT licenciją](../license.txt).

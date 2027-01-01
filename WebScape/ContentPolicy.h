@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -40,6 +40,8 @@ inline constexpr UINT WorkOfflineChangedMessage = WM_APP + 106;
 bool IsWorkingOffline();
 void SetWorkingOffline(bool offline);
 
+struct BrowserContainer;
+
 class ContentPolicy final
         : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
         ICoreWebView2ProfileAddBrowserExtensionCompletedHandler,
@@ -57,6 +59,7 @@ public:
         ICoreWebView2ExecuteScriptCompletedHandler* callback);
     HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* sender,
         ICoreWebView2WebResourceRequestedEventArgs* arguments) override;
+    BrowserContainer* container = nullptr;
     void Close();
     void RequestFilterUpdate();
     void UpdateOfflineMode() const;
@@ -118,6 +121,6 @@ Microsoft::WRL::ComPtr<ContentPolicy> AcquireContentPolicy(ICoreWebView2* browse
     ICoreWebView2Environment* environment, HRESULT& result);
 HRESULT StartContentPolicyPreparation();
 void CloseContentPolicy();
-HRESULT PostDownloadMessage(const std::wstring& json, bool start);
+HRESULT PostDownloadMessage(const std::wstring& id, const std::wstring& json, bool start);
 void RequestContentFilterUpdate();
-std::wstring EnhancerOptionsUrl();
+std::wstring EnhancerOptionsUrl(const std::wstring& id);

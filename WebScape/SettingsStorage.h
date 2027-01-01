@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -61,6 +61,7 @@ struct ExtensionRule {
 struct BrowserSettings : ProxySettings {
     AppLanguage language = DetectSystemLanguage();
     bool blockThirdParty = true;
+    bool blockUserNavigation = false;
     bool restoreTabs = true;
     bool closeTabsOnDoubleClick = false;
     bool boldActiveTab = true;
@@ -151,7 +152,6 @@ std::wstring ReadDownloadFolder();
 bool SaveDownloadFolder(const std::wstring& folder);
 std::wstring ReadScreenshotFolder();
 bool SaveScreenshotFolder(const std::wstring& folder);
-const std::wstring& StartupProxyArguments();
 const BrowserSettings& StartupBrowserSettings();
 bool ValidateBrowserSettings(const BrowserSettings& settings, std::wstring& error);
 

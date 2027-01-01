@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -32,6 +32,7 @@
 #include "StatusIndicators.h"
 #include <string>
 #include <string_view>
+#include <vector>
 
 #define PRODUCT_ID COMPANY_NAME L"." PRODUCT_NAME
 #define PRODUCT_PATH COMPANY_NAME L"\\" PRODUCT_NAME
@@ -141,7 +142,7 @@ void UpdateEditLeftMargin(HWND edit);
 void UpdateEditMetrics(HWND edit, HWND enclosingCombo = nullptr);
 
 /// Connects window placement and search history to the shared Find form.
-bool AttachFindForm(HWND dialog, bool& hasQuery);
+bool AttachFindForm(HWND dialog, bool& hasQuery, std::vector<std::wstring>& history);
 bool AttachWindowPlacement(PersistWindowState& placement, HWND window, const char* identity);
 
 HRESULT InitializeApplicationIcons(HINSTANCE instance);

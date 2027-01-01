@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -190,6 +190,165 @@ static void ReadTabHistory(const XmlElement& element, BrowserTabState& state) {
     }
 }
 
+/// Keeps the same route for WebView and native connections throughout the profile's lifetime.
+const ProxySettings& BrowserContainer::Connection() {
+    if (!runningProxy) {
+        runningProxy = proxy;
+    }
+    return *runningProxy;
+}
+
+/// Checks the actual WebView data directory before granting access to the matching container.
+BrowserContainer* BrowserProfile::ForEnvironment(ICoreWebView2Environment* environment) {
+    ComPtr<ICoreWebView2Environment7> dataFolder;
+    PWSTR folder = nullptr;
+    if (FAILED(environment->QueryInterface(IID_PPV_ARGS(&dataFolder)))
+            || FAILED(dataFolder->get_UserDataFolder(&folder))
+            || !folder) {
+        return nullptr;
+    }
+    std::wstring directory(folder);
+    CoTaskMemFree(folder);
+    if (directory.ends_with(L'\\')) {
+        directory.pop_back();
+    }
+    for (BrowserContainer& container : containers) {
+        if (!_wcsicmp(container.directory.c_str(), directory.c_str())) {
+            return &container;
+        }
+    }
+    return nullptr;
+}
+
+/// Resolves a saved identity without treating an unknown container as an ordinary tab.
+BrowserContainer* BrowserProfile::FindContainer(const std::wstring& id) {
+    for (BrowserContainer& container : containers) {
+        if (container.id == id) {
+            return &container;
+        }
+    }
+    return nullptr;
+}
+
+/// Checks both profile roots so a new container never inherits files from an abandoned identity.
+static bool UnusedDirectory(const std::wstring& directory) {
+    if (GetFileAttributesW(directory.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        return false;
+    }
+    DWORD error = GetLastError();
+    return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
+}
+
+/// Creates a persistent identity before any tab can open in its new profile.
+BrowserContainer* BrowserProfile::AddContainer(const std::wstring& name, const ProxySettings& proxy) {
+    if (name.empty() || ValidateProxySettings(proxy) != ProxyValidationError::None) {
+        return nullptr;
+    }
+    for (const BrowserContainer& entry : containers) {
+        if (!_wcsicmp(name.c_str(), entry.name.c_str())) {
+            return nullptr;
+        }
+    }
+    std::wstring historyRoot = path.substr(0, path.find_last_of(L'\\'));
+    std::wstring id;
+    std::wstring suffix;
+    for (size_t number = containers.size(); number < 100000; ++number) {
+        std::wstring candidate = std::to_wstring(number);
+        suffix = L"\\C\\" + candidate;
+        if (!FindContainer(candidate)
+                && UnusedDirectory(containerRoot + suffix)
+                && UnusedDirectory(historyRoot + suffix)) {
+            id = candidate;
+            break;
+        }
+    }
+    if (id.empty()) {
+        return nullptr;
+    }
+    BrowserContainer& container = containers.emplace_back();
+    container.id = id;
+    container.name = name;
+    container.proxy = proxy;
+    container.directory = containerRoot + suffix;
+    container.visits.SetDirectory(historyRoot + suffix);
+    if (!Save()) {
+        containers.pop_back();
+        return nullptr;
+    }
+    return &container;
+}
+
+/// Reads the three input histories stored with a container.
+static void ReadInputHistory(const XmlElement& root, BrowserContainer& container) {
+    container.addressHistory = ReadBrowserHistory(root, L"./History/Addresses/Address", true);
+    container.searchHistory = ReadBrowserHistory(root, L"./History/Searches/Search", false);
+    container.findHistory = ReadBrowserHistory(root, L"./History/FindQueries/Query", false);
+}
+
+/// Validates numeric connection attributes before converting them to proxy options.
+static unsigned int ProxyNumber(const XmlElement& node, const wchar_t* name, unsigned int maximum) {
+    std::wstring value(node.GetAttribute(name));
+    if (value.empty() || value.find_first_not_of(L"0123456789") != std::wstring::npos) {
+        winrt::throw_hresult(E_INVALIDARG);
+    }
+    unsigned long number = wcstoul(value.c_str(), nullptr, 10);
+    if (number > maximum) {
+        winrt::throw_hresult(E_INVALIDARG);
+    }
+    return number;
+}
+
+/// Restores a container only when its identity and configured route are valid.
+static void ReadContainer(BrowserProfile& profile, const XmlElement& node, const std::wstring& historyRoot) {
+    std::wstring id(node.GetAttribute(L"id"));
+    std::wstring name = TrimProfileText(std::wstring(node.GetAttribute(L"name")));
+    bool standard = id == profile.standard.id;
+    if (name.empty()
+            || id.empty()
+            || id.size() > 5
+            || id.find_first_not_of(L"0123456789") != std::wstring::npos
+            || id.size() > 1 && id.front() == L'0'
+            || standard && name != profile.standard.name
+            || !standard && profile.FindContainer(id)) {
+        winrt::throw_hresult(E_INVALIDARG);
+    }
+    for (const BrowserContainer& entry : profile.containers) {
+        if (!standard && !_wcsicmp(entry.name.c_str(), name.c_str())) {
+            winrt::throw_hresult(E_INVALIDARG);
+        }
+    }
+    ProxySettings proxy;
+    proxy.proxyMode = static_cast<ProxyMode>(ProxyNumber(node, L"mode", 4));
+    proxy.proxyProtocol = static_cast<ProxyProtocol>(ProxyNumber(node, L"protocol", 3));
+    proxy.proxyPort = ProxyNumber(node, L"port", 65535);
+    proxy.proxyHost = node.GetAttribute(L"host");
+    proxy.proxyUrl = node.GetAttribute(L"url");
+    proxy.proxyRules = node.GetAttribute(L"rules");
+    proxy.proxyBypass = node.GetAttribute(L"bypass");
+    if (ValidateProxySettings(proxy) != ProxyValidationError::None) {
+        winrt::throw_hresult(E_INVALIDARG);
+    }
+    BrowserContainer& container = standard ? profile.standard : profile.containers.emplace_back();
+    container.id = id;
+    container.name = name;
+    container.proxy = proxy;
+    std::wstring suffix = L"\\C\\" + id;
+    container.directory = profile.containerRoot + suffix;
+    container.visits.SetDirectory(historyRoot + suffix);
+    ReadInputHistory(node, container);
+    for (const IXmlNode& saved : node.SelectNodes(L"./Visits/Page")) {
+        XmlElement item = saved.as<XmlElement>();
+        BookmarkVisits visits;
+        visits.total = _wtoi64(item.GetAttribute(L"total").c_str());
+        visits.last = _wtoi64(item.GetAttribute(L"last").c_str());
+        visits.time = _wtoi64(item.GetAttribute(L"time").c_str());
+        std::wstring address(item.GetAttribute(L"url"));
+        if (!address.empty() && visits.total > 0 && visits.last > 0 && visits.time >= 0) {
+            container.visits.retained.emplace(address, visits);
+        }
+    }
+}
+
 /// Loads the profile settings, histories and browser sessions from XML.
 bool BrowserProfile::Load() {
     std::wstring file = Path();
@@ -197,7 +356,20 @@ bool BrowserProfile::Load() {
         valid = false;
         return false;
     }
-    visits.SetDirectory(file.substr(0, file.find_last_of(L'\\')));
+    std::wstring historyRoot = file.substr(0, file.find_last_of(L'\\'));
+    PWSTR local = nullptr;
+    HRESULT location = SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_CREATE, nullptr, &local);
+    if (FAILED(location)) {
+        valid = false;
+        return Diagnose(L"Find the local browser profile", location);
+    }
+    containerRoot = std::wstring(local) + L"\\" PRODUCT_PATH;
+    standard.id = L"0";
+    standard.name = L"Default";
+    std::wstring suffix = L"\\C\\" + standard.id;
+    standard.directory = containerRoot + suffix;
+    standard.visits.SetDirectory(historyRoot + suffix);
+    CoTaskMemFree(local);
     DWORD attributes = GetFileAttributesW(file.c_str());
     if (attributes == INVALID_FILE_ATTRIBUTES) {
         DWORD failure = GetLastError();
@@ -219,6 +391,12 @@ bool BrowserProfile::Load() {
         if (version != L"1" && version != L"2") {
             winrt::throw_hresult(E_INVALIDARG);
         }
+        if (root.SelectNodes(L"./Containers/Container[@id='0']").Length() > 1) {
+            winrt::throw_hresult(E_INVALIDARG);
+        }
+        for (const IXmlNode& node : root.SelectNodes(L"./Containers/Container")) {
+            ReadContainer(*this, node.as<XmlElement>(), historyRoot);
+        }
         std::vector<DomainGroup> groups;
         for (const IXmlNode& node : root.SelectNodes(L"./DomainGroups/Group")) {
             XmlElement element = node.as<XmlElement>();
@@ -228,14 +406,13 @@ bool BrowserProfile::Load() {
                 winrt::throw_hresult(E_INVALIDARG);
             }
             for (const IXmlNode& member : node.SelectNodes(L"./Domain")) {
-                std::wstring text = TrimProfileText(std::wstring(member.InnerText()));
-                std::wstring domain = CanonicalDomain(text);
-                if (domain.empty() || RegistrableDomain(domain).empty()) {
+                std::wstring domain = CanonicalGroupDomain(std::wstring(member.InnerText()));
+                if (domain.empty()) {
                     winrt::throw_hresult(E_INVALIDARG);
                 }
                 group.domains.push_back(domain);
             }
-            if (group.domains.empty()) {
+            if (!HasGroupSource(group)) {
                 winrt::throw_hresult(E_INVALIDARG);
             }
             groups.push_back(group);
@@ -292,6 +469,11 @@ bool BrowserProfile::Load() {
                     } else {
                         state.address = element.GetAttribute(L"address");
                     }
+                    state.containerId = element.GetAttribute(L"container");
+                    if (!FindContainer(state.containerId)) {
+                        ++count;
+                        continue;
+                    }
                     state.title = element.GetAttribute(L"title");
                     state.favicon = element.GetAttribute(L"favicon");
                     std::wstring options(element.GetAttribute(L"options"));
@@ -314,6 +496,11 @@ bool BrowserProfile::Load() {
                     ++count;
                 }
                 window.closedTabs = ReadClosedTabs(node.as<XmlElement>());
+                for (size_t i = window.closedTabs.size(); i > 0; --i) {
+                    if (!FindContainer(window.closedTabs[i - 1].state.containerId)) {
+                        window.closedTabs.erase(window.closedTabs.begin() + i - 1);
+                    }
+                }
                 if (count && index >= count) {
                     winrt::throw_hresult(E_INVALIDARG);
                 }
@@ -330,9 +517,6 @@ bool BrowserProfile::Load() {
             extensionRules.swap(rules);
         }
         windows.swap(loadedWindows);
-        addressHistory = ReadBrowserHistory(root, L"./History/Addresses/Address", true);
-        searchHistory = ReadBrowserHistory(root, L"./History/Searches/Search", false);
-        findHistory = ReadBrowserHistory(root, L"./History/FindQueries/Query", false);
         PageStyles::Load(root);
         PageZoom::Load(root);
         valid = true;
@@ -378,6 +562,60 @@ static XmlElement AppendProfileElement(const XmlDocument& document, const IXmlNo
 static void CloseProfileElement(const XmlDocument& document, const IXmlNode& element, int depth) {
     std::wstring indent = L"\r\n" + std::wstring(depth * 4, L' ');
     element.AppendChild(document.CreateTextNode(indent));
+}
+
+/// Writes each input history under its owning profile.
+static void WriteInputHistory(const XmlDocument& document, const XmlElement& root,
+        const BrowserContainer& container, int depth) {
+    XmlElement history = AppendProfileElement(document, root, L"History", depth);
+    XmlElement addresses = AppendProfileElement(document, history, L"Addresses", depth + 1);
+    for (const std::wstring& address : container.addressHistory) {
+        XmlElement item = AppendProfileElement(document, addresses, L"Address", depth + 2);
+        item.InnerText(address);
+    }
+    CloseProfileElement(document, addresses, depth + 1);
+    XmlElement searches = AppendProfileElement(document, history, L"Searches", depth + 1);
+    for (const std::wstring& search : container.searchHistory) {
+        XmlElement item = AppendProfileElement(document, searches, L"Search", depth + 2);
+        item.InnerText(search);
+    }
+    CloseProfileElement(document, searches, depth + 1);
+    XmlElement findQueries = AppendProfileElement(document, history, L"FindQueries", depth + 1);
+    for (const std::wstring& query : container.findHistory) {
+        XmlElement item = AppendProfileElement(document, findQueries, L"Query", depth + 2);
+        item.InnerText(query);
+    }
+    CloseProfileElement(document, findQueries, depth + 1);
+    CloseProfileElement(document, history, depth);
+}
+
+/// Saves the independent route and input histories without changing the displayed name.
+static void WriteContainer(const XmlDocument& document, const XmlElement& list,
+        const BrowserContainer& container) {
+    XmlElement item = AppendProfileElement(document, list, L"Container", 2);
+    item.SetAttribute(L"id", container.id);
+    item.SetAttribute(L"name", container.name);
+    const ProxySettings& proxy = container.proxy;
+    item.SetAttribute(L"mode", std::to_wstring(static_cast<unsigned int>(proxy.proxyMode)));
+    item.SetAttribute(L"protocol", std::to_wstring(static_cast<unsigned int>(proxy.proxyProtocol)));
+    item.SetAttribute(L"port", std::to_wstring(proxy.proxyPort));
+    item.SetAttribute(L"host", proxy.proxyHost);
+    item.SetAttribute(L"url", proxy.proxyUrl);
+    item.SetAttribute(L"rules", proxy.proxyRules);
+    item.SetAttribute(L"bypass", proxy.proxyBypass);
+    WriteInputHistory(document, item, container, 3);
+    if (!container.visits.retained.empty()) {
+        XmlElement visits = AppendProfileElement(document, item, L"Visits", 3);
+        for (const BookmarkVisitIndex::value_type& saved : container.visits.retained) {
+            XmlElement page = AppendProfileElement(document, visits, L"Page", 4);
+            page.SetAttribute(L"url", saved.first);
+            page.SetAttribute(L"total", std::to_wstring(saved.second.total));
+            page.SetAttribute(L"last", std::to_wstring(saved.second.last));
+            page.SetAttribute(L"time", std::to_wstring(saved.second.time));
+        }
+        CloseProfileElement(document, visits, 3);
+    }
+    CloseProfileElement(document, item, 2);
 }
 
 /// Writes the browser profile and its saved session state to disk.
@@ -435,26 +673,11 @@ bool BrowserProfile::Save() {
             root.AppendChild(document.CreateTextNode(L"\r\n    "));
             root.AppendChild(document.ImportNode(preferences.DocumentElement(), true));
         }
-        XmlElement history = AppendProfileElement(document, root, L"History", 1);
-        XmlElement addresses = AppendProfileElement(document, history, L"Addresses", 2);
-        for (const std::wstring& address : addressHistory) {
-            XmlElement item = AppendProfileElement(document, addresses, L"Address", 3);
-            item.InnerText(address);
+        XmlElement list = AppendProfileElement(document, root, L"Containers", 1);
+        for (const BrowserContainer& container : containers) {
+            WriteContainer(document, list, container);
         }
-        CloseProfileElement(document, addresses, 2);
-        XmlElement searches = AppendProfileElement(document, history, L"Searches", 2);
-        for (const std::wstring& search : searchHistory) {
-            XmlElement item = AppendProfileElement(document, searches, L"Search", 3);
-            item.InnerText(search);
-        }
-        CloseProfileElement(document, searches, 2);
-        XmlElement findQueries = AppendProfileElement(document, history, L"FindQueries", 2);
-        for (const std::wstring& query : findHistory) {
-            XmlElement item = AppendProfileElement(document, findQueries, L"Query", 3);
-            item.InnerText(query);
-        }
-        CloseProfileElement(document, findQueries, 2);
-        CloseProfileElement(document, history, 1);
+        CloseProfileElement(document, list, 1);
         XmlElement session = AppendProfileElement(document, root, L"Session", 1);
         for (const BrowserSession& window : windows) {
             XmlElement element = AppendProfileElement(document, session, L"Window", 2);
@@ -462,6 +685,7 @@ bool BrowserProfile::Save() {
             if (restoreTabs) {
                 for (const BrowserTabState& state : window.tabs) {
                     XmlElement tab = AppendProfileElement(document, element, L"Tab", 3);
+                tab.SetAttribute(L"container", state.containerId);
                     tab.SetAttribute(L"title", state.title);
                     tab.SetAttribute(L"favicon", state.favicon);
                     tab.SetAttribute(L"address", state.address);

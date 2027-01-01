@@ -310,12 +310,19 @@
 #define ID_BOOKMARK_EXPORT                      2083
 #define ID_BOOKMARK_IMPORT_FOLDER               2084
 #define ID_BOOKMARK_EXPORT_FOLDER               2085
+#define IDD_CONTAINER                           233
+#define ID_ADD_CONTAINER                        2087
+#define IDC_CONTAINER_NAME                      1351
+#define IDC_CONTAINER_LABEL                     1352
+#define IDC_CONTAINERS                          1353
+#define IDC_BLOCK_USER_NAVIGATION               1354
+#define IDC_NETWORK_ADD_DOMAIN                  1355
 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE                233
-#define _APS_NEXT_COMMAND_VALUE                 2087
-#define _APS_NEXT_CONTROL_VALUE                 1351
+#define _APS_NEXT_RESOURCE_VALUE                234
+#define _APS_NEXT_COMMAND_VALUE                 2088
+#define _APS_NEXT_CONTROL_VALUE                 1356
 #define _APS_NEXT_SYMED_VALUE                   108
 #endif
 #endif

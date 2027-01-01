@@ -21,11 +21,24 @@ i pregled udaljenih mapa i preuzimanje datoteka. Prikazuje i RSS i Atom kanale.
 - Ctrl+T — Nova kartica
 - Ctrl+W — Zatvori karticu
 - Ctrl+Shift+T — Ponovno otvori zatvorenu karticu
+- Ctrl+N — Novi prozor
+- Alt+Left — Natrag
+- Alt+Right — Naprijed
 - Alt+Up — Jednu razinu gore
+- Ctrl+Alt+Up — Jednu razinu gore (Nova kartica)
 - F5 / Ctrl+R — Učitaj ponovo
-- Ctrl+F5 — Prisilno ponovo učitaj
+- Ctrl+F5 / Ctrl+Shift+R — Prisilno ponovo učitaj
+- Esc — Zaustavi
+- Alt+Home — Početna
+- Ctrl+U — Izvorni kod
+- Ctrl+0 — Stvarna veličina
+- F11 — Cjeloekranski prikaz
+- F12 — Razvojni alati
 - Ctrl+F — Pronađi
+- F3 — Pronađi sljedeće
+- Shift+F3 — Pronađi prethodno
 - Ctrl+D — Dodaj zabilješku
+- Ctrl+Shift+D — Dodaj sve kartice u zabilješke
 - Ctrl+Shift+B — Upravljaj zabilješkama
 - Ctrl+Shift+H — Prikaži svu povijest
 - Ctrl+Shift+Del — Obriši podatke
@@ -43,8 +56,16 @@ Unesite adresu u lijevo polje i pritisnite Enter. Ako izostavite protokol, pregl
 priključku. Ako priključak nije naveden ili nije poznat, upotrebljava HTTPS. Prethodni su unosi u padajućim
 popisima. Esc vraća trenutačnu adresu. Ako je popis otvoren, prvi pritisak na Esc ga zatvara.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Odaberite tražilicu u izborniku Mogućnosti → Odaberi tražilicu. Odabir se sprema. Unesite upit u desno polje i
 pritisnite Enter za otvaranje rezultata u novoj kartici.
+
+Ako je aktivna kartica prazna, WebScape u njoj otvara rezultate pretraživanja i knjižne oznake.
 
 Nakon uspješnog učitavanja stranice u povijest se sprema konačna adresa nakon mogućih preusmjeravanja.
 
@@ -52,7 +73,22 @@ Nakon uspješnog učitavanja stranice u povijest se sprema konačna adresa nakon
 Ctrl+T otvara karticu, Ctrl+W je zatvara, a Ctrl+Shift+T ponovno otvara zadnju zatvorenu karticu. Držite Ctrl
 dok klikate poveznicu da biste je otvorili u novoj kartici.
 
+Karticu premjestite povlačenjem ulijevo ili udesno. Zatvorite je srednjom tipkom miša. U postavkama možete
+uključiti i zatvaranje dvostrukim klikom.
+
 Desnom tipkom miša kliknite karticu da biste kopirali naslov ili adresu stranice.
+
+## SPREMNIK
+**Datoteka → Novi spremnik → Dodaj novi spremnik…**
+
+Ctrl+T otvara karticu u spremniku Default. Poveznice se otvaraju u istom spremniku. Desnom tipkom miša
+kliknite poveznicu za odabir drugog spremnika. Prijave, podaci web-mjesta, povijest i postavke proxyja su
+odvojeni. Knjižne oznake i pravila mrežne zaštite su zajednički. Dvaput kliknite naziv na traci stanja za
+postavke proxyja. Default se ondje ne prikazuje.
+
+Ctrl+Shift+T ponovno otvara posljednju karticu zatvorenu u trenutačnom spremniku.
+
+**Otvori poveznicu u novoj kartici spremnika** → [Spremnik]
 
 ## POGLED
 **Pogled → Prikaži samo kao tekst**
@@ -63,18 +99,61 @@ kao poveznice.
 
 Ctrl+M isključuje ili ponovno uključuje zvuk aktivne kartice. MUT označava da je zvuk isključen.
 
+Razina zumiranja sprema se za trenutačnu domenu. Poddomene nasljeđuju tu razinu ako za njih ne odaberete
+drugu.
+
+Pogled → Stil stranice
+Preglednik pamti odabrani stil za stranice iste domene koje nude iste stilove. Isključivanje stilova je
+privremeno.
+
 **SNIMKE ZASLONA**
 
 U izborniku Alati možete snimiti vidljivo područje (Ctrl+Shift+S), cijelu stranicu ili cijeli prozor
 preglednika. Odaberite format i mjesto u dijaloškom okviru sustava Windows.
 
+## UREĐIVANJE
+Ctrl+F traži na stranici, a F3 prelazi na sljedeći rezultat.
+Razlikuj velika i mala slova · Samo cijele riječi · Regularni izraz
+
 ## MREŽNA ZAŠTITA I POSTAVKE
 Traka stanja prikazuje tijek učitavanja i adresu poveznice ispod pokazivača. Mrežni zapisnik prikazuje
-blokirane zahtjeve. U mrežnim iznimkama možete dopustiti domene za trenutačnu stranicu. Da biste dopustili
-veze između web-mjesta, dodajte njihove domene u istu grupu.
+blokirane zahtjeve. U mrežnim iznimkama možete dopustiti domene za trenutačnu stranicu.
+
+Poveznice i rezultate pretraživanja na drugim web-mjestima možete otvoriti bez dodavanja iznimke. Zahtjevi
+stranice prema drugim domenama ostaju blokirani. Označite ovu mogućnost da biste blokirali i poveznice koje
+sami otvarate.
+
+**Ctrl+G → Općenito → Blokiraj i prelaske na druge domene koje pokrene korisnik**
+
+**Alati → Mrežne iznimke**
+
+- Zabranjene zahtjeve → Dozvolite odabrane domene
+- Dozvoli domene → Dodavanje `*` · Editiranje (F2) · Uklonite iznimku
+
+Zvjezdica (`*`) dopušta trenutačnom web-mjestu pristup svim domenama, čak i u pozadini. Da biste ograničili
+pristup, dopustite samo potrebne domene. Pritisnite F2 za uređivanje odabrane iznimke.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Grupa domena**
+
+Dodavanje → example.org, example.net
+
+Domene u istoj grupi mogu međusobno učitavati sadržaj. Ako dodate `*`, svako navedeno web-mjesto može
+učitavati sadržaj sa svih domena. Unesite barem jedan naziv domene.
+
+Mogućnosti → Omogući JavaScript · Dopusti kolačiće
 
 - Datoteka → Izvanmrežni rad
 - Alati → Ažuriraj popise filtara sada
+
+**Alati → Mrežni zapisnik**
+
+- F9 — Pauziraj · Alt+F7 — Ponovno učitaj od početka · F7 — Ponovno učitaj kraj zapisnika
+- Ctrl+Shift+L — Prelamanje redaka · Ctrl+M — Kopiraj put datoteke
+- Ctrl+Shift+T — Uvijek na vrhu · Ctrl+U — Otvori pomoću
+- Ctrl+J — Kopiraj naziv datoteke · Ctrl+K — Kopiraj put mape
 
 ## POSTAVKE
 Ctrl+G otvara postavke. U općim postavkama možete podebljati naslov aktivne kartice i umjesto pretpregleda
@@ -84,10 +163,26 @@ ispisa koristiti dijaloški okvir za ispis u sustavu Windows.
 
 Popunjeni okvir naslijedi postavku iz matične domene ili podrazumevano.
 
+Nakon promjene postavki proxyja ponovno pokrenite WebScape.
+
+## POVIJEST
+- Ctrl+Shift+H — Prikaži svu povijest
+- Ctrl+Shift+Del — Obriši podatke
+- Ctrl+Shift+T — Ponovno otvori zatvorenu karticu
+- Povijest → Nedavno zatvorene kartice → Vrati sve kartice
+
+Ctrl+Shift+Del briše odabrane podatke u svim spremnicima. Za samo jedan spremnik odaberite ga pod Ctrl+G →
+Povijest.
+
+Traka stanja prikazuje ukupnu veličinu predmemorije svih spremnika. Dvoklikom na veličinu brišete samo
+predmemoriju aktivnog spremnika.
+
 U postavkama povijesti odaberite koliko će se posjećenih stranica i zatvorenih kartica prikazivati u
 izborniku.
 
-Nakon promjene postavki proxyja ponovno pokrenite WebScape.
+Na kartici Povijest možete zasebno izbrisati povijest, kolačiće i podatke iz obrazaca. Prijedloge u obrascima
+i automatsko dovršavanje adresa i upita možete isključiti neovisno jedno o drugom. Lozinke se ne prikazuju u
+prijedlozima. Nakon brisanja kolačića možda ćete se morati ponovno prijaviti na neka web-mjesta.
 
 ## PODRŽANI PROTOKOLI
 HTTP, HTTPS, Gopher, Gopher preko TLS-a (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
@@ -128,6 +223,9 @@ Sliku možete i povući sa stranice u mapu u Eksploreru za datoteke.
 ## ZABILJEŠKE
 Ctrl+D dodaje zabilješku. Zabilješke možete složiti u mape ili uvesti sigurnosnu kopiju iz Firefoxa.
 
+FAV se prikazuje na traci stanja kada cijela adresa stranice, uključujući protokol i upit, odgovara
+zabilješci.
+
 **Zabilješke → Dodaj kanal u zabilješke**
 
 Odaberite jedan od RSS ili Atom kanala koje stranica nudi. Promjena tekstualnog prikaza ne učitava ponovno
@@ -167,7 +265,7 @@ izvozu u XML čuvaju se datumi i broj posjeta.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## PREVOĐENJE PROGRAMA
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -187,14 +285,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## SPREMLJENI PODACI
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Postavke
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Grupe domena, postavke web-mjesta i spremljene kartice
+  - Spremnik · Postavke proxyja
   - Povijest adresne trake · Povijest pretraživanja
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Zabilješke
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Povijest pregledavanja
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Povijest pregledavanja
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Povijest preuzimanja
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Podaci web-mjesta
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Podaci web-mjesta
   - `FormHistory.dat` — Spremljeni podaci obrazaca
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Šifrirana kopija kolačića sesije
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Šifrirana kopija kolačića sesije
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Mrežni zapisnik
+
+Default → `<id> = 0`
 
 ## LICENCIJA
 WebScape je dostupan pod [licencijom MIT](../license.txt).

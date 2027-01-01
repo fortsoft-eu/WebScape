@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -164,6 +164,7 @@ static constexpr wchar_t FormScript[] = LR"JS(
     let clipState = "";
     let frame = 0;
     let changed = false;
+    let browserEdited = false;
     function send(message) {
         post("__FORM_CHANNEL__" + stringify(message));
     }
@@ -563,6 +564,7 @@ static constexpr wchar_t FormScript[] = LR"JS(
         address = root.location.href;
         ticket = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
         changed = false;
+        browserEdited = event.type === "input";
         send({ action: "open", ticket, name, text, mask, x, y, width, height, layout, clip, limit, click });
     }
     function remember(event) {
@@ -641,7 +643,9 @@ static constexpr wchar_t FormScript[] = LR"JS(
         if (data.action === "finish" || data.action === "enter") {
             detach();
             if (changed && fieldName(field) === data.name) {
-                field.dispatchEvent(new Event("change", { bubbles: true }));
+                if (!browserEdited) {
+                    field.dispatchEvent(new Event("change", { bubbles: true }));
+                }
                 if (enabled && !field.form && fieldName(field) === data.name && read(field) === data.value) {
                     send({ action: "save", fields: [{ name: data.name, value: data.value }] });
                 }

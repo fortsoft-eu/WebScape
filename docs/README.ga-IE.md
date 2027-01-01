@@ -21,11 +21,24 @@ eolairí cianda a bhrabhsáil agus comhaid a íoslódáil freisin. Taispeánann 
 - Ctrl+T — Cluaisín Nua
 - Ctrl+W — Dún an cluaisín
 - Ctrl+Shift+T — Athoscail an cluaisín dúnta
+- Ctrl+N — Fuinneog Nua
+- Alt+Left — Siar
+- Alt+Right — Ar Aghaidh
 - Alt+Up — Suas leibhéal amháin
+- Ctrl+Alt+Up — Suas leibhéal amháin (Cluaisín Nua)
 - F5 / Ctrl+R — Athlódáil
-- Ctrl+F5 — Éiligh athlódáil
+- Ctrl+F5 / Ctrl+Shift+R — Éiligh athlódáil
+- Esc — Stad
+- Alt+Home — Baile
+- Ctrl+U — Cód foinseach
+- Ctrl+0 — Fíormhéid
+- F11 — Lánscáileán
+- F12 — Uirlisí forbróra
 - Ctrl+F — Aimsigh
+- F3 — Aimsigh an chéad cheann eile
+- Shift+F3 — Aimsigh an ceann roimhe
 - Ctrl+D — Leabharmharcáil Cluaisín Reatha
+- Ctrl+Shift+D — Leabharmharcáil Gach Cluaisín
 - Ctrl+Shift+B — Bainistigh Leabharmharcanna
 - Ctrl+Shift+H — Taispeáin an Stair Iomlán
 - Ctrl+Shift+Del — Glan sonraí
@@ -44,8 +57,16 @@ prótacal de réir an phoirt. Mura bhfuil port ann nó mura n-aithnítear é, ú
 roimhe seo sna liostaí anuas. Cuireann Esc an seoladh reatha ar ais. Má tá an liosta ar oscailt, dúnfar é an
 chéad uair a bhrúnn tú Esc.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Roghnaigh inneall cuardaigh faoi Roghanna → Roghnaigh inneall cuardaigh. Sábhálfar do rogha. Clóscríobh do
 chuardach sa réimse ar dheis agus brúigh Enter chun na torthaí a oscailt i gcluaisín nua.
+
+Má tá an cluaisín gníomhach bán, úsáideann WebScape é le haghaidh torthaí cuardaigh agus leabharmharcanna.
 
 Nuair a lódáiltear leathanach go rathúil, sábháiltear an seoladh deiridh sa stair tar éis aon atreoruithe.
 
@@ -53,7 +74,22 @@ Nuair a lódáiltear leathanach go rathúil, sábháiltear an seoladh deiridh sa
 Osclaíonn Ctrl+T cluaisín, dúnann Ctrl+W é agus athosclaíonn Ctrl+Shift+T an cluaisín a dúnadh go deireanach.
 Coinnigh Ctrl síos agus nasc á chliceáil agat lena oscailt i gcluaisín nua.
 
+Tarraing cluaisín ar chlé nó ar dheis chun é a bhogadh. Dún é le cnaipe láir na luiche. Is féidir dúnadh le
+déchliceáil a chumasú sna sainroghanna.
+
 Deaschliceáil ar chluaisín chun teideal nó seoladh an leathanaigh a chóipeáil.
+
+## COIMEÁDÁN
+**Comhad → Coimeádán nua → Cuir coimeádán nua leis…**
+
+Osclaíonn Ctrl+T cluaisín in Default. Osclaítear naisc sa choimeádán céanna. Deaschliceáil ar nasc chun
+coimeádán eile a roghnú. Tá seisiúin, sonraí suíomhanna, stair agus socruithe seachfhreastalaí ar leith ag
+gach coimeádán. Tá leabharmharcanna agus rialacha cosanta líonra i bpáirt acu. Déanchliceáil ar an ainm sa
+bharra stádais chun an seachfhreastalaí a shocrú. Ní thaispeántar Default ann.
+
+Athosclaíonn Ctrl+Shift+T an cluaisín deireanach a dúnadh sa choimeádán reatha.
+
+**Oscail an nasc i gcluaisín coimeádáin nua** → [Coimeádán]
 
 ## AMHARC
 **Amharc → Taispeáin mar théacs amháin**
@@ -65,18 +101,62 @@ téacs taispeántar íomhánna mar naisc.
 Le Ctrl+M is féidir fuaim an chluaisín ghníomhaigh a mhúchadh nó a chur ar siúl arís. Léiríonn MUT go bhfuil
 an fhuaim múchta.
 
+Sábháiltear an leibhéal súmála don fhearann reatha. Úsáideann na fofhearainn an leibhéal céanna mura
+roghnaíonn tú leibhéal eile dóibh.
+
+Amharc → Stíl Leathanaigh
+Cuimhníonn an brabhsálaí ar an stíl a roghnaigh tú do leathanaigh ar an bhfearann céanna a thairgeann na
+stíleanna céanna. Is go sealadach a dhíchumasaítear na stíleanna.
+
 **GABHÁLACHA SCÁILEÁIN**
 
 Úsáid an roghchlár Uirlisí chun an limistéar infheicthe (Ctrl+Shift+S), an leathanach iomlán nó fuinneog
 iomlán an bhrabhsálaí a ghabháil. Roghnaigh formáid agus suíomh i ndialóg sábhála Windows.
 
+## EAGAR
+Déanann Ctrl+F cuardach ar an leathanach agus téann F3 go dtí an chéad toradh eile.
+Cás-íogair · Focail iomlána amháin · Slonn ionadaíochta
+
 ## COSAINT LÍONRA AGUS SAINROGHANNA
 Taispeánann an barra stádais dul chun cinn agus seoladh an naisc faoin bpointeoir. Liostaítear iarratais
-bhlocáilte sa loga líonra. Is féidir fearainn a cheadú don suíomh reatha sna heisceachtaí líonra. Chun naisc
-idir suíomhanna a cheadú, cuir a gcuid fearann sa ghrúpa céanna.
+bhlocáilte sa loga líonra. Is féidir fearainn a cheadú don suíomh reatha sna heisceachtaí líonra.
+
+Is féidir naisc agus torthaí cuardaigh ar shuíomhanna eile a oscailt gan eisceacht a chur leis. Cuirtear bac
+fós ar iarratais ón leathanach chuig fearainn eile. Cuir tic sa bhosca seo chun bac a chur ar na naisc a
+leanann tú freisin.
+
+**Ctrl+G → Ginearálta → Cuir bac freisin ar nascleanúint chuig fearainn eile a thionscnaíonn an t-úsáideoir**
+
+**Uirlisí → Eisceachtaí líonra**
+
+- Iarratais a Chonaill → Ceadaigh Domhéinanna Roghnaithe
+- Domhananna Ceadaithe → Cuir leis `*` · A athchóiriú (F2) · Crios an Eisiamh
+
+Le réiltín (`*`) is féidir leis an suíomh reatha dul i dteagmháil le gach fearann, fiú sa chúlra. Chun
+rochtain a theorannú, ná ceadaigh ach na fearainn atá ag teastáil. Brúigh F2 chun an eisceacht roghnaithe a
+chur in eagar.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Grúpaí Domhan**
+
+Cuir leis → example.org, example.net
+
+Is féidir le fearainn sa ghrúpa céanna ábhar a lódáil óna chéile. Má chuireann tú `*` leis, is féidir le gach
+suíomh ar an liosta ábhar a lódáil ó aon fhearann. Cuir ainm fearainn amháin ar a laghad isteach.
+
+Roghanna → Cumasaigh JavaScript · Ceadaigh fianáin
 
 - Comhad → Oibrigh As Líne
 - Uirlisí → Nuashonraigh liostaí scagairí anois
+
+**Uirlisí → Loga líonra**
+
+- F9 — Cuir ar sos · Alt+F7 — Athlódáil ón tús · F7 — Athlódáil deireadh an loga
+- Ctrl+Shift+L — Timfhilleadh focal · Ctrl+M — Cóipeáil cosán an chomhaid
+- Ctrl+Shift+T — Ar barr i gcónaí · Ctrl+U — Oscail le
+- Ctrl+J — Cóipeáil ainm an chomhaid · Ctrl+K — Cóipeáil cosán an fhillteáin
 
 ## SAINROGHANNA
 Osclaíonn Ctrl+G na sainroghanna. Sna socruithe ginearálta is féidir teideal an chluaisín ghníomhaigh a
@@ -86,10 +166,26 @@ thaispeáint i gcló trom agus dialóg phriontála Windows a úsáid in áit an 
 
 Is é an bosca líonta a earraíonn an socrú ón réimsí máithreacha nó ón réamhshocraithe.
 
+Atosaigh WebScape tar éis duit socruithe an tseachfhreastalaí a athrú.
+
+## STAIR
+- Ctrl+Shift+H — Taispeáin an Stair Iomlán
+- Ctrl+Shift+Del — Glan sonraí
+- Ctrl+Shift+T — Athoscail an cluaisín dúnta
+- Stair → Cluaisíní a Dúnadh Le Déanaí → Athchóirigh Gach Cluaisín
+
+Le Ctrl+Shift+Del is féidir na sonraí roghnaithe a ghlanadh i ngach coimeádán. Le haghaidh coimeádán amháin,
+roghnaigh é faoi Ctrl+G → Stair.
+
+Taispeánann an barra stádais méid iomlán thaiscí na gcoimeádán go léir. Cliceáil faoi dhó ar an méid chun
+taisce an choimeádáin ghníomhaigh amháin a ghlanadh.
+
 I socruithe na staire, roghnaigh líon na leathanach ar tugadh cuairt orthu agus na gcluaisíní dúnta a
 thaispeántar sa roghchlár.
 
-Atosaigh WebScape tar éis duit socruithe an tseachfhreastalaí a athrú.
+Faoi Stair is féidir an stair, na fianáin agus sonraí foirme sábháilte a ghlanadh ar leithligh. Is féidir
+moltaí i bhfoirmeacha agus uathchríochnú seoltaí agus cuardach a mhúchadh go neamhspleách ar a chéile. Ní
+mholtar focail faire. Má scriosann tú fianáin, seans go mbeidh ort logáil isteach arís ar roinnt suíomhanna.
 
 ## PRÓTACAIL A DTACAÍTEAR LEO
 HTTP, HTTPS, Gopher, Gopher thar TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
@@ -129,6 +225,9 @@ Is féidir leat íomhá a tharraingt ón leathanach go fillteán in Taiscéalaí
 
 ## LEABHARMHARCANNA
 Cuireann Ctrl+D leabharmharc leis. Eagraigh iad i bhfillteáin nó iompórtáil cúltaca Firefox.
+
+Feictear FAV sa bharra stádais má mheaitseálann seoladh iomlán an leathanaigh, an scéim agus an t-iarratas san
+áireamh, leabharmharc.
 
 **Leabharmharcanna → Cuir fotha leis na leabharmharcanna**
 
@@ -171,7 +270,7 @@ roghnaithe an chomhéadain. Coinnítear na dátaí agus líon na gcuairteanna nu
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## TIOMSÚ
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -191,14 +290,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## SONRAÍ SÁBHÁILTE
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Sainroghanna
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Grúpaí fearann, socruithe suíomhanna agus cluaisíní sábháilte
+  - Coimeádán · Socruithe seachfhreastalaí
   - Stair an bharra seoltaí · Stair na gcuardach
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Leabharmharcanna
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Stair bhrabhsála
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Stair bhrabhsála
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Stair na n-íoslódálacha
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Sonraí suíomhanna
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Sonraí suíomhanna
   - `FormHistory.dat` — Sonraí foirme sábháilte
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Cóip chriptithe d’fhianáin seisiúin
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Cóip chriptithe d’fhianáin seisiúin
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Loga líonra
+
+Default → `<id> = 0`
 
 ## CEADÚNAS
 Tá WebScape ar fáil faoin [gceadúnas MIT](../license.txt).

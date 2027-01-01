@@ -21,11 +21,24 @@ kaugserveri kaustu ja faile alla laadida. Brauser kuvab ka RSS- ja Atomi vooge.
 - Ctrl+T — Uus kaart
 - Ctrl+W — Sulge kaart
 - Ctrl+Shift+T — Ava suletud kaart uuesti
+- Ctrl+N — Uus aken
+- Alt+Left — Tagasi
+- Alt+Right — Edasi
 - Alt+Up — Ühe taseme võrra üles
+- Ctrl+Alt+Up — Ühe taseme võrra üles (Uus kaart)
 - F5 / Ctrl+R — Laadi uuesti
-- Ctrl+F5 — Laadi uuesti vahemäluta
+- Ctrl+F5 / Ctrl+Shift+R — Laadi uuesti vahemäluta
+- Esc — Peata
+- Alt+Home — Avaleht
+- Ctrl+U — Lähtekood
+- Ctrl+0 — Tegelik suurus
+- F11 — Täisekraani režiim
+- F12 — Arendaja tööriistad
 - Ctrl+F — Otsi
+- F3 — Otsi järgmine
+- Shift+F3 — Otsi eelmine
 - Ctrl+D — Lisa praegune kaart järjehoidjasse
+- Ctrl+Shift+D — Lisa kõik kaardid järjehoidjatesse
 - Ctrl+Shift+B — Halda järjehoidjaid
 - Ctrl+Shift+H — Näita kogu ajalugu
 - Ctrl+Shift+Del — Kustuta andmed
@@ -43,8 +56,16 @@ Sisesta vasakule aadress ja vajuta Enter. Kui skeem puudub, valib brauser protok
 puudub või on tundmatu, kasutatakse HTTPS-i. Varasemad sisestused leiad rippmenüüdest. Esc taastab praeguse
 aadressi. Kui loend on avatud, sulgeb esimene Esc-vajutus selle.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Vali otsingumootor menüüst Valikud → Vali otsingumootor. Valik salvestatakse. Sisesta päring parempoolsele
 väljale ja vajuta Enter. Tulemused avanevad uuel kaardil.
+
+Kui aktiivne kaart on tühi, avab WebScape sellel otsingutulemused ja järjehoidjad.
 
 Lehe eduka laadimise korral salvestatakse ajalukku lõplik aadress pärast võimalikke ümbersuunamisi.
 
@@ -52,7 +73,22 @@ Lehe eduka laadimise korral salvestatakse ajalukku lõplik aadress pärast võim
 Ctrl+T avab kaardi, Ctrl+W sulgeb selle ja Ctrl+Shift+T avab viimati suletud kaardi uuesti. Klõpsa lingil
 Ctrl-klahvi all hoides, et avada see uuel kaardil.
 
+Kaardi teisaldamiseks lohista seda vasakule või paremale. Hiire keskmine nupp sulgeb kaardi. Eelistustes saab
+lubada ka sulgemise topeltklõpsuga.
+
 Lehe pealkirja või aadressi kopeerimiseks paremklõpsake kaardil.
+
+## KONTEINER
+**Fail → Uus konteiner → Lisa uus konteiner…**
+
+Ctrl+T avab vahekaardi konteineris Default. Lingid avanevad samas konteineris. Teise konteineri valimiseks
+paremklõpsake linki. Sisselogimised, saidiandmed, ajalugu ja puhverserveri sätted on eraldi. Järjehoidjad ja
+võrgukaitse reeglid on ühised. Puhverserveri seadistamiseks topeltklõpsake olekuribal nime. Default seal ei
+kuvata.
+
+Ctrl+Shift+T avab uuesti praeguses konteineris viimati suletud kaardi.
+
+**Ava link uuel konteinerikaardil** → [Konteiner]
 
 ## VAADE
 **Vaade → Kuva ainult tekstina**
@@ -62,18 +98,60 @@ ei vaja JavaScripti. Heli on välja lülitatud. Tekstirežiimis kuvatakse pilte 
 
 Ctrl+M vaigistab aktiivse kaardi või taastab heli. MUT näitab, et heli on vaigistatud.
 
+Suumitase salvestatakse praeguse domeeni jaoks. Alamdomeenid kasutavad sama taset, kui te ei määra neile muud
+taset.
+
+Vaade → Veebilehe stiil
+Brauser jätab stiili meelde sama domeeni lehtedel, millel on sama stiilivalik. Stiilide väljalülitamine on
+ajutine.
+
 **EKRAANIPILDID**
 
 Tööriistade menüüst saad jäädvustada nähtava ala (Ctrl+Shift+S), kogu lehe või terve brauseriakna. Vali
 vorming ja asukoht Windowsi salvestusdialoogis.
 
+## REDIGEERI
+Ctrl+F otsib lehelt, F3 liigub järgmise vaste juurde.
+Tõstutundlik · Ainult terved sõnad · Regulaaravaldis
+
 ## VÕRGUKAITSE JA EELISTUSED
 Olekuriba näitab laadimise edenemist ja kursori all oleva lingi aadressi. Võrgulogis on blokeeritud päringud.
-Võrguerandites saab lubada praegusele saidile vajalikke domeene. Saitidevaheliste ühenduste lubamiseks lisa
-nende domeenid samasse rühma.
+Võrguerandites saab lubada praegusele saidile vajalikke domeene.
+
+Teiste saitide linke ja otsingutulemusi saab avada erandit lisamata. Lehe enda päringud teistele domeenidele
+on endiselt blokeeritud. Kui soovite blokeerida ka enda avatavad lingid, märkige see ruut.
+
+**Ctrl+G → Üldine → Blokeeri ka kasutaja algatatud liikumine teistele domeenidele**
+
+**Tööriistad → Võrguerandid**
+
+- Välja arvatud taotlused → Võta välja valitud domeenid
+- Lõigustatud domeenid → Lisada `*` · Editeerida (F2) · Väljaandmine
+
+Tärn (`*`) lubab praegusel saidil pöörduda kõigi domeenide poole, ka taustal. Juurdepääsu piiramiseks lubage
+ainult vajalikud domeenid. Valitud erandi muutmiseks vajutage F2.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Domineerühmad**
+
+Lisada → example.org, example.net
+
+Sama rühma domeenid saavad üksteiselt sisu laadida. Kui lisate märgi `*`, saab iga loetletud sait laadida sisu
+kõigilt domeenidelt. Sisestage vähemalt üks domeeninimi.
+
+Valikud → Luba JavaScript · Luba küpsised
 
 - Fail → Tööta võrguta
 - Tööriistad → Uuenda filtriloendeid kohe
+
+**Tööriistad → Võrgulogi**
+
+- F9 — Peata · Alt+F7 — Laadi algusest uuesti · F7 — Laadi logi lõpp uuesti
+- Ctrl+Shift+L — Reamurdmine · Ctrl+M — Kopeeri faili tee
+- Ctrl+Shift+T — Alati peal · Ctrl+U — Ava rakendusega
+- Ctrl+J — Kopeeri faili nimi · Ctrl+K — Kopeeri kausta tee
 
 ## EELISTUSED
 Ctrl+G avab eelistused. Üldsätetes saad aktiivse kaardi pealkirja paksus kirjas kuvada ja kasutada
@@ -83,9 +161,25 @@ prindieelvaate asemel Windowsi printimisdialoogi.
 
 Täidetud lahed pärinevad seadistamisest emandomeeni või eelmudeliku domenia.
 
+Pärast puhverserveri sätete muutmist taaskäivita WebScape.
+
+## AJALUGU
+- Ctrl+Shift+H — Näita kogu ajalugu
+- Ctrl+Shift+Del — Kustuta andmed
+- Ctrl+Shift+T — Ava suletud kaart uuesti
+- Ajalugu → Hiljuti suletud kaardid → Taasta kõik kaardid
+
+Ctrl+Shift+Del kustutab valitud andmed kõigist konteineritest. Ühe konteineri jaoks vali see jaotises Ctrl+G →
+Ajalugu.
+
+Olekuriba näitab kõigi konteinerite vahemälu kogumahtu. Topeltklõps mahul tühjendab ainult aktiivse konteineri
+vahemälu.
+
 Ajaloosätetes saate valida, mitu külastatud lehte ja suletud kaarti menüüs kuvatakse.
 
-Pärast puhverserveri sätete muutmist taaskäivita WebScape.
+Ajaloo vahekaardil saad ajaloo, küpsised ja salvestatud vormiandmed eraldi kustutada. Vormisoovitused ning
+aadresside ja otsingute automaatse lõpetamise saad eraldi välja lülitada. Paroole ei soovitata. Pärast
+küpsiste kustutamist võib mõnel saidil olla vaja uuesti sisse logida.
 
 ## TOETATUD PROTOKOLLID
 HTTP, HTTPS, Gopher, Gopher üle TLS-i (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
@@ -125,6 +219,8 @@ Pildi saate lohistada ka lehelt File Exploreri kausta.
 ## JÄRJEHOIDJAD
 Ctrl+D lisab järjehoidja. Järjehoidjaid saab kaustadesse paigutada ja Firefoxi varukoopiast importida.
 
+Olekuribal kuvatakse FAV, kui lehe täielik aadress koos protokolli ja päringuga vastab järjehoidjale.
+
 **Järjehoidjad → Lisa voog järjehoidjatesse**
 
 Vali üks lehe pakutavatest RSS- või Atomi voogudest. Tekstirežiimi muutmine ei laadi avatud voogu uuesti.
@@ -163,7 +259,7 @@ säilivad kuupäevad ja külastuste arvud.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## KOMPILEERIMINE
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -183,14 +279,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## SALVESTATUD ANDMED
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Eelistused
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Domeenirühmad, saitide sätted ja salvestatud kaardid
+  - Konteiner · Puhverserveri sätted
   - Aadressiriba ajalugu · Otsinguajalugu
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Järjehoidjad
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Sirvimisajalugu
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Sirvimisajalugu
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Allalaadimiste ajalugu
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Saitide andmed
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Saitide andmed
   - `FormHistory.dat` — Salvestatud vormiandmed
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Seansiküpsiste krüptitud koopia
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Seansiküpsiste krüptitud koopia
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Võrgulogi
+
+Default → `<id> = 0`
 
 ## LITSENTS
 WebScape on saadaval [MIT-litsentsiga](../license.txt).

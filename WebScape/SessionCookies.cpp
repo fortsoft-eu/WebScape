@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -25,21 +25,26 @@
  */
 
 #include "SessionCookies.h"
+#include "BrowserProfile.h"
+#include <map>
 #include "WebScape.h"
 #include "NetworkLog.h"
 #include <shlobj.h>
 #include <wincrypt.h>
 #include <winrt/Windows.Foundation.Collections.h>
-#include <winrt/Windows.Data.Json.h>
+#include <winrt/Windows.Data.Xml.Dom.h>
 #include <vector>
 
 #pragma comment(lib, "Crypt32.lib")
 
 using Microsoft::WRL::ComPtr;
-using namespace winrt::Windows::Data::Json;
+using namespace winrt::Windows::Data::Xml::Dom;
 using CookieTextGetter = HRESULT(STDMETHODCALLTYPE ICoreWebView2Cookie::*)(LPWSTR*);
 
-static ComPtr<SessionCookies> SharedSession;
+using CookieSessions = std::map<std::wstring, ComPtr<SessionCookies>>;
+static CookieSessions sessions;
+static size_t pendingSaves = 0;
+static HRESULT saveResult = S_OK;
 
 /// Reads a string property of a WebView cookie into an owned value.
 static HRESULT CookieText(ICoreWebView2Cookie* cookie, CookieTextGetter getter, std::wstring& value) {
@@ -53,7 +58,7 @@ static HRESULT CookieText(ICoreWebView2Cookie* cookie, CookieTextGetter getter, 
 }
 
 /// Serializes the supported properties of a session cookie.
-static HRESULT SerializeCookie(ICoreWebView2Cookie* cookie, JsonObject& record) {
+static HRESULT SerializeCookie(ICoreWebView2Cookie* cookie, XmlElement& record) {
     std::wstring name;
     std::wstring value;
     std::wstring domain;
@@ -81,19 +86,19 @@ static HRESULT SerializeCookie(ICoreWebView2Cookie* cookie, JsonObject& record) 
         result = cookie->get_SameSite(&sameSite);
     }
     if (SUCCEEDED(result)) {
-        record.SetNamedValue(L"name", JsonValue::CreateStringValue(name));
-        record.SetNamedValue(L"value", JsonValue::CreateStringValue(value));
-        record.SetNamedValue(L"domain", JsonValue::CreateStringValue(domain));
-        record.SetNamedValue(L"path", JsonValue::CreateStringValue(path));
-        record.SetNamedValue(L"secure", JsonValue::CreateBooleanValue(secure != FALSE));
-        record.SetNamedValue(L"httpOnly", JsonValue::CreateBooleanValue(httpOnly != FALSE));
-        record.SetNamedValue(L"sameSite", JsonValue::CreateNumberValue(sameSite));
+        record.SetAttribute(L"name", name);
+        record.SetAttribute(L"value", value);
+        record.SetAttribute(L"domain", domain);
+        record.SetAttribute(L"path", path);
+        record.SetAttribute(L"secure", secure ? L"1" : L"0");
+        record.SetAttribute(L"httpOnly", httpOnly ? L"1" : L"0");
+        record.SetAttribute(L"sameSite", std::to_wstring(sameSite));
     }
     return result;
 }
 
 /// Initializes the WebView cookie manager and restores the saved session.
-HRESULT SessionCookies::Initialize(ICoreWebView2* browser) {
+HRESULT SessionCookies::Initialize(ICoreWebView2* browser, const std::wstring& directory, bool restore) {
     if (manager) {
         return S_OK;
     }
@@ -102,50 +107,51 @@ HRESULT SessionCookies::Initialize(ICoreWebView2* browser) {
     if (SUCCEEDED(result)) {
         result = extended->get_CookieManager(&manager);
     }
-    PWSTR localData = nullptr;
     if (SUCCEEDED(result)) {
-        result = SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_CREATE, nullptr, &localData);
-    }
-    if (SUCCEEDED(result)) {
-        std::wstring directory = std::wstring(localData) + L"\\" PRODUCT_PATH;
         int created = SHCreateDirectoryExW(nullptr, directory.c_str(), nullptr);
         if (created != ERROR_SUCCESS && created != ERROR_ALREADY_EXISTS) {
             result = HRESULT_FROM_WIN32(created);
         } else {
-            path = directory + L"\\SessionCookies.dat";
-            result = Restore();
+            path = directory + L"\\Cookies.xml";
+            if (restore) {
+                result = Restore();
+            }
         }
     }
-    CoTaskMemFree(localData);
     return result;
 }
 
 /// Restores previously saved session cookies into WebView.
 HRESULT SessionCookies::Restore() {
-    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
-        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file == INVALID_HANDLE_VALUE) {
-        DWORD error = GetLastError();
-        if (error == ERROR_FILE_NOT_FOUND) {
-            return S_OK;
-        }
-        return HRESULT_FROM_WIN32(error);
+    if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES
+            && GetLastError() == ERROR_FILE_NOT_FOUND) {
+        return S_OK;
     }
-    LARGE_INTEGER size = {};
-    HRESULT result = S_OK;
-    if (!GetFileSizeEx(file, &size) || size.QuadPart <= 0 || size.QuadPart > 32 * 1024 * 1024) {
-        result = HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
+    XmlDocument document;
+    HRESULT result = LoadXmlFile(path, document);
+    if (FAILED(result)) {
+        return result;
     }
     std::vector<BYTE> encrypted;
-    if (SUCCEEDED(result)) {
-        encrypted.resize(static_cast<size_t>(size.QuadPart));
-        DWORD read = 0;
-        if (!ReadFile(file, encrypted.data(), static_cast<DWORD>(encrypted.size()), &read, nullptr)
-                || read != encrypted.size()) {
-            result = HRESULT_FROM_WIN32(ERROR_READ_FAULT);
+    try {
+        XmlElement root = document.DocumentElement();
+        if (!root || root.NodeName() != L"Session") {
+            return E_INVALIDARG;
         }
+        winrt::hstring data = root.InnerText();
+        DWORD length = 0;
+        if (!CryptStringToBinaryW(data.c_str(), data.size(), CRYPT_STRING_BASE64, nullptr, &length,
+                nullptr, nullptr)) {
+            return HRESULT_FROM_WIN32(GetLastError());
+        }
+        encrypted.resize(length);
+        if (!CryptStringToBinaryW(data.c_str(), data.size(), CRYPT_STRING_BASE64, encrypted.data(), &length,
+                nullptr, nullptr)) {
+            return HRESULT_FROM_WIN32(GetLastError());
+        }
+    } catch (const winrt::hresult_error& error) {
+        return error.code();
     }
-    CloseHandle(file);
     DATA_BLOB input = { static_cast<DWORD>(encrypted.size()), encrypted.data() };
     DATA_BLOB output = {};
     if (SUCCEEDED(result)
@@ -155,27 +161,35 @@ HRESULT SessionCookies::Restore() {
     }
     if (SUCCEEDED(result)) {
         try {
-            std::string text(reinterpret_cast<char*>(output.pbData), output.cbData);
-            JsonArray cookies = JsonArray::Parse(winrt::to_hstring(text));
-            for (UINT index = 0; index < cookies.Size(); ++index) {
-                JsonObject record = cookies.GetObjectAt(index);
+            std::string_view text(reinterpret_cast<const char*>(output.pbData), output.cbData);
+            XmlLoadSettings options;
+            options.ProhibitDtd(true);
+            options.ResolveExternals(false);
+            options.MaxElementDepth(3);
+            XmlDocument cookies;
+            cookies.LoadXml(winrt::to_hstring(text), options);
+            for (const IXmlNode& node : cookies.SelectNodes(L"/Cookies/Cookie")) {
+                XmlElement record = node.as<XmlElement>();
                 ComPtr<ICoreWebView2Cookie> cookie;
-                result = manager->CreateCookie(record.GetNamedString(L"name").c_str(),
-                    record.GetNamedString(L"value").c_str(), record.GetNamedString(L"domain").c_str(),
-                    record.GetNamedString(L"path").c_str(), &cookie);
+                result = manager->CreateCookie(record.GetAttribute(L"name").c_str(),
+                    record.GetAttribute(L"value").c_str(), record.GetAttribute(L"domain").c_str(),
+                    record.GetAttribute(L"path").c_str(), &cookie);
                 if (SUCCEEDED(result)) {
                     result = cookie->put_Expires(-1);
                 }
                 if (SUCCEEDED(result)) {
-                    result = cookie->put_IsSecure(record.GetNamedBoolean(L"secure"));
+                    result = cookie->put_IsSecure(record.GetAttribute(L"secure") == L"1");
                 }
                 if (SUCCEEDED(result)) {
-                    result = cookie->put_IsHttpOnly(record.GetNamedBoolean(L"httpOnly"));
+                    result = cookie->put_IsHttpOnly(record.GetAttribute(L"httpOnly") == L"1");
                 }
                 if (SUCCEEDED(result)) {
-                    double stored = record.GetNamedNumber(L"sameSite");
+                    winrt::hstring stored = record.GetAttribute(L"sameSite");
+                    if (stored.size() != 1 || stored[0] < L'0' || stored[0] > L'2') {
+                        winrt::throw_hresult(E_INVALIDARG);
+                    }
                     COREWEBVIEW2_COOKIE_SAME_SITE_KIND sameSite =
-                        static_cast<COREWEBVIEW2_COOKIE_SAME_SITE_KIND>(stored);
+                        static_cast<COREWEBVIEW2_COOKIE_SAME_SITE_KIND>(stored[0] - L'0');
                     result = cookie->put_SameSite(sameSite);
                 }
                 if (SUCCEEDED(result)) {
@@ -197,11 +211,13 @@ HRESULT SessionCookies::Restore() {
 }
 
 /// Writes the current session cookies to protected local storage.
-HRESULT SessionCookies::Save(ICoreWebView2CookieList* cookies) {
-    JsonArray records;
+HRESULT SessionCookies::Save(ICoreWebView2CookieList* cookies) const {
     UINT count = 0;
     HRESULT result = cookies->get_Count(&count);
     try {
+        XmlDocument document;
+        XmlElement records = document.CreateElement(L"Cookies");
+        document.AppendChild(records);
         for (UINT index = 0; SUCCEEDED(result) && index < count; ++index) {
             ComPtr<ICoreWebView2Cookie> cookie;
             result = cookies->GetValueAtIndex(index, &cookie);
@@ -210,17 +226,17 @@ HRESULT SessionCookies::Save(ICoreWebView2CookieList* cookies) {
                 result = cookie->get_IsSession(&session);
             }
             if (SUCCEEDED(result) && session) {
-                JsonObject record;
+                XmlElement record = document.CreateElement(L"Cookie");
                 result = SerializeCookie(cookie.Get(), record);
                 if (SUCCEEDED(result)) {
-                    records.Append(record);
+                    records.AppendChild(record);
                 }
             }
         }
         if (FAILED(result)) {
             return result;
         }
-        std::string text = winrt::to_string(records.Stringify());
+        std::string text = winrt::to_string(document.GetXml());
         DATA_BLOB input = { static_cast<DWORD>(text.size()), reinterpret_cast<BYTE*>(text.data()) };
         DATA_BLOB output = {};
         if (!CryptProtectData(&input, PRODUCT_NAME L" session cookies", nullptr, nullptr, nullptr,
@@ -231,28 +247,26 @@ HRESULT SessionCookies::Save(ICoreWebView2CookieList* cookies) {
         if (FAILED(result)) {
             return result;
         }
-        std::wstring temporary = path + L".tmp";
-        HANDLE file = CreateFileW(temporary.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
-            FILE_ATTRIBUTE_NORMAL, nullptr);
-        if (file == INVALID_HANDLE_VALUE) {
-            result = HRESULT_FROM_WIN32(GetLastError());
-        } else {
-            DWORD written = 0;
-            if (!WriteFile(file, output.pbData, output.cbData, &written, nullptr)
-                    || written != output.cbData
-                    || !FlushFileBuffers(file)) {
-                result = HRESULT_FROM_WIN32(ERROR_WRITE_FAULT);
+        DWORD size = 0;
+        DWORD flags = CRYPT_STRING_BASE64 | CRYPT_STRING_NOCRLF;
+        std::wstring encrypted;
+        if (CryptBinaryToStringW(output.pbData, output.cbData, flags, nullptr, &size)) {
+            encrypted.resize(size);
+            if (CryptBinaryToStringW(output.pbData, output.cbData, flags, encrypted.data(), &size)) {
+                encrypted.resize(size);
+            } else {
+                result = HRESULT_FROM_WIN32(GetLastError());
             }
-            CloseHandle(file);
+        } else {
+            result = HRESULT_FROM_WIN32(GetLastError());
         }
         LocalFree(output.pbData);
-        if (SUCCEEDED(result)
-            && !MoveFileExW(temporary.c_str(), path.c_str(),
-                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-            result = HRESULT_FROM_WIN32(GetLastError());
-        }
-        if (FAILED(result)) {
-            DeleteFileW(temporary.c_str());
+        if (SUCCEEDED(result)) {
+            XmlDocument saved;
+            XmlElement root = saved.CreateElement(L"Session");
+            saved.AppendChild(root);
+            root.InnerText(encrypted);
+            result = SaveXmlFile(path, saved);
         }
     } catch (const winrt::hresult_error& error) {
         result = error.code();
@@ -275,12 +289,21 @@ HRESULT SessionCookies::Clear() {
     return result;
 }
 
-/// Requests cookie removal through the active shared browser session.
-HRESULT ClearBrowserCookies() {
-    if (!SharedSession) {
-        return E_PENDING;
+/// Clears only the cookie manager and login file belonging to the requested container.
+HRESULT ClearBrowserCookies(const std::wstring& directory, ICoreWebView2* browser) {
+    CookieSessions::const_iterator found = sessions.find(directory);
+    if (found != sessions.end() && found->second) {
+        return found->second->Clear();
     }
-    return SharedSession->Clear();
+    ComPtr<SessionCookies> temporary = Microsoft::WRL::Make<SessionCookies>();
+    if (!temporary) {
+        return E_OUTOFMEMORY;
+    }
+    HRESULT result = temporary->Initialize(browser, directory, false);
+    if (FAILED(result)) {
+        return result;
+    }
+    return temporary->Clear();
 }
 
 /// Requests the session cookie list before closing the browser window.
@@ -312,8 +335,11 @@ HRESULT STDMETHODCALLTYPE SessionCookies::Invoke(HRESULT result, ICoreWebView2Co
     }
     HWND owner = closingOwner;
     closingOwner = nullptr;
-    if (owner && IsWindow(owner)) {
-        PostMessageW(owner, SessionCookiesSavedMessage, 0, static_cast<LPARAM>(result));
+    if (FAILED(result)) {
+        saveResult = result;
+    }
+    if (owner && --pendingSaves == 0 && IsWindow(owner)) {
+        PostMessageW(owner, SessionCookiesSavedMessage, 0, static_cast<LPARAM>(saveResult));
     }
     return S_OK;
 }
@@ -324,26 +350,47 @@ void SessionCookies::Close() {
     manager.Reset();
 }
 
-/// Initializes session cookie persistence for the application.
-HRESULT InitializeSessionCookies(ICoreWebView2* browser) {
-    if (!SharedSession) {
-        SharedSession = Microsoft::WRL::Make<SessionCookies>();
+/// Restores session cookies once per WebView user data directory.
+HRESULT InitializeSessionCookies(ICoreWebView2* browser, const std::wstring& directory) {
+    ComPtr<SessionCookies>& session = sessions[directory];
+    if (!session) {
+        session = Microsoft::WRL::Make<SessionCookies>();
     }
-    if (SharedSession) {
-        return SharedSession->Initialize(browser);
+    if (!session) {
+        return E_OUTOFMEMORY;
     }
-    return E_OUTOFMEMORY;
+    return session->Initialize(browser, directory);
 }
 
-/// Starts saving session cookies before closing the supplied window.
+/// Waits for every cookie manager before allowing the last browser window to close.
 bool SaveSessionCookiesBeforeClose(HWND owner) {
-    return !SharedSession || SharedSession->SaveBeforeClose(owner);
+    if (pendingSaves) {
+        return false;
+    }
+    saveResult = S_OK;
+    pendingSaves = 1;
+    for (const CookieSessions::value_type& entry : sessions) {
+        ++pendingSaves;
+        if (!entry.second || entry.second->SaveBeforeClose(owner)) {
+            --pendingSaves;
+        }
+    }
+    if (--pendingSaves) {
+        return false;
+    }
+    if (FAILED(saveResult)) {
+        PostMessageW(owner, SessionCookiesSavedMessage, 0, static_cast<LPARAM>(saveResult));
+        return false;
+    }
+    return true;
 }
 
-/// Releases the application's session cookie persistence instance.
+/// Releases every cookie manager after the browser has finished closing.
 void CloseSessionCookies() {
-    if (SharedSession) {
-        SharedSession->Close();
-        SharedSession.Reset();
+    for (const CookieSessions::value_type& entry : sessions) {
+        if (entry.second) {
+            entry.second->Close();
+        }
     }
+    sessions.clear();
 }

@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -32,10 +32,14 @@
 #include <cstdint>
 #include "SettingsStorage.h"
 #include <windows.h>
+#include <list>
+#include <optional>
 #include <map>
 #include <set>
 #include <vector>
 #include <winrt/Windows.Data.Json.h>
+
+struct ICoreWebView2Environment;
 
 inline constexpr UINT BrowserHistoryLimit = 30;
 
@@ -43,6 +47,20 @@ struct BrowserSession {
     int selected = 0;
     std::vector<BrowserTabState> tabs;
     std::vector<ClosedTab> closedTabs;
+};
+
+struct BrowserContainer {
+    std::wstring id;
+    std::wstring name;
+    std::wstring directory;
+    ProxySettings proxy;
+    std::optional<ProxySettings> runningProxy;
+    BrowsingHistory visits;
+    std::vector<std::wstring> addressHistory;
+    std::vector<std::wstring> searchHistory;
+    std::vector<std::wstring> findHistory;
+
+    const ProxySettings& Connection();
 };
 
 class BrowserProfile {
@@ -63,11 +81,13 @@ public:
         ExtensionRule{ L"eportal.cssz.cz", ExtensionState::Disabled },
         ExtensionRule{ L"www.scribd.com", ExtensionState::Disabled }
     };
-    BrowsingHistory visits;
+    std::wstring containerRoot;
+    std::list<BrowserContainer> containers;
+    BrowserContainer& standard = containers.emplace_back();
     std::vector<BrowserSession> windows;
-    std::vector<std::wstring> addressHistory;
-    std::vector<std::wstring> searchHistory;
-    std::vector<std::wstring> findHistory;
+    BrowserContainer* ForEnvironment(ICoreWebView2Environment* environment);
+    BrowserContainer* FindContainer(const std::wstring& id);
+    BrowserContainer* AddContainer(const std::wstring& name, const ProxySettings& proxy);
 
 private:
     bool Diagnose(const wchar_t* operation, HRESULT result);

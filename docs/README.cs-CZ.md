@@ -21,11 +21,24 @@ RSS a Atom, procházet vzdálené adresáře a stahovat soubory.
 - Ctrl+T — Nový panel
 - Ctrl+W — Zavřít panel
 - Ctrl+Shift+T — Obnovit zavřený panel
+- Ctrl+N — Nové okno
+- Alt+Left — Zpět
+- Alt+Right — Vpřed
 - Alt+Up — O úroveň výš
+- Ctrl+Alt+Up — O úroveň výš (Nový panel)
 - F5 / Ctrl+R — Obnovit
-- Ctrl+F5 — Vynutit obnovení
+- Ctrl+F5 / Ctrl+Shift+R — Vynutit obnovení
+- Esc — Zastavit
+- Alt+Home — Domů
+- Ctrl+U — Zdrojový kód
+- Ctrl+0 — Skutečná velikost
+- F11 — Celá obrazovka
+- F12 — Vývojářské nástroje
 - Ctrl+F — Najít
+- F3 — Najít další
+- Shift+F3 — Najít předchozí
 - Ctrl+D — Přidat záložku
+- Ctrl+Shift+D — Přidat všechny panely do záložek
 - Ctrl+Shift+B — Spravovat záložky
 - Ctrl+Shift+H — Zobrazit celou historii
 - Ctrl+Shift+Del — Vymazat data
@@ -44,9 +57,15 @@ prohlížeč zvolí protokol podle čísla portu. Bez portu nebo při neznámém
 adresa zůstane v poli i po kliknutí jinam. Klávesou Esc vrátíte adresu aktuální stránky. Je-li seznam adres
 rozbalený, první stisk Esc jej zavře.
 
-Vyhledávací pole vpravo vyberete pomocí Ctrl+K nebo Ctrl+E. Napište dotaz a stiskněte Enter. Výsledky se
-otevřou v novém panelu. Vyhledávač změníte v nabídce Možnosti → Zvolit vyhledávač. Výběr se uloží. Dříve
-zadané adresy a dotazy najdete v rozbalovacích seznamech obou polí.
+Zadáte-li například example, zkratka Ctrl+Enter doplní adresu na www.example.com, Shift+Enter na
+www.example.net a Ctrl+Shift+Enter na www.example.org. Zadané schéma se zachová.
+
+Vyhledávací pole vpravo vyberete pomocí Ctrl+K nebo Ctrl+E. Napište dotaz a stiskněte Enter. Vyhledávač
+změníte v nabídce Možnosti → Zvolit vyhledávač. Výběr se uloží. Dříve zadané adresy a dotazy najdete v
+rozbalovacích seznamech obou polí.
+
+Při vyhledávání zůstáváte ve stejném kontejneru. Výsledky i záložky se otevírají v novém panelu. Pokud je
+aktuální panel prázdný, WebScape ho použije místo nového.
 
 Při úspěšném načtení se do historie prohlížení uloží výsledná adresa po případném přesměrování.
 
@@ -55,8 +74,28 @@ Nový panel otevřete pomocí Ctrl+T nebo dvojklikem na volné místo na liště
 panelu kliknutím s přidrženou klávesou Ctrl. Mezi panely přecházejte pomocí Ctrl+Tab a Ctrl+Shift+Tab. Pokud
 se záhlaví na lištu nevejdou, posunete je kolečkem myši.
 
+Pořadí panelů změníte přetažením záhlaví doleva nebo doprava. Panel zavřete prostředním tlačítkem myši,
+aktivní panel také pomocí Ctrl+W. V Předvolbách můžete zapnout zavírání dvojklikem. Poslední zavřený panel
+vrátíte na původní místo pomocí Ctrl+Shift+T.
+
 Kliknutím pravým tlačítkem na záhlaví panelu otevřete nabídku, ze které můžete zkopírovat titulek nebo adresu
 stránky.
+
+Ctrl+N otevře další okno a Alt+F4 zavře aktuální okno. V Předvolbách můžete zvolit, zda se při příštím
+spuštění obnoví otevřené panely.
+
+## KONTEJNER
+**Soubor → Nový kontejner → Přidat nový kontejner…**
+
+Ctrl+T otevře panel v kontejneru Default. Odkazy se otevírají ve stejném kontejneru jako původní stránka.
+Chcete-li odkaz otevřít v jiném kontejneru, klikněte na něj pravým tlačítkem, zvolte „Otevřít odkaz v novém
+panelu kontejneru“ a vyberte kontejner. Otevřený panel nelze do jiného kontejneru přesunout.
+
+Každý kontejner má vlastní přihlášení, data webů, historii a nastavení proxy. Záložky a pravidla síťové
+ochrany jsou společné. V nastavení proxy a historie nejprve vyberte kontejner ze seznamu. Dvojklikem na jeho
+název ve stavovém řádku otevřete nastavení proxy. U kontejneru Default se název nezobrazuje.
+
+Ctrl+Shift+T obnoví poslední panel zavřený v aktuálním kontejneru.
 
 ## ZOBRAZIT
 **Zobrazit → Zobrazovat pouze jako text**
@@ -68,18 +107,63 @@ vyžadují JavaScript, v textovém zobrazení nefungují. Zvuk je v tomto režim
 Pomocí Ctrl+M ztlumíte nebo znovu zapnete zvuk v aktuálním panelu. Ztlumení označuje MUT ve stavovém řádku.
 Volba se zachová i po obnovení panelu.
 
+Pomocí Ctrl+Plus a Ctrl+Minus stránku zvětšíte nebo zmenšíte. Ctrl+0 obnoví skutečnou velikost. Klávesa F11
+přepíná zobrazení na celou obrazovku.
+
+Přiblížení se ukládá pro aktuální doménu. Subdomény ho přebírají, dokud pro ně nenastavíte jiné.
+
+Zobrazit → Styl stránky
+Prohlížeč si zvolený styl zapamatuje pro stránky téže domény se stejnou nabídkou stylů. Vypnutí stylů je
+dočasné.
+
 **SNÍMKY OBRAZOVKY**
 
 V nabídce Nástroje zvolte snímek viditelné části stránky (Ctrl+Shift+S), celé stránky nebo celého hlavního
 okna. Při ukládání vyberte formát a umístění souboru.
 
+## HLEDÁNÍ TEXTU
+Pomocí Ctrl+F můžete hledat na stránce, v nápovědě i ve správci záložek. Klávesou F3 přejdete na další výskyt
+a pomocí Shift+F3 na předchozí. V dialogu hledání můžete rozlišovat malá a velká písmena, hledat celá slova
+nebo použít regulární výraz.
+
 ## SÍŤOVÁ OCHRANA
-Stavový řádek ukazuje průběh načítání a při najetí na odkaz jeho cílovou adresu. Pokud se část stránky
-nenačte, v nabídce Nástroje otevřete Síťový log. V Síťových výjimkách můžete potřebnou doménu pro aktuální web
-povolit nebo dřívější povolení odebrat.
+Stavový řádek ukazuje průběh načítání. Když ukážete na odkaz, zobrazí se jeho cílová adresa. Pokud na stránce
+něco chybí, zkontrolujte zamítnuté požadavky v nabídce Nástroje → Síťový log.
+
+Odkazy na jiné weby, včetně výsledků vyhledávání, můžete ve výchozím nastavení otevřít bez výjimky. Požadavky
+samotné stránky na jiné domény zůstávají blokované. Chcete-li blokovat i přechody po kliknutí, zaškrtněte tuto
+volbu.
+
+**Ctrl+G → Obecné → Blokovat i přechody na jiné domény vyvolané uživatelem**
+
+**Nástroje → Síťové výjimky**
+
+Vyberte potřebné domény na kartě Zamítnuté požadavky a povolte je. Na kartě Povolené domény můžete výjimku
+upravit klávesou F2 nebo ji odebrat. Tlačítko Přidat `*` povolí aktuálnímu webu požadavky na všechny domény, a
+to i na pozadí.
+
+Pravidlo `example.org` platí jen pro uvedenou doménu. Pravidlo `*.example.org` zahrnuje i její subdomény,
+například `img.example.org`.
+
+**Ctrl+G → Skupiny domén**
+
+Vytvořte pojmenovanou skupinu a postupně do ní přidejte domény, například example.org a example.net.
+
+Domény ve stejné skupině si mohou navzájem načítat obsah. Přidáte-li do skupiny i `*`, každý uvedený web smí
+načítat obsah ze všech domén. Samotná `*` nestačí.
+
+Možnosti → Povolit JavaScript · Povolit cookies
 
 Pokud se nenačítá žádný web, zkontrolujte volbu Soubor → Pracovat offline. Tato volba platí pro všechny
 panely. Seznamy pravidel můžete obnovit příkazem Nástroje → Aktualizovat seznamy pravidel nyní.
+
+**Nástroje → Síťový log**
+
+- F9 — Pozastavit · Alt+F7 — Načíst od začátku · F7 — Načíst konec logu
+- Ctrl+Shift+L — Zalamovat řádky · Ctrl+M — Kopírovat cestu k souboru
+- Ctrl+Shift+T — Vždy nahoře · Ctrl+U — Otevřít v programu
+- Ctrl+J — Kopírovat název souboru · Ctrl+K — Kopírovat cestu ke složce
+- F8 vymaže pouze zobrazený text. Soubor vyprázdníte příkazem Nástroje → Vyprázdnit soubor logu.
 
 ## PŘEDVOLBY
 Předvolby otevřete pomocí Ctrl+G. Na kartě Obecné můžete změnit jazyk, domovskou stránku a vyhledávač,
@@ -89,10 +173,29 @@ Na kartě Rozšíření a výjimky pro domény vyberte filtry pro všechny weby.
 a upravit nastavení pro jednotlivé domény. Plný čtvereček znamená, že se použije nastavení nadřazené domény
 nebo výchozí volba.
 
+Po změně nastavení proxy zavřete všechna okna WebScape a spusťte program znovu.
+
+## HISTORIE
+- Ctrl+Shift+H — Zobrazit celou historii
+- Ctrl+Shift+Del — Vymazat data
+- Ctrl+Shift+T — Obnovit zavřený panel
+- Historie → Naposledy zavřené panely → Obnovit všechny panely
+
+Stiskněte Ctrl+Shift+Del a zaškrtněte, co chcete smazat. Po potvrzení se vybraná data smažou ve všech
+kontejnerech. Pro smazání dat v jediném kontejneru ho vyberte v Předvolbách (Ctrl+G) na kartě Historie.
+
+Stavový řádek vpravo dole ukazuje celkovou velikost mezipaměti všech kontejnerů. Dvojklikem na velikost
+vymažete jen mezipaměť aktivního kontejneru.
+
 V Předvolbách na kartě Historie nastavíte, kolik navštívených stránek a zavřených panelů se zobrazí v nabídce
 Historie.
 
-Po změně nastavení proxy zavřete všechna okna WebScape a spusťte program znovu.
+Na kartě Historie můžete samostatně vymazat historii adres, vyhledávání, stahování a prohlížení, mezipaměť,
+cookies i uložené údaje formulářů. Po odstranění cookies může být nutné se na některých webech znovu
+přihlásit.
+
+Automatické doplňování adres a dotazů i našeptávání ve formulářích můžete vypnout každé zvlášť. Hesla se v
+návrzích nezobrazují.
 
 ## PODPOROVANÉ PROTOKOLY
 HTTP, HTTPS, Gopher, Gopher přes TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
@@ -131,10 +234,11 @@ souborem, pozastavit stahování nebo v něm pokračovat.
 Kliknutím pravým tlačítkem na obrázek otevřete nabídku s příkazy Uložit obrázek jako, Kopírovat obrázek a
 Kopírovat adresu obrázku. Obrázek můžete také přetáhnout ze stránky do složky v Průzkumníku souborů.
 
+Ctrl+P otevře náhled tisku. Na kartě Obecné v Předvolbách můžete místo náhledu zvolit systémový dialog tisku.
+
 ## ZÁLOŽKY
-Aktuální stránku přidáte do záložek pomocí Ctrl+D. Záložka vybraná z nabídky Záložky se otevře v novém panelu.
-Pokud se celá adresa stránky včetně schématu a dotazu shoduje s uloženou záložkou, ve stavovém řádku se
-zobrazí FAV.
+Aktuální stránku přidáte do záložek pomocí Ctrl+D. Pokud se celá adresa stránky včetně schématu a dotazu
+shoduje s uloženou záložkou, ve stavovém řádku se zobrazí FAV.
 
 **Záložky → Přidat kanál do záložek**
 
@@ -175,14 +279,15 @@ data i počty návštěv zachovají.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## SESTAVENÍ
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
 - [libssh2 1.11.1](https://libssh2.org/download/libssh2-1.11.1.tar.gz)
 
-Nainstalujte podporu vývoje desktopových aplikací v C++. Ve Visual Studiu otevřete řešení a zvolte Znovu
-sestavit řešení. Chybějící závislosti se stáhnou automaticky.
+Nainstalujte sadu nástrojů pro vývoj desktopových aplikací v C++ a Node.js. Ověřte, že je příkaz `node`
+dostupný v prostředí sestavení. Otevřete řešení ve Visual Studiu a zvolte Sestavit → Znovu sestavit řešení.
+Chybějící balíčky se stáhnou při sestavení.
 
 **Developer PowerShell**
 
@@ -195,14 +300,18 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## ULOŽENÁ DATA
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Předvolby
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Skupiny domén, nastavení webů a uložené panely
+  - Kontejnery a jejich nastavení proxy
   - Historie adresního řádku · Historie vyhledávání
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Záložky
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Historie prohlížení
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Historie prohlížení
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Historie stahování
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Data webů
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Data webů
   - `FormHistory.dat` — Historie našeptávání formulářů
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Šifrovaná kopie relačních cookies
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Šifrovaná kopie relačních cookies
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Síťový log
+
+Kontejner Default má identifikátor `0`. Ostatní identifikátory najdete v souboru `profile.xml`. Přihlášení a
+historie se ukládají pro každý kontejner zvlášť.
 
 ## LICENCE
 WebScape je dostupný pod [licencí MIT](../license.txt).

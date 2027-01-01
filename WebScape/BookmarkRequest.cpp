@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -26,6 +26,7 @@
 
 #include "BookmarkRequest.h"
 #include "BookmarkManager.h"
+#include "BrowserProfile.h"
 #include "RequestPolicy.h"
 #include "NetworkRules.h"
 #include "WebScape.h"
@@ -82,7 +83,11 @@ HRESULT STDMETHODCALLTYPE BookmarkRequest::Invoke(HRESULT result, ICoreWebView2C
         winrt::check_hresult(browser->add_LaunchingExternalUriScheme(this, &token));
         winrt::check_hresult(browser->add_BasicAuthenticationRequested(this, &token));
         winrt::check_hresult(browser->add_ClientCertificateRequested(this, &token));
-        policy = Microsoft::WRL::Make<RequestPolicy>();
+        BrowserContainer* scope = GetBrowserProfile().ForEnvironment(environment.Get());
+        if (!scope) {
+            winrt::throw_hresult(E_ACCESSDENIED);
+        }
+        policy = Microsoft::WRL::Make<RequestPolicy>(*scope);
         winrt::check_pointer(policy.Get());
         winrt::check_hresult(policy->Initialize(browser.Get(), environment.Get(), owner, target));
         policy->SetPage(target, true);

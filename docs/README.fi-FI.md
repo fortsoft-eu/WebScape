@@ -21,11 +21,24 @@ palvelinten hakemistoja ja ladata tiedostoja. Selain näyttää myös RSS- ja At
 - Ctrl+T — Uusi välilehti
 - Ctrl+W — Sulje välilehti
 - Ctrl+Shift+T — Avaa suljettu välilehti uudelleen
+- Ctrl+N — Uusi ikkuna
+- Alt+Left — Edellinen
+- Alt+Right — Seuraava
 - Alt+Up — Taso ylöspäin
+- Ctrl+Alt+Up — Taso ylöspäin (Uusi välilehti)
 - F5 / Ctrl+R — Päivitä
-- Ctrl+F5 — Pakota uudelleenlataus
+- Ctrl+F5 / Ctrl+Shift+R — Pakota uudelleenlataus
+- Esc — Pysäytä
+- Alt+Home — Kotisivu
+- Ctrl+U — Lähdekoodi
+- Ctrl+0 — Todellinen koko
+- F11 — Koko näytön tila
+- F12 — Kehittäjätyökalut
 - Ctrl+F — Etsi
+- F3 — Etsi seuraava
+- Shift+F3 — Etsi edellinen
 - Ctrl+D — Lisää nykyinen välilehti kirjanmerkkeihin
+- Ctrl+Shift+D — Lisää kaikki välilehdet kirjanmerkkeihin
 - Ctrl+Shift+B — Järjestele kirjanmerkkejä
 - Ctrl+Shift+H — Näytä sivuhistoria
 - Ctrl+Shift+Del — Poista tiedot
@@ -44,8 +57,16 @@ portin perusteella. Jos portti puuttuu tai on tuntematon, selain käyttää HTTP
 löytyvät avattavista luetteloista. Esc palauttaa nykyisen osoitteen. Jos luettelo on auki, ensimmäinen
 Esc-painallus sulkee sen.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Valitse hakukone kohdasta Valinnat → Valitse hakukone. Valinta tallennetaan. Kirjoita haku oikeanpuoleiseen
 kenttään ja paina Enter. Tulokset avautuvat uuteen välilehteen.
+
+Jos aktiivinen välilehti on tyhjä, WebScape avaa hakutulokset ja kirjanmerkit siinä.
 
 Kun sivu latautuu onnistuneesti, historiaan tallentuu lopullinen osoite mahdollisten uudelleenohjausten
 jälkeen.
@@ -54,7 +75,22 @@ jälkeen.
 Ctrl+T avaa välilehden, Ctrl+W sulkee sen ja Ctrl+Shift+T avaa viimeksi suljetun välilehden uudelleen.
 Ctrl-napsautus avaa linkin uuteen välilehteen.
 
+Siirrä välilehteä vetämällä sitä vasemmalle tai oikealle. Hiiren keskipainike sulkee välilehden. Voit ottaa
+asetuksissa käyttöön myös sulkemisen kaksoisnapsautuksella.
+
 Kopioi sivun otsikko tai osoite napsauttamalla välilehteä hiiren oikealla painikkeella.
+
+## SÄILIÖ
+**Tiedosto → Uusi säiliö → Lisää uusi säiliö…**
+
+Ctrl+T avaa välilehden Default-säiliössä. Linkit avautuvat samassa säiliössä. Valitse toinen säiliö
+napsauttamalla linkkiä hiiren kakkospainikkeella. Kirjautumiset, sivustotiedot, historia ja
+välityspalvelinasetukset ovat erillisiä. Kirjanmerkit ja verkon suojaussäännöt ovat yhteisiä. Avaa
+välityspalvelinasetukset kaksoisnapsauttamalla nimeä tilarivillä. Default ei näy tilarivillä.
+
+Ctrl+Shift+T avaa uudelleen nykyisessä säilössä viimeksi suljetun välilehden.
+
+**Avaa linkki uudessa säiliövälilehdessä** → [Säiliö]
 
 ## NÄYTÄ
 **Näytä → Näytä pelkkänä tekstinä**
@@ -64,18 +100,60 @@ lomakkeita, jotka eivät vaadi JavaScriptiä. Ääni on pois käytöstä. Teksti
 
 Ctrl+M mykistää aktiivisen välilehden tai palauttaa äänen. MUT ilmaisee, että ääni on mykistetty.
 
+Zoomaustaso tallennetaan nykyiselle verkkotunnukselle. Aliverkkotunnukset käyttävät samaa tasoa, ellet valitse
+niille muuta tasoa.
+
+Näytä → Sivun tyylit
+Selain muistaa valitun tyylin saman verkkotunnuksen sivuilla, joilla on samat tyylit. Tyylien poistaminen
+käytöstä on tilapäistä.
+
 **KUVAKAAPPAUKSET**
 
 Voit ottaa kuvan näkyvästä alueesta (Ctrl+Shift+S), koko sivusta tai koko selainikkunasta Työkalut-valikossa.
 Valitse muoto ja tallennuspaikka Windowsin valintaikkunassa.
 
+## MUOKKAA
+Ctrl+F etsii sivulta, F3 siirtyy seuraavaan osumaan.
+Erota kirjainkoko · Vain kokonaiset sanat · Säännöllinen lauseke
+
 ## VERKKOSUOJAUS JA ASETUKSET
 Tilarivi näyttää latauksen etenemisen sekä osoittimen alla olevan linkin osoitteen. Verkkoloki näyttää estetyt
-pyynnöt. Verkkopoikkeuksissa voit sallia verkkotunnuksia nykyiselle sivustolle. Voit sallia sivustojen väliset
-yhteydet lisäämällä niiden verkkotunnukset samaan ryhmään.
+pyynnöt. Verkkopoikkeuksissa voit sallia verkkotunnuksia nykyiselle sivustolle.
+
+Voit avata muille sivustoille johtavia linkkejä ja hakutuloksia lisäämättä poikkeusta. Sivun omat pyynnöt
+muihin verkkotunnuksiin estetään edelleen. Valitse tämä asetus, jos haluat estää myös itse avaamasi linkit.
+
+**Ctrl+G → Yleiset → Estä myös käyttäjän aloittamat siirtymät muihin verkkotunnuksiin**
+
+**Työkalut → Verkkopoikkeukset**
+
+- Kiellettyjä pyyntöjä → Salli valitut verkkotunnukset
+- Sallitut verkkotunnukset → Lisää `*` · Muokkaus (F2) · Poista poikkeus
+
+Tähti (`*`) sallii nykyisen sivuston yhteydet kaikkiin verkkotunnuksiin myös taustalla. Voit rajata pääsyä
+sallimalla vain tarvittavat verkkotunnukset. Muokkaa valittua poikkeusta painamalla F2.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Domenieryhmiä**
+
+Lisää → example.org, example.net
+
+Saman ryhmän verkkotunnukset voivat ladata sisältöä toisiltaan. Kun lisäät merkin `*`, luettelon sivustot
+voivat ladata sisältöä mistä tahansa verkkotunnuksesta. Anna ainakin yksi verkkotunnus nimeltä.
+
+Valinnat → Salli JavaScript · Salli evästeet
 
 - Tiedosto → Työskentele yhteydettömässä tilassa
 - Työkalut → Päivitä suodatinluettelot nyt
+
+**Työkalut → Verkkoloki**
+
+- F9 — Keskeytä · Alt+F7 — Lataa uudelleen alusta · F7 — Lataa lokin loppu uudelleen
+- Ctrl+Shift+L — Automaattinen rivitys · Ctrl+M — Kopioi tiedoston polku
+- Ctrl+Shift+T — Aina päällimmäisenä · Ctrl+U — Avaa sovelluksessa
+- Ctrl+J — Kopioi tiedostonimi · Ctrl+K — Kopioi kansion polku
 
 ## ASETUKSET
 Ctrl+G avaa asetukset. Yleisissä asetuksissa voit lihavoida aktiivisen välilehden otsikon ja käyttää Windowsin
@@ -85,9 +163,25 @@ tulostusikkunaa esikatselun sijaan.
 
 Täyttämä laatikko perii asetuksen vanhemmasta tai oletusarvoisesta verkkotunnuksesta.
 
+Käynnistä WebScape uudelleen, kun olet muuttanut välityspalvelimen asetuksia.
+
+## HISTORIA
+- Ctrl+Shift+H — Näytä sivuhistoria
+- Ctrl+Shift+Del — Poista tiedot
+- Ctrl+Shift+T — Avaa suljettu välilehti uudelleen
+- Historia → Suljetut välilehdet → Palauta kaikki välilehdet
+
+Ctrl+Shift+Del poistaa valitut tiedot kaikista säiliöistä. Jos haluat tyhjentää vain yhden säiliön, valitse se
+kohdassa Ctrl+G → Historia.
+
+Tilarivillä näkyy kaikkien säiliöiden välimuistien yhteiskoko. Kaksoisnapsauttamalla kokoa tyhjennät vain
+aktiivisen säiliön välimuistin.
+
 Valitse historian asetuksista, kuinka monta vierailtua sivua ja suljettua välilehteä valikossa näkyy.
 
-Käynnistä WebScape uudelleen, kun olet muuttanut välityspalvelimen asetuksia.
+Historia-välilehdellä voit poistaa historian, evästeet ja lomaketiedot erikseen. Lomake-ehdotukset sekä
+osoitteiden ja hakujen automaattisen täydennyksen voi poistaa käytöstä toisistaan riippumatta. Salasanoja ei
+ehdoteta. Evästeiden poistamisen jälkeen joillekin sivustoille on ehkä kirjauduttava uudelleen.
 
 ## TUETUT YHTEYSKÄYTÄNNÖT
 HTTP, HTTPS, Gopher, Gopher TLS-yhteydellä (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
@@ -129,6 +223,8 @@ Voit myös vetää kuvan sivulta Resurssienhallinnan kansioon.
 Ctrl+D lisää kirjanmerkin. Hallinnassa voit järjestää kirjanmerkkejä kansioihin ja tuoda Firefoxin
 varmuuskopion.
 
+Tilarivillä näkyy FAV, kun sivun koko osoite vastaa kirjanmerkkiä yhteyskäytäntöä ja kyselyä myöten.
+
 **Kirjanmerkit → Lisää syöte kirjanmerkkeihin**
 
 Valitse sivun tarjoama RSS- tai Atom-syöte. Tekstitilan vaihtaminen ei lataa avointa syötettä uudelleen.
@@ -167,7 +263,7 @@ Vienti XML-muotoon säilyttää päivämäärät ja käyntimäärät.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## KÄÄNTÄMINEN
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -187,15 +283,18 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## TALLENNETUT TIEDOT
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Asetukset
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Verkkotunnusryhmät, sivustokohtaiset asetukset ja tallennetut
+  - Säiliö · Välityspalvelimen asetukset
   - Osoiterivin historia · Hakuhistoria
   välilehdet
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Kirjanmerkit
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Selaushistoria
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Selaushistoria
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Lataushistoria
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Sivustotiedot
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Sivustotiedot
   - `FormHistory.dat` — Tallennetut lomaketiedot
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Istuntoevästeiden salattu kopio
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Istuntoevästeiden salattu kopio
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Verkkoloki
+
+Default → `<id> = 0`
 
 ## LISENSSI
 WebScape on saatavilla [MIT-lisenssillä](../license.txt).

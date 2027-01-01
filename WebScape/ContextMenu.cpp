@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -27,6 +27,7 @@
 #include "ContextMenu.h"
 #include APPLICATION_HEADER
 #include "BrowserDialogs.h"
+#include "BrowserFrame.h"
 #include "NetworkRules.h"
 #include "RequestPolicy.h"
 #include "Localization.h"
@@ -725,6 +726,9 @@ LONG_PTR ContextMenu::TrackMenu(HMENU menu, POINT point) const {
     if (cursorHook && !UnhookWindowsHookEx(cursorHook)) {
         Diagnose(L"Release native menu cursor", HRESULT_FROM_WIN32(GetLastError()));
     }
+    if (BrowserFrame::IsContainerCommand(selected)) {
+        return -static_cast<LONG_PTR>(selected);
+    }
     if (selected) {
         MENUITEMINFOW entry = {};
         entry.cbSize = sizeof(entry);
@@ -821,9 +825,22 @@ void ContextMenu::AddLink(HMENU menu, ICoreWebView2ContextMenuItemCollection* de
         return;
     }
     if (CanOpenTarget(target.link, target.page)) {
-        bool enabled = page.policy && page.policy->Allows(target.link);
+        bool enabled = page.policy && page.policy->AllowsLink(target.link, true);
         ComPtr<ICoreWebView2ContextMenuItem> tab = FindItem(defaults, L"openLinkInNewWindow");
         AddItem(menu, T(TXT_OPEN_LINK_IN_NEW_TAB), enabled ? tab.Get() : nullptr, OpenLinkTab, enabled);
+        HMENU containers = CreatePopupMenu();
+        if (containers) {
+            BrowserFrame::FillContainerMenu(containers);
+            UINT flags;
+            if (enabled) {
+                flags = MF_POPUP;
+            } else {
+                flags = MF_POPUP | MF_GRAYED;
+            }
+            if (!AppendMenuW(menu, flags, reinterpret_cast<UINT_PTR>(containers), T(TXT_CONTAINER_LINK))) {
+                DestroyMenu(containers);
+            }
+        }
         if (page.newWindow) {
             AddItem(menu, T(TXT_OPEN_LINK_IN_NEW_WINDOW), nullptr, OpenLinkWindow, enabled);
         }
@@ -892,7 +909,7 @@ void ContextMenu::AddImages(HMENU menu, ICoreWebView2ContextMenuItemCollection* 
             switch (static_cast<ImageAction>(action)) {
                 case ImageAction::Open:
                     show = image.address != target.page && CanOpenTarget(image.address, target.page);
-                    enabled = show && page.policy && page.policy->Allows(image.address);
+                    enabled = show && page.policy && page.policy->AllowsLink(image.address, true);
                     break;
                 case ImageAction::Save:
                     enabled = !imageSaver && (!original || canSave);
@@ -976,7 +993,7 @@ void ContextMenu::AddMedia(HMENU menu, ICoreWebView2ContextMenuItemCollection* d
     }
     StartGroup(menu);
     if (reusable && target.source != target.page) {
-        bool enabled = page.policy && page.policy->Allows(target.source);
+        bool enabled = page.policy && page.policy->AllowsLink(target.source, true);
         AddItem(menu, T(TXT_OPEN_IN_NEW_TAB), nullptr, OpenMediaTab, enabled);
     }
     AddNative(menu, defaults, L"saveMediaAs");
@@ -992,7 +1009,7 @@ void ContextMenu::AddFrame(HMENU menu, const ContextPage& page, const Target& ta
     if (!frame) {
         return;
     }
-    bool enabled = page.policy && page.policy->Allows(target.frame);
+    bool enabled = page.policy && page.policy->AllowsLink(target.frame, true);
     AddItem(frame, T(TXT_OPEN_IN_NEW_TAB), nullptr, OpenFrameTab, enabled);
     if (page.newWindow) {
         AddItem(frame, T(TXT_OPEN_IN_NEW_WINDOW), nullptr, OpenFrameWindow, enabled);
@@ -1080,13 +1097,20 @@ static std::wstring ImageMenuName(std::wstring_view address) {
 /// Dispatches the chosen target only after completing the original WebView request.
 void ContextMenu::ExecuteTarget(UINT command, const Target& target) {
     if (command >= PlayMedia && command < FirstMediaRate + ARRAYSIZE(MEDIA_RATES)) {
-        const wchar_t* action = command < FirstMediaRate
-            ? MEDIA_COMMANDS[command - PlayMedia]
-            : MEDIA_RATES[command - FirstMediaRate];
+        const wchar_t* action;
+        if (command < FirstMediaRate) {
+            action = MEDIA_COMMANDS[command - PlayMedia];
+        } else {
+            action = MEDIA_RATES[command - FirstMediaRate];
+        }
         Diagnose(L"Control the selected media element", InspectMedia(action, target.source));
         return;
     }
     HWND root = GetAncestor(owner, GA_ROOT);
+    if (BrowserFrame::IsContainerCommand(command)) {
+        BrowserFrame::OpenContainer(root, command, target.link);
+        return;
+    }
     switch (command) {
         case OpenLinkTab:
             open(root, ContextAction::Tab, target.link, target.title);
@@ -1202,7 +1226,12 @@ static void FormatMiddleCaption(const wchar_t* name, UINT limit, bool keepExtens
     }
     UINT suffix = static_cast<UINT>(name + length - extension);
     UINT stem = static_cast<UINT>(extension - name);
-    UINT kept = limit > suffix + 3 ? limit - suffix - 1 : 2;
+    UINT kept;
+    if (limit > suffix + 3) {
+        kept = limit - suffix - 1;
+    } else {
+        kept = 2;
+    }
     if (kept >= stem) {
         wcsncpy_s(caption, capacity, name, _TRUNCATE);
         return;

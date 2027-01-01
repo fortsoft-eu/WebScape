@@ -21,11 +21,24 @@ på fjärrservrar och hämta filer. WebScape visar även RSS- och Atom-flöden.
 - Ctrl+T — Ny flik
 - Ctrl+W — Stäng flik
 - Ctrl+Shift+T — Öppna stängd flik igen
+- Ctrl+N — Nytt fönster
+- Alt+Left — Tillbaka
+- Alt+Right — Framåt
 - Alt+Up — En nivå upp
+- Ctrl+Alt+Up — En nivå upp (Ny flik)
 - F5 / Ctrl+R — Uppdatera
-- Ctrl+F5 — Tvinga omladdning
+- Ctrl+F5 / Ctrl+Shift+R — Tvinga omladdning
+- Esc — Stopp
+- Alt+Home — Hem
+- Ctrl+U — Källkod
+- Ctrl+0 — Verklig storlek
+- F11 — Helskärm
+- F12 — Utvecklarverktyg
 - Ctrl+F — Sök
+- F3 — Sök nästa
+- Shift+F3 — Sök föregående
 - Ctrl+D — Bokmärk aktuell flik
+- Ctrl+Shift+D — Bokmärk alla flikar
 - Ctrl+Shift+B — Hantera bokmärken
 - Ctrl+Shift+H — Visa all historik
 - Ctrl+Shift+Del — Rensa data
@@ -43,8 +56,16 @@ Ange en adress till vänster och tryck på Enter. Om du utelämnar protokollet v
 porten. Om porten saknas eller är okänd används HTTPS. Tidigare inmatningar finns i listrutorna. Esc
 återställer den aktuella adressen. Om listan är öppen stängs den första gången du trycker på Esc.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Välj sökmotor under Alternativ → Välj sökmotor. Valet sparas. Skriv sökningen i fältet till höger och tryck på
 Enter för att öppna resultaten i en ny flik.
+
+Om den aktiva fliken är tom använder WebScape den för sökresultat och bokmärken.
 
 När sidan har lästs in sparas den slutliga adressen efter eventuella omdirigeringar i historiken.
 
@@ -52,7 +73,22 @@ När sidan har lästs in sparas den slutliga adressen efter eventuella omdiriger
 Ctrl+T öppnar en flik, Ctrl+W stänger den och Ctrl+Shift+T öppnar den senast stängda fliken igen. Ctrl+klick
 öppnar en länk på en ny flik.
 
+Dra fliken åt vänster eller höger för att flytta den. Ett klick med mittknappen stänger fliken. Du kan även
+aktivera stängning med dubbelklick i inställningarna.
+
 Högerklicka på en flik för att kopiera sidans titel eller adress.
+
+## BEHÅLLARE
+**Fil → Ny behållare → Lägg till ny behållare…**
+
+Ctrl+T öppnar en flik i Default. Länkar öppnas i samma behållare. Högerklicka på en länk för att välja en
+annan. Varje behållare har egna inloggningar, webbplatsdata, historik och proxyinställningar. Bokmärken och
+regler för nätverksskydd är gemensamma. Dubbelklicka på namnet i statusfältet för att ändra proxyn. Default
+visas inte där.
+
+Ctrl+Shift+T öppnar den senast stängda fliken i den aktuella behållaren igen.
+
+**Öppna länk i ny behållarflik** → [Behållare]
 
 ## VISA
 **Visa → Visa enbart som text**
@@ -62,18 +98,61 @@ inte kräver JavaScript. Ljudet är avstängt. I textläge visas bilder som län
 
 Ctrl+M slår av eller på ljudet på den aktiva fliken. MUT visar att ljudet är avstängt.
 
+Zoomnivån sparas för den aktuella domänen. Underdomäner använder samma nivå om du inte väljer en annan för
+dem.
+
+Visa → Sidstil
+Webbläsaren kommer ihåg vald stil för sidor på samma domän med samma uppsättning stilar. Stilar inaktiveras
+bara tillfälligt.
+
 **SKÄRMBILDER**
 
 I menyn Verktyg kan du ta en bild av det synliga området (Ctrl+Shift+S), hela sidan eller hela
 webbläsarfönstret. Välj format och plats i dialogrutan i Windows.
 
+## REDIGERA
+Ctrl+F söker på sidan och F3 går till nästa träff.
+Matcha gemener och versaler · Endast hela ord · Reguljärt uttryck
+
 ## NÄTVERKSSKYDD OCH INSTÄLLNINGAR
 Statusfältet visar inläsningen och adressen till länken under pekaren. Nätverksloggen visar blockerade
-förfrågningar. I nätverksundantagen kan du tillåta domäner för den aktuella webbplatsen. Lägg till
-webbplatsernas domäner i samma grupp för att tillåta anslutningar mellan dem.
+förfrågningar. I nätverksundantagen kan du tillåta domäner för den aktuella webbplatsen.
+
+Du kan följa länkar och öppna sökresultat på andra webbplatser utan att lägga till undantag. Sidans egna
+förfrågningar till andra domäner blockeras fortfarande. Markera alternativet för att även blockera länkar du
+följer.
+
+**Ctrl+G → Allmänt → Blockera även navigering till andra domäner som användaren startar**
+
+**Verktyg → Nätverksundantag**
+
+- Blokerade förfrågningar → Tillåt utvalda domäner
+- Tillåtna domäner → Lägg till `*` · Redigera (F2) · Avlägsna undantag
+
+En asterisk (`*`) ger den aktuella webbplatsen tillgång till alla domäner, även i bakgrunden. Begränsa
+åtkomsten genom att bara tillåta de domäner som behövs. Tryck på F2 för att redigera det markerade undantaget.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Domängrupper**
+
+Lägg till → example.org, example.net
+
+Domäner i samma grupp kan hämta innehåll från varandra. Med `*` kan varje angiven webbplats hämta innehåll
+från alla domäner. Ange minst ett domännamn.
+
+Alternativ → Aktivera JavaScript · Tillåt kakor
 
 - Fil → Arbeta nedkopplad
 - Verktyg → Uppdatera filterlistor nu
+
+**Verktyg → Nätverkslogg**
+
+- F9 — Pausa · Alt+F7 — Läs in från början igen · F7 — Läs in slutet av loggen igen
+- Ctrl+Shift+L — Automatiskt radbyte · Ctrl+M — Kopiera filsökväg
+- Ctrl+Shift+T — Alltid överst · Ctrl+U — Öppna med
+- Ctrl+J — Kopiera filnamn · Ctrl+K — Kopiera mappsökväg
 
 ## INSTÄLLNINGAR
 Ctrl+G öppnar inställningarna. Under Allmänt kan du visa den aktiva flikens rubrik i fetstil och använda
@@ -83,9 +162,24 @@ utskriftsdialogen i Windows i stället för förhandsgranskning.
 
 En fylld rutan ärver inställningen från moderdomänen eller standarddomänen.
 
+Starta om WebScape när du har ändrat proxyinställningarna.
+
+## HISTORIK
+- Ctrl+Shift+H — Visa all historik
+- Ctrl+Shift+Del — Rensa data
+- Ctrl+Shift+T — Öppna stängd flik igen
+- Historik → Nyligen stängda flikar → Återställ alla flikar
+
+Med Ctrl+Shift+Del raderar du valda data i alla behållare. Välj en enskild behållare under Ctrl+G → Historik.
+
+Statusfältet visar den totala cachestorleken för alla behållare. Dubbelklicka på storleken för att bara tömma
+den aktiva behållarens cache.
+
 I historikinställningarna väljer du hur många besökta sidor och stängda flikar som visas i menyn.
 
-Starta om WebScape när du har ändrat proxyinställningarna.
+Under Historik kan du rensa historik, kakor och sparade formulärdata var för sig. Du kan stänga av
+formulärförslag och automatisk komplettering av adresser och sökningar oberoende av varandra. Lösenord ingår
+inte i förslagen. Om du tar bort kakor kan du behöva logga in på vissa webbplatser igen.
 
 ## PROTOKOLL SOM STÖDS
 HTTP, HTTPS, Gopher, Gopher över TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
@@ -125,6 +219,9 @@ Du kan också dra en bild från sidan till en mapp i Utforskaren.
 ## BOKMÄRKEN
 Ctrl+D lägger till ett bokmärke. Ordna bokmärken i mappar eller importera en säkerhetskopia från Firefox.
 
+Statusfältet visar FAV när sidans fullständiga adress, inklusive protokoll och frågesträng, motsvarar ett
+bokmärke.
+
 **Bokmärken → Lägg till ett flöde som bokmärke**
 
 Välj ett av sidans RSS- eller Atom-flöden. Det öppna flödet läses inte in på nytt när du byter textläge.
@@ -163,7 +260,7 @@ bevaras vid export till XML.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## KOMPILERING
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -183,14 +280,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## SPARADE DATA
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Inställningar
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Domängrupper, webbplatsinställningar och sparade flikar
+  - Behållare · Proxyinställningar
   - Adressfältets historik · Sökhistorik
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Bokmärken
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Webbhistorik
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Webbhistorik
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Nedladdningshistorik
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Webbplatsdata
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Webbplatsdata
   - `FormHistory.dat` — Sparade formulärdata
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Krypterad kopia av sessionskakor
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Krypterad kopia av sessionskakor
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Nätverkslogg
+
+Default → `<id> = 0`
 
 ## LICENS
 WebScape är tillgängligt under [MIT-licensen](../license.txt).

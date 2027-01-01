@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -363,6 +363,14 @@ HRESULT RequestPolicy::LoadDocumentScript(UINT identifier, std::wstring& source)
     return S_OK;
 }
 
+/// Binds download and native request handling before WebView initialization can dispatch callbacks.
+RequestPolicy::RequestPolicy(BrowserContainer& scope) : container(scope) {}
+
+/// Retains the initiating tab's identity even during asynchronous startup and shutdown.
+BrowserContainer& RequestPolicy::Container() const {
+    return container;
+}
+
 /// Attaches resource filtering and the content blocker to the current WebView.
 HRESULT RequestPolicy::Initialize(ICoreWebView2* webView, ICoreWebView2Environment* context, HWND parent,
         const std::wstring& bookmarkAddress) {
@@ -378,6 +386,9 @@ HRESULT RequestPolicy::Initialize(ICoreWebView2* webView, ICoreWebView2Environme
     HRESULT result = webView->QueryInterface(IID_PPV_ARGS(&browser));
     if (SUCCEEDED(result)) {
         contentPolicy = AcquireContentPolicy(webView, context, result);
+        if (SUCCEEDED(result) && contentPolicy->container != &container) {
+            return E_ACCESSDENIED;
+        }
         if (SUCCEEDED(result) && !refreshingBookmark) {
             contentPolicy->RegisterClient(owner);
         }
@@ -419,7 +430,7 @@ void RequestPolicy::SetPage(const std::wstring& address, bool direct, bool redir
         pageAddress.erase(0, wcslen(ViewSourcePrefix));
     }
     pageHost = CanonicalDomain(pageAddress);
-    if (direct || !pageHost.empty() && !GetBrowserSettings().blockThirdParty) {
+    if (direct || !pageHost.empty()) {
         site = RegistrableDomain(pageHost);
         if (site.empty()) {
             site = pageHost;
@@ -540,6 +551,28 @@ const std::wstring& RequestPolicy::GetPage() const {
 /// Returns the current page host used by the request policy.
 const std::wstring& RequestPolicy::GetPageHost() const {
     return pageHost;
+}
+
+/// Carries the initiating gesture only through redirects of the same top-level navigation.
+bool RequestPolicy::AllowsNavigation(const std::wstring& address, bool initiated, bool redirected,
+        UINT64 navigation) {
+    if (!redirected) {
+        if (initiated) {
+            userNavigation = navigation;
+        } else {
+            userNavigation = 0;
+        }
+    }
+    return GetNavigationHost(address).empty()
+        || AllowsLink(address, navigation && navigation == userNavigation);
+}
+
+/// Applies the navigation preference without relaxing resource filtering.
+bool RequestPolicy::AllowsLink(const std::wstring& address, bool initiated) const {
+    if (initiated && !GetBrowserSettings().blockUserNavigation && !CanonicalDomain(address).empty()) {
+        return true;
+    }
+    return Allows(address);
 }
 
 /// Checks whether the request policy permits the target.
@@ -768,7 +801,7 @@ HRESULT STDMETHODCALLTYPE RequestPolicy::Invoke(ICoreWebView2*,
             try {
                 HWND target = nativeBookmark.empty() ? owner : nullptr;
                 const std::wstring& url = nativeBookmark.empty() ? page : nativeBookmark;
-                gopher = std::make_shared<GopherClient>(url, target);
+                gopher = std::make_shared<GopherClient>(url, target, Container());
                 result = GopherClient::Show(gopher, environment.Get(), arguments, target, source,
                     nativeResponse);
             } catch (const winrt::hresult_error& error) {

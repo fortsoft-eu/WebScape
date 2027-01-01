@@ -21,11 +21,24 @@ på en server og hente filer. WebScape viser også RSS- og Atom-feeds.
 - Ctrl+T — Nyt faneblad
 - Ctrl+W — Luk faneblad
 - Ctrl+Shift+T — Genåbn lukket faneblad
+- Ctrl+N — Nyt vindue
+- Alt+Left — Tilbage
+- Alt+Right — Fremad
 - Alt+Up — Et niveau op
+- Ctrl+Alt+Up — Et niveau op (Nyt faneblad)
 - F5 / Ctrl+R — Genindlæs
-- Ctrl+F5 — Gennemtving genindlæsning
+- Ctrl+F5 / Ctrl+Shift+R — Gennemtving genindlæsning
+- Esc — Stop
+- Alt+Home — Hjem
+- Ctrl+U — Kildekode
+- Ctrl+0 — Faktisk størrelse
+- F11 — Fuld skærm
+- F12 — Udviklerværktøjer
 - Ctrl+F — Find
+- F3 — Find næste
+- Shift+F3 — Find forrige
 - Ctrl+D — Bogmærk dette faneblad
+- Ctrl+Shift+D — Bogmærk alle faneblade
 - Ctrl+Shift+B — Håndter bogmærker
 - Ctrl+Shift+H — Vis al historik
 - Ctrl+Shift+Del — Ryd data
@@ -43,8 +56,16 @@ Skriv en adresse til venstre, og tryk på Enter. Uden et skema bestemmer den ang
 porten mangler eller er ukendt, bruges HTTPS. Tidligere indtastninger findes i rullemenuerne. Tryk på Esc for
 at gendanne den aktuelle adresse. Hvis listen er åben, lukker det første tryk på Esc den.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Vælg en søgemaskine under Valgmuligheder → Vælg søgemaskine. Valget gemmes. Skriv i feltet til højre, og tryk
 på Enter for at åbne resultaterne i et nyt faneblad.
+
+Hvis det aktive faneblad er tomt, bruger WebScape det til søgeresultater og bogmærker.
 
 Når siden er indlæst, gemmes den endelige adresse efter eventuelle omdirigeringer i historikken.
 
@@ -52,7 +73,22 @@ Når siden er indlæst, gemmes den endelige adresse efter eventuelle omdirigerin
 Ctrl+T åbner et faneblad, Ctrl+W lukker det, og Ctrl+Shift+T genåbner det senest lukkede faneblad. Ctrl+klik
 åbner et link i et nyt faneblad.
 
+Træk et faneblad til venstre eller højre for at flytte det. Et klik med midterknappen lukker det. I
+indstillingerne kan du også vælge at lukke med dobbeltklik.
+
 Højreklik på et faneblad for at kopiere sidens titel eller adresse.
+
+## BEHOLDER
+**Fil → Ny beholder → Tilføj ny beholder…**
+
+Ctrl+T åbner et faneblad i Default. Links åbnes i samme beholder. Højreklik på et link for at vælge en
+anden. Hver beholder har egne login, webstedsdata, historik og proxyindstillinger. Bogmærker og regler for
+netværksbeskyttelse er fælles. Dobbeltklik på navnet i statuslinjen for at ændre proxyen. Default vises ikke
+der.
+
+Ctrl+Shift+T genåbner det senest lukkede faneblad i den aktuelle container.
+
+**Åbn link i et nyt faneblad i en beholder** → [Beholder]
 
 ## VIS
 **Vis → Vis kun som tekst**
@@ -62,18 +98,61 @@ formularer, der ikke kræver JavaScript. Lyden er slået fra. I teksttilstand vi
 
 Ctrl+M slår lyden fra eller til på det aktive faneblad. MUT viser, at lyden er slået fra.
 
+Zoomniveauet gemmes for det aktuelle domæne. Underdomæner bruger det samme niveau, medmindre du vælger et
+andet for dem.
+
+Vis → Sidestil
+Browseren husker den valgte stil for sider på samme domæne med samme udvalg af stilarter. Deaktivering af
+stilarter er midlertidig.
+
 **SKÆRMBILLEDER**
 
 Brug menuen Funktioner til at tage et billede af det synlige område (Ctrl+Shift+S), hele siden eller hele
 browservinduet. Vælg format og placering i Windows-dialogen.
 
+## REDIGER
+Ctrl+F søger på siden, og F3 går til næste resultat.
+Forskel på store og små bogstaver · Kun hele ord · Regulært udtryk
+
 ## NETVÆRK OG INDSTILLINGER
 Statuslinjen viser indlæsning og linkets adresse under markøren. Netværksloggen viser blokerede anmodninger. I
-netværksundtagelser kan du tillade domæner for det aktuelle websted. Føj webstedernes domæner til samme gruppe
-for at tillade forbindelser mellem dem.
+netværksundtagelser kan du tillade domæner for det aktuelle websted.
+
+Du kan følge links og åbne søgeresultater på andre websteder uden at tilføje en undtagelse. Sidens egne
+anmodninger til andre domæner blokeres stadig. Markér denne indstilling for også at blokere de links, du
+følger.
+
+**Ctrl+G → Generelt → Bloker også brugerstyret navigation til andre domæner**
+
+**Funktioner → Netværksundtagelser**
+
+- Blokerede anmodninger → Tillad udvalgte domæner
+- Tilladte domæner → Tilføj `*` · Redigér (F2) · Fjern undtagelsen
+
+En stjerne (`*`) giver det aktuelle websted adgang til alle domæner, også i baggrunden. Tillad kun de
+nødvendige domæner for at begrænse adgangen. Tryk på F2 for at redigere den valgte undtagelse.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Domænegrupper**
+
+Tilføj → example.org, example.net
+
+Domæner i samme gruppe kan hente indhold fra hinanden. Med `*` kan hvert angivet websted hente indhold fra
+alle domæner. Angiv mindst ét domænenavn.
+
+Valgmuligheder → Aktivér JavaScript · Tillad cookies
 
 - Fil → Arbejd offline
 - Funktioner → Opdater filterlister nu
+
+**Funktioner → Netværkslog**
+
+- F9 — Sæt på pause · Alt+F7 — Genindlæs fra starten · F7 — Genindlæs slutningen af loggen
+- Ctrl+Shift+L — Tekstombrydning · Ctrl+M — Kopiér filsti
+- Ctrl+Shift+T — Altid øverst · Ctrl+U — Åbn med
+- Ctrl+J — Kopiér filnavn · Ctrl+K — Kopiér mappesti
 
 ## INDSTILLINGER
 Ctrl+G åbner indstillingerne. Under Generelt kan du vise det aktive faneblads titel med fed skrift og bruge
@@ -83,9 +162,25 @@ Windows’ udskriftsdialog i stedet for en forhåndsvisning.
 
 En fyldt boks arver indstilling fra moders domæne eller standard.
 
+Genstart WebScape, når du har ændret proxyindstillingerne.
+
+## HISTORIK
+- Ctrl+Shift+H — Vis al historik
+- Ctrl+Shift+Del — Ryd data
+- Ctrl+Shift+T — Genåbn lukket faneblad
+- Historik → Senest lukkede faneblade → Gendan alle faneblade
+
+Med Ctrl+Shift+Del sletter du de valgte data i alle beholdere. Vælg en enkelt beholder under Ctrl+G →
+Historik.
+
+Statuslinjen viser den samlede cachestørrelse for alle beholdere. Dobbeltklik på størrelsen for kun at rydde
+den aktive beholders cache.
+
 I indstillingerne for historik kan du vælge, hvor mange besøgte sider og lukkede faneblade der vises i menuen.
 
-Genstart WebScape, når du har ændret proxyindstillingerne.
+Under Historik kan du slette historik, cookies og gemte formulardata hver for sig. Du kan slå formularforslag
+og automatisk fuldførelse af adresser og søgninger fra uafhængigt af hinanden. Forslagene indeholder ikke
+adgangskoder. Når du sletter cookies, skal du muligvis logge ind på nogle websteder igen.
 
 ## UNDERSTØTTEDE PROTOKOLLER
 HTTP, HTTPS, Gopher, Gopher over TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
@@ -125,6 +220,8 @@ Du kan også trække et billede fra siden til en mappe i Stifinder.
 ## BOGMÆRKER
 Ctrl+D tilføjer et bogmærke. Bogmærker kan ordnes i mapper eller importeres fra Firefox.
 
+Statuslinjen viser FAV, når hele sidens adresse inklusive protokol og forespørgsel svarer til et bogmærke.
+
 **Bogmærker → Føj et feed til bogmærker**
 
 Vælg et af sidens RSS- eller Atom-feeds. Skift af teksttilstand genindlæser ikke det åbne feed.
@@ -163,7 +260,7 @@ bevares datoer og besøgstal.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## KOMPILERING
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -183,14 +280,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## GEMTE DATA
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Indstillinger
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Domænegrupper, indstillinger for websteder og gemte faneblade
+  - Beholder · Proxyindstillinger
   - Adresselinjens historik · Søgehistorik
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Bogmærker
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Browserhistorik
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Browserhistorik
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Downloadhistorik
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Webstedsdata
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Webstedsdata
   - `FormHistory.dat` — Gemte formulardata
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Krypteret kopi af sessionscookies
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Krypteret kopi af sessionscookies
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Netværkslog
+
+Default → `<id> = 0`
 
 ## LICENS
 WebScape er tilgængeligt under [MIT-licensen](../license.txt).

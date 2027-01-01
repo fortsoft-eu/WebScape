@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -54,6 +54,8 @@ private:
     void ToggleCopy(DWORD flag) const;
     void UpdateMenu() const;
     void UpdateStatus() const;
+    void CopySelection();
+    void ClearCopyNotice();
     void SetPaused(bool value);
     void Reload(bool fromStart);
     void TruncateLog();
@@ -78,6 +80,7 @@ private:
     bool paused = false;
     bool beginning = false;
     bool wrap = false;
+    ULONGLONG copyNoticeExpires = 0;
     UINT clicks = 0;
     DWORD doubleTime = 0;
     POINT doublePoint = {};

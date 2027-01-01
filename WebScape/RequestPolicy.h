@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -44,8 +44,10 @@ class RequestPolicy final
         ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler> {
 
 public:
+    explicit RequestPolicy(BrowserContainer& scope);
     HRESULT Initialize(ICoreWebView2* browser, ICoreWebView2Environment* environment, HWND owner,
         const std::wstring& bookmarkAddress = {});
+    BrowserContainer& Container() const;
     void StopGopher();
     std::shared_ptr<GopherClient> CurrentGopher() const;
     bool NextGopherProgress(GopherProgress& update) const;
@@ -65,6 +67,8 @@ public:
     const std::wstring& GetSite() const;
     const std::wstring& GetPage() const;
     const std::wstring& GetPageHost() const;
+    bool AllowsNavigation(const std::wstring& address, bool initiated, bool redirected, UINT64 navigation);
+    bool AllowsLink(const std::wstring& address, bool initiated) const;
     bool Allows(const std::wstring& address) const;
     static bool Allows(const std::wstring& address, const std::wstring& site, const std::wstring& pageHost);
     bool IsBusy() const;
@@ -104,6 +108,7 @@ private:
     NativePageResponse nativeResponse;
     int pending = 0;
     UINT_PTR revision = 0;
+    UINT64 userNavigation = 0;
     bool ready = false;
     bool refreshingBookmark = false;
     bool viewSource = false;
@@ -122,6 +127,7 @@ private:
     UINT64 scriptGeneration = 0;
     Microsoft::WRL::ComPtr<ICoreWebView2_22> browser;
     Microsoft::WRL::ComPtr<ICoreWebView2Environment> environment;
+    BrowserContainer& container;
     Microsoft::WRL::ComPtr<ContentPolicy> contentPolicy;
     Microsoft::WRL::ComPtr<ResponseFilter> responses;
     EventRegistrationToken requestToken{};

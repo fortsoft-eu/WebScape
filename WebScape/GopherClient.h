@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -84,6 +84,7 @@ struct NativePageResponse {
     PageContent content = PageContent::Unknown;
 };
 
+struct BrowserContainer;
 struct FtpSession;
 struct FtpCredentials;
 
@@ -92,7 +93,7 @@ class GopherClient {
 public:
     static constexpr wchar_t TextStyle[] = L"body{font:10pt/105% monospace}pre{font:inherit}";
 
-    GopherClient(const std::wstring& address, HWND owner);
+    GopherClient(const std::wstring& address, HWND owner, BrowserContainer& container);
     static void CloseFtpSessions();
     static HRESULT Register(ICoreWebView2EnvironmentOptions* options);
     static int MenuIcon(char type, std::string_view selector);
@@ -113,8 +114,8 @@ public:
     PageContent GetPageContent() const;
     const wchar_t* Transport() const;
     std::wstring_view Endpoint() const;
-    static NativePageResponse CachedPage(const std::wstring& url);
-    static void ClearPageCache();
+    static NativePageResponse CachedPage(const std::wstring& url, const std::wstring& id);
+    static void ClearPageCache(const std::wstring& id);
     void CachePage(const std::wstring& url) const;
     static HRESULT Show(const std::shared_ptr<GopherClient>& client, ICoreWebView2Environment* environment,
         ICoreWebView2WebResourceRequestedEventArgs* arguments, HWND owner, bool source,
@@ -200,6 +201,7 @@ private:
     std::shared_ptr<FtpSession> ftpSession;
     std::shared_ptr<const FtpCredentials> ftpLogin;
     std::wstring address;
+    std::wstring containerId;
     std::wstring serverAddress;
     std::wstring serverKey;
     std::wstring serverStatus;

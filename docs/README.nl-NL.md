@@ -21,11 +21,24 @@ op externe servers bladeren en bestanden downloaden. WebScape toont ook RSS- en 
 - Ctrl+T — Nieuw tabblad
 - Ctrl+W — Tabblad sluiten
 - Ctrl+Shift+T — Gesloten tabblad heropenen
+- Ctrl+N — Nieuw venster
+- Alt+Left — Terug
+- Alt+Right — Vooruit
 - Alt+Up — Eén niveau omhoog
+- Ctrl+Alt+Up — Eén niveau omhoog (Nieuw tabblad)
 - F5 / Ctrl+R — Vernieuwen
-- Ctrl+F5 — Opnieuw laden forceren
+- Ctrl+F5 / Ctrl+Shift+R — Opnieuw laden forceren
+- Esc — Stoppen
+- Alt+Home — Startpagina
+- Ctrl+U — Broncode
+- Ctrl+0 — Werkelijke grootte
+- F11 — Volledig scherm
+- F12 — Ontwikkelhulpmiddelen
 - Ctrl+F — Zoeken
+- F3 — Volgende zoeken
+- Shift+F3 — Vorige zoeken
 - Ctrl+D — Bladwijzer voor huidige tabblad maken
+- Ctrl+Shift+D — Bladwijzer voor alle tabbladen maken
 - Ctrl+Shift+B — Bladwijzers beheren
 - Ctrl+Shift+H — Alle geschiedenis tonen
 - Ctrl+Shift+Del — Gegevens wissen
@@ -44,8 +57,16 @@ poort. Bij een ontbrekende of onbekende poort gebruikt de browser HTTPS. Eerdere
 vervolgkeuzelijsten. Met Esc herstelt u het huidige adres. Als de lijst open is, sluit u deze door eenmaal op
 Esc te drukken.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Kies een zoekmachine via Opties → Zoekmachine kiezen. Uw keuze wordt opgeslagen. Typ de zoekopdracht rechts en
 druk op Enter om de resultaten in een nieuw tabblad te openen.
+
+Als het actieve tabblad leeg is, gebruikt WebScape het voor zoekresultaten en bladwijzers.
 
 Na het laden van de pagina wordt het uiteindelijke adres na eventuele omleidingen in de geschiedenis
 opgeslagen.
@@ -54,7 +75,22 @@ opgeslagen.
 Ctrl+T opent een tabblad, Ctrl+W sluit het en Ctrl+Shift+T opent het laatst gesloten tabblad opnieuw. Houd
 Ctrl ingedrukt terwijl u op een koppeling klikt om deze in een nieuw tabblad te openen.
 
+Sleep een tabblad naar links of rechts om het te verplaatsen. Klik met de middelste muisknop om het te
+sluiten. In de voorkeuren kunt u sluiten met een dubbelklik inschakelen.
+
 Klik met de rechtermuisknop op een tabblad om de titel of het adres van de pagina te kopiëren.
+
+## CONTAINER
+**Bestand → Nieuwe container → Nieuwe container toevoegen…**
+
+Ctrl+T opent een tabblad in Default. Koppelingen blijven in de huidige container. Klik met de
+rechtermuisknop op een koppeling om een andere container te kiezen. Aanmeldingen, websitegegevens,
+geschiedenis en proxyinstellingen zijn gescheiden. Bladwijzers en netwerkbeveiligingsregels zijn gedeeld.
+Dubbelklik op de naam in de statusbalk om de proxy in te stellen. Default wordt daar niet weergegeven.
+
+Ctrl+Shift+T heropent het laatst gesloten tabblad in de huidige container.
+
+**Koppeling openen in nieuw containertabblad** → [Container]
 
 ## BEELD
 **Beeld → Alleen als tekst weergeven**
@@ -65,18 +101,61 @@ afbeeldingen als koppelingen.
 
 Ctrl+M dempt het actieve tabblad of schakelt het geluid weer in. MUT geeft aan dat het geluid is gedempt.
 
+Het zoomniveau wordt opgeslagen voor het huidige domein. Subdomeinen gebruiken hetzelfde niveau, tenzij u er
+een ander niveau voor instelt.
+
+Beeld → Paginastijl
+De browser onthoudt de gekozen stijl voor pagina’s op hetzelfde domein met dezelfde stijlen. Het uitschakelen
+van stijlen is tijdelijk.
+
 **SCHERMAFBEELDINGEN**
 
 Gebruik het menu Extra om het zichtbare gebied (Ctrl+Shift+S), de volledige pagina of het hele browservenster
 vast te leggen. Kies de indeling en locatie in het Windows-dialoogvenster.
 
+## BEWERKEN
+Ctrl+F zoekt op de pagina, F3 gaat naar het volgende resultaat.
+Hoofdlettergevoelig · Alleen hele woorden · Reguliere expressie
+
 ## NETWERKBESCHERMING EN VOORKEUREN
 De statusbalk toont de laadvoortgang en het doel van de koppeling onder de aanwijzer. Het netwerklogboek toont
-geblokkeerde verzoeken. In de netwerkuitzonderingen kunt u domeinen voor de huidige website toestaan. Voeg de
-domeinen van de websites aan dezelfde groep toe om verbindingen tussen die websites toe te staan.
+geblokkeerde verzoeken. In de netwerkuitzonderingen kunt u domeinen voor de huidige website toestaan.
+
+U kunt koppelingen en zoekresultaten op andere websites openen zonder een uitzondering toe te voegen.
+Verzoeken van de pagina aan andere domeinen blijven geblokkeerd. Vink deze optie aan om ook de koppelingen die
+u volgt te blokkeren.
+
+**Ctrl+G → Algemeen → Ook door de gebruiker gestarte navigatie naar andere domeinen blokkeren**
+
+**Extra → Netwerkuitzonderingen**
+
+- Verbod op verzoeken → Toelaten van geselecteerde domeinen
+- Toegestane domeinen → Voeg toe `*` · Bewerken (F2) · Verwijder uitzondering
+
+Met een sterretje (`*`) mag de huidige website elk domein benaderen, ook op de achtergrond. Sta alleen de
+benodigde domeinen toe om de toegang te beperken. Druk op F2 om de geselecteerde uitzondering te bewerken.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Domeengroepen**
+
+Voeg toe → example.org, example.net
+
+Domeinen in een groep kunnen inhoud van elkaar laden. Met `*` kan elke vermelde website inhoud van alle
+domeinen laden. Geef ten minste één domeinnaam op.
+
+Opties → JavaScript inschakelen · Cookies toestaan
 
 - Bestand → Offline werken
 - Extra → Filterlijsten nu bijwerken
+
+**Extra → Netwerklogboek**
+
+- F9 — Pauzeren · Alt+F7 — Opnieuw laden vanaf het begin · F7 — Einde van logboek opnieuw laden
+- Ctrl+Shift+L — Automatische terugloop · Ctrl+M — Bestandspad kopiëren
+- Ctrl+Shift+T — Altijd op voorgrond · Ctrl+U — Openen met
+- Ctrl+J — Bestandsnaam kopiëren · Ctrl+K — Mappad kopiëren
 
 ## VOORKEUREN
 Ctrl+G opent de voorkeuren. Onder Algemeen kunt u de titel van het actieve tabblad vet weergeven en het
@@ -86,9 +165,26 @@ Windows-afdrukvenster gebruiken in plaats van het afdrukvoorbeeld.
 
 Een ingevuld vak erfde de instelling van het moederdomein of de standaard.
 
+Start WebScape opnieuw nadat u de proxyinstellingen hebt gewijzigd.
+
+## GESCHIEDENIS
+- Ctrl+Shift+H — Alle geschiedenis tonen
+- Ctrl+Shift+Del — Gegevens wissen
+- Ctrl+Shift+T — Gesloten tabblad heropenen
+- Geschiedenis → Onlangs gesloten tabbladen → Alle tabbladen herstellen
+
+Met Ctrl+Shift+Del wist u de geselecteerde gegevens in alle containers. Kies voor één container de gewenste
+container onder Ctrl+G → Geschiedenis.
+
+De statusbalk toont de totale cachegrootte van alle containers. Dubbelklik op de grootte om alleen de cache
+van de actieve container te wissen.
+
 Kies in de instellingen voor geschiedenis hoeveel bezochte pagina’s en gesloten tabbladen het menu toont.
 
-Start WebScape opnieuw nadat u de proxyinstellingen hebt gewijzigd.
+Onder Geschiedenis kunt u de geschiedenis, cookies en opgeslagen formuliergegevens afzonderlijk wissen. U kunt
+formuliersuggesties en het automatisch aanvullen van adressen en zoekopdrachten afzonderlijk uitschakelen.
+Wachtwoorden worden niet voorgesteld. Als u cookies wist, moet u mogelijk opnieuw inloggen op sommige
+websites.
 
 ## ONDERSTEUNDE PROTOCOLLEN
 HTTP, HTTPS, Gopher, Gopher via TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
@@ -131,6 +227,9 @@ U kunt een afbeelding ook van de pagina naar een map in Verkenner slepen.
 Ctrl+D voegt een bladwijzer toe. U kunt bladwijzers in mappen ordenen of uit een Firefox-reservekopie
 importeren.
 
+FAV verschijnt op de statusbalk als het volledige adres van de pagina, inclusief het schema en de query,
+overeenkomt met een bladwijzer.
+
 **Bladwijzers → Feed aan bladwijzers toevoegen**
 
 Kies een van de RSS- of Atom-feeds die de pagina aanbiedt. Bij het wisselen van tekstmodus wordt de geopende
@@ -171,7 +270,7 @@ gekozen interfacetaal. Bij het exporteren naar XML blijven de datums en de aanta
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## COMPILEREN
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -191,14 +290,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## OPGESLAGEN GEGEVENS
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Voorkeuren
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Domeingroepen, site-instellingen en opgeslagen tabbladen
+  - Container · Proxy-instellingen
   - Geschiedenis van de adresbalk · Zoekgeschiedenis
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Bladwijzers
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Browsegeschiedenis
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Browsegeschiedenis
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Downloadgeschiedenis
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Websitegegevens
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Websitegegevens
   - `FormHistory.dat` — Opgeslagen formuliergegevens
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Versleutelde kopie van sessiecookies
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Versleutelde kopie van sessiecookies
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Netwerklogboek
+
+Default → `<id> = 0`
 
 ## LICENTIE
 WebScape is beschikbaar onder de [MIT-licentie](../license.txt).

@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -168,6 +168,13 @@ static constexpr TextId ExtensionColumns[] = {
 
 static_assert(ARRAYSIZE(ExtensionColumns) == ARRAYSIZE(ExtensionControls) + 1);
 
+static bool InitializeProxyPage(HWND page, const ProxySettings& settings);
+static void SetProxyPage(HWND page, const ProxySettings& settings);
+static void RefreshProxyLanguage(HWND proxy);
+static void LayoutProxyPage(HWND proxy);
+static void UpdateProxyControls(HWND page);
+static void ReadProxyPage(HWND proxy, ProxySettings& updated);
+
 /// Skips a native dialog-template string or ordinal resource identifier.
 static const WORD* SkipDialogTemplateString(const WORD* value) {
     if (*value == 0xFFFF) {
@@ -287,7 +294,7 @@ void ClearDataForm::Layout(HWND window) {
 /// Restores the saved checkboxes using the same categories as the History page.
 void ClearDataForm::Initialize(HWND window) const {
     ApplyBrowserWindowIcons(window);
-    SetWindowTextW(window, T(TXT_CLEAR_DATA));
+    SetWindowTextW(window, T(TXT_CLEAR_ALL_CONTAINERS));
     SetDlgItemTextW(window, IDOK, T(TXT_DELETE_DATA));
     SetDlgItemTextW(window, IDCANCEL, T(ClearDataCancel));
     DWORD bit = 1;
@@ -372,8 +379,15 @@ PreferencesForm::~PreferencesForm() {
 }
 
 /// Opens or activates the modeless preferences window for the browser.
-HWND PreferencesForm::Show(HWND owner, HINSTANCE instance) {
+HWND PreferencesForm::Show(HWND owner, HINSTANCE instance, BrowserContainer& scope, bool proxyPage) {
+    if (window && browserWindow != owner && !Close()) {
+        return window;
+    }
     if (window) {
+        SelectContainer(scope);
+        if (proxyPage) {
+            SelectPage(ProxyPage);
+        }
         placement.BringToFront();
         if (pages[GeneralPage] && !registrationPending) {
             CheckBrowserRegistration();
@@ -384,6 +398,9 @@ HWND PreferencesForm::Show(HWND owner, HINSTANCE instance) {
         return window;
     }
     settings = GetBrowserSettings();
+    container = &scope;
+    proxies.clear();
+    static_cast<ProxySettings&>(settings) = scope.proxy;
     original = settings;
     originalXml = GetSettingsStorage().UsesXml();
     browserWindow = owner;
@@ -396,6 +413,9 @@ HWND PreferencesForm::Show(HWND owner, HINSTANCE instance) {
     HeapFree(GetProcessHeap(), 0, definition);
     if (!created || !window) {
         return nullptr;
+    }
+    if (proxyPage) {
+        SelectPage(ProxyPage);
     }
     placement.Show();
     if (pages[GeneralPage]) {
@@ -605,11 +625,14 @@ INT_PTR CALLBACK PreferencesForm::PageProcedure(HWND target, UINT message, WPARA
 
 /// Loads only the controls belonging to the requested page.
 bool PreferencesForm::InitializePage(int index) {
+    if (index == ProxyPage || index == HistoryPage) {
+        RefreshContainers();
+    }
     switch (index) {
         case GeneralPage:
             return InitializeGeneralPage();
         case ProxyPage:
-            return InitializeProxyPage();
+            return InitializeProxyPage(pages[ProxyPage], settings);
         case ExtensionPage:
             return InitializeExtensionsPage();
         case GroupsPage:
@@ -685,6 +708,9 @@ bool PreferencesForm::InitializeGeneralPage() const {
     CheckRadioButton(page, IDC_STORAGE_REGISTRY, IDC_STORAGE_XML,
         GetSettingsStorage().UsesXml() ? IDC_STORAGE_XML : IDC_STORAGE_REGISTRY);
     CheckDlgButton(page, IDC_BLOCK_THIRD_PARTY, settings.blockThirdParty ? BST_CHECKED : BST_UNCHECKED);
+    UINT navigationState = settings.blockUserNavigation ? BST_CHECKED : BST_UNCHECKED;
+    CheckDlgButton(page, IDC_BLOCK_USER_NAVIGATION, navigationState);
+    EnableWindow(GetDlgItem(page, IDC_BLOCK_USER_NAVIGATION), settings.blockThirdParty);
     CheckDlgButton(page, IDC_ENABLE_JAVASCRIPT, settings.javaScript ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(page, IDC_ENABLE_COOKIES, settings.cookies ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(page, IDC_SEND_FETCH_METADATA, settings.sendFetchMetadata ? BST_CHECKED : BST_UNCHECKED);
@@ -704,19 +730,25 @@ bool PreferencesForm::InitializeGeneralPage() const {
 }
 
 /// Restores the selected proxy mode and configures its controls.
-bool PreferencesForm::InitializeProxyPage() {
-    HWND page = pages[ProxyPage];
+static bool InitializeProxyPage(HWND page, const ProxySettings& settings) {
     for (int id : ProxyEdits) {
         if (!InstallBrowserEditHandler(GetDlgItem(page, id))) {
             return false;
         }
     }
-    RefreshProxyLanguage();
+    RefreshProxyLanguage(page);
+    SetProxyPage(page, settings);
+    return true;
+}
+
+/// Displays the chosen container's pending connection settings without reinstalling its edit handlers.
+static void SetProxyPage(HWND page, const ProxySettings& settings) {
     for (int index = 0; index < ARRAYSIZE(ProxyModeControls); ++index) {
         CheckDlgButton(page, ProxyModeControls[index],
             index == static_cast<int>(settings.proxyMode) ? BST_CHECKED : BST_UNCHECKED);
     }
     HWND protocol = GetDlgItem(page, IDC_PROXY_PROTOCOL);
+    SendMessageW(protocol, CB_RESETCONTENT, 0, 0);
     for (const ProxyProtocolInfo& info : ProxyProtocols) {
         LRESULT index = SendMessageW(protocol, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(T(info.title)));
         if (index >= 0) {
@@ -735,8 +767,85 @@ bool PreferencesForm::InitializeProxyPage() {
         SetWindowPos(GetDlgItem(page, ProxyLabels[index]), HWND_BOTTOM, 0, 0, 0, 0,
             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
-    UpdateProxyControls();
+    UpdateProxyControls(page);
+}
+
+/// Synchronizes both container lists, including containers created while Preferences is open.
+void PreferencesForm::RefreshContainers() const {
+    for (int index : { ProxyPage, HistoryPage }) {
+        HWND page = pages[index];
+        if (!page) {
+            continue;
+        }
+        HWND label = GetDlgItem(page, IDC_CONTAINER_LABEL);
+        SetWindowTextW(label, T(TXT_CONTAINER));
+        SetWindowPos(label, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        HWND list = GetDlgItem(page, IDC_CONTAINERS);
+        SendMessageW(list, LB_RESETCONTENT, 0, 0);
+        HDC dc = GetDC(list);
+        HFONT listFont = reinterpret_cast<HFONT>(SendMessageW(list, WM_GETFONT, 0, 0));
+        HGDIOBJ previous = SelectObject(dc, listFont);
+        LONG width = 0;
+        for (BrowserContainer& entry : GetBrowserProfile().containers) {
+            const wchar_t* name = entry.name.c_str();
+            LRESULT row = SendMessageW(list, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(name));
+            if (row < 0) {
+                continue;
+            }
+            SendMessageW(list, LB_SETITEMDATA, row, reinterpret_cast<LPARAM>(&entry));
+            if (&entry == container) {
+                SendMessageW(list, LB_SETCURSEL, row, 0);
+            }
+            SIZE size = {};
+            GetTextExtentPoint32W(dc, name, static_cast<int>(entry.name.size()), &size);
+            width = std::max(width, size.cx);
+        }
+        SelectObject(dc, previous);
+        ReleaseDC(list, dc);
+        int edge = GetUiSystemMetric(SM_CXEDGE, GetSystemDialogDpi(list));
+        SendMessageW(list, LB_SETHORIZONTALEXTENT, width + 2 * edge, 0);
+    }
+}
+
+/// Keeps pending proxy edits for every container until Apply, Save or Cancel.
+bool PreferencesForm::SelectContainer(BrowserContainer& scope) {
+    if (container == &scope) {
+        return true;
+    }
+    BrowserSettings pending = ReadControls();
+    std::wstring error;
+    if (!ValidateBrowserSettings(pending, error)) {
+        RefreshContainers();
+        SelectPage(ProxyPage);
+        MessageBoxW(window, error.c_str(), PRODUCT_NAME, MB_OK | MB_ICONWARNING);
+        return false;
+    }
+    if (container->proxy == static_cast<const ProxySettings&>(pending)) {
+        proxies.erase(container);
+    } else {
+        proxies[container] = pending;
+    }
+    container = &scope;
+    std::map<BrowserContainer*, ProxySettings>::iterator found = proxies.find(container);
+    static_cast<ProxySettings&>(settings) = found == proxies.end() ? scope.proxy : found->second;
+    static_cast<ProxySettings&>(original) = scope.proxy;
+    proxies.erase(container);
+    if (pages[ProxyPage]) {
+        SetProxyPage(pages[ProxyPage], settings);
+    }
+    RefreshContainers();
+    retryDownloadClear = false;
+    UpdateHistoryButtons();
+    BrowsingDataChanged();
+    UpdateActions();
     return true;
+}
+
+/// Exchanges the saved and edited connection settings for both commit and rollback.
+void PreferencesForm::SwapProxies() {
+    for (std::pair<BrowserContainer* const, ProxySettings>& item : proxies) {
+        std::swap(item.first->proxy, item.second);
+    }
 }
 
 /// Reflects a saved menu selection without changing other pending preferences.
@@ -813,7 +922,7 @@ void PreferencesForm::RefreshLanguage() {
         RefreshGeneralLanguage();
     }
     if (pages[ProxyPage]) {
-        RefreshProxyLanguage();
+        RefreshProxyLanguage(pages[ProxyPage]);
     }
     if (pages[ExtensionPage]) {
         RefreshExtensionsLanguage();
@@ -821,6 +930,7 @@ void PreferencesForm::RefreshLanguage() {
     if (pages[GroupsPage]) {
         RefreshGroupsLanguage();
     }
+    RefreshContainers();
     if (pages[HistoryPage]) {
         RefreshHistoryLanguage();
     }
@@ -840,6 +950,7 @@ void PreferencesForm::RefreshWindowLanguage() const {
 void PreferencesForm::RefreshGeneralLanguage() const {
     HWND general = pages[GeneralPage];
     SetDlgItemTextW(general, IDC_BLOCK_THIRD_PARTY, T(TXT_BLOCK_REQUESTS_TO_OTHER_DOMAINS));
+    SetDlgItemTextW(general, IDC_BLOCK_USER_NAVIGATION, T(TXT_BLOCK_USER_NAVIGATION));
     SetDlgItemTextW(general, IDC_ENABLE_JAVASCRIPT, T(TXT_ENABLE_JAVASCRIPT));
     SetDlgItemTextW(general, IDC_ENABLE_COOKIES, T(TXT_ENABLE_COOKIES));
     SetDlgItemTextW(general, IDC_SEND_FETCH_METADATA, T(TXT_SEND_FETCH_METADATA));
@@ -862,8 +973,7 @@ void PreferencesForm::RefreshGeneralLanguage() const {
 }
 
 /// Localizes the proxy configuration controls.
-void PreferencesForm::RefreshProxyLanguage() const {
-    HWND proxy = pages[ProxyPage];
+static void RefreshProxyLanguage(HWND proxy) {
     SetDlgItemTextW(proxy, IDC_PROXY_SYSTEM, T(TXT_USE_WINDOWS_SETTINGS));
     SetDlgItemTextW(proxy, IDC_PROXY_DIRECT, T(TXT_USE_A_DIRECT_CONNECTION));
     SetDlgItemTextW(proxy, IDC_PROXY_MANUAL, T(TXT_MANUAL_CONFIGURATION));
@@ -893,7 +1003,7 @@ void PreferencesForm::RefreshHistoryLanguage() const {
 /// Sizes and positions the tabs, their pages and the action buttons.
 void PreferencesForm::Layout() {
     HFONT layoutFont = reinterpret_cast<HFONT>(SendMessageW(window, WM_GETFONT, 0, 0));
-    SIZE pageSize = InformationDialogUnits(layoutFont, 416, 322);
+    SIZE pageSize = InformationDialogUnits(layoutFont, 416, 334);
     SIZE inset = InformationDialogUnits(layoutFont, 8, 3);
     SIZE gap = InformationDialogUnits(layoutFont, 4, 2);
     SIZE button = {};
@@ -925,6 +1035,7 @@ void PreferencesForm::Layout() {
             MulDiv(layout.units.top, units.cy, 8), MulDiv(layout.units.right, units.cx, 4),
             MulDiv(layout.units.bottom, units.cy, 8), SWP_NOZORDER | SWP_NOACTIVATE);
     }
+    RefreshContainers();
     SIZE footerInset = InformationDialogUnits(layoutFont, 3, 0);
     LONG right = display.right - footerInset.cx;
     LONG top = inset.cy + tabHeight + gap.cy;
@@ -950,12 +1061,15 @@ void PreferencesForm::LayoutPage(int index) const {
         display.bottom - display.top, SWP_NOZORDER | SWP_NOACTIVATE);
     HFONT pageFont = reinterpret_cast<HFONT>(SendMessageW(page, WM_GETFONT, 0, 0));
     SIZE gap = InformationDialogUnits(pageFont, 4, 2);
+    if (index == ProxyPage || index == HistoryPage) {
+        AlignControlBaseline(GetDlgItem(page, IDC_CONTAINER_LABEL), GetDlgItem(page, IDC_CONTAINERS));
+    }
     switch (index) {
         case GeneralPage:
             LayoutGeneralPage();
             break;
         case ProxyPage:
-            LayoutProxyPage();
+            LayoutProxyPage(pages[ProxyPage]);
             break;
         case GroupsPage:
             LayoutGroupsPage();
@@ -1019,10 +1133,11 @@ void PreferencesForm::UpdateHistoryButtons() const {
     if (!window || selectedPage != HistoryPage) {
         return;
     }
-    const BrowserProfile& profile = GetBrowserProfile();
+    const BrowserContainer& profile = *container;
     EnableHistoryButton(IDC_CLEAR_ADDRESS_HISTORY, !profile.addressHistory.empty());
     EnableHistoryButton(IDC_CLEAR_SEARCH_HISTORY, !profile.searchHistory.empty());
-    EnableHistoryButton(IDC_CLEAR_DOWNLOAD_HISTORY, retryDownloadClear || GetDownloadsForm().HasHistory());
+    bool downloads = retryDownloadClear || GetDownloadsForm().HasHistory(profile.id);
+    EnableHistoryButton(IDC_CLEAR_DOWNLOAD_HISTORY, downloads);
 }
 
 /// Re-enables the profile cleanup commands after browsing data changes.
@@ -1085,8 +1200,7 @@ void PreferencesForm::LayoutGeneralPage() const {
 }
 
 /// Aligns the proxy controls against the text baseline of their row.
-void PreferencesForm::LayoutProxyPage() const {
-    HWND proxy = pages[ProxyPage];
+static void LayoutProxyPage(HWND proxy) {
     for (int id : ProxyEdits) {
         UpdateEditMetrics(GetDlgItem(proxy, id));
     }
@@ -1187,8 +1301,7 @@ void PreferencesForm::UpdateSystemFont() {
 }
 
 /// Enables the proxy fields required by the selected mode.
-void PreferencesForm::UpdateProxyControls() const {
-    HWND page = pages[ProxyPage];
+static void UpdateProxyControls(HWND page) {
     bool manual = IsDlgButtonChecked(page, IDC_PROXY_MANUAL) == BST_CHECKED;
     bool automatic = IsDlgButtonChecked(page, IDC_PROXY_AUTOMATIC) == BST_CHECKED;
     bool endpoint = manual && GetControlText(GetDlgItem(page, IDC_PROXY_RULES)).empty();
@@ -1207,7 +1320,7 @@ BrowserSettings PreferencesForm::ReadControls() const {
         ReadGeneralPage(updated);
     }
     if (pages[ProxyPage]) {
-        ReadProxyPage(updated);
+        ReadProxyPage(pages[ProxyPage], updated);
     }
     HWND history = pages[HistoryPage];
     if (history) {
@@ -1230,6 +1343,7 @@ void PreferencesForm::ReadGeneralPage(BrowserSettings& updated) const {
         updated.language = static_cast<AppLanguage>(language);
     }
     updated.blockThirdParty = IsDlgButtonChecked(general, IDC_BLOCK_THIRD_PARTY) == BST_CHECKED;
+    updated.blockUserNavigation = IsDlgButtonChecked(general, IDC_BLOCK_USER_NAVIGATION) == BST_CHECKED;
     updated.javaScript = IsDlgButtonChecked(general, IDC_ENABLE_JAVASCRIPT) == BST_CHECKED;
     updated.cookies = IsDlgButtonChecked(general, IDC_ENABLE_COOKIES) == BST_CHECKED;
     updated.sendFetchMetadata = IsDlgButtonChecked(general, IDC_SEND_FETCH_METADATA) == BST_CHECKED;
@@ -1263,8 +1377,7 @@ void PreferencesForm::ReadGeneralPage(BrowserSettings& updated) const {
 }
 
 /// Reads the proxy options after the page has been opened.
-void PreferencesForm::ReadProxyPage(BrowserSettings& updated) const {
-    HWND proxy = pages[ProxyPage];
+static void ReadProxyPage(HWND proxy, ProxySettings& updated) {
     for (int index = 0; index < ARRAYSIZE(ProxyModeControls); ++index) {
         if (IsDlgButtonChecked(proxy, ProxyModeControls[index]) == BST_CHECKED) {
             updated.proxyMode = static_cast<ProxyMode>(index);
@@ -1292,7 +1405,7 @@ bool PreferencesForm::UsesXml() const {
 
 /// Compares the controls with the last saved settings.
 bool PreferencesForm::HasChanges() const {
-    return UsesXml() != originalXml || ReadControls() != original;
+    return !proxies.empty() || UsesXml() != originalXml || ReadControls() != original;
 }
 
 /// Updates the enabled state of the Save and Apply buttons.
@@ -1306,7 +1419,7 @@ void PreferencesForm::UpdateActions() {
 bool PreferencesForm::Save() {
     BrowserSettings updated = ReadControls();
     bool xml = UsesXml();
-    if (updated == original && xml == originalXml) {
+    if (proxies.empty() && updated == original && xml == originalXml) {
         return true;
     }
     if (!updated.historyMenuLimit || updated.historyMenuLimit > HistoryForm::MenuMaximum) {
@@ -1369,8 +1482,14 @@ bool PreferencesForm::Save() {
             PRODUCT_NAME, MB_OK | MB_ICONERROR);
         return false;
     }
+    SwapProxies();
+    ProxySettings previousProxy = container->proxy;
     GetBrowserSettings() = updated;
+    container->proxy = updated;
+    static_cast<ProxySettings&>(GetBrowserSettings()) = previous;
     if (!SaveBrowserSettings()) {
+        SwapProxies();
+        container->proxy = previousProxy;
         GetBrowserSettings() = previous;
         MessageBoxW(window, T(TXT_PREFERENCES_COULD_NOT_BE_SAVED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
         return false;
@@ -1379,6 +1498,7 @@ bool PreferencesForm::Save() {
             && updated.homePage != GetControlText(GetDlgItem(pages[GeneralPage], IDC_HOME_PAGE))) {
         SetDlgItemTextW(pages[GeneralPage], IDC_HOME_PAGE, updated.homePage.c_str());
     }
+    proxies.clear();
     settings = updated;
     original = updated;
     originalXml = xml;
@@ -1407,11 +1527,20 @@ static void ShowRegistrationResult(HWND owner, const wchar_t* message, bool erro
     dialog.dwFlags = TDF_POSITION_RELATIVE_TO_WINDOW | TDF_ALLOW_DIALOG_CANCELLATION | TDF_SIZE_TO_CONTENT;
     dialog.dwCommonButtons = TDCBF_OK_BUTTON;
     dialog.pszWindowTitle = PRODUCT_NAME;
-    dialog.pszMainIcon = error ? TD_ERROR_ICON : TD_INFORMATION_ICON;
+    if (error) {
+        dialog.pszMainIcon = TD_ERROR_ICON;
+    } else {
+        dialog.pszMainIcon = TD_INFORMATION_ICON;
+    }
     dialog.pszContent = message;
     dialog.pfCallback = RegistrationDialogProc;
     if (FAILED(TaskDialogIndirect(&dialog, nullptr, nullptr, nullptr))) {
-        UINT icon = error ? MB_ICONERROR : MB_ICONINFORMATION;
+        UINT icon;
+        if (error) {
+            icon = MB_ICONERROR;
+        } else {
+            icon = MB_ICONINFORMATION;
+        }
         MessageBoxW(owner, message, PRODUCT_NAME, MB_OK | MB_SETFOREGROUND | icon);
     }
 }
@@ -1425,9 +1554,11 @@ void PreferencesForm::ReportBrowserRegistrationError(DWORD error) const {
     error &= ~BrowserRegistrationRollbackFailed;
     std::wstring message = caption;
     PWSTR detail = nullptr;
+    constexpr DWORD flags = FORMAT_MESSAGE_ALLOCATE_BUFFER
+        | FORMAT_MESSAGE_FROM_SYSTEM
+        | FORMAT_MESSAGE_IGNORE_INSERTS;
     BOOL formatted = error != ERROR_NO_ASSOCIATION
-        && FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM
-            | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, error, 0, reinterpret_cast<PWSTR>(&detail), 0, nullptr);
+        && FormatMessageW(flags, nullptr, error, 0, reinterpret_cast<PWSTR>(&detail), 0, nullptr);
     if (formatted) {
         message += L"\n\n";
         message += detail;
@@ -1495,9 +1626,14 @@ void PreferencesForm::CheckBrowserRegistration() {
 DWORD PreferencesForm::RefreshBrowserRegistration() const {
     std::wstring iconLibrary;
     HRESULT iconResult = GetApplicationIconLibraryPath(GetModuleHandleW(nullptr), iconLibrary);
-    DWORD result = SUCCEEDED(iconResult) ? BrowserRegistrationStatus(iconLibrary) : HRESULT_CODE(iconResult);
-    EnableWindow(GetDlgItem(pages[GeneralPage], IDC_REGISTER_BROWSER),
-        result != ERROR_SUCCESS && result != ERROR_NOT_SUPPORTED);
+    DWORD result;
+    if (SUCCEEDED(iconResult)) {
+        result = BrowserRegistrationStatus(iconLibrary);
+    } else {
+        result = HRESULT_CODE(iconResult);
+    }
+    BOOL enabled = result != ERROR_SUCCESS && result != ERROR_NOT_SUPPORTED;
+    EnableWindow(GetDlgItem(pages[GeneralPage], IDC_REGISTER_BROWSER), enabled);
     return result;
 }
 
@@ -1598,6 +1734,15 @@ void PreferencesForm::FinishBrowserRegistration() {
 bool PreferencesForm::HandleCommand(WPARAM command) {
     UINT control = LOWORD(command);
     UINT notification = HIWORD(command);
+    if (control == IDC_CONTAINERS && notification == LBN_SELCHANGE && selectedPage >= 0) {
+        HWND list = GetDlgItem(pages[selectedPage], control);
+        LRESULT row = SendMessageW(list, LB_GETCURSEL, 0, 0);
+        LRESULT data = SendMessageW(list, LB_GETITEMDATA, row, 0);
+        if (data && data != LB_ERR) {
+            SelectContainer(*reinterpret_cast<BrowserContainer*>(data));
+        }
+        return true;
+    }
     if (notification == CBN_DROPDOWN && (control == IDC_INTERFACE_LANGUAGE || control == IDC_SEARCH_ENGINE)) {
         UpdateComboBoxDropDownSize(GetDlgItem(pages[GeneralPage], control));
         return true;
@@ -1629,6 +1774,12 @@ bool PreferencesForm::HandleCommand(WPARAM command) {
         SendMessageW(browserWindow, WM_COMMAND, control, 0);
         return true;
     }
+    if (control == IDC_BLOCK_THIRD_PARTY && notification == BN_CLICKED) {
+        HWND general = pages[GeneralPage];
+        EnableWindow(GetDlgItem(general, IDC_BLOCK_USER_NAVIGATION),
+            IsDlgButtonChecked(general, IDC_BLOCK_THIRD_PARTY) == BST_CHECKED);
+        return true;
+    }
     if (control == IDC_REGISTER_BROWSER && notification == BN_CLICKED) {
         StartBrowserRegistration();
         return true;
@@ -1649,7 +1800,7 @@ bool PreferencesForm::HandleCommand(WPARAM command) {
     if (control >= IDC_PROXY_SYSTEM && control <= IDC_PROXY_AUTOMATIC && notification == BN_CLICKED
             || control == IDC_PROXY_AUTO_DETECT && notification == BN_CLICKED
             || control == IDC_PROXY_RULES && notification == EN_CHANGE) {
-        UpdateProxyControls();
+        UpdateProxyControls(pages[ProxyPage]);
         return true;
     }
     return HandleExtensionCommand(command) || HandleGroupCommand(command);
@@ -2335,8 +2486,8 @@ void PreferencesForm::AddGroupDomain() {
     if (selectedGroup < 0) {
         return;
     }
-    std::wstring domain = CanonicalDomain(GetControlText(GetDlgItem(page, IDC_GROUP_DOMAIN)));
-    if (domain.empty() || RegistrableDomain(domain).empty()) {
+    std::wstring domain = CanonicalGroupDomain(GetControlText(GetDlgItem(page, IDC_GROUP_DOMAIN)));
+    if (domain.empty()) {
         MessageBoxW(page, T(TXT_ENTER_A_VALID_DOMAIN), PRODUCT_NAME, MB_OK | MB_ICONWARNING);
         return;
     }
@@ -2406,7 +2557,7 @@ bool PreferencesForm::HandleGroupCommand(WPARAM command) {
 /// Validates the staged names and member domains before saving.
 bool PreferencesForm::ValidateGroups() {
     for (int index = 0; index < static_cast<int>(settings.domainGroups.size()); ++index) {
-        if (settings.domainGroups[index].domains.empty()) {
+        if (!HasGroupSource(settings.domainGroups[index])) {
             SelectPage(GroupsPage);
             SendMessageW(groupNames, LB_SETCURSEL, index, 0);
             SelectGroup(index);
@@ -2414,4 +2565,118 @@ bool PreferencesForm::ValidateGroups() {
         }
     }
     return true;
+}
+
+/// Returns the container selected on the proxy and history pages.
+BrowserContainer& PreferencesForm::Target() const {
+    return *container;
+}
+
+/// Opens the name and connection dialog with the browser's current default connection settings.
+BrowserContainer* ContainerForm::Show(HWND owner, HINSTANCE instance) {
+    DLGTEMPLATE* definition = LoadSystemDialogTemplate(instance, IDD_CONTAINER, owner);
+    if (!definition) {
+        MessageBoxW(owner, T(TXT_THE_PREFERENCES_EDITOR_COULD_NOT_BE_INITIALIZED),
+            PRODUCT_NAME, MB_OK | MB_ICONERROR);
+        return nullptr;
+    }
+    INT_PTR result = DialogBoxIndirectParamW(instance, definition, owner, DialogProc,
+        reinterpret_cast<LPARAM>(this));
+    HeapFree(GetProcessHeap(), 0, definition);
+    if (result == -1) {
+        MessageBoxW(owner, T(TXT_THE_PREFERENCES_EDITOR_COULD_NOT_BE_INITIALIZED),
+            PRODUCT_NAME, MB_OK | MB_ICONERROR);
+    }
+    return created;
+}
+
+/// Trims only the edges, retaining the user's spacing within the container name.
+std::wstring ContainerForm::Name(HWND window) const {
+    std::wstring name = GetControlText(GetDlgItem(window, IDC_CONTAINER_NAME));
+    size_t first = name.find_first_not_of(L" \t\r\n");
+    if (first == std::wstring::npos || name.find_first_of(L"\t\r\n") != std::wstring::npos) {
+        return {};
+    }
+    return name.substr(first, name.find_last_not_of(L" \t\r\n") - first + 1);
+}
+
+/// Prevents empty and indistinguishable names in the container list.
+void ContainerForm::UpdateName(HWND window) const {
+    std::wstring name = Name(window);
+    bool available = !name.empty();
+    for (const BrowserContainer& entry : GetBrowserProfile().containers) {
+        if (!_wcsicmp(entry.name.c_str(), name.c_str())) {
+            available = false;
+            break;
+        }
+    }
+    EnableWindow(GetDlgItem(window, IDOK), available);
+}
+
+/// Validates the selected route and saves the identity before creating a tab.
+bool ContainerForm::Accept(HWND window) {
+    if (!IsWindowEnabled(GetDlgItem(window, IDOK))) {
+        return false;
+    }
+    BrowserSettings settings = GetBrowserSettings();
+    ReadProxyPage(window, settings);
+    std::wstring error;
+    if (!ValidateBrowserSettings(settings, error)) {
+        MessageBoxW(window, error.c_str(), PRODUCT_NAME, MB_OK | MB_ICONWARNING);
+        return false;
+    }
+    created = GetBrowserProfile().AddContainer(Name(window), settings);
+    if (!created) {
+        MessageBoxW(window, T(TXT_PREFERENCES_COULD_NOT_BE_SAVED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
+    }
+    return created != nullptr;
+}
+
+/// Uses the same proxy controls and native text alignment as the Preferences connection page.
+INT_PTR CALLBACK ContainerForm::DialogProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
+    ContainerForm* form = reinterpret_cast<ContainerForm*>(GetWindowLongPtrW(window, DWLP_USER));
+    if (message == WM_INITDIALOG) {
+        form = reinterpret_cast<ContainerForm*>(lParam);
+        SetWindowLongPtrW(window, DWLP_USER, lParam);
+        SetWindowTextW(window, T(TXT_NEW_CONTAINER));
+        SetDlgItemTextW(window, IDC_CONTAINER_LABEL, T(TXT_NAME));
+        SetDlgItemTextW(window, IDOK, T(TXT_OK));
+        SetDlgItemTextW(window, IDCANCEL, T(TXT_CANCEL));
+        HWND name = GetDlgItem(window, IDC_CONTAINER_NAME);
+        SetWindowPos(GetDlgItem(window, IDC_CONTAINER_LABEL), HWND_BOTTOM, 0, 0, 0, 0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        SendMessageW(name, EM_SETLIMITTEXT, 128, 0);
+        if (!InstallBrowserEditHandler(name) || !InitializeProxyPage(window, GetBrowserSettings())) {
+            EndDialog(window, -1);
+            return TRUE;
+        }
+        form->UpdateName(window);
+    } else if (!form) {
+        return FALSE;
+    }
+    if (message == WM_INITDIALOG
+            || message == WM_DPICHANGED
+            || message == WM_THEMECHANGED
+            || message == WM_SETTINGCHANGE) {
+        HWND name = GetDlgItem(window, IDC_CONTAINER_NAME);
+        UpdateEditMetrics(name);
+        AlignSettingsControl(name, GetDlgItem(window, IDC_CONTAINER_LABEL));
+        LayoutProxyPage(window);
+        return message == WM_INITDIALOG;
+    }
+    if (message == WM_COMMAND) {
+        int control = LOWORD(wParam);
+        if (control == IDCANCEL || control == IDOK && form->Accept(window)) {
+            EndDialog(window, control);
+        } else if (control == IDC_CONTAINER_NAME && HIWORD(wParam) == EN_CHANGE) {
+            form->UpdateName(window);
+        } else if (control == IDC_PROXY_PROTOCOL && HIWORD(wParam) == CBN_DROPDOWN) {
+            UpdateComboBoxDropDownSize(GetDlgItem(window, control));
+        } else if (HIWORD(wParam) == BN_CLICKED
+                || control == IDC_PROXY_RULES && HIWORD(wParam) == EN_CHANGE) {
+            UpdateProxyControls(window);
+        }
+        return TRUE;
+    }
+    return FALSE;
 }

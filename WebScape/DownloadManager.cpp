@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -477,8 +477,8 @@ HRESULT DownloadManager::QueuePrompt(const DownloadRequest& request) {
 }
 
 /// Checks the request policy before starting a native download.
-HRESULT DownloadManager::QueueGopher(const std::wstring& address, bool fromAddress) {
-    if (!policy || !policy->Allows(address)) {
+HRESULT DownloadManager::QueueGopher(const std::wstring& address, bool fromAddress, bool initiated) {
+    if (!policy || !policy->AllowsLink(address, initiated)) {
         return E_ACCESSDENIED;
     }
     bool restored = !restoredAddress.empty() && restoredAddress == address;
@@ -500,10 +500,11 @@ HRESULT DownloadManager::QueueGopher(const std::wstring& address, bool fromAddre
         return HRESULT_FROM_WIN32(ERROR_NETWORK_UNREACHABLE);
     }
     DownloadRequest request;
+    request.containerId = policy->Container().id;
     request.source.address = address;
     request.checkHistory = restored;
     request.fromAddress = fromAddress;
-    request.transfer = std::make_shared<GopherClient>(address, owner);
+    request.transfer = std::make_shared<GopherClient>(address, owner, policy->Container());
     GopherClient::BeginDownload(request.transfer, owner);
     return QueuePrompt(request);
 }
@@ -546,6 +547,7 @@ HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*,
         return result;
     }
     DownloadRequest request;
+    request.containerId = policy->Container().id;
     request.checkHistory = restored;
     request.fromAddress = fromAddress;
     request.source.address = address;
@@ -683,6 +685,7 @@ HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*, IUnknown*) {
 HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*,
     ICoreWebView2SaveAsUIShowingEventArgs* arguments) {
     DownloadRequest request;
+    request.containerId = policy->Container().id;
     request.page = arguments;
     request.source.address = policy->GetPage();
     HRESULT result = arguments->GetDeferral(&request.deferral);
@@ -754,7 +757,12 @@ HRESULT DownloadManager::ChoosePagePath(ICoreWebView2SaveAsUIShowingEventArgs* a
     std::wstring path;
     COREWEBVIEW2_SAVE_AS_KIND kind = COREWEBVIEW2_SAVE_AS_KIND_DEFAULT;
     if (SUCCEEDED(result)) {
-        const wchar_t* name = suggested && *suggested ? suggested : PRODUCT_NAME;
+        const wchar_t* name;
+        if (suggested && *suggested) {
+            name = suggested;
+        } else {
+            name = PRODUCT_NAME;
+        }
         if (html) {
             UINT fileType = 0;
             result = ChooseFilePath(owner, name, path, {}, &fileType);
@@ -786,6 +794,7 @@ HRESULT DownloadManager::ChoosePagePath(ICoreWebView2SaveAsUIShowingEventArgs* a
 HRESULT DownloadManager::PromptDownload(bool keepPopup, ConnectionStatus* connection) {
     if (active.transfer) {
         DownloadRecord record;
+        record.containerId = active.containerId;
         record.address = active.source.address;
         std::wstring extension = active.extension;
         std::wstring suggested = GopherClient::FileName(record.address, extension);
@@ -814,6 +823,7 @@ HRESULT DownloadManager::PromptDownload(bool keepPopup, ConnectionStatus* connec
     }
     if (!active.stage && !active.source.etag.empty()) {
         DownloadRecord record;
+        record.containerId = active.containerId;
         record.address = active.source.address;
         record.path = path;
         record.total = active.source.size;
@@ -886,7 +896,7 @@ void DownloadManager::DeferPrompts() {
 
 /// Checks the download history associated with this tab.
 bool DownloadManager::HasCompleted(const std::wstring& address) const {
-    return !address.empty() && GetDownloadsForm().HasCompleted(address);
+    return !address.empty() && policy && GetDownloadsForm().HasCompleted(address, policy->Container().id);
 }
 
 /// Distinguishes save requests from notifications that only release a download popup.

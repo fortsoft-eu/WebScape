@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -155,9 +155,10 @@ HRESULT DownloadsForm::AddResumable(const DownloadRecord& record, ConnectionStat
 }
 
 /// Authorizes only the pending HTTP request for this download attempt.
-bool DownloadsForm::AllowsTransfer(const std::wstring& ticket, const std::wstring& address) const {
+bool DownloadsForm::AllowsTransfer(const std::wstring& containerId, const std::wstring& ticket,
+        const std::wstring& address) const {
     for (const ComPtr<DownloadItem>& item : items) {
-        if (item->Matches(ticket)) {
+        if (item->Record().containerId == containerId && item->Matches(ticket)) {
             return item->AllowsTransfer(address);
         }
     }
@@ -165,12 +166,12 @@ bool DownloadsForm::AllowsTransfer(const std::wstring& ticket, const std::wstrin
 }
 
 /// Dispatches a policy-page transfer message to its download.
-void DownloadsForm::ReceiveTransfer(const wchar_t* message) {
+void DownloadsForm::ReceiveTransfer(const std::wstring& containerId, const wchar_t* message) {
     try {
         JsonObject value = JsonObject::Parse(message);
         std::wstring id(value.GetNamedString(L"id"));
         for (const ComPtr<DownloadItem>& item : items) {
-            if (item->Matches(id)) {
+            if (item->Record().containerId == containerId && item->Matches(id)) {
                 item->ReceiveTransfer(std::wstring(value.GetNamedString(L"status")),
                     std::wstring(value.GetNamedString(L"data")));
                 return;
@@ -182,9 +183,11 @@ void DownloadsForm::ReceiveTransfer(const wchar_t* message) {
 }
 
 /// Retains partial files when the browser profile session closes.
-void DownloadsForm::InterruptTransfers() {
+void DownloadsForm::InterruptTransfers(const std::wstring& containerId) {
     for (const ComPtr<DownloadItem>& item : items) {
-        if (item->CanPause() && !item->Record().etag.empty()) {
+        if (item->Record().containerId == containerId
+                && item->CanPause()
+                && !item->Record().etag.empty()) {
             item->InterruptTransfer(COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_SHUTDOWN);
         }
     }
@@ -772,12 +775,12 @@ HRESULT DownloadsForm::OpenFolder(const DownloadRecord& record) {
 }
 
 /// Checks whether the history contains any records that can be removed.
-bool DownloadsForm::HasHistory() {
+bool DownloadsForm::HasHistory(const std::wstring& containerId) {
     if (!Load()) {
         return false;
     }
     for (const ComPtr<DownloadItem>& item : items) {
-        if (item->CanRemove()) {
+        if (item->Record().containerId == containerId && item->CanRemove()) {
             return true;
         }
     }
@@ -785,13 +788,15 @@ bool DownloadsForm::HasHistory() {
 }
 
 /// Looks for a completed download matching the specified address.
-bool DownloadsForm::HasCompleted(const std::wstring& address) {
+bool DownloadsForm::HasCompleted(const std::wstring& address, const std::wstring& containerId) {
     if (!Load()) {
         return false;
     }
     for (const ComPtr<DownloadItem>& item : items) {
         const DownloadRecord& record = item->Record();
-        if (record.address == address && record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED) {
+        if (record.address == address
+                && record.containerId == containerId
+                && record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED) {
             return true;
         }
     }
@@ -799,19 +804,21 @@ bool DownloadsForm::HasCompleted(const std::wstring& address) {
 }
 
 /// Removes eligible history entries while keeping active downloads.
-bool DownloadsForm::ClearHistory() {
-    return Load() && RemoveRecords(true);
+bool DownloadsForm::ClearHistory(const std::wstring& containerId) {
+    return Load() && RemoveRecords(true, containerId);
 }
 
 /// Removes the selected eligible records from download history.
-bool DownloadsForm::RemoveRecords(bool all) {
-    if (all && !Save(true)) {
+bool DownloadsForm::RemoveRecords(bool all, const std::wstring& containerId) {
+    if (all && !Save(true, containerId)) {
         return false;
     }
     int firstRemoved = -1;
     for (int index = static_cast<int>(items.size()) - 1; index >= 0; --index) {
         bool remove = all || ListView_GetItemState(list, index, LVIS_SELECTED) & LVIS_SELECTED;
-        if (remove && items[index]->CanRemove()) {
+        if (remove
+                && items[index]->CanRemove()
+                && (containerId.empty() || items[index]->Record().containerId == containerId)) {
             items[index]->Close();
             items.erase(items.begin() + index);
             if (list) {
@@ -1101,6 +1108,7 @@ bool DownloadsForm::Load() {
             if (!address || !path || address.InnerText().empty() || path.InnerText().empty()) {
                 winrt::throw_hresult(HRESULT_FROM_WIN32(ERROR_INVALID_DATA));
             }
+            record.containerId = element.GetAttribute(L"container");
             record.address = address.InnerText();
             record.path = path.InnerText();
             IXmlNode etag = element.SelectSingleNode(L"./ETag");
@@ -1137,7 +1145,7 @@ void DownloadsForm::AppendText(const XmlDocument& document, const XmlElement& pa
 }
 
 /// Saves the current downloads history to XML.
-bool DownloadsForm::Save(bool clearHistory) {
+bool DownloadsForm::Save(bool clearHistory, const std::wstring& containerId) {
     if (!valid || historyPath.empty()) {
         return false;
     }
@@ -1147,7 +1155,9 @@ bool DownloadsForm::Save(bool clearHistory) {
         root.SetAttribute(L"version", L"1");
         document.AppendChild(root);
         for (const ComPtr<DownloadItem>& item : items) {
-            if (clearHistory && item->CanRemove()) {
+            if (clearHistory
+                    && item->CanRemove()
+                    && (containerId.empty() || item->Record().containerId == containerId)) {
                 continue;
             }
             const DownloadRecord& record = item->Record();
@@ -1157,6 +1167,9 @@ bool DownloadsForm::Save(bool clearHistory) {
             element.SetAttribute(L"total", std::to_wstring(record.total));
             element.SetAttribute(L"state", std::to_wstring(record.state));
             element.SetAttribute(L"reason", std::to_wstring(record.reason));
+            if (!record.containerId.empty()) {
+                element.SetAttribute(L"container", record.containerId);
+            }
             AppendText(document, element, L"Address", record.address);
             AppendText(document, element, L"Path", record.path);
             if (!record.etag.empty()) {
@@ -1214,8 +1227,21 @@ HRESULT DownloadsForm::AddCompleted(const DownloadRecord& record) {
 }
 
 /// Adds an image saved from the page to the download history.
-HRESULT RecordImageDownload(const std::wstring& address, const std::wstring& path, INT64 size) {
+HRESULT RecordImageDownload(ICoreWebView2* browser, const std::wstring& address, const std::wstring& path,
+        INT64 size) {
+    ComPtr<ICoreWebView2_2> view;
+    ComPtr<ICoreWebView2Environment> environment;
+    if (!browser
+            || FAILED(browser->QueryInterface(IID_PPV_ARGS(&view)))
+            || FAILED(view->get_Environment(&environment))) {
+        return E_FAIL;
+    }
+    BrowserContainer* scope = GetBrowserProfile().ForEnvironment(environment.Get());
+    if (!scope) {
+        return E_ACCESSDENIED;
+    }
     DownloadRecord record;
+    record.containerId = scope->id;
     record.address = address;
     record.path = path;
     record.received = size;

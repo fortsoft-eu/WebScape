@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -901,7 +901,7 @@ void ImageSaver::Prompt(ConnectionStatus* connection, const DownloadManager* his
         status = prepared.Publish(path, embedded ? frameAddress : address);
     }
     if (SUCCEEDED(status)) {
-        status = RecordImageDownload(address, path, staged ? streamed : content.size());
+        status = RecordImageDownload(browser.Get(), address, path, staged ? streamed : content.size());
     }
     if (FAILED(status) && status != HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
         wchar_t message[256] = {};

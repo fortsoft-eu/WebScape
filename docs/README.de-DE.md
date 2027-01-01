@@ -21,11 +21,24 @@ entfernte Verzeichnisse durchsuchen und Dateien herunterladen. Auch RSS- und Ato
 - Ctrl+T — Neuer Tab
 - Ctrl+W — Tab schließen
 - Ctrl+Shift+T — Geschlossenen Tab wieder öffnen
+- Ctrl+N — Neues Fenster
+- Alt+Left — Zurück
+- Alt+Right — Vor
 - Alt+Up — Eine Ebene nach oben
+- Ctrl+Alt+Up — Eine Ebene nach oben (Neuer Tab)
 - F5 / Ctrl+R — Neu laden
-- Ctrl+F5 — Neuladen erzwingen
+- Ctrl+F5 / Ctrl+Shift+R — Neuladen erzwingen
+- Esc — Stopp
+- Alt+Home — Startseite
+- Ctrl+U — Quelltext
+- Ctrl+0 — Tatsächliche Größe
+- F11 — Vollbild
+- F12 — Entwicklertools
 - Ctrl+F — Suchen
+- F3 — Weitersuchen
+- Shift+F3 — Rückwärts weitersuchen
 - Ctrl+D — Aktuellen Tab als Lesezeichen hinzufügen
+- Ctrl+Shift+D — Lesezeichen für alle Tabs hinzufügen
 - Ctrl+Shift+B — Lesezeichen verwalten
 - Ctrl+Shift+H — Gesamte Chronik anzeigen
 - Ctrl+Shift+Del — Daten löschen
@@ -44,8 +57,16 @@ Protokoll. Fehlt der Port oder ist er unbekannt, wird HTTPS verwendet. In den Au
 Eingaben. Mit Esc stellen Sie die Adresse der aktuellen Seite wieder her. Ist die Liste geöffnet, schließt der
 erste Druck auf Esc die Liste.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Wählen Sie unter Optionen → Suchmaschine auswählen eine Suchmaschine. Die Auswahl wird gespeichert. Geben Sie
 rechts den Suchbegriff ein und drücken Sie Enter. Die Ergebnisse erscheinen in einem neuen Tab.
+
+Ist der aktive Tab leer, verwendet WebScape ihn für Suchergebnisse und Lesezeichen.
 
 Wenn eine Seite erfolgreich geladen wurde, enthält die Chronik die endgültige Adresse nach möglichen
 Weiterleitungen.
@@ -56,7 +77,22 @@ Doppelklick auf die freie Fläche der Tableiste öffnet ebenfalls einen Tab. Mit
 wechseln Sie zwischen Tabs. Halten Sie beim Anklicken eines Links Ctrl gedrückt, wenn er in einem neuen Tab
 geöffnet werden soll. In den Einstellungen können Sie offene Tabs beim nächsten Start wiederherstellen lassen.
 
+Ziehen Sie einen Tab nach links oder rechts, um ihn zu verschieben. Ein Mittelklick schließt ihn. In den
+Einstellungen können Sie das Schließen per Doppelklick aktivieren.
+
 Klicken Sie mit der rechten Maustaste auf einen Tab, um den Titel oder die Adresse der Seite zu kopieren.
+
+## CONTAINER
+**Datei → Neuer Container → Neuen Container hinzufügen…**
+
+Ctrl+T öffnet einen Tab in Default. Links bleiben im aktuellen Container. Über das Kontextmenü eines Links
+wählen Sie einen anderen Container. Anmeldungen, Website-Daten, Chronik und Proxy-Einstellungen sind
+getrennt. Lesezeichen und Netzwerkschutzregeln gelten für alle Container. Ein Doppelklick auf den Namen in
+der Statusleiste öffnet die Proxy-Einstellungen. Default wird dort nicht angezeigt.
+
+Ctrl+Shift+T öffnet den im aktuellen Container zuletzt geschlossenen Tab erneut.
+
+**Link in neuem Container-Tab öffnen** → [Container]
 
 ## ANSICHT
 **Ansicht → Nur als Text anzeigen**
@@ -67,19 +103,62 @@ Links.
 
 Ctrl+M schaltet den Ton im aktuellen Tab aus oder wieder ein. MUT kennzeichnet einen stummgeschalteten Tab.
 
+Die Zoomstufe wird für die aktuelle Domain gespeichert. Subdomains übernehmen sie, sofern Sie für diese keine
+andere Zoomstufe festlegen.
+
+Ansicht → Webseiten-Stil
+Der Browser merkt sich den gewählten Stil für Seiten derselben Domain mit derselben Stilauswahl. Das
+Abschalten der Stile gilt nur vorübergehend.
+
 **BILDSCHIRMFOTOS**
 
 Im Menü Extras können Sie den sichtbaren Bereich (Ctrl+Shift+S), die gesamte Seite oder das ganze
 Browserfenster aufnehmen. Wählen Sie Format und Speicherort im Windows-Dialog.
 
+## BEARBEITEN
+Die Bearbeitungsbefehle wirken im aktiven Eingabefeld oder auf der Webseite. Ctrl+F sucht auf der Seite, F3
+springt zum nächsten Treffer.
+Groß-/Kleinschreibung beachten · Nur ganze Wörter · Regulärer Ausdruck
+
 ## NETZWERKSCHUTZ UND EINSTELLUNGEN
 Die Statusleiste zeigt den Ladevorgang, die verfügbare IP-Adresse des Servers und das Ziel des Links unter dem
 Mauszeiger. Das Netzwerkprotokoll listet blockierte Anfragen auf. In den Netzwerkausnahmen können Sie für die
-aktuelle Website Domains zulassen oder eine Ausnahme entfernen. Lassen Sie Verbindungen zwischen Websites zu,
-indem Sie deren Domains derselben Gruppe hinzufügen.
+aktuelle Website Domains zulassen oder eine Ausnahme entfernen.
+
+Sie können Links und Suchergebnisse auf anderen Websites ohne Ausnahme öffnen. Anfragen der Seite an andere
+Domains bleiben gesperrt. Um auch selbst aufgerufene Links zu sperren, aktivieren Sie diese Option.
+
+**Ctrl+G → Allgemein → Auch vom Benutzer ausgelöste Wechsel zu anderen Domains blockieren**
+
+**Extras → Netzwerkausnahmen**
+
+- Verbotene Anfragen → Erlaubt ausgewählte Domains
+- Erlaubte Domains → Hinzufügen `*` · Bearbeiten (F2) · Entfernen Sie die Ausnahme
+
+Mit einem Sternchen (`*`) darf die aktuelle Website auch im Hintergrund auf alle Domains zugreifen. Erlauben
+Sie bei Bedarf nur einzelne Domains. Mit F2 bearbeiten Sie die ausgewählte Ausnahme.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Domänengruppen**
+
+Hinzufügen → example.org, example.net
+
+Domains derselben Gruppe können Inhalte voneinander laden. Mit `*` darf jede aufgeführte Website Inhalte von
+allen Domains laden. Geben Sie mindestens eine Domain an.
+
+Optionen → JavaScript aktivieren · Cookies aktivieren
 
 - Datei → Offline arbeiten
 - Extras → Filterlisten jetzt aktualisieren
+
+**Extras → Netzwerkprotokoll**
+
+- F9 — Pausieren · Alt+F7 — Vom Anfang neu laden · F7 — Protokollende neu laden
+- Ctrl+Shift+L — Zeilenumbruch · Ctrl+M — Dateipfad kopieren
+- Ctrl+Shift+T — Immer im Vordergrund · Ctrl+U — Öffnen mit
+- Ctrl+J — Dateinamen kopieren · Ctrl+K — Ordnerpfad kopieren
 
 ## EINSTELLUNGEN
 Mit Ctrl+G öffnen Sie die Einstellungen. Unter Allgemein können Sie den Titel des aktiven Tabs fett anzeigen
@@ -89,10 +168,27 @@ und statt der Druckvorschau den Druckdialog von Windows verwenden.
 
 Ein ausgefülltes Feld erbt die Einstellung von der Hauptdomäne oder der Standard-Domain.
 
+Starten Sie WebScape nach einer Änderung der Proxy-Einstellungen neu.
+
+## VERLAUF
+- Ctrl+Shift+H — Gesamte Chronik anzeigen
+- Ctrl+Shift+Del — Daten löschen
+- Ctrl+Shift+T — Geschlossenen Tab wieder öffnen
+- Verlauf → Kürzlich geschlossene Tabs → Alle Tabs wiederherstellen
+
+Mit Ctrl+Shift+Del löschen Sie die ausgewählten Daten in allen Containern. Einen einzelnen Container wählen
+Sie unter Ctrl+G → Verlauf aus.
+
+Die Statusleiste zeigt die gesamte Cachegröße aller Container. Ein Doppelklick auf die Größe leert nur den
+Cache des aktiven Containers.
+
 Unter Einstellungen → Verlauf legen Sie fest, wie viele besuchte Seiten und geschlossene Tabs im Menü
 erscheinen.
 
-Starten Sie WebScape nach einer Änderung der Proxy-Einstellungen neu.
+Im Bereich Verlauf können Sie den Verlauf, Cookies und gespeicherte Formulareinträge getrennt löschen.
+Vorschläge für Formulare und die automatische Vervollständigung von Adressen und Suchanfragen lassen sich
+getrennt ausschalten. Die Vorschläge in Formularen enthalten keine Passwörter. Wenn Sie Cookies löschen,
+müssen Sie sich auf manchen Websites erneut anmelden.
 
 ## UNTERSTÜTZTE PROTOKOLLE
 HTTP, HTTPS, Gopher, Gopher über TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
@@ -134,6 +230,9 @@ Sie können ein Bild auch von der Seite in einen Ordner im Explorer ziehen.
 Mit Ctrl+D legen Sie ein Lesezeichen an. In der Lesezeichenverwaltung können Sie Ordner anlegen und eine
 Firefox-Lesezeichensicherung importieren.
 
+FAV erscheint in der Statusleiste, wenn die vollständige Adresse der aktuellen Seite einschließlich Schema und
+Abfrage mit einem Lesezeichen übereinstimmt.
+
 **Lesezeichen → Feed als Lesezeichen hinzufügen**
 
 Wählen Sie einen der angebotenen RSS- oder Atom-Feeds. Ein Wechsel des Textmodus lädt den geöffneten Feed
@@ -174,7 +273,7 @@ Benutzeroberfläche. Beim XML-Export bleiben Datumsangaben und Besuchszahlen erh
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## KOMPILIERUNG
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -194,14 +293,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## GESPEICHERTE DATEN
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Einstellungen
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Domänengruppen, Website-Einstellungen und gespeicherte Tabs
+  - Container · Proxy-Einstellungen
   - Verlauf der Adressleiste · Suchverlauf
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Lesezeichen
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Browserverlauf
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Browserverlauf
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Downloadverlauf
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Website-Daten
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Website-Daten
   - `FormHistory.dat` — Gespeicherte Formulareinträge
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Verschlüsselte Kopie der Sitzungscookies
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Verschlüsselte Kopie der Sitzungscookies
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Netzwerkprotokoll
+
+Default → `<id> = 0`
 
 ## LIZENZ
 WebScape ist unter der [MIT-Lizenz](../license.txt) verfügbar.

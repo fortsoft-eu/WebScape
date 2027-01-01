@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -75,7 +75,8 @@ class BrowserForm final
         ICoreWebView2BasicAuthenticationRequestedEventHandler> {
 
 public:
-    BrowserForm();
+    explicit BrowserForm(BrowserContainer& scope = GetBrowserProfile().standard);
+    BrowserContainer& container;
     ~BrowserForm();
     bool Create(HINSTANCE instance, const std::wstring& target, int showCommand,
         ICoreWebView2Environment* sharedEnvironment = nullptr, HWND parent = nullptr,
@@ -100,7 +101,7 @@ public:
     ConnectionStatus* GetConnectionStatus() const;
     bool HasPageTarget() const;
     bool CanOpenDevTools() const;
-    bool RequestProfileClear(UINT control);
+    bool RequestProfileClear(const std::vector<UINT>& controls, bool temporary = false);
     bool HasPageIcon() const;
     bool CanUseDefaultPageIcon() const;
     HBITMAP GetFaviconBitmap(int size) const;
@@ -270,7 +271,7 @@ private:
     void UpdateNavigationStatus();
     void UpdateGopherProgress() const;
     void RestoreCurrentPage(const wchar_t* message = L"");
-    void QueueGopherDownload(const std::wstring& target);
+    void QueueGopherDownload(const std::wstring& target, bool initiated = false);
     void RememberAddress(const std::wstring& target);
     bool RecordDownload(const std::wstring& target);
     void FailInitialization(const wchar_t* operation, HRESULT result);
@@ -368,6 +369,7 @@ private:
     bool historyPending = false;
     bool historyDirty = false;
     bool discardHistory = false;
+    bool clearingOnly = false;
     std::vector<UINT> pendingProfileClears;
     PageHistory pageHistory;
     BrowserTabState lastLoadedTab;
@@ -389,7 +391,6 @@ private:
     std::wstring loginUser;
     std::wstring requestedAddress;
     std::wstring pageTitle;
-    std::wstring profilePath;
     std::wstring parentTarget;
     std::wstring ftpSaveTarget;
     std::wstring inheritedSite;

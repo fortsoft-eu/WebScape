@@ -21,11 +21,24 @@ przeglądać zdalne katalogi i pobierać pliki. Wyświetla też kanały RSS i At
 - Ctrl+T — Nowa karta
 - Ctrl+W — Zamknij kartę
 - Ctrl+Shift+T — Otwórz ponownie zamkniętą kartę
+- Ctrl+N — Nowe okno
+- Alt+Left — Wstecz
+- Alt+Right — Do przodu
 - Alt+Up — Przejdź o poziom wyżej
+- Ctrl+Alt+Up — Przejdź o poziom wyżej (Nowa karta)
 - F5 / Ctrl+R — Odśwież
-- Ctrl+F5 — Wymuś odświeżenie
+- Ctrl+F5 / Ctrl+Shift+R — Wymuś odświeżenie
+- Esc — Zatrzymaj
+- Alt+Home — Strona domowa
+- Ctrl+U — Kod źródłowy
+- Ctrl+0 — Rozmiar oryginalny
+- F11 — Tryb pełnoekranowy
+- F12 — Narzędzia dla programistów
 - Ctrl+F — Znajdź
+- F3 — Znajdź następny
+- Shift+F3 — Znajdź poprzedni
 - Ctrl+D — Dodaj zakładkę do tej karty
+- Ctrl+Shift+D — Dodaj zakładki do wszystkich kart
 - Ctrl+Shift+B — Zarządzaj zakładkami
 - Ctrl+Shift+H — Wyświetl całą historię
 - Ctrl+Shift+Del — Wyczyść dane
@@ -44,8 +57,16 @@ podstawie portu. Gdy nie podasz portu lub nie zostanie on rozpoznany, użyje HTT
 na listach rozwijanych. Naciśnij Esc, aby przywrócić adres bieżącej strony. Jeśli lista jest rozwinięta,
 pierwsze naciśnięcie Esc ją zamyka.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Wybierz wyszukiwarkę w menu Opcje → Wybierz wyszukiwarkę. Wybór zostanie zapamiętany. Wpisz zapytanie po
 prawej stronie i naciśnij Enter, aby otworzyć wyniki w nowej karcie.
+
+Jeśli aktywna karta jest pusta, WebScape otwiera w niej wyniki wyszukiwania i zakładki.
 
 Po pomyślnym wczytaniu strony w historii zapisywany jest końcowy adres po ewentualnych przekierowaniach.
 
@@ -55,7 +76,22 @@ otworzysz również dwukrotnym kliknięciem w wolne miejsce na pasku kart. Ctrl+
 karty. Przytrzymaj Ctrl podczas klikania odnośnika, aby otworzyć go w nowej karcie. Przywracanie kart po
 uruchomieniu można włączyć w preferencjach.
 
+Przeciągnij kartę w lewo lub w prawo, aby ją przenieść. Środkowy przycisk myszy zamyka kartę. W preferencjach
+możesz włączyć zamykanie dwuklikiem.
+
 Kliknij kartę prawym przyciskiem myszy, aby skopiować tytuł lub adres strony.
+
+## KONTENER
+**Plik → Nowy kontener → Dodaj nowy kontener…**
+
+Ctrl+T otwiera kartę w kontenerze Default. Odnośniki pozostają w bieżącym kontenerze. Kliknij odnośnik
+prawym przyciskiem, aby wybrać inny kontener. Sesje, dane witryn, historia i ustawienia proxy są osobne.
+Zakładki i reguły ochrony sieci są wspólne. Kliknij dwukrotnie nazwę na pasku stanu, aby ustawić proxy.
+Nazwa Default jest ukryta.
+
+Ctrl+Shift+T przywraca ostatnią kartę zamkniętą w bieżącym kontenerze.
+
+**Otwórz odnośnik w nowej karcie kontenera** → [Kontener]
 
 ## WIDOK
 **Widok → Wyświetlaj tylko jako tekst**
@@ -66,18 +102,62 @@ odnośników.
 
 Ctrl+M wycisza bieżącą kartę lub przywraca dźwięk. Wskaźnik MUT oznacza wyciszenie karty.
 
+Poziom powiększenia jest zapisywany dla bieżącej domeny. Subdomeny go dziedziczą, chyba że ustawisz dla nich
+inny poziom.
+
+Widok → Styl strony
+Przeglądarka zapamiętuje wybrany styl dla stron w tej samej domenie z takim samym zestawem stylów. Wyłączenie
+stylów jest tymczasowe.
+
 **ZRZUTY EKRANU**
 
 W menu Narzędzia możesz zapisać widoczny obszar (Ctrl+Shift+S), całą stronę lub całe okno przeglądarki.
 Wybierz format i miejsce zapisu w oknie dialogowym systemu Windows.
 
+## EDYCJA
+Polecenia edycji działają w aktywnym polu lub na stronie. Ctrl+F wyszukuje na stronie, a F3 przenosi do
+następnego wyniku.
+Uwzględnij wielkość liter · Całe wyrazy · Wyrażenie regularne
+
 ## OCHRONA SIECI I PREFERENCJE
 Pasek stanu pokazuje postęp wczytywania, dostępny adres IP serwera i cel wskazanego odnośnika. Dziennik
 sieciowy zawiera zablokowane żądania. W oknie wyjątków można zezwolić na domenę dla bieżącej witryny lub
-cofnąć zgodę. Aby zezwolić na połączenia między witrynami, dodaj ich domeny do tej samej grupy.
+cofnąć zgodę.
+
+Linki i wyniki wyszukiwania prowadzące do innych witryn można otwierać bez dodawania wyjątków. Żądania strony
+do innych domen pozostają zablokowane. Aby blokować także otwierane linki, zaznacz tę opcję.
+
+**Ctrl+G → Ogólne → Blokuj również przejścia do innych domen zainicjowane przez użytkownika**
+
+**Narzędzia → Wyjątki sieciowe**
+
+- Zatrudnione wnioski → Wystarczy wybrane domeny
+- Dozwolone domeny → Dodać `*` · Edytor (F2) · Wyeliminowanie wyjątku
+
+Gwiazdka (`*`) pozwala bieżącej witrynie łączyć się z dowolną domeną, również w tle. Aby ograniczyć dostęp,
+zezwól tylko na potrzebne domeny. Naciśnij F2, aby edytować wybrany wyjątek.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Grupa domen**
+
+Dodać → example.org, example.net
+
+Domeny z jednej grupy mogą wczytywać treści od siebie nawzajem. Dodanie `*` pozwala każdej wymienionej
+witrynie pobierać treści z dowolnej domeny. Podaj co najmniej jedną nazwę domeny.
+
+Opcje → Włącz JavaScript · Zezwól na pliki cookie
 
 - Plik → Pracuj w trybie offline
 - Narzędzia → Aktualizuj listy filtrów teraz
+
+**Narzędzia → Dziennik sieciowy**
+
+- F9 — Wstrzymaj · Alt+F7 — Wczytaj ponownie od początku · F7 — Wczytaj ponownie koniec dziennika
+- Ctrl+Shift+L — Zawijaj wiersze · Ctrl+M — Kopiuj ścieżkę pliku
+- Ctrl+Shift+T — Zawsze na wierzchu · Ctrl+U — Otwórz za pomocą
+- Ctrl+J — Kopiuj nazwę pliku · Ctrl+K — Kopiuj ścieżkę folderu
 
 ## PREFERENCJE
 Ctrl+G otwiera ustawienia. Na karcie Ogólne możesz włączyć pogrubienie tytułu aktywnej karty i zastąpić
@@ -87,9 +167,25 @@ podgląd wydruku oknem drukowania systemu Windows.
 
 Wypełnione pole dziedziczy ustawienie z domeny domeny lub domeny domen.
 
+Po zmianie ustawień serwera proxy uruchom WebScape ponownie.
+
+## HISTORIA
+- Ctrl+Shift+H — Wyświetl całą historię
+- Ctrl+Shift+Del — Wyczyść dane
+- Ctrl+Shift+T — Otwórz ponownie zamkniętą kartę
+- Historia → Ostatnio zamknięte karty → Przywróć wszystkie karty
+
+Ctrl+Shift+Del pozwala usunąć wybrane dane ze wszystkich kontenerów. Aby usunąć dane tylko z jednego, wybierz
+go w Ctrl+G → Historia.
+
+Pasek stanu pokazuje łączny rozmiar pamięci podręcznej wszystkich kontenerów. Kliknij rozmiar dwukrotnie, aby
+wyczyścić tylko pamięć podręczną aktywnego kontenera.
+
 W ustawieniach historii wybierz, ile odwiedzonych stron i zamkniętych kart wyświetlać w menu.
 
-Po zmianie ustawień serwera proxy uruchom WebScape ponownie.
+Na karcie Historia możesz osobno usunąć historię, ciasteczka i dane formularzy. Podpowiedzi w formularzach
+oraz autouzupełnianie adresów i zapytań można wyłączyć niezależnie. Podpowiedzi nie obejmują haseł. Po
+usunięciu ciasteczek może być konieczne ponowne zalogowanie się w niektórych witrynach.
 
 ## OBSŁUGIWANE PROTOKOŁY
 HTTP, HTTPS, Gopher, Gopher przez TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
@@ -128,6 +224,9 @@ Możesz też przeciągnąć obraz ze strony do folderu w Eksploratorze plików.
 
 ## ZAKŁADKI
 Ctrl+D dodaje zakładkę. Zakładki można porządkować w folderach i importować z kopii zapasowej Firefoksa.
+
+Na pasku stanu pojawia się FAV, gdy cały adres strony wraz ze schematem i parametrami zapytania jest zgodny z
+adresem zakładki.
 
 **Zakładki → Dodaj kanał do zakładek**
 
@@ -168,7 +267,7 @@ Eksport do pliku XML zachowuje daty i liczbę odwiedzin.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## KOMPILACJA
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -188,14 +287,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## ZAPISANE DANE
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Preferencje
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Grupy domen, ustawienia witryn i zapisane karty
+  - Kontener · Ustawienia proxy
   - Historia paska adresu · Historia wyszukiwania
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Zakładki
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Historia przeglądania
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Historia przeglądania
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Historia pobierania
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Dane witryn
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Dane witryn
   - `FormHistory.dat` — Historia formularzy
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Zaszyfrowana kopia sesyjnych plików cookie
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Zaszyfrowana kopia sesyjnych plików cookie
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Dziennik sieciowy
+
+Default → `<id> = 0`
 
 ## LICENCJA
 WebScape jest dostępny na [licencji MIT](../license.txt).

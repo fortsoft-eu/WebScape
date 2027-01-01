@@ -21,11 +21,24 @@ brskanje po oddaljenih mapah in prenos datotek. Prikazuje tudi vire RSS in Atom.
 - Ctrl+T — Nov zavihek
 - Ctrl+W — Zapri zavihek
 - Ctrl+Shift+T — Znova odpri zaprti zavihek
+- Ctrl+N — Novo okno
+- Alt+Left — Nazaj
+- Alt+Right — Naprej
 - Alt+Up — Eno raven višje
+- Ctrl+Alt+Up — Eno raven višje (Nov zavihek)
 - F5 / Ctrl+R — Ponovno naloži
-- Ctrl+F5 — Vsili ponovno nalaganje
+- Ctrl+F5 / Ctrl+Shift+R — Vsili ponovno nalaganje
+- Esc — Ustavi
+- Alt+Home — Domov
+- Ctrl+U — Izvorna koda
+- Ctrl+0 — Dejanska velikost
+- F11 — Celoten zaslon
+- F12 — Razvojna orodja
 - Ctrl+F — Najdi
+- F3 — Najdi naslednje
+- Shift+F3 — Najdi prejšnje
 - Ctrl+D — Dodaj trenutni zavihek med zaznamke
+- Ctrl+Shift+D — Dodaj vse zavihke med zaznamke
 - Ctrl+Shift+B — Upravljanje zaznamkov
 - Ctrl+Shift+H — Prikaži vso zgodovino
 - Ctrl+Shift+Del — Počisti podatke
@@ -43,8 +56,16 @@ V levo polje vnesite naslov in pritisnite Enter. Če protokola ne navedete, ga b
 Če vrata niso navedena ali so neznana, uporabi HTTPS. Prejšnji vnosi so na voljo na spustnih seznamih. Esc
 povrne trenutni naslov. Če je seznam odprt, ga prvi pritisk na Esc zapre.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 V meniju Možnosti → Izberi iskalnik izberite iskalnik. Izbira se shrani. V desno polje vnesite poizvedbo in
 pritisnite Enter. Rezultati se odprejo v novem zavihku.
+
+Če je dejavni zavihek prazen, ga WebScape uporabi za rezultate iskanja in zaznamke.
 
 Po uspešnem nalaganju strani se v zgodovino shrani končni naslov po morebitnih preusmeritvah.
 
@@ -52,7 +73,22 @@ Po uspešnem nalaganju strani se v zgodovino shrani končni naslov po morebitnih
 Ctrl+T odpre zavihek, Ctrl+W ga zapre, Ctrl+Shift+T pa znova odpre zadnji zaprti zavihek. S klikom ob
 pritisnjeni tipki Ctrl odprete povezavo v novem zavihku.
 
+Zavihek premaknete tako, da ga povlečete levo ali desno. Zaprete ga s srednjim gumbom miške. V nastavitvah
+lahko omogočite zapiranje z dvoklikom.
+
 Z desno tipko kliknite zavihek, da kopirate naslov ali spletni naslov strani.
+
+## VSEBNIK
+**Datoteka → Nov vsebnik → Dodaj nov vsebnik…**
+
+Ctrl+T odpre zavihek v vsebniku Default. Povezave se odprejo v istem vsebniku. Z desno tipko kliknite
+povezavo in izberite drug vsebnik. Prijave, podatki spletnih mest, zgodovina in nastavitve posredniškega
+strežnika so ločeni. Zaznamki in pravila zaščite omrežja so skupni. Dvokliknite ime v vrstici stanja za
+nastavitve posredniškega strežnika. Default tam ni prikazan.
+
+Ctrl+Shift+T znova odpre zadnji zavihek, zaprt v trenutnem vsebniku.
+
+**Odpri povezavo v novem zavihku vsebnika** → [Vsebnik]
 
 ## POGLED
 **Pogled → Prikaži samo kot besedilo**
@@ -62,18 +98,58 @@ ki ne zahtevajo JavaScripta. Zvok je izklopljen. V besedilnem načinu so slike p
 
 Ctrl+M utiša dejavni zavihek ali znova vklopi zvok. MUT označuje, da je zvok izklopljen.
 
+Povečava se shrani za trenutno domeno. Poddomene jo podedujejo, razen če zanje nastavite drugačno povečavo.
+
+Pogled → Slog strani
+Brskalnik si zapomni izbrani slog za strani iste domene, ki ponujajo iste sloge. Izklop slogov je začasen.
+
 **POSNETKI ZASLONA**
 
 V meniju Orodja lahko zajamete vidno območje (Ctrl+Shift+S), celotno stran ali celotno okno brskalnika.
 Izberite obliko datoteke in mesto v pogovornem oknu sistema Windows.
 
+## UREDI
+Ctrl+F išče po strani, F3 se pomakne na naslednji zadetek.
+Razlikuj velike in male črke · Samo cele besede · Regularni izraz
+
 ## OMREŽNA ZAŠČITA IN NASTAVITVE
 Vrstica stanja kaže potek nalaganja in naslov povezave pod kazalcem. Omrežni dnevnik prikazuje blokirane
-zahteve. V omrežnih izjemah lahko dovolite domene za trenutno spletno mesto. Če želite dovoliti povezave med
-spletnimi mesti, dodajte njihove domene v isto skupino.
+zahteve. V omrežnih izjemah lahko dovolite domene za trenutno spletno mesto.
+
+Povezave in rezultate iskanja na drugih spletiščih lahko odprete brez dodajanja izjeme. Zahteve strani do
+drugih domen ostanejo blokirane. Če želite blokirati tudi povezave, ki jih odprete sami, označite to možnost.
+
+**Ctrl+G → Splošno → Blokiraj tudi prehode na druge domene, ki jih sproži uporabnik**
+
+**Orodja → Omrežne izjeme**
+
+- Zaprte zahteve → Izbrani domeni
+- Dovoli domače → Dodatek `*` · Predaj (F2) · Izjema odstranite
+
+Zvezdica (`*`) trenutnemu spletišču omogoča dostop do vseh domen, tudi v ozadju. Če želite omejiti dostop,
+dovolite le potrebne domene. S tipko F2 uredite izbrano izjemo.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Skupine domen**
+
+Dodatek → example.org, example.net
+
+Domene v isti skupini lahko nalagajo vsebino druga od druge. Če dodate `*`, lahko vsako navedeno spletišče
+nalaga vsebino iz vseh domen. Vnesite vsaj eno ime domene.
+
+Možnosti → Omogoči JavaScript · Dovoli piškotke
 
 - Datoteka → Nepovezan način
 - Orodja → Posodobi sezname filtrov zdaj
+
+**Orodja → Omrežni dnevnik**
+
+- F9 — Premor · Alt+F7 — Znova naloži od začetka · F7 — Znova naloži konec dnevnika
+- Ctrl+Shift+L — Prelomi vrstice · Ctrl+M — Kopiraj pot datoteke
+- Ctrl+Shift+T — Vedno na vrhu · Ctrl+U — Odpri z
+- Ctrl+J — Kopiraj ime datoteke · Ctrl+K — Kopiraj pot mape
 
 ## NASTAVITVE
 Ctrl+G odpre nastavitve. V splošnih nastavitvah lahko odebelite naslov dejavnega zavihka in namesto predogleda
@@ -83,9 +159,24 @@ tiskanja uporabite pogovorno okno za tiskanje sistema Windows.
 
 Polnjeno polje podeduje nastavitve iz domene matične ali predpostavljene.
 
+Po spremembi nastavitev posredniškega strežnika znova zaženite WebScape.
+
+## ZGODOVINA
+- Ctrl+Shift+H — Prikaži vso zgodovino
+- Ctrl+Shift+Del — Počisti podatke
+- Ctrl+Shift+T — Znova odpri zaprti zavihek
+- Zgodovina → Nedavno zaprti zavihki → Obnovi vse zavihke
+
+Ctrl+Shift+Del izbriše izbrane podatke v vseh vsebnikih. Za en sam vsebnik ga izberite pod Ctrl+G → Zgodovina.
+
+Vrstica stanja prikazuje skupno velikost predpomnilnika vseh vsebnikov. Z dvoklikom velikosti počistite le
+predpomnilnik dejavnega vsebnika.
+
 V nastavitvah zgodovine izberite, koliko obiskanih strani in zaprtih zavihkov naj bo prikazanih v meniju.
 
-Po spremembi nastavitev posredniškega strežnika znova zaženite WebScape.
+Na zavihku Zgodovina lahko ločeno izbrišete zgodovino, piškotke in shranjene podatke obrazcev. Predloge v
+obrazcih in samodejno dokončanje naslovov in iskanj lahko izklopite ločeno. Gesla se ne prikazujejo med
+predlogi. Po brisanju piškotkov se boste morda morali znova prijaviti na nekatera spletna mesta.
 
 ## PODPRTI PROTOKOLI
 HTTP, HTTPS, Gopher, Gopher prek TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
@@ -124,6 +215,9 @@ Sliko lahko s strani povlečete tudi v mapo v Raziskovalcu.
 
 ## ZAZNAMKI
 Ctrl+D doda zaznamek. Zaznamke lahko uredite v mape ali uvozite varnostno kopijo iz Firefoxa.
+
+FAV se prikaže v vrstici stanja, ko se celoten naslov strani skupaj s protokolom in poizvedbo ujema z
+zaznamkom.
 
 **Zaznamki → Dodaj vir med zaznamke**
 
@@ -164,7 +258,7 @@ se ohranijo datumi in število obiskov.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## PREVAJANJE PROGRAMA
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -184,14 +278,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## SHRANJENI PODATKI
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Nastavitve
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Skupine domen, nastavitve spletnih mest in shranjeni zavihki
+  - Vsebnik · Nastavitve posredniškega strežnika
   - Zgodovina naslovne vrstice · Zgodovina iskanja
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Zaznamki
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Zgodovina brskanja
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Zgodovina brskanja
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Zgodovina prenosov
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Podatki spletnih mest
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Podatki spletnih mest
   - `FormHistory.dat` — Shranjeni podatki obrazcev
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Šifrirana kopija sejnih piškotkov
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Šifrirana kopija sejnih piškotkov
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Omrežni dnevnik
+
+Default → `<id> = 0`
 
 ## LICENCA
 WebScape je na voljo pod [licenco MIT](../license.txt).

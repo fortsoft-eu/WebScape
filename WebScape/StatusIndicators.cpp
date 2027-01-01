@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -132,6 +132,17 @@ INT64 BrowserCacheMonitor::Size() const {
     return size.load();
 }
 
+/// Includes every configured profile, even when it has no open tabs.
+void BrowserCacheMonitor::SetProfiles(std::vector<std::wstring> directories) {
+    std::unique_lock<std::mutex> lock(mutex);
+    if (profiles == directories) {
+        return;
+    }
+    profiles = std::move(directories);
+    lock.unlock();
+    Refresh();
+}
+
 /// Measures only the files in the default WebView profile's disk cache.
 INT64 BrowserCacheMonitor::Measure(const std::wstring& webViewData) {
     return DirectorySize(webViewData + L"\\Default\\Cache");
@@ -140,19 +151,17 @@ INT64 BrowserCacheMonitor::Measure(const std::wstring& webViewData) {
 /// Updates the cached measurement and notifies the registered windows.
 void CALLBACK BrowserCacheMonitor::Update(PTP_CALLBACK_INSTANCE, void* context, PTP_TIMER) {
     BrowserCacheMonitor& monitor = *static_cast<BrowserCacheMonitor*>(context);
-    UINT64 measuredRevision = monitor.revision.load();
-    PWSTR local = nullptr;
-    HRESULT result = SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local);
-    if (FAILED(result)) {
-        OutputDebugStringW(PRODUCT_NAME L": locating the browser cache failed.\n");
-        return;
-    }
-    std::unique_ptr<wchar_t, decltype(&CoTaskMemFree)> folder(local, CoTaskMemFree);
     try {
-        std::wstring root = std::wstring(folder.get()) + L"\\" PRODUCT_PATH L"\\EBWebView";
-        INT64 total = Measure(root);
+        std::unique_lock<std::mutex> access(monitor.mutex);
+        UINT64 measuredRevision = monitor.revision;
+        std::vector<std::wstring> directories = monitor.profiles;
+        access.unlock();
+        INT64 total = 0;
+        for (const std::wstring& directory : directories) {
+            total += Measure(directory + L"\\EBWebView");
+        }
         std::scoped_lock<std::mutex> lock(monitor.mutex);
-        if (measuredRevision != monitor.revision.load() || monitor.size.exchange(total) == total) {
+        if (measuredRevision != monitor.revision || monitor.size.exchange(total) == total) {
             return;
         }
         for (HWND window : monitor.observers) {
@@ -238,16 +247,16 @@ static void SetStatusIndicator(HWND status, int part, const std::wstring& captio
 static void UpdateStatusCache(HWND status) {
     INT64 size = GetBrowserCacheMonitor().Size();
     std::wstring caption;
-    if (size > 0) {
+    if (size >= 0) {
         caption = L"\t" + FormatStatusCache(size) + IndicatorCenterPadding(status);
     }
     SetStatusIndicator(status, StatusCachePart, caption);
 }
 
 /// Fits the status text to its field with an ellipsis.
-static std::wstring FitStatusText(HWND status, const std::wstring& text) {
+static std::wstring FitStatusText(HWND status, const std::wstring& text, int part = StatusMessagePart) {
     RECT bounds = {};
-    if (!SendMessageW(status, SB_GETRECT, 0, reinterpret_cast<LPARAM>(&bounds))) {
+    if (!SendMessageW(status, SB_GETRECT, part, reinterpret_cast<LPARAM>(&bounds))) {
         return text;
     }
     int borders[3] = {};
@@ -278,6 +287,16 @@ static std::wstring FitStatusText(HWND status, const std::wstring& text) {
     SelectObject(dc, previous);
     ReleaseDC(status, dc);
     return caption;
+}
+
+/// Aligns the current container at the trailing edge of the field and retains its full tooltip.
+static void SetStatusContainer(HWND status, const std::wstring& name) {
+    std::wstring caption;
+    if (!name.empty()) {
+        caption = L"\t\t" + FitStatusText(status, name, StatusContainerPart);
+    }
+    SetStatusIndicator(status, StatusContainerPart, caption);
+    SendMessageW(status, SB_SETTIPTEXTW, StatusContainerPart, reinterpret_cast<LPARAM>(name.c_str()));
 }
 
 /// Updates the native status bar with the visible portion of the message.
@@ -337,14 +356,14 @@ HWND CreateListStatusBar(HWND window, bool tooltips) {
     }
     HWND status = CreateWindowExW(0, STATUSCLASSNAMEW, L"", style,
         0, 0, 0, 0, window, nullptr, GetModuleHandleW(nullptr), nullptr);
-    if (!status || !InstallFlatStatusBarHandler(status, false)) {
+    if (!status || !InstallFlatStatusBarHandler(status)) {
         return nullptr;
     }
     return status;
 }
 
 /// Installs the subclass used to draw and update the status indicators.
-bool InstallFlatStatusBarHandler(HWND status, bool watchCache) {
+bool InstallFlatStatusBarHandler(HWND status) {
     if (FAILED(SetWindowTheme(status, L"", L""))) {
         OutputDebugStringW(PRODUCT_NAME L": applying the flat status-bar style failed.\n");
         return false;
@@ -363,9 +382,6 @@ bool InstallFlatStatusBarHandler(HWND status, bool watchCache) {
         return false;
     }
     text.release();
-    if (watchCache) {
-        GetBrowserCacheMonitor().Watch(status);
-    }
     RECT bounds = {};
     GetWindowRect(status, &bounds);
     MapWindowPoints(nullptr, GetParent(status), reinterpret_cast<POINT*>(&bounds), 2);
@@ -386,7 +402,7 @@ static int StatusIndicatorWidth(HDC dc, const wchar_t* text, int minimum, int pa
 }
 
 /// Positions the status bar fields using native font and border metrics.
-void LayoutStatusIndicators(HWND status, bool browserParts) {
+void LayoutStatusIndicators(HWND status, bool browserParts, const std::wstring& container) {
     RECT client = {};
     GetClientRect(status, &client);
     int borders[3] = {};
@@ -428,13 +444,17 @@ void LayoutStatusIndicators(HWND status, bool browserParts) {
         edges[StatusMutedPart] = std::max(0, edges[StatusBookmarkPart] - width);
         edges[StatusRssPart] = std::max(0, edges[StatusMutedPart] - width);
         edges[StatusCssPart] = std::max(0, edges[StatusRssPart] - width);
-        edges[StatusMessagePart] = std::max(0, edges[StatusCssPart] - width);
+        edges[StatusContainerPart] = std::max(0, edges[StatusCssPart] - width);
+        int containerWidth = container.empty() ? 0 : MulDiv(144, dpi, USER_DEFAULT_SCREEN_DPI);
+        int available = edges[StatusContainerPart];
+        edges[StatusMessagePart] = available - std::min(containerWidth, available / 2);
     }
     SelectObject(dc, previous);
     ReleaseDC(status, dc);
     SendMessageW(status, SB_SETPARTS, partCount, reinterpret_cast<LPARAM>(edges));
     UpdateStatusIndicators(status);
     if (browserParts) {
+        SetStatusContainer(status, container);
         UpdateStatusCache(status);
     }
 }

@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -71,6 +71,7 @@ private:
 };
 
 struct DownloadRequest {
+    std::wstring containerId;
     bool checkHistory = false;
     bool fromAddress = false;
     ULONGLONG lastProgress = 0;
@@ -100,7 +101,7 @@ class DownloadManager final
 public:
     HRESULT Initialize(ICoreWebView2* browser, HWND owner, RequestPolicy* policy);
     HRESULT ShowPageSave(ICoreWebView2ShowSaveAsUICompletedHandler* callback, const ImageDocument& document);
-    HRESULT QueueGopher(const std::wstring& address, bool fromAddress = false);
+    HRESULT QueueGopher(const std::wstring& address, bool fromAddress = false, bool initiated = false);
     void SetRestoredAddress(const std::wstring& address);
     void CheckPendingHeaders();
     void DeferPrompts();

@@ -21,11 +21,24 @@ directoare de pe servere la distanță și descărcarea fișierelor. Afișează 
 - Ctrl+T — Filă nouă
 - Ctrl+W — Închide fila
 - Ctrl+Shift+T — Redeschide fila închisă
+- Ctrl+N — Fereastră nouă
+- Alt+Left — Înapoi
+- Alt+Right — Înainte
 - Alt+Up — Urcă un nivel
+- Ctrl+Alt+Up — Urcă un nivel (Filă nouă)
 - F5 / Ctrl+R — Reîncarcă
-- Ctrl+F5 — Forțează reîncărcarea
+- Ctrl+F5 / Ctrl+Shift+R — Forțează reîncărcarea
+- Esc — Oprește
+- Alt+Home — Acasă
+- Ctrl+U — Cod sursă
+- Ctrl+0 — Mărime reală
+- F11 — Ecran complet
+- F12 — Instrumente pentru dezvoltatori
 - Ctrl+F — Căutare
+- F3 — Găsește următorul
+- Shift+F3 — Găsește precedentul
 - Ctrl+D — Marchează fila actuală
+- Ctrl+Shift+D — Adaugă toate filele la marcaje
 - Ctrl+Shift+B — Gestionează marcajele
 - Ctrl+Shift+H — Arată tot istoricul
 - Ctrl+Shift+Del — Șterge datele
@@ -44,8 +57,16 @@ funcție de port. Dacă portul lipsește sau este necunoscut, folosește HTTPS. 
 listele derulante. Esc restabilește adresa curentă. Dacă lista este deschisă, prima apăsare a tastei Esc o
 închide.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Alege motorul de căutare din Opțiuni → Alege motorul de căutare. Opțiunea se salvează. Scrie în câmpul din
 dreapta și apasă Enter pentru a deschide rezultatele într-o filă nouă.
+
+Dacă fila activă este goală, WebScape o folosește pentru rezultatele căutării și marcaje.
 
 După încărcarea cu succes a paginii, istoricul reține adresa finală după eventualele redirecționări.
 
@@ -53,7 +74,22 @@ După încărcarea cu succes a paginii, istoricul reține adresa finală după e
 Ctrl+T deschide o filă, Ctrl+W o închide, iar Ctrl+Shift+T redeschide ultima filă închisă. Ține apăsată tasta
 Ctrl când faci clic pe un link pentru a-l deschide într-o filă nouă.
 
+Trage fila spre stânga sau spre dreapta pentru a o muta. Un clic cu butonul din mijloc o închide. Poți activa
+închiderea prin dublu clic în preferințe.
+
 Faceți clic dreapta pe o filă pentru a copia titlul sau adresa paginii.
+
+## CONTAINER
+**Fișier → Container nou → Adaugă un container nou…**
+
+Ctrl+T deschide o filă în Default. Linkurile se deschid în același container. Faceți clic dreapta pe un link
+pentru a alege alt container. Fiecare container are propriile sesiuni, date ale site-urilor, istoric și
+setări proxy. Marcajele și regulile de protecție a rețelei sunt comune. Faceți dublu clic pe numele din bara
+de stare pentru a configura proxy-ul. Default nu apare acolo.
+
+Ctrl+Shift+T redeschide ultima filă închisă în containerul curent.
+
+**Deschide linkul într-o filă nouă de container** → [Container]
 
 ## VIZUALIZARE
 **Vizualizare → Afișează doar ca text**
@@ -63,18 +99,61 @@ formularele care nu necesită JavaScript. Sunetul este dezactivat. În modul tex
 
 Ctrl+M dezactivează sau reactivează sunetul filei active. MUT indică faptul că sunetul este dezactivat.
 
+Nivelul de zoom se salvează pentru domeniul curent. Subdomeniile îl moștenesc dacă nu le atribuiți un alt
+nivel.
+
+Vizualizare → Stilul paginii
+Browserul reține stilul ales pentru paginile din același domeniu care oferă aceleași stiluri. Dezactivarea
+stilurilor este temporară.
+
 **CAPTURI DE ECRAN**
 
 În meniul Instrumente poți captura zona vizibilă (Ctrl+Shift+S), întreaga pagină sau întreaga fereastră a
 browserului. Alege formatul și destinația în dialogul Windows.
 
+## EDITARE
+Ctrl+F caută în pagină, iar F3 trece la următorul rezultat.
+Potrivire majuscule/minuscule · Numai cuvinte întregi · Expresie regulată
+
 ## PROTECȚIA REȚELEI ȘI PREFERINȚE
 Bara de stare arată progresul încărcării și adresa linkului de sub cursor. Jurnalul de rețea listează cererile
-blocate. În excepțiile de rețea poți permite domenii pentru site-ul curent. Pentru a permite conexiuni între
-site-uri, adaugă domeniile lor în același grup.
+blocate. În excepțiile de rețea poți permite domenii pentru site-ul curent.
+
+Poți deschide linkuri și rezultate ale căutării pe alte site-uri fără să adaugi o excepție. Solicitările
+paginii către alte domenii rămân blocate. Bifează această opțiune pentru a bloca și linkurile pe care le
+deschizi.
+
+**Ctrl+G → General → Blochează și navigarea către alte domenii inițiată de utilizator**
+
+**Instrumente → Excepții de rețea**
+
+- Cereri blocate → Permiteți domenii selectate
+- Domenii permise → Adăugaţi `*` · Editarea (F2) · Îndepărtaţi excepţia
+
+Asteriscul (`*`) permite site-ului curent să contacteze orice domeniu, inclusiv în fundal. Pentru a limita
+accesul, permite numai domeniile necesare. Apasă F2 pentru a edita excepția selectată.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Grupuri de domenii**
+
+Adăugaţi → example.org, example.net
+
+Domeniile din același grup pot încărca conținut unele de la altele. Cu `*`, fiecare site din listă poate
+încărca date de pe orice domeniu. Introdu cel puțin un nume de domeniu.
+
+Opțiuni → Activează JavaScript · Permite cookie-urile
 
 - Fișier → Lucrează offline
 - Instrumente → Actualizează listele de filtre acum
+
+**Instrumente → Jurnal de rețea**
+
+- F9 — Pauză · Alt+F7 — Reîncarcă de la început · F7 — Reîncarcă sfârșitul jurnalului
+- Ctrl+Shift+L — Încadrare pe rânduri · Ctrl+M — Copiază calea fișierului
+- Ctrl+Shift+T — Întotdeauna deasupra · Ctrl+U — Deschide cu
+- Ctrl+J — Copiază numele fișierului · Ctrl+K — Copiază calea dosarului
 
 ## PREFERINȚE
 Ctrl+G deschide preferințele. În secțiunea General poți afișa titlul filei active cu caractere aldine și poți
@@ -84,9 +163,25 @@ folosi fereastra de imprimare Windows în locul previzualizării.
 
 O casetă completată moșteneste setarea din domeniul principal sau de parapoartă.
 
+Repornește WebScape după ce modifici setările proxy.
+
+## ISTORIC
+- Ctrl+Shift+H — Arată tot istoricul
+- Ctrl+Shift+Del — Șterge datele
+- Ctrl+Shift+T — Redeschide fila închisă
+- Istoric → File închise recent → Restaurează toate filele
+
+Ctrl+Shift+Del șterge datele selectate din toate containerele. Pentru un singur container, selectați-l în
+Ctrl+G → Istoric.
+
+Bara de stare afișează dimensiunea totală a memoriei cache pentru toate containerele. Faceți dublu clic pe
+dimensiune pentru a goli doar memoria cache a containerului activ.
+
 În setările istoricului, alegeți câte pagini vizitate și file închise să apară în meniu.
 
-Repornește WebScape după ce modifici setările proxy.
+În fila Istoric poți șterge separat istoricul, cookie-urile și datele salvate în formulare. Poți dezactiva
+separat sugestiile din formulare și completarea automată a adreselor și a căutărilor. Parolele nu apar în
+sugestii. Dacă ștergi cookie-urile, poate fi necesar să te autentifici din nou pe anumite site-uri.
 
 ## PROTOCOALE ACCEPTATE
 HTTP, HTTPS, Gopher, Gopher prin TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
@@ -127,6 +222,9 @@ Puteți și să glisați o imagine din pagină într-un dosar din Explorer.
 ## MARCAJE
 Ctrl+D adaugă un marcaj. Poți organiza marcajele în dosare sau importa o copie de siguranță Firefox.
 
+FAV apare în bara de stare dacă adresa completă a paginii, inclusiv protocolul și parametrii interogării,
+corespunde unui marcaj.
+
 **Marcaje → Adaugă un flux la marcaje**
 
 Alegeți unul dintre fluxurile RSS sau Atom oferite de pagină. Schimbarea modului text nu reîncarcă fluxul
@@ -166,7 +264,7 @@ La exportul în format XML se păstrează datele și numărul de vizite.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## COMPILARE
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -186,14 +284,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## DATE SALVATE
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Preferințe
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Grupuri de domenii, setări pentru site-uri și file salvate
+  - Container · Setări proxy
   - Istoricul barei de adrese · Istoricul căutărilor
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Marcaje
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Istoricul de navigare
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Istoricul de navigare
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Istoricul descărcărilor
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Datele site-urilor
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Datele site-urilor
   - `FormHistory.dat` — Date salvate în formulare
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Copie criptată a modulelor cookie de sesiune
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Copie criptată a modulelor cookie de sesiune
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Jurnal de rețea
+
+Default → `<id> = 0`
 
 ## LICENȚĂ
 WebScape este disponibil sub [licența MIT](../license.txt).

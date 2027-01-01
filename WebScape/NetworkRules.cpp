@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -42,7 +42,7 @@ const wchar_t InitialPage[] = L"about:blank";
 const wchar_t ViewSourcePrefix[] = L"view-source:";
 static const char HexDigits[] = "0123456789ABCDEF";
 
-static std::set<std::wstring> SuffixRules;
+static std::map<std::wstring, bool> SuffixRules;
 static std::set<std::wstring> SuffixExceptions;
 static bool SuffixRulesLoaded = false;
 
@@ -98,6 +98,7 @@ bool LoadPublicSuffixRules() {
     }
     std::wstring text(characters, L'\0');
     MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes, length, text.data(), characters);
+    bool privateSection = false;
     size_t start = 0;
     while (start < text.size()) {
         size_t end = text.find(L'\n', start);
@@ -105,7 +106,9 @@ bool LoadPublicSuffixRules() {
         if (!rule.empty() && rule.back() == L'\r') {
             rule.pop_back();
         }
-        if (!rule.empty() && rule.front() != L'/') {
+        if (rule == L"// ===BEGIN PRIVATE DOMAINS===") {
+            privateSection = true;
+        } else if (!rule.empty() && rule.front() != L'/') {
             bool exception = rule.front() == L'!';
             if (exception) {
                 rule.erase(0, 1);
@@ -121,7 +124,7 @@ bool LoadPublicSuffixRules() {
             if (exception) {
                 SuffixExceptions.insert(rule);
             } else {
-                SuffixRules.insert(wildcard ? L"*." + rule : rule);
+                SuffixRules.emplace(wildcard ? L"*." + rule : rule, privateSection);
             }
         }
         if (end == std::wstring::npos) {
@@ -202,15 +205,64 @@ std::wstring CanonicalDomain(const std::wstring& input) {
     return AsciiDomain(host);
 }
 
-/// Normalizes and validates a network exception, including subdomain wildcards.
-std::wstring CanonicalNetworkException(const std::wstring& input) {
-    size_t start = input.find_first_not_of(L" \t\r\n");
-    bool subdomains = start != std::wstring::npos && input.compare(start, 2, L"*.") == 0;
-    std::wstring domain = CanonicalDomain(subdomains ? input.substr(start + 2) : input);
-    if (RegistrableDomain(domain).empty() || subdomains && IsAddress(domain)) {
+/// Removes whitespace around an address or search query.
+static std::wstring Trim(const std::wstring& value) {
+    size_t first = value.find_first_not_of(L" \t\r\n");
+    if (first == std::wstring::npos) {
         return {};
     }
-    if (subdomains) {
+    return value.substr(first, value.find_last_not_of(L" \t\r\n") - first + 1);
+}
+
+/// Accepts a wildcard only as a target alongside named members of a domain group.
+std::wstring CanonicalGroupDomain(const std::wstring& input) {
+    std::wstring value = Trim(input);
+    if (value == L"*") {
+        return value;
+    }
+    std::wstring domain = CanonicalDomain(value);
+    if (RegistrableDomain(domain).empty()) {
+        return {};
+    }
+    return domain;
+}
+
+/// Requires a concrete source for a group that allows all destinations.
+bool HasGroupSource(const DomainGroup& group) {
+    for (const std::wstring& domain : group.domains) {
+        if (domain != L"*") {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Preserves explicit wildcards and allows privately managed suffixes as exception targets.
+std::wstring CanonicalNetworkException(const std::wstring& input) {
+    std::wstring value = Trim(input);
+    if (value == L"*") {
+        return value;
+    }
+    bool wildcard = value.starts_with(L"*.");
+    if (wildcard) {
+        value.erase(0, 2);
+    } else if (value.starts_with(L'.')) {
+        value.erase(0, 1);
+    }
+    std::wstring domain = CanonicalDomain(value);
+    if (domain.empty()
+            || domain.front() == L'.'
+            || domain.find(L"..") != std::wstring::npos
+            || wildcard && IsAddress(domain)) {
+        return {};
+    }
+    if (RegistrableDomain(domain).empty()) {
+        std::map<std::wstring, bool>::const_iterator suffix = SuffixRules.find(domain);
+        if (suffix == SuffixRules.end() || !suffix->second) {
+            return {};
+        }
+    }
+    if (wildcard) {
         return L"*." + domain;
     }
     return domain;
@@ -264,13 +316,17 @@ void ChangeNetworkExceptions(NetworkExceptionRules& rules, const std::wstring& s
 
 /// Checks whether the exception applies to the host.
 bool NetworkExceptionMatches(const std::wstring& host, const std::set<std::wstring>& exceptions) {
-    if (exceptions.contains(host)) {
+    if (host.empty()) {
+        return false;
+    }
+    if (exceptions.contains(L"*") || exceptions.contains(host)) {
         return true;
     }
     for (std::set<std::wstring>::const_iterator rule = exceptions.lower_bound(L"*.");
             rule != exceptions.end() && rule->starts_with(L"*.");
             ++rule) {
-        if (DomainMatches(host, rule->substr(2))) {
+        std::wstring_view pattern = *rule;
+        if (host == pattern.substr(2) || host.ends_with(pattern.substr(1))) {
             return true;
         }
     }
@@ -298,7 +354,7 @@ bool IsRequestDomainAllowed(const std::wstring& host, const std::wstring& site,
         return true;
     }
     for (const std::wstring& domain : allowed) {
-        if (DomainMatches(host, domain)) {
+        if (domain == L"*" && !host.empty() || DomainMatches(host, domain)) {
             return true;
         }
     }
@@ -359,15 +415,6 @@ bool IsInternalBrowserPage(const std::wstring& uri) {
         }
     }
     return false;
-}
-
-/// Removes whitespace around an address or search query.
-static std::wstring Trim(const std::wstring& value) {
-    size_t first = value.find_first_not_of(L" \t\r\n");
-    if (first == std::wstring::npos) {
-        return {};
-    }
-    return value.substr(first, value.find_last_not_of(L" \t\r\n") - first + 1);
 }
 
 /// Compares the beginning of a string with a literal prefix.

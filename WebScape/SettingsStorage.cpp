@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -80,7 +80,8 @@ static constexpr BrowserOption BrowserOptionFlags[] = {
     { 0x00020000, &BrowserSettings::formAutofill },
     { 0x00040000, &BrowserSettings::autoComplete },
     { 0x20000000, &BrowserSettings::restoreTabs },
-    { 0x40000000, &BrowserSettings::textOnly }
+    { 0x40000000, &BrowserSettings::textOnly },
+    { 0x80000000, &BrowserSettings::blockUserNavigation }
 };
 
 constexpr DWORD ClearDataShift = 19;
@@ -873,13 +874,6 @@ BrowserSettings& GetBrowserSettings() {
         }
         Settings.filterLists = DefaultFilterLists();
         Settings.customFilterUrl = ReadText(L"CustomFilterUrl");
-        Settings.proxyMode = static_cast<ProxyMode>(ReadNumber(L"ProxyMode", 0));
-        Settings.proxyProtocol = static_cast<ProxyProtocol>(ReadNumber(L"ProxyProtocol", 0));
-        Settings.proxyPort = ReadNumber(L"ProxyPort", 8080);
-        Settings.proxyHost = ReadText(L"ProxyHost");
-        Settings.proxyUrl = ReadText(L"ProxyUrl");
-        Settings.proxyBypass = ReadText(L"ProxyBypass");
-        Settings.proxyRules = ReadText(L"ProxyRules");
         std::wstring homePage = BuildHomePageTarget(ReadText(L"HomePage"));
         if (!homePage.empty()) {
             Settings.homePage = std::move(homePage);
@@ -937,13 +931,6 @@ bool SaveBrowserSettings() {
     errors |= WriteNumber(L"AcceptEncoding", static_cast<DWORD>(settings.acceptEncoding));
     errors |= WriteNumber(L"RefererMode", static_cast<DWORD>(settings.refererMode));
     errors |= WriteText(L"CustomFilterUrl", settings.customFilterUrl);
-    errors |= WriteNumber(L"ProxyMode", static_cast<DWORD>(settings.proxyMode));
-    errors |= WriteNumber(L"ProxyProtocol", static_cast<DWORD>(settings.proxyProtocol));
-    errors |= WriteNumber(L"ProxyPort", settings.proxyPort);
-    errors |= WriteText(L"ProxyHost", settings.proxyHost);
-    errors |= WriteText(L"ProxyUrl", settings.proxyUrl);
-    errors |= WriteText(L"ProxyBypass", settings.proxyBypass);
-    errors |= WriteText(L"ProxyRules", settings.proxyRules);
     errors |= WriteText(L"HomePage", settings.homePage);
     errors |= WriteText(L"UserAgent", settings.userAgent);
     errors |= WriteText(L"AcceptLanguage", settings.acceptLanguage);
@@ -967,12 +954,6 @@ bool SaveBrowserSettings() {
 const BrowserSettings& StartupBrowserSettings() {
     static const BrowserSettings settings = GetBrowserSettings();
     return settings;
-}
-
-/// Returns the proxy arguments used to start browser environments.
-const std::wstring& StartupProxyArguments() {
-    static const std::wstring arguments = BuildProxyArguments(StartupBrowserSettings());
-    return arguments;
 }
 
 /// Validates a proposed browser settings snapshot before saving it.

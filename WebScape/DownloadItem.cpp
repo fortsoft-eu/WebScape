@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -151,11 +151,13 @@ winrt::fire_and_forget DownloadsForm::DownloadItem::TransferGopher(winrt::handle
         record.total = record.received;
         gopher.reset();
         if (directory) {
-            BrowserProfile& profile = GetBrowserProfile();
-            if (record.fromAddress) {
-                RememberBrowserHistory(profile.addressHistory, record.address);
+            BrowserContainer* scope = GetBrowserProfile().FindContainer(record.containerId);
+            if (scope) {
+                if (record.fromAddress) {
+                    RememberBrowserHistory(scope->addressHistory, record.address);
+                }
+                scope->visits.Record(record.address, L"", nullptr);
             }
-            profile.visits.Record(record.address, L"", nullptr);
             speed = 0;
             record.state = COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED;
             record.reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE;
@@ -204,6 +206,7 @@ HRESULT DownloadsForm::DownloadItem::Attach(const DownloadRequest& request, cons
     PWSTR address = nullptr;
     HRESULT result = operation->get_Uri(&address);
     if (SUCCEEDED(result)) {
+        record.containerId = request.containerId;
         record.address = address;
         result = ReadOperation(false);
     }
@@ -630,7 +633,7 @@ HRESULT DownloadsForm::DownloadItem::PostTransfer(const wchar_t* command) const 
             bool cookies = settings.SiteEnabled(host, &ExtensionRule::cookies, settings.cookies);
             request.SetNamedValue(L"cookies", JsonValue::CreateBooleanValue(cookies));
         }
-        return PostDownloadMessage(std::wstring(request.Stringify()), start);
+        return PostDownloadMessage(record.containerId, std::wstring(request.Stringify()), start);
     } catch (const winrt::hresult_error& error) {
         return error.code();
     }

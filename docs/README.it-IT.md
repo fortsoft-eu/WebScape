@@ -21,11 +21,24 @@ esplorare cartelle remote e scaricare file. Visualizza anche i feed RSS e Atom.
 - Ctrl+T — Nuova scheda
 - Ctrl+W — Chiudi scheda
 - Ctrl+Shift+T — Riapri scheda chiusa
+- Ctrl+N — Nuova finestra
+- Alt+Left — Indietro
+- Alt+Right — Avanti
 - Alt+Up — Sali di un livello
+- Ctrl+Alt+Up — Sali di un livello (Nuova scheda)
 - F5 / Ctrl+R — Ricarica
-- Ctrl+F5 — Forza ricaricamento
+- Ctrl+F5 / Ctrl+Shift+R — Forza ricaricamento
+- Esc — Stop
+- Alt+Home — Home
+- Ctrl+U — Codice sorgente
+- Ctrl+0 — Dimensioni effettive
+- F11 — Schermo intero
+- F12 — Strumenti di sviluppo
 - Ctrl+F — Trova
+- F3 — Trova successivo
+- Shift+F3 — Trova precedente
 - Ctrl+D — Aggiungi scheda corrente ai segnalibri
+- Ctrl+Shift+D — Aggiungi tutte le schede ai segnalibri
 - Ctrl+Shift+B — Gestisci segnalibri
 - Ctrl+Shift+H — Visualizza la cronologia
 - Ctrl+Shift+Del — Cancella dati
@@ -44,8 +57,16 @@ indicata. Se la porta manca o non è riconosciuta, usa HTTPS. Le voci precedenti
 a discesa. Premi Esc per ripristinare l’indirizzo della pagina corrente. Se l’elenco è aperto, la prima
 pressione di Esc lo chiude.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Scegli il motore di ricerca in Opzioni → Scegli motore di ricerca. La scelta viene salvata. Digita la ricerca
 nel campo a destra e premi Invio per aprire i risultati in una nuova scheda.
+
+Se la scheda attiva è vuota, WebScape la usa per i risultati di ricerca e i segnalibri.
 
 Se la pagina viene caricata correttamente, la cronologia registra l’indirizzo finale dopo eventuali
 reindirizzamenti.
@@ -56,7 +77,22 @@ con un doppio clic nello spazio libero della barra. Ctrl+Tab / Ctrl+Shift+Tab ca
 Ctrl quando fai clic su un collegamento per aprirlo in un’altra scheda. Nelle preferenze puoi ripristinare le
 schede all’avvio.
 
+Trascina una scheda a sinistra o a destra per spostarla. Il clic centrale la chiude. Nelle preferenze puoi
+attivare anche la chiusura con doppio clic.
+
 Fai clic con il pulsante destro su una scheda per copiare il titolo o l’indirizzo della pagina.
+
+## CONTENITORE
+**File → Nuovo contenitore → Aggiungi nuovo contenitore…**
+
+Ctrl+T apre una scheda in Default. I link restano nel contenitore corrente. Fai clic con il pulsante destro
+su un link per sceglierne un altro. Accessi, dati dei siti, cronologia e proxy sono separati. I segnalibri e
+le regole di protezione della rete sono comuni. Fai doppio clic sul nome nella barra di stato per
+configurare il proxy. Default non compare nella barra.
+
+Ctrl+Shift+T riapre l’ultima scheda chiusa nel contenitore corrente.
+
+**Apri link in una nuova scheda contenitore** → [Contenitore]
 
 ## VISUALIZZA
 **Visualizza → Mostra solo come testo**
@@ -67,19 +103,62 @@ immagini appaiono come collegamenti.
 
 Ctrl+M disattiva o riattiva l’audio della scheda corrente. MUT indica che l’audio è disattivato.
 
+Il livello di zoom viene salvato per il dominio corrente. I sottodomini lo ereditano se non si imposta un
+livello diverso.
+
+Visualizza → Stile pagina
+Il browser ricorda lo stile scelto per le pagine dello stesso dominio che offrono gli stessi stili. La
+disattivazione degli stili è temporanea.
+
 **SCHERMATE**
 
 Nel menu Strumenti puoi catturare l’area visibile (Ctrl+Shift+S), l’intera pagina o l’intera finestra del
 browser. Scegli il formato e la destinazione nella finestra di dialogo di Windows.
 
+## MODIFICA
+I comandi di modifica agiscono sul campo attivo o sulla pagina. Ctrl+F trova il testo e F3 passa alla
+corrispondenza successiva.
+Maiuscole/minuscole · Parole intere · Espressione regolare
+
 ## PROTEZIONE DI RETE E PREFERENZE
 La barra di stato mostra il caricamento, l’IP del server quando disponibile e la destinazione del collegamento
 sotto il puntatore. Il registro di rete elenca le richieste bloccate. Nelle eccezioni di rete puoi autorizzare
-domini per il sito corrente o rimuovere un’autorizzazione. Per consentire le connessioni tra più siti,
-aggiungi i loro domini allo stesso gruppo.
+domini per il sito corrente o rimuovere un’autorizzazione.
+
+Puoi aprire collegamenti e risultati di ricerca su altri siti senza aggiungere eccezioni. Le richieste della
+pagina ad altri domini restano bloccate. Per bloccare anche i collegamenti che apri, seleziona questa opzione.
+
+**Ctrl+G → Generale → Blocca anche la navigazione verso altri domini avviata dall’utente**
+
+**Strumenti → Eccezioni di rete**
+
+- Richieste bloccate → Permettere i domini selezionati
+- Domeni consentiti → Aggiungere `*` · Editare (F2) · Elimina l'eccezione
+
+Un asterisco (`*`) consente al sito corrente di contattare qualsiasi dominio, anche in background. Per
+limitare l’accesso, autorizza solo i domini necessari. Premi F2 per modificare l’eccezione selezionata.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Gruppi di domini**
+
+Aggiungere → example.org, example.net
+
+I domini dello stesso gruppo possono caricare contenuti gli uni dagli altri. Con `*` ogni sito elencato può
+caricare contenuti da qualsiasi dominio. Inserisci almeno un nome di dominio.
+
+Opzioni → Attiva JavaScript · Consenti i cookie
 
 - File → Lavora non in linea
 - Strumenti → Aggiorna ora gli elenchi dei filtri
+
+**Strumenti → Registro di rete**
+
+- F9 — Metti in pausa · Alt+F7 — Ricarica dall’inizio · F7 — Ricarica la fine del registro
+- Ctrl+Shift+L — A capo automatico · Ctrl+M — Copia percorso file
+- Ctrl+Shift+T — Sempre in primo piano · Ctrl+U — Apri con
+- Ctrl+J — Copia nome file · Ctrl+K — Copia percorso cartella
 
 ## PREFERENZE
 Ctrl+G apre le preferenze. In Generale puoi mostrare in grassetto il titolo della scheda attiva e usare la
@@ -89,9 +168,25 @@ finestra di stampa di Windows al posto dell’anteprima.
 
 Una casella riempita eredita l'impostazione dal dominio madre o dalla predefinita.
 
+Riavvia WebScape dopo aver cambiato le impostazioni del proxy.
+
+## CRONOLOGIA
+- Ctrl+Shift+H — Visualizza la cronologia
+- Ctrl+Shift+Del — Cancella dati
+- Ctrl+Shift+T — Riapri scheda chiusa
+- Cronologia → Schede chiuse di recente → Ripristina tutte le schede
+
+Ctrl+Shift+Del consente di cancellare i dati selezionati in tutti i contenitori. Per un solo contenitore,
+selezionarlo in Ctrl+G → Cronologia.
+
+La barra di stato mostra la dimensione totale della cache di tutti i contenitori. Fare doppio clic sulla
+dimensione per svuotare solo la cache del contenitore attivo.
+
 Nelle preferenze della cronologia puoi scegliere quante pagine visitate e schede chiuse visualizzare nel menu.
 
-Riavvia WebScape dopo aver cambiato le impostazioni del proxy.
+In Cronologia puoi cancellare separatamente cronologia, cookie e dati dei moduli. Puoi anche disattivare
+separatamente i suggerimenti nei moduli e il completamento automatico di indirizzi e ricerche. I suggerimenti
+non includono le password. Se elimini i cookie, potrebbe essere necessario accedere di nuovo ad alcuni siti.
 
 ## PROTOCOLLI SUPPORTATI
 HTTP, HTTPS, Gopher, Gopher su TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
@@ -134,6 +229,9 @@ Puoi anche trascinare un’immagine dalla pagina in una cartella di Esplora file
 Ctrl+D aggiunge un segnalibro. Il gestore dei segnalibri consente di organizzarli in cartelle e importare un
 backup di Firefox.
 
+FAV compare nella barra di stato se l’indirizzo completo della pagina, inclusi lo schema e i parametri della
+query, corrisponde a un segnalibro.
+
 **Segnalibri → Aggiungi un feed ai segnalibri**
 
 Scegli uno dei feed RSS o Atom della pagina. Cambiando la modalità testo il feed aperto non viene ricaricato.
@@ -173,7 +271,7 @@ l’interfaccia. L’esportazione in XML conserva le date e il numero di visite.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## COMPILAZIONE
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -193,14 +291,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## DATI SALVATI
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Preferenze
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Gruppi di domini, impostazioni dei siti e schede salvate
+  - Contenitore · Impostazioni proxy
   - Cronologia della barra degli indirizzi · Cronologia delle ricerche
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Segnalibri
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Cronologia di navigazione
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Cronologia di navigazione
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Cronologia dei download
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Dati dei siti
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Dati dei siti
   - `FormHistory.dat` — Dati dei moduli salvati
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Copia crittografata dei cookie di sessione
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Copia crittografata dei cookie di sessione
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Registro di rete
+
+Default → `<id> = 0`
 
 ## LICENZA
 WebScape è disponibile con [licenza MIT](../license.txt).

@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -1587,7 +1587,9 @@ void BookmarksForm::Initialize() {
     if (!destination) {
         LONG_PTR style = GetWindowLongPtrW(tree, GWL_STYLE);
         SetWindowLongPtrW(tree, GWL_STYLE, style | TVS_INFOTIP);
-        GetBrowserProfile().visits.Attach(window);
+        if (edited.history) {
+            edited.history->Attach(window);
+        }
         edited.UpdateVisits();
         for (int id : BookmarkFields) {
             HWND field = GetDlgItem(window, id);
@@ -2126,6 +2128,7 @@ void BookmarksForm::AdvanceEdit() {
             return;
         }
         edited = std::move(editJob->edited);
+        edited.history = savedBookmarks->history;
     }
     if (reloadTree) {
         if (!InsertPendingItems(reloadTree)) {
@@ -2798,7 +2801,9 @@ INT_PTR CALLBACK BookmarksForm::DialogProc(HWND handle, UINT message, WPARAM wPa
             form->font = nullptr;
         }
         if (!form->destination) {
-            GetBrowserProfile().visits.Detach(handle);
+            if (form->edited.history) {
+                form->edited.history->Detach(handle);
+            }
             form->columnHeader = nullptr;
         }
         form->status = nullptr;
@@ -2807,9 +2812,6 @@ INT_PTR CALLBACK BookmarksForm::DialogProc(HWND handle, UINT message, WPARAM wPa
     }
     if (message == HistoryChanged && !form->destination && (wParam || lParam)) {
         form->UpdateVisits();
-        if (lParam && !form->savedBookmarks->SaveVisits()) {
-            form->ShowNotice(T(TXT_THE_BOOKMARK_COULD_NOT_BE_SAVED));
-        }
         return TRUE;
     }
     if (message == WM_NOTIFY) {
@@ -3018,4 +3020,21 @@ INT_PTR CALLBACK BookmarksForm::DialogProc(HWND handle, UINT message, WPARAM wPa
         }
     }
     return FALSE;
+}
+
+/// Stops requests for the previous profile and displays visits from the selected container.
+void BookmarksForm::SelectContainer(BrowsingHistory* history) {
+    if (!window || destination || edited.history == history) {
+        return;
+    }
+    StopRefresh();
+    if (edited.history) {
+        edited.history->Detach(window);
+    }
+    edited.history = history;
+    if (history) {
+        history->Attach(window);
+    }
+    UpdateVisits();
+    UpdateActions();
 }

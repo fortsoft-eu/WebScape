@@ -21,11 +21,24 @@ eksterne servere og laste ned filer. WebScape viser også RSS- og Atom-nyhetsstr
 - Ctrl+T — Ny fane
 - Ctrl+W — Lukk fane
 - Ctrl+Shift+T — Gjenåpne lukket fane
+- Ctrl+N — Nytt vindu
+- Alt+Left — Tilbake
+- Alt+Right — Frem
 - Alt+Up — Ett nivå opp
+- Ctrl+Alt+Up — Ett nivå opp (Ny fane)
 - F5 / Ctrl+R — Oppdater
-- Ctrl+F5 — Tving ny innlasting
+- Ctrl+F5 / Ctrl+Shift+R — Tving ny innlasting
+- Esc — Stopp
+- Alt+Home — Hjem
+- Ctrl+U — Kildekode
+- Ctrl+0 — Faktisk størrelse
+- F11 — Fullskjerm
+- F12 — Utviklerverktøy
 - Ctrl+F — Finn
+- F3 — Finn neste
+- Shift+F3 — Finn forrige
 - Ctrl+D — Bokmerk gjeldende fane
+- Ctrl+Shift+D — Bokmerk alle faner
 - Ctrl+Shift+B — Behandle bokmerker
 - Ctrl+Shift+H — Vis all historikk
 - Ctrl+Shift+Del — Slett data
@@ -43,8 +56,16 @@ Skriv inn en adresse til venstre og trykk Enter. Hvis du utelater protokollen, v
 porten. Hvis porten mangler eller er ukjent, brukes HTTPS. Tidligere oppføringer finnes i nedtrekkslistene.
 Esc gjenoppretter gjeldende adresse. Hvis listen er åpen, lukker det første trykket på Esc den.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Velg søkemotor under Alternativer → Velg søkemotor. Valget lagres. Skriv søket i feltet til høyre og trykk
 Enter for å åpne resultatene i en ny fane.
+
+Hvis den aktive fanen er tom, bruker WebScape den til søkeresultater og bokmerker.
 
 Når siden er lastet inn, lagres den endelige adressen etter eventuelle omdirigeringer i historikken.
 
@@ -52,7 +73,22 @@ Når siden er lastet inn, lagres den endelige adressen etter eventuelle omdirige
 Ctrl+T åpner en fane, Ctrl+W lukker den og Ctrl+Shift+T gjenåpner den siste lukkede fanen. Ctrl+klikk åpner en
 lenke i en ny fane.
 
+Dra en fane mot venstre eller høyre for å flytte den. Et klikk med midtknappen lukker den. Du kan også
+aktivere lukking med dobbeltklikk i innstillingene.
+
 Høyreklikk på en fane for å kopiere tittelen eller adressen til siden.
+
+## BEHOLDER
+**Fil → Ny beholder → Legg til ny beholder…**
+
+Ctrl+T åpner en fane i Default. Lenker åpnes i samme beholder. Høyreklikk på en lenke for å velge en annen.
+Hver beholder har egne innlogginger, nettstedsdata, historikk og proxyinnstillinger. Bokmerker og regler for
+nettverksbeskyttelse er felles. Dobbeltklikk på navnet i statuslinjen for å endre proxyen. Default vises
+ikke der.
+
+Ctrl+Shift+T åpner fanen som sist ble lukket i den gjeldende beholderen.
+
+**Åpne lenke i en ny beholderfane** → [Beholder]
 
 ## VIS
 **Vis → Vis bare som tekst**
@@ -62,18 +98,60 @@ som ikke krever JavaScript. Lyden er slått av. I tekstmodus vises bilder som le
 
 Ctrl+M slår lyden av eller på i den aktive fanen. MUT viser at lyden er slått av.
 
+Zoomnivået lagres for det gjeldende domenet. Underdomener bruker samme nivå med mindre du velger et annet for
+dem.
+
+Vis → Sidestil
+Nettleseren husker valgt stil for sider på samme domene med samme utvalg av stiler. Deaktivering av stiler er
+midlertidig.
+
 **SKJERMBILDER**
 
 I Verktøy-menyen kan du ta bilde av det synlige området (Ctrl+Shift+S), hele siden eller hele
 nettleservinduet. Velg format og plassering i Windows-dialogboksen.
 
+## REDIGER
+Ctrl+F søker på siden, og F3 går til neste treff.
+Skill mellom store og små bokstaver · Bare hele ord · Regulært uttrykk
+
 ## NETTVERKSBESKYTTELSE OG INNSTILLINGER
 Statuslinjen viser innlasting og adressen til lenken under pekeren. Nettverksloggen viser blokkerte
-forespørsler. I nettverksunntak kan du tillate domener for det gjeldende nettstedet. Legg domenene i samme
-gruppe for å tillate forbindelser mellom nettstedene.
+forespørsler. I nettverksunntak kan du tillate domener for det gjeldende nettstedet.
+
+Du kan følge lenker og åpne søkeresultater på andre nettsteder uten å legge til unntak. Sidens egne
+forespørsler til andre domener blokkeres fortsatt. Merk av her for å blokkere lenkene du følger også.
+
+**Ctrl+G → Generelt → Blokker også navigering til andre domener startet av brukeren**
+
+**Verktøy → Nettverksunntak**
+
+- Blokkerte anmodninger → Tillat utvalgte domener
+- Tillatte domener → Legg til `*` · Redigere (F2) · Fjern unntak
+
+En stjerne (`*`) lar det gjeldende nettstedet kontakte alle domener, også i bakgrunnen. Tillat bare domenene
+du trenger for å begrense tilgangen. Trykk F2 for å redigere det valgte unntaket.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Domenegrupper**
+
+Legg til → example.org, example.net
+
+Domener i samme gruppe kan hente innhold fra hverandre. Med `*` kan hvert oppførte nettsted hente innhold fra
+alle domener. Oppgi minst ett domenenavn.
+
+Alternativer → Aktiver JavaScript · Tillat informasjonskapsler
 
 - Fil → Arbeid frakoblet
 - Verktøy → Oppdater filterlister nå
+
+**Verktøy → Nettverkslogg**
+
+- F9 — Sett på pause · Alt+F7 — Last inn på nytt fra starten · F7 — Last inn slutten av loggen på nytt
+- Ctrl+Shift+L — Tekstbryting · Ctrl+M — Kopier filbane
+- Ctrl+Shift+T — Alltid øverst · Ctrl+U — Åpne med
+- Ctrl+J — Kopier filnavn · Ctrl+K — Kopier mappebane
 
 ## INNSTILLINGER
 Ctrl+G åpner innstillingene. Under Generelt kan du vise tittelen på den aktive fanen i fet skrift og bruke
@@ -83,9 +161,25 @@ utskriftsdialogen i Windows i stedet for forhåndsvisning.
 
 En fylt boks arver innstillingen fra det opprinnelige domenet eller standard.
 
+Start WebScape på nytt etter at du har endret proxyinnstillingene.
+
+## HISTORIKK
+- Ctrl+Shift+H — Vis all historikk
+- Ctrl+Shift+Del — Slett data
+- Ctrl+Shift+T — Gjenåpne lukket fane
+- Historikk → Nylig lukkede faner → Gjenopprett alle faner
+
+Med Ctrl+Shift+Del sletter du valgte data i alle beholdere. Velg én beholder under Ctrl+G → Historikk for å
+slette bare der.
+
+Statuslinjen viser samlet størrelse på hurtigbufferne for alle beholdere. Dobbeltklikk på størrelsen for å
+tømme bare hurtigbufferen til den aktive beholderen.
+
 I innstillingene for historikk velger du hvor mange besøkte sider og lukkede faner som vises i menyen.
 
-Start WebScape på nytt etter at du har endret proxyinnstillingene.
+Under Historikk kan du slette historikk, informasjonskapsler og lagrede skjemadata hver for seg. Du kan slå av
+skjemaforslag og automatisk fullføring av adresser og søk uavhengig av hverandre. Forslagene inneholder ikke
+passord. Hvis du sletter informasjonskapsler, må du kanskje logge inn på noen nettsteder igjen.
 
 ## STØTTEDE PROTOKOLLER
 HTTP, HTTPS, Gopher, Gopher over TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
@@ -125,6 +219,9 @@ Du kan også dra et bilde fra siden til en mappe i Filutforsker.
 ## BOKMERKER
 Ctrl+D legger til et bokmerke. Organiser bokmerkene i mapper eller importer en sikkerhetskopi fra Firefox.
 
+Statuslinjen viser FAV når hele adressen til siden, inkludert protokoll og spørring, samsvarer med et
+bokmerke.
+
 **Bokmerker → Legg til en nyhetskilde i bokmerkene**
 
 Velg en av sidens RSS- eller Atom-kilder. Den åpne kilden lastes ikke inn på nytt når du bytter tekstmodus.
@@ -163,7 +260,7 @@ beholdes ved eksport til XML.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## KOMPILERING
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -183,14 +280,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## LAGREDE DATA
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Innstillinger
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Domenegrupper, nettstedsinnstillinger og lagrede faner
+  - Beholder · Innstillinger for proxy
   - Historikk for adressefeltet · Søkehistorikk
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Bokmerker
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Nettleserhistorikk
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Nettleserhistorikk
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Nedlastingshistorikk
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Nettstedsdata
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Nettstedsdata
   - `FormHistory.dat` — Lagrede skjemadata
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Kryptert kopi av øktinformasjonskapsler
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Kryptert kopi av øktinformasjonskapsler
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Nettverkslogg
+
+Default → `<id> = 0`
 
 ## LISENS
 WebScape er tilgjengelig under [MIT-lisensen](../license.txt).

@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -39,6 +39,7 @@
 #include "resource.h"
 #include <algorithm>
 #include <set>
+#include <map>
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <winsqlite/winsqlite3.h>
@@ -59,10 +60,19 @@ static constexpr int HistoryDates = 103;
 static constexpr int HistoryList = 104;
 static constexpr TextId HistoryColumns[] = { TXT_PAGE_TITLE, TXT_ADDRESS_ADRESA, TXT_HISTORY_VISITED };
 
-/// Copies only the most recent closures into the saved session.
+/// Applies the recent tab limit independently to each container in a saved window.
 std::vector<ClosedTab> RecentClosedTabs(const std::vector<ClosedTab>& tabs) {
-    size_t count = std::min<size_t>(tabs.size(), GetBrowserSettings().historyMenuLimit);
-    return std::vector<ClosedTab>(tabs.end() - count, tabs.end());
+    UINT limit = GetBrowserSettings().historyMenuLimit;
+    std::map<std::wstring, UINT> counts;
+    std::vector<ClosedTab> recent;
+    for (size_t index = tabs.size(); index > 0; --index) {
+        const ClosedTab& tab = tabs[index - 1];
+        if (++counts[tab.state.containerId] <= limit) {
+            recent.push_back(tab);
+        }
+    }
+    std::reverse(recent.begin(), recent.end());
+    return recent;
 }
 
 /// Reads a nonnegative tab or navigation index without accepting invalid or overflowing values.
@@ -108,6 +118,7 @@ static bool ReadClosedTab(const XmlElement& element, ClosedTab& tab) {
     if (state.address.empty() || IsBlankPage(state.address)) {
         return false;
     }
+    state.containerId = element.GetAttribute(L"container");
     state.title = element.GetAttribute(L"title");
     state.favicon = element.GetAttribute(L"favicon");
     tab.search = element.GetAttribute(L"search");
@@ -123,23 +134,32 @@ std::vector<ClosedTab> ReadClosedTabs(const XmlElement& parent) {
     std::vector<ClosedTab> tabs;
     XmlNodeList nodes = parent.SelectNodes(L"./ClosedTab");
     UINT count = nodes.Length();
-    UINT first = count - std::min(count, GetBrowserSettings().historyMenuLimit);
-    for (UINT index = first; index < count; ++index) {
+    for (UINT index = 0; index < count; ++index) {
         XmlElement element = nodes.Item(index).as<XmlElement>();
         ClosedTab tab;
         if (ReadClosedTab(element, tab)) {
             tabs.push_back(std::move(tab));
         }
     }
-    return tabs;
+    return RecentClosedTabs(tabs);
 }
 
 /// Stores the committed navigation history with optional offsets for individual visits.
 static void WriteClosedHistory(const XmlDocument& document, const XmlElement& element, const ClosedTab& tab) {
     const BrowserTabState& state = tab.state;
-    int selected = state.history.empty() ? 0 : state.historyIndex;
+    int selected;
+    if (state.history.empty()) {
+        selected = 0;
+    } else {
+        selected = state.historyIndex;
+    }
     element.SetAttribute(L"selected", std::to_wstring(selected));
-    size_t count = state.history.empty() ? 1 : state.history.size();
+    size_t count;
+    if (state.history.empty()) {
+        count = 1;
+    } else {
+        count = state.history.size();
+    }
     for (size_t index = 0; index < count; ++index) {
         XmlElement entry = document.CreateElement(L"Entry");
         ScrollPositions::const_iterator position = tab.positions.find(static_cast<int>(index));
@@ -147,7 +167,11 @@ static void WriteClosedHistory(const XmlDocument& document, const XmlElement& el
             entry.SetAttribute(L"x", std::to_wstring(position->second.x));
             entry.SetAttribute(L"y", std::to_wstring(position->second.y));
         }
-        entry.InnerText(state.history.empty() ? state.address : state.history[index]);
+        if (state.history.empty()) {
+            entry.InnerText(state.address);
+        } else {
+            entry.InnerText(state.history[index]);
+        }
         element.AppendChild(document.CreateTextNode(L"\r\n                "));
         element.AppendChild(entry);
     }
@@ -161,12 +185,20 @@ void WriteClosedTabs(const XmlDocument& document, const XmlElement& parent,
         const BrowserTabState& state = tab.state;
         XmlElement element = document.CreateElement(L"ClosedTab");
         element.SetAttribute(L"index", std::to_wstring(tab.index));
+        if (!state.containerId.empty()) {
+            element.SetAttribute(L"container", state.containerId);
+        }
         element.SetAttribute(L"title", state.title);
         element.SetAttribute(L"favicon", state.favicon);
         if (!tab.search.empty()) {
             element.SetAttribute(L"search", tab.search);
         }
-        DWORD options = state.muted ? ClosedTabMuted : 0;
+        DWORD options;
+        if (state.muted) {
+            options = ClosedTabMuted;
+        } else {
+            options = 0;
+        }
         if (tab.pageLoaded) {
             options |= ClosedTabLoaded;
         }
@@ -331,7 +363,12 @@ int PageHistory::FirstPage() const {
 
 /// Checks whether the history has an entry in the requested direction.
 bool PageHistory::CanGo(int direction) const {
-    int index = requested >= 0 ? requested : current;
+    int index;
+    if (requested >= 0) {
+        index = requested;
+    } else {
+        index = current;
+    }
     index += direction;
     return index >= FirstPage() && index < static_cast<int>(addresses.size());
 }
@@ -341,7 +378,12 @@ bool PageHistory::Select(int direction, std::wstring& address, int& identifier) 
     if (!CanGo(direction)) {
         return false;
     }
-    int index = requested >= 0 ? requested + direction : current + direction;
+    int index;
+    if (requested >= 0) {
+        index = requested + direction;
+    } else {
+        index = current + direction;
+    }
     address = addresses[static_cast<size_t>(index)];
     identifier = -1;
     for (const std::pair<const int, int>& entry : runtime) {
@@ -364,7 +406,11 @@ bool PageHistory::Select(int direction, std::wstring& address, int& identifier) 
 /// Copies the current addresses and index into the saved tab state.
 void PageHistory::Snapshot(const std::wstring& address, std::vector<std::wstring>& entries,
         int& index) const {
-    index = requested >= 0 ? requested : current;
+    if (requested >= 0) {
+        index = requested;
+    } else {
+        index = current;
+    }
     int first = FirstPage();
     if (index < first && IsBlankPage(address)) {
         first = 0;
@@ -752,9 +798,12 @@ static std::wstring HistoryCaption(const std::wstring& text) {
             break;
         }
         if (character == L'&') {
-            caption += L'&';
+            caption += L"&&";
+        } else if (character < L' ') {
+            caption += L' ';
+        } else {
+            caption += character;
         }
-        caption += character < L' ' ? L' ' : character;
     }
     return caption;
 }

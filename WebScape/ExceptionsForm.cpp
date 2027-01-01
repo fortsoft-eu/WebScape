@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -195,6 +195,9 @@ void ExceptionsForm::Layout() const {
     RECT editButton = { 0, 0, 64, 0 };
     MapDialogRect(window, &editButton);
     int editX = buttonX - units.top - editButton.right;
+    int addX = editX - units.top - editButton.right;
+    PositionExceptionControl(GetDlgItem(window, IDC_NETWORK_ADD_DOMAIN), addX, buttonY, editButton.right,
+        units.bottom);
     PositionExceptionControl(GetDlgItem(window, IDC_NETWORK_EDIT_DOMAIN), editX, buttonY, editButton.right,
         units.bottom);
 }
@@ -207,6 +210,7 @@ void ExceptionsForm::SelectPage() const {
     ShowWindow(GetDlgItem(window, IDC_NETWORK_ALLOW_DOMAINS), showBlocked ? SW_SHOWNA : SW_HIDE);
     ShowWindow(GetDlgItem(window, IDC_NETWORK_REVOKE_DOMAINS), showBlocked ? SW_HIDE : SW_SHOWNA);
     ShowWindow(GetDlgItem(window, IDC_NETWORK_EDIT_DOMAIN), showBlocked ? SW_HIDE : SW_SHOWNA);
+    ShowWindow(GetDlgItem(window, IDC_NETWORK_ADD_DOMAIN), showBlocked ? SW_HIDE : SW_SHOWNA);
 }
 
 /// Updates the available actions for the current tab and selection.
@@ -229,6 +233,8 @@ void ExceptionsForm::UpdateTitle() {
 /// Applies the current language to the network exception commands.
 void ExceptionsForm::RefreshButtonCaptions() const {
     SetDlgItemTextW(window, IDC_NETWORK_ALLOW_DOMAINS, T(TXT_ALLOW_SELECTED_DOMAINS));
+    std::wstring add = std::wstring(T(TXT_ADD)) + L" *";
+    SetDlgItemTextW(window, IDC_NETWORK_ADD_DOMAIN, add.c_str());
     SetDlgItemTextW(window, IDC_NETWORK_EDIT_DOMAIN, T(TXT_EDIT));
     SetDlgItemTextW(window, IDC_NETWORK_REVOKE_DOMAINS, T(TXT_REMOVE_EXCEPTION));
 }
@@ -272,6 +278,8 @@ void ExceptionsForm::Refresh() {
     visibleRequests.clear();
     const BrowserProfile& profile = GetBrowserProfile();
     std::set<std::wstring> domains = AllowedNetworkExceptions(profile.networkExceptions, site);
+    bool canAdd = !domains.contains(L"*") && !RegistrableDomain(site).empty();
+    EnableWindow(GetDlgItem(window, IDC_NETWORK_ADD_DOMAIN), canAdd);
     for (const std::wstring& domain : domains) {
         InsertDomain(allowed, domain);
     }
@@ -376,27 +384,25 @@ void ExceptionsForm::ApplyEditedDomain(int row, const wchar_t* text) {
         return;
     }
     wchar_t current[MAX_EXCEPTION_LENGTH + 1] = {};
-    ListView_GetItemText(allowed, row, 0, current, ARRAYSIZE(current));
-    if (!*current) {
-        return;
+    if (row >= 0) {
+        ListView_GetItemText(allowed, row, 0, current, ARRAYSIZE(current));
+        if (!*current) {
+            return;
+        }
     }
     std::wstring replacement = CanonicalNetworkException(text);
     if (replacement.empty()) {
         SendMessageW(status, SB_SETTEXTW, 0, reinterpret_cast<LPARAM>(T(TXT_ENTER_A_VALID_DOMAIN)));
         return;
     }
-    std::wstring child = current;
-    if (child.starts_with(L"*.")) {
-        child.erase(0, 2);
-    }
-    if (!replacement.starts_with(L"*.") && child != replacement && DomainMatches(child, replacement)) {
-        replacement.insert(0, L"*.");
-    }
     if (replacement == current) {
         return;
     }
     const std::set<std::wstring> add = { replacement };
-    const std::set<std::wstring> remove = { current };
+    std::set<std::wstring> remove;
+    if (*current) {
+        remove.insert(current);
+    }
     if (!GetBrowserProfile().UpdateNetworkExceptions(site, add, remove)) {
         SendMessageW(status, SB_SETTEXTW, 0,
             reinterpret_cast<LPARAM>(T(TXT_THE_NETWORK_EXCEPTION_COULD_NOT_BE_SAVED)));
@@ -504,6 +510,9 @@ INT_PTR ExceptionsForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam
                     return TRUE;
                 case IDC_NETWORK_REVOKE_DOMAINS:
                     Apply(false);
+                    return TRUE;
+                case IDC_NETWORK_ADD_DOMAIN:
+                    ApplyEditedDomain(-1, L"*");
                     return TRUE;
                 case IDC_NETWORK_EDIT_DOMAIN:
                     EditSelectedDomain();

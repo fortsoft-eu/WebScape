@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -66,8 +66,6 @@ struct BookmarkMenuWheelState {
 
 static constexpr UINT_PTR INACTIVE_STATUS_TIMER = 1;
 static constexpr UINT INACTIVE_STATUS_INTERVAL = 1000;
-static constexpr UINT_PTR BookmarkVisitsTimer = 2;
-static constexpr UINT BookmarkVisitsDelay = 5000;
 static constexpr size_t BookmarkMenuTitleLimit = 80;
 static constexpr ULONG_PTR BookmarkMenuData = 0x5753424D;
 static constexpr UINT NativeMenuButtonDown = 0x01ED;
@@ -347,9 +345,14 @@ bool BrowserFrame::Register(HINSTANCE module) {
 }
 
 /// Opens a new browser frame for the supplied target.
-bool BrowserFrame::CreateNew(HINSTANCE instance, const std::wstring& target, int showCommand) {
+bool BrowserFrame::CreateNew(HINSTANCE instance, const std::wstring& target, int showCommand,
+        BrowserContainer* scope) {
     ComPtr<BrowserFrame> frame = Microsoft::WRL::Make<BrowserFrame>();
-    return frame && frame->Create(instance, target, showCommand);
+    if (!frame) {
+        return false;
+    }
+    frame->initialContainer = scope;
+    return frame->Create(instance, target, showCommand);
 }
 
 /// Opens the first browser frame with its startup configuration.
@@ -369,6 +372,7 @@ bool BrowserFrame::CreateInitial(HINSTANCE instance, const std::wstring& target,
         }
         if (session.tabs.empty() || !opened && !target.empty() && target != InitialPage) {
             BrowserTabState requested;
+            requested.containerId = GetBrowserProfile().standard.id;
             requested.address = !opened && !target.empty() ? target : InitialPage;
             session.tabs.push_back(std::move(requested));
             session.selected = static_cast<int>(session.tabs.size()) - 1;
@@ -509,17 +513,18 @@ LRESULT CALLBACK BrowserFrame::WindowProc(HWND handle, UINT message, WPARAM wPar
 /// Creates a browser tab for the supplied target.
 bool BrowserFrame::AddTab(const std::wstring& target, BrowserForm* supplied,
         ICoreWebView2Environment* sharedEnvironment, bool activate, bool deferInitialization,
-        int restoreIndex) {
+        int restoreIndex, BrowserContainer* scope) {
     ComPtr<BrowserForm> page = supplied;
     if (!page) {
-        page = Microsoft::WRL::Make<BrowserForm>();
+        BrowserContainer& targetContainer = scope ? *scope : GetBrowserProfile().standard;
+        page = Microsoft::WRL::Make<BrowserForm>(targetContainer);
     }
     if (!page) {
         return false;
     }
     ICoreWebView2Environment* environment = sharedEnvironment;
-    if (!environment && selected >= 0) {
-        environment = pages[selected]->GetEnvironment();
+    if (!environment) {
+        environment = SharedEnvironment(window, &page->container);
     }
     if (!page->Create(instance, target, SW_HIDE, environment, tabs, status, deferInitialization)) {
         return false;
@@ -528,21 +533,16 @@ bool BrowserFrame::AddTab(const std::wstring& target, BrowserForm* supplied,
         DestroyWindow(page->GetWindow());
         return false;
     }
-    if (selected >= 0
-            && !supplied
-            && pages[selected].Get() == page.Get()
-            && target == InitialPage
-            && IsWindowVisible(window)
-            && GetActiveWindow() == window) {
-        SendMessageW(page->GetWindow(), WM_COMMAND, ID_NAV_ADDRESS, 0);
-    }
     return true;
 }
 
 /// Inserts the browser tab and its header into the frame.
 bool BrowserFrame::InsertTab(BrowserForm* page, bool activate, int restoreIndex) {
     int count = static_cast<int>(pages.size());
-    if (restoreIndex >= 0 && selected >= 0 && IsBlankPage(pages[selected]->GetAddress())) {
+    if (restoreIndex >= 0
+            && selected >= 0
+            && &pages[selected]->container == &page->container
+            && IsBlankPage(pages[selected]->GetAddress())) {
         ComPtr<BrowserForm> blank = pages[selected];
         pages[selected] = page;
         tabStrip.Reset();
@@ -623,18 +623,22 @@ bool BrowserFrame::ResolvePendingPopup(HWND page, bool show) {
 
 /// Opens the address in the selected blank tab or creates a tab in the requested frame.
 bool BrowserFrame::OpenTab(HWND root, const std::wstring& target, bool activate,
-        const std::wstring& searchText, BrowserForm* supplied) {
+        BrowserContainer* scope, const std::wstring& searchText, BrowserForm* supplied) {
     for (BrowserFrame* frame : Frames) {
         if (frame->window == root) {
+            if (!scope) {
+                scope = &frame->ActiveContainer();
+            }
             BrowserForm* page;
             if (!supplied
                     && frame->selected >= 0
+                    && &frame->pages[frame->selected]->container == scope
                     && !IsBlankPage(target)
                     && IsBlankPage(frame->pages[frame->selected]->GetAddress())) {
                 page = frame->pages[frame->selected].Get();
                 page->Navigate(target);
             } else {
-                if (!frame->AddTab(target, supplied, nullptr, activate)) {
+                if (!frame->AddTab(target, supplied, nullptr, activate, false, -1, scope)) {
                     return false;
                 }
                 page = frame->pages.back().Get();
@@ -653,7 +657,7 @@ bool BrowserFrame::StartTab(int index) {
     if (index < 0 || index >= static_cast<int>(pages.size())) {
         return false;
     }
-    return pages[index]->Start(SharedEnvironment(window));
+    return pages[index]->Start(SharedEnvironment(window, &pages[index]->container));
 }
 
 /// Starts the browser controls for the tabs restored from the saved session.
@@ -662,10 +666,9 @@ void BrowserFrame::StartRestoredTabs() {
         return;
     }
     restorePending = false;
-    ComPtr<ICoreWebView2Environment> environment = pages[selected]->GetEnvironment();
     std::vector<ComPtr<BrowserForm>> restored = pages;
     for (const ComPtr<BrowserForm>& page : restored) {
-        page->Start(environment.Get());
+        page->Start(SharedEnvironment(window, &page->container));
     }
 }
 
@@ -684,6 +687,18 @@ void BrowserFrame::SelectTab(int index, bool layout) {
         previous->ExitFullScreenElement();
     }
     ComPtr<BrowserForm> page = pages[index];
+    BrowserContainer& scope = page->container;
+    if (displayedContainer != &scope) {
+        layout = true;
+        if (displayedContainer) {
+            historyForm.Close();
+            findSession->find.Close();
+            findSession.emplace();
+        }
+        displayedContainer = &scope;
+        bookmarks.history = &scope.visits;
+        bookmarksForm.SelectContainer(bookmarks.history);
+    }
     selected = index;
     exceptions.SetSite(page->GetNetworkPageHost());
     UpdateBookmarkStatus();
@@ -781,7 +796,7 @@ void BrowserFrame::CloseTab(int index, TabCloseReason reason) {
     if (pages.size() == 1) {
         ComPtr<BrowserForm> previous = pages.front();
         ComPtr<BrowserForm> replacement = Microsoft::WRL::Make<BrowserForm>();
-        ICoreWebView2Environment* environment = previous->GetEnvironment();
+        ICoreWebView2Environment* environment = SharedEnvironment(window, &GetBrowserProfile().standard);
         if (!replacement
                 || !replacement->Create(instance, InitialPage, SW_HIDE, environment, tabs, status)) {
             MessageBoxW(window, T(TXT_A_NEW_BLANK_TAB_COULD_NOT_BE_CREATED), PRODUCT_NAME,
@@ -796,9 +811,6 @@ void BrowserFrame::CloseTab(int index, TabCloseReason reason) {
         UpdateIcon(0);
         UpdateTabCaptions();
         SelectTab(0, true);
-        if (IsWindowVisible(window) && GetActiveWindow() == window) {
-            SendMessageW(replacement->GetWindow(), WM_COMMAND, ID_NAV_ADDRESS, 0);
-        }
         RedrawWindow(window, nullptr, nullptr, RDW_UPDATENOW | RDW_ALLCHILDREN);
         DestroyWindow(previous->GetWindow());
         return;
@@ -858,9 +870,12 @@ void BrowserFrame::RememberClosedTab(const BrowserForm& page, int index) {
 /// Lists the most recently closed tabs in the same order used for restoration.
 std::vector<HistoryEntry> BrowserFrame::ClosedTabEntries() const {
     std::vector<HistoryEntry> entries;
-    size_t count = std::min<size_t>(closedTabs.size(), GetBrowserSettings().historyMenuLimit);
-    for (size_t offset = 0; offset < count; ++offset) {
-        const BrowserTabState& saved = closedTabs[closedTabs.size() - 1 - offset].state;
+    size_t limit = GetBrowserSettings().historyMenuLimit;
+    for (size_t index = closedTabs.size(); index > 0 && entries.size() < limit; --index) {
+        const BrowserTabState& saved = closedTabs[index - 1].state;
+        if (saved.containerId != ActiveContainer().id) {
+            continue;
+        }
         HistoryEntry entry;
         entry.address = saved.address;
         entry.title = saved.title.empty() ? saved.address : saved.title;
@@ -870,14 +885,28 @@ std::vector<HistoryEntry> BrowserFrame::ClosedTabEntries() const {
     return entries;
 }
 
+/// Maps a menu position to a closure in this container, skipping other containers' tabs.
+size_t BrowserFrame::ClosedTabIndex(size_t offset) const {
+    for (size_t index = closedTabs.size(); index > 0; --index) {
+        if (closedTabs[index - 1].state.containerId == ActiveContainer().id) {
+            if (!offset) {
+                return index - 1;
+            }
+            --offset;
+        }
+    }
+    return closedTabs.size();
+}
+
 /// Restores a selected closed tab in its original position.
 bool BrowserFrame::ReopenTab(size_t offset) {
-    if (offset >= closedTabs.size()) {
+    size_t position = ClosedTabIndex(offset);
+    if (position == closedTabs.size()) {
         return false;
     }
-    size_t position = closedTabs.size() - 1 - offset;
     const ClosedTab& closed = closedTabs[position];
-    ComPtr<BrowserForm> page = Microsoft::WRL::Make<BrowserForm>();
+    BrowserContainer* scope = &ActiveContainer();
+    ComPtr<BrowserForm> page = Microsoft::WRL::Make<BrowserForm>(*scope);
     if (page) {
         page->RestoreSessionState(closed.state, &closed);
     }
@@ -929,7 +958,7 @@ void BrowserFrame::OpenPendingRequests() {
     if (!targets.empty()) {
         ExitFullScreen();
         for (const std::wstring& target : targets) {
-            if (!OpenTab(window, target, true)) {
+            if (!OpenTab(window, target, true, &GetBrowserProfile().standard)) {
                 MessageBoxW(window, T(TXT_THE_ADDRESS_OR_FILE_PASSED_TO_WEBSCAPE_COULD), PRODUCT_NAME,
                     MB_OK | MB_ICONERROR);
             }
@@ -1064,7 +1093,8 @@ void BrowserFrame::Layout() {
     RECT content = {};
     if (!fullScreen) {
         SendMessageW(status, WM_SIZE, 0, 0);
-        LayoutStatusIndicators(status);
+        BrowserContainer& scope = ActiveContainer();
+        LayoutStatusIndicators(status, true, &scope == &GetBrowserProfile().standard ? L"" : scope.name);
         SetStatusBookmark(status, pageBookmarked);
         if (selected >= 0) {
             pages[selected]->RefreshPageStatus();
@@ -1397,8 +1427,88 @@ LRESULT CALLBACK BrowserFrame::TabsProc(HWND control, UINT message, WPARAM wPara
     return frame->tabStrip.HandleMessage(message, wParam, lParam, closeOnDoubleClick);
 }
 
+/// Recognizes the same commands in the File and link menus.
+bool BrowserFrame::IsContainerCommand(UINT command) {
+    return command == ID_ADD_CONTAINER || command > ContainerFirst && command < ContainerLimit;
+}
+
+/// Lists Default first, followed by the other containers in creation order.
+void BrowserFrame::FillContainerMenu(HMENU popup) {
+    while (GetMenuItemCount(popup) > 0) {
+        if (!DeleteMenu(popup, 0, MF_BYPOSITION)) {
+            return;
+        }
+    }
+    UINT command = ContainerFirst + 1;
+    for (const BrowserContainer& entry : GetBrowserProfile().containers) {
+        if (command >= ContainerLimit) {
+            break;
+        }
+        std::wstring caption;
+        for (wchar_t character : entry.name) {
+            if (character == L'&') {
+                caption += L'&';
+            }
+            caption += character;
+        }
+        AppendMenuW(popup, MF_STRING, command++, caption.c_str());
+    }
+    AppendMenuW(popup, MF_SEPARATOR, 0, nullptr);
+    if (command < ContainerLimit) {
+        AppendMenuW(popup, MF_STRING, ID_ADD_CONTAINER, T(TXT_ADD_CONTAINER));
+    }
+}
+
+/// Updates the cache total when the list of containers changes.
+static void UpdateCacheProfiles() {
+    std::vector<std::wstring> directories;
+    for (const BrowserContainer& scope : GetBrowserProfile().containers) {
+        directories.push_back(scope.directory);
+    }
+    GetBrowserCacheMonitor().SetProfiles(std::move(directories));
+}
+
+/// Creates a fresh tab without changing the container of the source tab.
+void BrowserFrame::OpenContainer(HWND root, UINT command, const std::wstring& target) {
+    BrowserFrame* frame = reinterpret_cast<BrowserFrame*>(GetWindowLongPtrW(root, GWLP_USERDATA));
+    if (!frame) {
+        return;
+    }
+    BrowserProfile& profile = GetBrowserProfile();
+    BrowserContainer* scope = nullptr;
+    if (command == ID_ADD_CONTAINER) {
+        ContainerForm dialog;
+        scope = dialog.Show(root, frame->instance);
+        if (scope) {
+            UpdateCacheProfiles();
+            if (preferencesForm.Owner()) {
+                preferencesForm.RefreshContainers();
+            }
+        }
+    } else {
+        UINT index = ContainerFirst;
+        for (BrowserContainer& entry : profile.containers) {
+            if (++index == command) {
+                scope = &entry;
+                break;
+            }
+        }
+    }
+    if (scope) {
+        frame->ExitFullScreen();
+        if (!frame->AddTab(target, nullptr, nullptr, true, false, -1, scope)) {
+            MessageBoxW(root, T(TXT_A_NEW_BLANK_TAB_COULD_NOT_BE_CREATED), PRODUCT_NAME,
+                MB_OK | MB_ICONERROR);
+        }
+    }
+}
+
 /// Executes a command from the browser frame or its menu.
 void BrowserFrame::Execute(UINT command) {
+    if (IsContainerCommand(command)) {
+        OpenContainer(window, command, InitialPage);
+        return;
+    }
     if (PageStyles::IsCommand(command)) {
         BrowserForm* tab = selected >= 0 ? pages[selected].Get() : nullptr;
         if (tab && tab->GetPageStyles()) {
@@ -1484,7 +1594,7 @@ void BrowserFrame::Execute(UINT command) {
             RequestContentFilterUpdate();
             return;
         case ID_TOOLS_ENHANCER:
-            OpenTab(window, EnhancerOptionsUrl(), true);
+            OpenTab(window, EnhancerOptionsUrl(ActiveContainer().id), true);
             return;
         case IDC_CLEAR_ADDRESS_HISTORY:
         case IDC_CLEAR_SEARCH_HISTORY:
@@ -1493,10 +1603,12 @@ void BrowserFrame::Execute(UINT command) {
         case IDC_CLEAR_BROWSER_CACHE:
         case IDC_CLEAR_COOKIES:
         case IDC_CLEAR_FORM_AUTOFILL:
-            ClearData(command);
+            if (preferencesForm.Owner() == window) {
+                ClearData(std::vector<int>{ static_cast<int>(command) }, preferencesForm.Target());
+            }
             return;
         case ID_HISTORY_SHOW_ALL:
-            historyForm.Show(window, instance, GetBrowserProfile().visits);
+            historyForm.Show(window, instance, ActiveContainer().visits);
             return;
         case ID_CLEAR_DATA:
             ShowClearData();
@@ -1583,7 +1695,9 @@ void BrowserFrame::RefreshMenuPopup(HMENU popup) {
     if (UpdateSearchEngineMenu(popup, GetBrowserSettings().searchEngine)) {
         return;
     }
-    if (popup == favorites) {
+    if (popup == GetSubMenu(GetSubMenu(mainMenu, 0), 1)) {
+        FillContainerMenu(popup);
+    } else if (popup == favorites) {
         UpdateBookmarks();
         UpdateFeedMenu(popup, BookmarkFeedsPosition);
     } else if (selected >= 0 && popup == GetSubMenu(mainMenu, 1)) {
@@ -1594,7 +1708,7 @@ void BrowserFrame::RefreshMenuPopup(HMENU popup) {
         UpdateFeedMenu(popup, ViewFeedsPosition);
     } else if (popup == GetSubMenu(mainMenu, 3)) {
         UpdateMenu();
-        historyForm.UpdateMenu(window, popup, &GetBrowserProfile().visits, ClosedTabEntries());
+        historyForm.UpdateMenu(window, popup, &ActiveContainer().visits, ClosedTabEntries());
     } else if (popup == GetSubMenu(mainMenu, 0)) {
         UpdateMenu();
     } else if (popup == GetSubMenu(mainMenu, 5)) {
@@ -1626,7 +1740,7 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
     switch (message) {
         case findVisibilityChangedMessage:
             UpdateInformationWindowsTopmost(window);
-            return pageFind.AttachForm();
+            return findSession->pageFind.AttachForm(ActiveContainer().findHistory);
         case WM_CREATE:
             accelerators = LoadAcceleratorsW(instance, MAKEINTRESOURCEW(IDR_ACCELERATORS));
             if (!accelerators) {
@@ -1639,11 +1753,14 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
                 PostMessageW(window, BookmarksReadyMessage, 0, 0);
             }
             status = CreateWindowExW(0, STATUSCLASSNAMEW, L"",
-                WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | CCS_NODIVIDER, 0, 0, 0, 0,
+                WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | CCS_NODIVIDER | SBARS_TOOLTIPS,
+                0, 0, 0, 0,
                 window, nullptr, instance, nullptr);
             if (!status || !InstallFlatStatusBarHandler(status)) {
                 return -1;
             }
+            GetBrowserCacheMonitor().Watch(status);
+            UpdateCacheProfiles();
             tabs = CreateWindowExW(0, WC_TABCONTROLW, L"", WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN
                 | WS_CLIPSIBLINGS | TCS_FIXEDWIDTH | TCS_FORCELABELLEFT | TCS_FOCUSNEVER | TCS_TOOLTIPS,
                 0, 0, 0, 0, window, reinterpret_cast<HMENU>(IDC_TABS), instance, nullptr);
@@ -1654,7 +1771,11 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
                 restorePending = true;
                 pages.reserve(initialSession->tabs.size());
                 for (const BrowserTabState& state : initialSession->tabs) {
-                    ComPtr<BrowserForm> page = Microsoft::WRL::Make<BrowserForm>();
+                    BrowserContainer* scope = GetBrowserProfile().FindContainer(state.containerId);
+                    if (!scope) {
+                        return -1;
+                    }
+                    ComPtr<BrowserForm> page = Microsoft::WRL::Make<BrowserForm>(*scope);
                     if (!page) {
                         return -1;
                     }
@@ -1663,7 +1784,7 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
                         return -1;
                     }
                 }
-            } else if (!AddTab(initialTarget, nullptr, nullptr, false, true)) {
+            } else if (!AddTab(initialTarget, nullptr, nullptr, false, true, -1, initialContainer)) {
                 return -1;
             }
             SelectTab(initialSession ? initialSession->selected : 0);
@@ -1671,7 +1792,6 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
                 return -1;
             }
             UpdateMetrics();
-            GetBrowserProfile().visits.Attach(window);
             return 0;
         case PreferencesAppliedMessage:
             SettingsChanged();
@@ -1764,10 +1884,16 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
             return 0;
         case WM_NOTIFY:
             if (reinterpret_cast<NMHDR*>(lParam)->hwndFrom == status
-                    && reinterpret_cast<NMHDR*>(lParam)->code == NM_DBLCLK
-                    && reinterpret_cast<NMMOUSE*>(lParam)->dwItemSpec == StatusCachePart) {
-                ClearData(IDC_CLEAR_BROWSER_CACHE);
-                return TRUE;
+                    && reinterpret_cast<NMHDR*>(lParam)->code == NM_DBLCLK) {
+                DWORD_PTR part = reinterpret_cast<NMMOUSE*>(lParam)->dwItemSpec;
+                if (part == StatusCachePart) {
+                    ClearData(std::vector<int>{ IDC_CLEAR_BROWSER_CACHE }, ActiveContainer());
+                    return TRUE;
+                }
+                if (part == StatusContainerPart && &ActiveContainer() != &GetBrowserProfile().standard) {
+                    OpenPreferences(true);
+                    return TRUE;
+                }
             }
             if (reinterpret_cast<NMHDR*>(lParam)->hwndFrom == tabs
                     && reinterpret_cast<NMHDR*>(lParam)->code == TCN_SELCHANGE) {
@@ -1824,21 +1950,7 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
                 pages[selected]->SetVisible(wParam != SIZE_MINIMIZED);
             }
             return 0;
-        case HistoryChanged:
-            if (lParam
-                    && Frames.front() == this
-                    && !SetTimer(window, BookmarkVisitsTimer, BookmarkVisitsDelay, nullptr)) {
-                OutputDebugStringW(PRODUCT_NAME L": could not schedule saving bookmark visit counts.\n");
-            }
-            return 0;
         case WM_TIMER:
-            if (wParam == BookmarkVisitsTimer) {
-                KillTimer(window, BookmarkVisitsTimer);
-                if (!bookmarkThread && !bookmarks.SaveVisits()) {
-                    OutputDebugStringW(PRODUCT_NAME L": could not save bookmark visit counts.\n");
-                }
-                return 0;
-            }
             if (wParam == INACTIVE_STATUS_TIMER) {
                 UpdateIdleStatus();
                 return 0;
@@ -1916,19 +2028,12 @@ LRESULT BrowserFrame::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) 
             }
             return 0;
         case WM_DESTROY:
-            GetBrowserProfile().visits.Detach(window);
             StopBookmarkMenuWheel(window);
             if (preferencesForm.Owner() == window) {
                 preferencesForm.Close(false);
             }
             tabStrip.Reset();
             bookmarksForm.Close(false);
-            if (Frames.size() == 1 && startupComplete) {
-                FinishBookmarkLoad();
-                if (!bookmarks.SaveVisits()) {
-                    OutputDebugStringW(PRODUCT_NAME L": could not save bookmark visit counts.\n");
-                }
-            }
             CloseInformationForms();
             networkLog.Close();
             historyForm.Close();
@@ -1952,10 +2057,21 @@ void BrowserFrame::UpdateMenu() {
     const BrowserSettings& settings = GetBrowserSettings();
     HMENU menu = mainMenu;
     CheckMenuItem(menu, ID_FILE_OFFLINE, MF_BYCOMMAND | (IsWorkingOffline() ? MF_CHECKED : MF_UNCHECKED));
-    EnableMenuItem(menu, ID_TAB_REOPEN, MF_BYCOMMAND | (closedTabs.empty() ? MF_GRAYED : MF_ENABLED));
+    UINT reopen;
+    if (ClosedTabIndex(0) == closedTabs.size()) {
+        reopen = MF_GRAYED;
+    } else {
+        reopen = MF_ENABLED;
+    }
+    EnableMenuItem(menu, ID_TAB_REOPEN, MF_BYCOMMAND | reopen);
     CheckMenuItem(menu, ID_VIEW_FULLSCREEN, MF_BYCOMMAND | (fullScreen ? MF_CHECKED : MF_UNCHECKED));
     std::wstring host = CurrentWebHost();
-    UINT available = host.empty() ? MF_GRAYED : MF_ENABLED;
+    UINT available;
+    if (host.empty()) {
+        available = MF_GRAYED;
+    } else {
+        available = MF_ENABLED;
+    }
     bool scripts = settings.SiteEnabled(host, &ExtensionRule::javaScript, settings.javaScript);
     bool cookies = settings.SiteEnabled(host, &ExtensionRule::cookies, settings.cookies);
     EnableMenuItem(menu, ID_TOOLS_JAVASCRIPT, MF_BYCOMMAND | available);
@@ -1967,8 +2083,8 @@ void BrowserFrame::UpdateMenu() {
 }
 
 /// Opens the browser Preferences window.
-void BrowserFrame::OpenPreferences() const {
-    if (!preferencesForm.Show(window, instance)) {
+void BrowserFrame::OpenPreferences(bool proxyPage) const {
+    if (!preferencesForm.Show(window, instance, ActiveContainer(), proxyPage)) {
         MessageBoxW(window, T(TXT_THE_PREFERENCES_EDITOR_COULD_NOT_BE_INITIALIZED),
             PRODUCT_NAME, MB_OK | MB_ICONERROR);
     }
@@ -1981,7 +2097,10 @@ void BrowserFrame::BrowsingDataChanged() {
 
 /// Remeasures the disk cache after complete or partial removal and reports any clearing error.
 HRESULT BrowserFrame::ClearDataCallback::operator()(HRESULT result) const {
-    if (control == IDC_CLEAR_BROWSER_CACHE && (SUCCEEDED(result) || result == E_ABORT)) {
+    if (temporary && temporary->GetWindow()) {
+        PostMessageW(temporary->GetWindow(), WM_CLOSE, 0, 0);
+    }
+    if (cache && (SUCCEEDED(result) || result == E_ABORT)) {
         GetBrowserCacheMonitor().Refresh();
     }
     if (FAILED(result)) {
@@ -1990,26 +2109,39 @@ HRESULT BrowserFrame::ClearDataCallback::operator()(HRESULT result) const {
     return S_OK;
 }
 
-/// Locates an available WebView profile and requests removal of the selected data.
-HRESULT BrowserFrame::ClearProfileData(UINT control) {
-    ComPtr<ICoreWebView2_13> browser;
-    for (BrowserFrame* frame : Frames) {
-        for (const ComPtr<BrowserForm>& page : frame->pages) {
-            ICoreWebView2* view = page->GetWebView();
-            if (view) {
-                HRESULT result = view->QueryInterface(IID_PPV_ARGS(&browser));
+/// Clears the selected data using only the WebView attached to the requested container.
+HRESULT BrowserFrame::ClearProfileData(const std::vector<UINT>& controls, BrowserForm& page, bool temporary) {
+    COREWEBVIEW2_BROWSING_DATA_KINDS kinds = {};
+    for (UINT control : controls) {
+        switch (control) {
+            case IDC_CLEAR_COOKIES: {
+                HRESULT result = ClearBrowserCookies(page.container.directory, page.GetWebView());
                 if (FAILED(result)) {
-                    return result;
+                    preferencesForm.ReportClearError(control, result);
                 }
                 break;
             }
-        }
-        if (browser) {
-            break;
+            case IDC_CLEAR_BROWSING_HISTORY:
+                kinds |= COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY;
+                break;
+            case IDC_CLEAR_DOWNLOAD_HISTORY:
+                kinds |= COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY;
+                break;
+            case IDC_CLEAR_BROWSER_CACHE:
+                kinds |= COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE;
+                break;
+            case IDC_CLEAR_FORM_AUTOFILL:
+                kinds |= COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL;
+                break;
         }
     }
-    if (!browser) {
-        return E_PENDING;
+    if (!kinds) {
+        return S_FALSE;
+    }
+    ComPtr<ICoreWebView2_13> browser;
+    HRESULT query = page.GetWebView()->QueryInterface(IID_PPV_ARGS(&browser));
+    if (FAILED(query)) {
+        return query;
     }
     ComPtr<ICoreWebView2Profile> profile;
     HRESULT result = browser->get_Profile(&profile);
@@ -2020,25 +2152,27 @@ HRESULT BrowserFrame::ClearProfileData(UINT control) {
     if (FAILED(result)) {
         return result;
     }
-    COREWEBVIEW2_BROWSING_DATA_KINDS kind = COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY;
-    if (control == IDC_CLEAR_DOWNLOAD_HISTORY) {
-        kind = COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY;
-    } else if (control == IDC_CLEAR_BROWSER_CACHE) {
-        kind = COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE;
-    } else if (control == IDC_CLEAR_FORM_AUTOFILL) {
+    if (kinds & COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL) {
         result = FormHistory::Clear(profile.Get());
         if (FAILED(result)) {
-            return result;
+            preferencesForm.ReportClearError(IDC_CLEAR_FORM_AUTOFILL, result);
+            kinds &= ~COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL;
+            if (!kinds) {
+                return S_FALSE;
+            }
         }
-        kind = COREWEBVIEW2_BROWSING_DATA_KINDS_GENERAL_AUTOFILL;
     }
-    ClearDataCallback cleared = { control };
+    bool cache = kinds & COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE;
+    ClearDataCallback cleared = { controls.front(), cache, nullptr };
+    if (temporary) {
+        cleared.temporary = &page;
+    }
     ComPtr<ICoreWebView2ClearBrowsingDataCompletedHandler> callback =
         Microsoft::WRL::Callback<ICoreWebView2ClearBrowsingDataCompletedHandler>(cleared);
     if (!callback) {
         return E_OUTOFMEMORY;
     }
-    return data->ClearBrowsingData(kind, callback.Get());
+    return data->ClearBrowsingData(kinds, callback.Get());
 }
 
 /// Saves the confirmed selection and uses the same removal commands as the History page.
@@ -2058,29 +2192,21 @@ void BrowserFrame::ShowClearData() {
             MessageBoxW(window, T(TXT_PREFERENCES_COULD_NOT_BE_SAVED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
         }
     }
-    for (int control : controls) {
-        ClearData(control);
+    for (BrowserContainer& scope : GetBrowserProfile().containers) {
+        ClearData(controls, scope);
     }
     preferencesForm.UpdateHistoryButtons();
 }
 
-/// Routes the selected removal command to the browser profile or the local history store.
-void BrowserFrame::ClearData(UINT control) {
+/// Clears local records and returns whether the WebView profile also needs to be updated.
+bool BrowserFrame::ClearStoredData(UINT control, BrowserContainer& scope) {
     if (control == IDC_CLEAR_BROWSER_CACHE) {
-        GopherClient::ClearPageCache();
-    }
-    if (control == IDC_CLEAR_COOKIES) {
-        HRESULT cleared = ClearBrowserCookies();
-        if (FAILED(cleared)) {
-            preferencesForm.ReportClearError(control, cleared);
-            return;
-        }
-        preferencesForm.UpdateHistoryButtons();
+        GopherClient::ClearPageCache(scope.id);
     }
     if (control == IDC_CLEAR_DOWNLOAD_HISTORY) {
-        if (!GetDownloadsForm().ClearHistory()) {
+        if (!GetDownloadsForm().ClearHistory(scope.id)) {
             preferencesForm.ReportClearError(control, E_FAIL);
-            return;
+            return false;
         }
     } else {
         bool browsing = control == IDC_CLEAR_BROWSING_HISTORY;
@@ -2088,62 +2214,106 @@ void BrowserFrame::ClearData(UINT control) {
         if (combo) {
             BrowserProfile& profile = GetBrowserProfile();
             std::vector<std::wstring>& entries = control == IDC_CLEAR_ADDRESS_HISTORY
-                ? profile.addressHistory
-                : profile.searchHistory;
+                ? scope.addressHistory
+                : scope.searchHistory;
             std::vector<std::wstring> previous;
             previous.swap(entries);
             if (control == IDC_CLEAR_SEARCH_HISTORY) {
                 for (BrowserSession& session : profile.windows) {
                     for (ClosedTab& tab : session.closedTabs) {
-                        tab.search.clear();
+                        if (tab.state.containerId == scope.id) {
+                            tab.search.clear();
+                        }
                     }
                 }
             }
             if (!profile.Save()) {
                 previous.swap(entries);
                 preferencesForm.ReportClearError(control, profile.Error());
-                return;
+                return false;
             }
         }
-        if (browsing) {
-            FinishBookmarkLoad();
-            for (BrowserFrame* frame : Frames) {
-                frame->bookmarksForm.UpdateVisits();
-            }
-            if (!bookmarks.SaveVisits() || !GetBrowserProfile().visits.Clear()) {
-                preferencesForm.ReportClearError(control, E_FAIL);
-                return;
-            }
+        if (browsing
+            && (!LoadBookmarks()
+                || !bookmarks.RetainVisits(scope.visits)
+                || !scope.visits.Clear())) {
+            preferencesForm.ReportClearError(control, E_FAIL);
+            return false;
         }
         for (BrowserFrame* frame : Frames) {
             if (browsing) {
-                frame->closedTabs.clear();
+                for (size_t index = frame->closedTabs.size(); index > 0; --index) {
+                    if (frame->closedTabs[index - 1].state.containerId == scope.id) {
+                        frame->closedTabs.erase(frame->closedTabs.begin() + index - 1);
+                    }
+                }
                 frame->UpdateMenu();
             } else if (control == IDC_CLEAR_SEARCH_HISTORY) {
                 for (ClosedTab& tab : frame->closedTabs) {
-                    tab.search.clear();
+                    if (tab.state.containerId == scope.id) {
+                        tab.search.clear();
+                    }
                 }
             }
             for (const ComPtr<BrowserForm>& page : frame->pages) {
-                page->ClearHistory(control);
+                if (&page->container == &scope) {
+                    page->ClearHistory(control);
+                }
             }
             for (const PendingBrowserPopup& popup : frame->pendingPopups) {
-                popup.page->ClearHistory(control);
+                if (&popup.page->container == &scope) {
+                    popup.page->ClearHistory(control);
+                }
             }
         }
-        if (combo || control == IDC_CLEAR_COOKIES) {
-            return;
+        if (combo) {
+            return false;
         }
         if (browsing && !SaveOpenTabs(false)) {
             preferencesForm.ReportClearError(control, GetBrowserProfile().Error());
         }
     }
-    HRESULT result = ClearProfileData(control);
-    if (result == E_PENDING && selected >= 0 && pages[selected]->RequestProfileClear(control)) {
+    return true;
+}
+
+/// Uses a single WebView for all selected categories in this container.
+void BrowserFrame::ClearData(const std::vector<int>& controls, BrowserContainer& scope) {
+    std::vector<UINT> profileControls;
+    for (int control : controls) {
+        if (ClearStoredData(control, scope)) {
+            profileControls.push_back(control);
+        }
+    }
+    if (profileControls.empty()) {
         return;
     }
-    if (FAILED(result)) {
-        preferencesForm.ReportClearError(control, result);
+    BrowserForm* pending = nullptr;
+    for (BrowserFrame* frame : Frames) {
+        for (const ComPtr<BrowserForm>& page : frame->pages) {
+            if (&page->container != &scope) {
+                continue;
+            }
+            if (page->GetWebView()) {
+                HRESULT result = ClearProfileData(profileControls, *page.Get());
+                if (FAILED(result)) {
+                    preferencesForm.ReportClearError(profileControls.front(), result);
+                }
+                return;
+            }
+            pending = page.Get();
+        }
+    }
+    if (pending) {
+        if (!pending->RequestProfileClear(profileControls)) {
+            preferencesForm.ReportClearError(profileControls.front(), E_FAIL);
+        }
+        return;
+    }
+    ComPtr<BrowserForm> temporary = Microsoft::WRL::Make<BrowserForm>(scope);
+    if (!temporary
+            || !temporary->Create(instance, InitialPage, SW_HIDE, nullptr, tabs, status, true)
+            || !temporary->RequestProfileClear(profileControls, true)) {
+        preferencesForm.ReportClearError(profileControls.front(), E_FAIL);
     }
 }
 
@@ -2235,6 +2405,7 @@ bool BrowserFrame::InitializeMenu() {
     if (!menu) {
         return false;
     }
+    FillContainerMenu(GetSubMenu(GetSubMenu(menu, 0), 1));
     HMENU view = GetSubMenu(menu, 2);
     HMENU feedMenu = GetSubMenu(view, ViewFeedsPosition);
     HMENU bookmarkMenu = GetSubMenu(menu, 4);
@@ -2317,7 +2488,7 @@ void BrowserFrame::RefreshLanguage() {
     UpdateTabCaptions();
     UpdateWindowTitle();
     RefreshInformation();
-    find.RefreshLanguage();
+    findSession->find.RefreshLanguage();
     networkLog.RefreshLanguage();
     historyForm.RefreshLanguage();
     exceptions.RefreshLanguage();
@@ -2534,6 +2705,21 @@ void BrowserFrame::UpdateBookmarkContent(HWND owner, const std::wstring& address
 
 /// Invalidates bookmark menus and refreshes bookmark indicators across browser windows.
 void BrowserFrame::BookmarksChanged() {
+    bool removed = false;
+    for (BrowserContainer& scope : GetBrowserProfile().containers) {
+        BookmarkVisitIndex& retained = scope.visits.retained;
+        for (BookmarkVisitIndex::iterator item = retained.begin(); item != retained.end();) {
+            if (!bookmarks.Contains(item->first)) {
+                item = retained.erase(item);
+                removed = true;
+            } else {
+                ++item;
+            }
+        }
+    }
+    if (removed && !GetBrowserProfile().Save()) {
+        MessageBoxW(window, T(TXT_THE_BOOKMARK_COULD_NOT_BE_SAVED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
+    }
     for (BrowserFrame* frame : Frames) {
         frame->bookmarkMenuReady = false;
         if (frame != this && !frame->LoadBookmarks()) {
@@ -2570,6 +2756,7 @@ void BrowserFrame::FinishBookmarkLoad() {
         CloseHandle(bookmarkThread);
         bookmarkThread = nullptr;
         bookmarks = std::move(preparedBookmarks);
+        bookmarks.history = &ActiveContainer().visits;
     }
 }
 
@@ -2666,12 +2853,26 @@ const wchar_t* BrowserFrame::PrepareBookmarkMenu() {
     return nullptr;
 }
 
-/// Returns the first available WebView2 environment from the owner's tabs for background requests.
-ICoreWebView2Environment* BrowserFrame::SharedEnvironment(HWND owner) {
-    BrowserFrame* frame = reinterpret_cast<BrowserFrame*>(GetWindowLongPtrW(owner, GWLP_USERDATA));
-    if (frame) {
+/// Returns the identity of the selected tab or the ordinary profile before the first selection.
+BrowserContainer& BrowserFrame::ActiveContainer() const {
+    if (selected >= 0) {
+        return pages[selected]->container;
+    }
+    return GetBrowserProfile().standard;
+}
+
+/// Shares a WebView environment only with tabs using the same profile and proxy.
+ICoreWebView2Environment* BrowserFrame::SharedEnvironment(HWND owner, BrowserContainer* scope) {
+    if (!scope) {
+        BrowserFrame* frame = reinterpret_cast<BrowserFrame*>(GetWindowLongPtrW(owner, GWLP_USERDATA));
+        if (!frame) {
+            return nullptr;
+        }
+        scope = &frame->ActiveContainer();
+    }
+    for (BrowserFrame* frame : Frames) {
         for (const ComPtr<BrowserForm>& page : frame->pages) {
-            if (page->GetEnvironment()) {
+            if (&page->container == scope && page->GetEnvironment()) {
                 return page->GetEnvironment();
             }
         }
@@ -2685,11 +2886,7 @@ void BrowserFrame::ManageBookmarks() {
         MessageBoxW(window, T(TXT_BOOKMARKS_COULD_NOT_BE_LOADED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
         return;
     }
-    bool saved = bookmarks.SaveVisits();
     bookmarksForm.Show(window, instance, bookmarks);
-    if (!saved) {
-        MessageBoxW(window, T(TXT_THE_BOOKMARK_COULD_NOT_BE_SAVED), PRODUCT_NAME, MB_OK | MB_ICONERROR);
-    }
     if (bookmarksForm.GetWindow()) {
         ConnectInformationForm(bookmarksForm.GetWindow());
         UpdateFindTarget(bookmarksForm.GetWindow());
@@ -2709,7 +2906,7 @@ void BrowserFrame::OpenContextTarget(HWND root, ContextAction action, const std:
     }
     bool opened;
     if (action == ContextAction::Window) {
-        opened = CreateNew(frame->instance, address, SW_SHOWNORMAL);
+        opened = CreateNew(frame->instance, address, SW_SHOWNORMAL, &frame->ActiveContainer());
     } else {
         opened = OpenTab(root, address, true);
     }
@@ -2807,9 +3004,8 @@ void BrowserFrame::RemoveBookmark() {
 }
 
 /// Adds previously used search text to the Find combo box.
-static void AppendFindHistory(HWND combo) {
+static void AppendFindHistory(HWND combo, const std::vector<std::wstring>& history) {
     LRESULT count = SendMessageW(combo, CB_GETCOUNT, 0, 0);
-    const std::vector<std::wstring>& history = GetBrowserProfile().findHistory;
     if (count < 0 || count >= static_cast<LRESULT>(BrowserHistoryLimit) || history.empty()) {
         return;
     }
@@ -2850,16 +3046,16 @@ static LRESULT CALLBACK FindHistoryComboProc(HWND combo, UINT message, WPARAM wP
         const wchar_t* text = reinterpret_cast<const wchar_t*>(lParam);
         if (text && *text) {
             *reinterpret_cast<bool*>(reference) = true;
-            RememberBrowserHistory(GetBrowserProfile().findHistory, text);
+            RememberBrowserHistory(*reinterpret_cast<std::vector<std::wstring>*>(subclass), text);
         }
     } else if (message == WM_SETTEXT) {
-        AppendFindHistory(combo);
+        AppendFindHistory(combo, *reinterpret_cast<std::vector<std::wstring>*>(subclass));
     }
     return result;
 }
 
 /// Connects browser placement and search history to the shared Find form.
-bool AttachFindForm(HWND dialog, bool& hasQuery) {
+bool AttachFindForm(HWND dialog, bool& hasQuery, std::vector<std::wstring>& history) {
     HWND input = GetWindow(GetDlgItem(dialog, IDC_FIND_TEXT), GW_CHILD);
     if (!InstallBrowserEditMenu(input)) {
         return false;
@@ -2868,8 +3064,9 @@ bool AttachFindForm(HWND dialog, bool& hasQuery) {
         return false;
     }
     HWND combo = GetDlgItem(dialog, IDC_FIND_TEXT);
-    if (SetWindowSubclass(combo, FindHistoryComboProc, 0, reinterpret_cast<DWORD_PTR>(&hasQuery))) {
-        AppendFindHistory(combo);
+    UINT_PTR id = reinterpret_cast<UINT_PTR>(&history);
+    if (SetWindowSubclass(combo, FindHistoryComboProc, id, reinterpret_cast<DWORD_PTR>(&hasQuery))) {
+        AppendFindHistory(combo, history);
     } else {
         OutputDebugStringW(PRODUCT_NAME L": attaching Find history failed.\n");
     }
@@ -2931,28 +3128,37 @@ void BrowserFrame::UpdateFindTarget(HWND dialog, UINT command) {
     if (informationClosing) {
         return;
     }
-    informationSearchWindow = dialog ? dialog : window;
+    if (dialog) {
+        informationSearchWindow = dialog;
+    } else {
+        informationSearchWindow = window;
+    }
     if (informationSearchWindow == bookmarksForm.GetWindow()) {
-        pageFind.SetEdit(bookmarksForm.GetFindTarget());
+        findSession->pageFind.SetEdit(bookmarksForm.GetFindTarget());
         PrepareBookmarkFind();
         return;
     }
     if (informationSearchWindow != window) {
-        pageFind.SetEdit(InformationTextTarget());
+        findSession->pageFind.SetEdit(InformationTextTarget());
         return;
     }
-    if (!command && !find.GetWindow() && !pageFind.Active()) {
+    if (!command && !findSession->find.GetWindow() && !findSession->pageFind.Active()) {
         return;
     }
-    BrowserForm* tab = selected >= 0 ? pages[selected].Get() : nullptr;
-    pageFind.SetPage(window, tab, command);
+    BrowserForm* tab;
+    if (selected >= 0) {
+        tab = pages[selected].Get();
+    } else {
+        tab = nullptr;
+    }
+    findSession->pageFind.SetPage(window, tab, command);
 }
 
 /// Starts the saved-tree search task only after the shared Find dialog is visible for bookmarks.
 void BrowserFrame::PrepareBookmarkFind() {
     if (informationSearchWindow
             && informationSearchWindow == bookmarksForm.GetWindow()
-            && IsWindowVisible(find.GetWindow())) {
+            && IsWindowVisible(findSession->find.GetWindow())) {
         bookmarksForm.PrepareFind();
     }
 }
@@ -2974,7 +3180,7 @@ HWND BrowserFrame::InformationTextTarget() {
 bool BrowserFrame::TranslateInformationMessage(MSG& message) {
     HWND root = GetAncestor(message.hwnd, GA_ROOT);
     if (root != nullptr
-            && root == find.GetWindow()
+            && root == findSession->find.GetWindow()
             && message.message == WM_KEYDOWN
             && message.wParam == VK_F1) {
         ShowInformationWindow(true);
@@ -2999,7 +3205,7 @@ bool BrowserFrame::TranslateInformationMessage(MSG& message) {
             }
         }
     }
-    if (pageFind.Translate(message)) {
+    if (findSession->pageFind.Translate(message)) {
         return true;
     }
     return report && IsDialogMessageW(root, &message);
@@ -3023,11 +3229,11 @@ static void RevealFindTarget(HWND target, HWND search) {
 bool BrowserFrame::HandleInformationMessage(UINT message, WPARAM wParam, LPARAM lParam) {
     if (message == findMatchMessage) {
         HWND target = reinterpret_cast<HWND>(wParam);
-        if (find.GetWindow() != nullptr
+        if (findSession->find.GetWindow() != nullptr
             && (target == help.GetWindow()
                 || target == about.GetWindow()
                 || target == bookmarksForm.GetWindow())) {
-            RevealFindTarget(target, find.GetWindow());
+            RevealFindTarget(target, findSession->find.GetWindow());
         }
         return true;
     }
@@ -3053,13 +3259,13 @@ void BrowserFrame::HandleInformationCommand(UINT command) {
             SendMessageW(edit, EM_SETSEL, 0, -1);
             break;
         case ID_EDIT_FIND:
-            ShowInformationFind(find, window);
+            ShowInformationFind(findSession->find, window);
             break;
         case ID_EDIT_FIND_NEXT:
-            find.FindNext(window, false);
+            findSession->find.FindNext(window, false);
             break;
         case ID_EDIT_FIND_PREVIOUS:
-            find.FindNext(window, true);
+            findSession->find.FindNext(window, true);
             break;
         case ID_FILE_PAGE_SETUP:
             SetupInformationPage();
@@ -3181,8 +3387,8 @@ DWORD WINAPI BrowserFrame::PrintInformationDocument(void* parameter) {
 /// Closes active printing resources when the information windows are closed.
 void BrowserFrame::CloseInformationPrinting() {
     informationClosing = true;
-    pageFind.SetEdit(nullptr);
-    find.Close();
+    findSession->pageFind.SetEdit(nullptr);
+    findSession->find.Close();
     if (modernPrint != nullptr) {
         CloseModernPrint(modernPrint);
         modernPrint = nullptr;
@@ -3256,7 +3462,7 @@ LRESULT CALLBACK BrowserFrame::InformationFormProc(HWND dialog, UINT message, WP
         LRESULT result = DefSubclassProc(dialog, message, wParam, lParam);
         if (information->informationSearchWindow == dialog) {
             if (report && !information->help.GetWindow() && !information->about.GetWindow()) {
-                information->find.Close();
+                information->findSession->find.Close();
             }
             HWND active = GetActiveWindow();
             if (!active

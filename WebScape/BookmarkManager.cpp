@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -838,7 +838,7 @@ bool BookmarkManager::LoadLegacy() {
 
 /// Writes a folder's descendants to XML and returns the number of links written.
 static size_t WriteBookmarkChildren(const XmlDocument& document, const IXmlNode& parent,
-        const BookmarkChildren& children, unsigned int parentId, unsigned int depth) {
+        const BookmarkChildren& children, unsigned int parentId, unsigned int depth, bool shared) {
     size_t written = 0;
     BookmarkChildren::const_iterator found = children.find(parentId);
     if (found != children.end()) {
@@ -854,16 +854,18 @@ static size_t WriteBookmarkChildren(const XmlDocument& document, const IXmlNode&
             parent.AppendChild(element);
             if (item->folder) {
                 element.SetAttribute(L"expanded", item->expanded ? L"true" : L"false");
-                written += WriteBookmarkChildren(document, element, children, item->id, depth + 1);
+                written += WriteBookmarkChildren(document, element, children, item->id, depth + 1, shared);
             } else {
                 ++written;
                 element.SetAttribute(L"url", item->url);
-                element.SetAttribute(L"visits", std::to_wstring(item->visits));
-                if (item->lastVisit) {
-                    element.SetAttribute(L"lastVisit", std::to_wstring(item->lastVisit));
-                }
-                if (item->lastVisitTime) {
-                    element.SetAttribute(L"lastVisitTime", std::to_wstring(item->lastVisitTime));
+                if (!shared) {
+                    element.SetAttribute(L"visits", std::to_wstring(item->visits));
+                    if (item->lastVisit) {
+                        element.SetAttribute(L"lastVisit", std::to_wstring(item->lastVisit));
+                    }
+                    if (item->lastVisitTime) {
+                        element.SetAttribute(L"lastVisitTime", std::to_wstring(item->lastVisitTime));
+                    }
                 }
                 if (item->content == PageContent::Feed) {
                     element.SetAttribute(L"content", L"feed");
@@ -904,33 +906,65 @@ bool Bookmark::CountVisits(const VisitCounts& counts) {
     return true;
 }
 
-/// Applies the profile's stored navigations without changing the revision of staged edits.
+/// Combines visits from before the last history cleanup with newer visits in the same container.
+static void ApplyVisits(Bookmark& item, BrowsingHistory* history, const VisitCounts* counts) {
+    BookmarkVisits previous;
+    if (history) {
+        BookmarkVisitIndex::const_iterator found = history->retained.find(item.url);
+        if (found != history->retained.end()) {
+            previous = found->second;
+        }
+    }
+    item.visits = previous.total;
+    item.lastVisit = previous.last;
+    item.lastVisitTime = previous.time;
+    if (counts) {
+        item.CountVisits(*counts);
+    }
+}
+
+/// Updates the displayed visit columns without recording a visit in the shared bookmark file.
 bool BookmarkManager::UpdateVisits() {
     if (items.empty()) {
         return true;
     }
-    const VisitCounts* counts = GetBrowserProfile().visits.ReadVisitCounts();
+    const VisitCounts* counts = history ? history->ReadVisitCounts() : nullptr;
+    for (Bookmark& item : items) {
+        ApplyVisits(item, history, counts);
+    }
+    return !history || counts;
+}
+
+/// Saves only bookmarked totals before deleting the individual visits in the selected container.
+bool BookmarkManager::RetainVisits(BrowsingHistory& scope) const {
+    const VisitCounts* counts = scope.ReadVisitCounts();
     if (!counts) {
         return false;
     }
-    for (Bookmark& item : items) {
-        metadataPending |= item.CountVisits(*counts);
+    BookmarkVisitIndex retained;
+    for (const Bookmark& item : items) {
+        if (!item.url.empty()) {
+            Bookmark snapshot;
+            snapshot.url = item.url;
+            ApplyVisits(snapshot, &scope, counts);
+            if (snapshot.visits) {
+                BookmarkVisits saved{ snapshot.visits, snapshot.lastVisit, snapshot.lastVisitTime };
+                retained.emplace(item.url, saved);
+            }
+        }
     }
-    return true;
-}
-
-/// Persists only the saved tree, keeping any edits in the open manager separate.
-bool BookmarkManager::SaveVisits() {
-    if (!Load() || !UpdateVisits()) {
+    scope.retained.swap(retained);
+    if (!GetBrowserProfile().Save()) {
+        scope.retained.swap(retained);
         return false;
     }
-    return !metadataPending || Save();
+    return true;
 }
 
 /// Saves the current bookmark tree to disk.
 bool BookmarkManager::Save() {
     std::wstring path = Path();
-    if (path.empty() || FAILED(ExportXml(path))) {
+    if (path.empty() || FAILED(ExportXml(path, {}, nullptr, true))) {
         return false;
     }
     HRESULT result = ReadBookmarkInformation(path, loadedInformation);
@@ -981,14 +1015,14 @@ BookmarkChildren BookmarkManager::ExportChildren(std::span<const unsigned int> s
 
 /// Writes the requested branches as a Favorites document and optionally returns the number of links.
 HRESULT BookmarkManager::ExportXml(const std::wstring& path, std::span<const unsigned int> selection,
-        size_t* exported) const {
+        size_t* exported, bool shared) const {
     try {
         XmlDocument document;
         XmlElement root = document.CreateElement(L"Favorites");
         root.SetAttribute(L"version", L"1");
         root.SetAttribute(L"expanded", rootExpanded || !selection.empty() ? L"true" : L"false");
         document.AppendChild(root);
-        size_t written = WriteBookmarkChildren(document, root, ExportChildren(selection), 0, 1);
+        size_t written = WriteBookmarkChildren(document, root, ExportChildren(selection), 0, 1, shared);
         winrt::check_hresult(SaveXmlFile(path, document));
         if (exported) {
             *exported = written;
@@ -1023,7 +1057,7 @@ void BookmarkManager::BeginEdit() {
     deferredSave = true;
 }
 
-/// Keeps additions and visits saved while the manager was editing its own copy.
+/// Keeps additions made while the manager was editing its own copy.
 bool BookmarkManager::Apply(const BookmarkManager& original, BookmarkManager edited) {
     std::unordered_set<std::wstring_view> previousAddresses;
     for (const Bookmark& item : original.items) {
@@ -1032,21 +1066,9 @@ bool BookmarkManager::Apply(const BookmarkManager& original, BookmarkManager edi
         }
     }
     std::vector<Bookmark> additions;
-    std::unordered_map<std::wstring_view, const Bookmark*> visited;
     for (const Bookmark& item : items) {
         if (!item.parent && !item.url.empty() && !previousAddresses.contains(item.url)) {
             additions.push_back(item);
-        }
-        if (item.lastVisit) {
-            visited.emplace(item.url, &item);
-        }
-    }
-    for (Bookmark& item : edited.items) {
-        std::unordered_map<std::wstring_view, const Bookmark*>::const_iterator saved = visited.find(item.url);
-        if (saved != visited.end() && saved->second->lastVisit > item.lastVisit) {
-            item.visits = saved->second->visits;
-            item.lastVisit = saved->second->lastVisit;
-            item.lastVisitTime = saved->second->lastVisitTime;
         }
     }
     if (!additions.empty()) {
@@ -1206,14 +1228,9 @@ bool BookmarkManager::SetAddress(unsigned int id, const std::wstring& url, PageC
         UpdateItemTime(items, item);
     }
     if (item.url != url) {
-        item.visits = 0;
-        item.lastVisit = 0;
-        item.lastVisitTime = 0;
         item.url = url;
-        const VisitCounts* counts = GetBrowserProfile().visits.ReadVisitCounts();
-        if (counts) {
-            item.CountVisits(*counts);
-        }
+        const VisitCounts* counts = history ? history->ReadVisitCounts() : nullptr;
+        ApplyVisits(item, history, counts);
     }
     item.content = value;
     return Commit(previous, !deferredSave);
@@ -1721,7 +1738,12 @@ bool BookmarkManager::RemoveItems(std::span<const unsigned int> ids) {
     if (ids.empty()) {
         return false;
     }
-    const Bookmark* entry = ids.size() == 1 ? Find(ids.front()) : nullptr;
+    const Bookmark* entry;
+    if (ids.size() == 1) {
+        entry = Find(ids.front());
+    } else {
+        entry = nullptr;
+    }
     std::vector<Bookmark> previous;
     if (!deferredSave) {
         previous = items;

@@ -21,11 +21,24 @@ serveru mapes un lejupielādēt failus. Tas rāda arī RSS un Atom plūsmas.
 - Ctrl+T — Jauna cilne
 - Ctrl+W — Aizvērt cilni
 - Ctrl+Shift+T — Atvērt aizvērto cilni
+- Ctrl+N — Jauns logs
+- Alt+Left — Atpakaļ
+- Alt+Right — Uz priekšu
 - Alt+Up — Vienu līmeni augšup
+- Ctrl+Alt+Up — Vienu līmeni augšup (Jauna cilne)
 - F5 / Ctrl+R — Pārlādēt
-- Ctrl+F5 — Piespiedu pārlāde
+- Ctrl+F5 / Ctrl+Shift+R — Piespiedu pārlāde
+- Esc — Apturēt
+- Alt+Home — Sākums
+- Ctrl+U — Pirmkods
+- Ctrl+0 — Patiesais izmērs
+- F11 — Pilnekrāns
+- F12 — Izstrādātāja rīki
 - Ctrl+F — Atrast
+- F3 — Atrast nākamo
+- Shift+F3 — Atrast iepriekšējo
 - Ctrl+D — Pievienot grāmatzīmēm pašreizējo cilni
+- Ctrl+Shift+D — Pievienot visas cilnes grāmatzīmēm
 - Ctrl+Shift+B — Pārvaldīt grāmatzīmes
 - Ctrl+Shift+H — Parādīt visu vēsturi
 - Ctrl+Shift+Del — Notīrīt datus
@@ -43,8 +56,16 @@ Ievadiet adresi kreisajā laukā un nospiediet Enter. Ja shēma nav norādīta, 
 Ja ports nav norādīts vai nav zināms, tiek izmantots HTTPS. Iepriekšējie ieraksti pieejami nolaižamajos
 sarakstos. Esc atjauno pašreizējo adresi. Ja saraksts ir atvērts, pirmā Esc nospiešana to aizver.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Izvēlieties meklētāju izvēlnē Iespējas → Izvēlēties meklētājprogrammu. Izvēle tiek saglabāta. Ievadiet
 vaicājumu labajā laukā un nospiediet Enter, lai rezultātus atvērtu jaunā cilnē.
+
+Ja aktīvā cilne ir tukša, WebScape tajā atver meklēšanas rezultātus un grāmatzīmes.
 
 Pēc veiksmīgas lapas ielādes vēsturē tiek saglabāta gala adrese pēc iespējamās pāradresācijas.
 
@@ -52,7 +73,22 @@ Pēc veiksmīgas lapas ielādes vēsturē tiek saglabāta gala adrese pēc iesp�
 Ctrl+T atver cilni, Ctrl+W to aizver, un Ctrl+Shift+T atkal atver pēdējo aizvērto cilni. Noklikšķiniet uz
 saites, turot Ctrl, lai to atvērtu jaunā cilnē.
 
+Lai pārvietotu cilni, velciet to pa kreisi vai pa labi. Ar peles vidējo pogu cilni aizver. Iestatījumos var
+ieslēgt arī aizvēršanu ar dubultklikšķi.
+
 Ar peles labo pogu noklikšķiniet uz cilnes, lai kopētu lapas nosaukumu vai adresi.
+
+## KONTEINERS
+**Fails → Jauns konteiners → Pievienot jaunu konteineru…**
+
+Ctrl+T atver cilni konteinerā Default. Saites tiek atvērtas tajā pašā konteinerā. Lai izvēlētos citu,
+noklikšķiniet uz saites ar peles labo pogu. Katram konteineram ir savas sesijas, vietņu dati, vēsture un
+starpniekservera iestatījumi. Grāmatzīmes un tīkla aizsardzības kārtulas ir kopīgas. Veiciet dubultklikšķi
+uz nosaukuma statusa joslā, lai iestatītu starpniekserveri. Default tur netiek rādīts.
+
+Ctrl+Shift+T vēlreiz atver pēdējo pašreizējā konteinerā aizvērto cilni.
+
+**Atvērt saiti jaunā konteinera cilnē** → [Konteiners]
 
 ## SKATS
 **Skats → Rādīt tikai kā tekstu**
@@ -62,18 +98,60 @@ veidlapas, kurām nav nepieciešams JavaScript. Skaņa ir izslēgta. Teksta rež
 
 Ctrl+M izslēdz vai atkal ieslēdz aktīvās cilnes skaņu. MUT norāda, ka skaņa ir izslēgta.
 
+Tālummaiņas līmenis tiek saglabāts pašreizējam domēnam. Apakšdomēni izmanto to pašu līmeni, ja vien tiem
+neiestatāt citu.
+
+Skats → Lapas stils
+Pārlūks atceras izvēlēto stilu tā paša domēna lapām ar tādu pašu stilu sarakstu. Stilu izslēgšana ir
+īslaicīga.
+
 **EKRĀNUZŅĒMUMI**
 
 Izvēlnē Rīki varat uzņemt redzamo apgabalu (Ctrl+Shift+S), visu lapu vai visu pārlūkprogrammas logu. Formātu
 un atrašanās vietu izvēlieties Windows dialoglodziņā.
 
+## REDIĢĒT
+Ctrl+F meklē lapā, F3 pāriet uz nākamo atbilstību.
+Reģistrjutīgs · Tikai veseli vārdi · Regulārā izteiksme
+
 ## TĪKLA AIZSARDZĪBA UN IESTATĪJUMI
 Statusa josla rāda ielādes norisi un saites adresi zem rādītāja. Tīkla žurnālā redzami bloķētie pieprasījumi.
-Tīkla izņēmumos varat atļaut domēnus pašreizējai vietnei. Lai atļautu savienojumus starp vietnēm, pievienojiet
-to domēnus vienai grupai.
+Tīkla izņēmumos varat atļaut domēnus pašreizējai vietnei.
+
+Saites un meklēšanas rezultātus citās vietnēs var atvērt, nepievienojot izņēmumu. Lapas pieprasījumi citiem
+domēniem joprojām tiek bloķēti. Lai bloķētu arī jūsu atvērtās saites, atzīmējiet šo izvēles rūtiņu.
+
+**Ctrl+G → Vispārīgi → Bloķēt arī lietotāja sāktu pāreju uz citiem domēniem**
+
+**Rīki → Tīkla izņēmumi**
+
+- Aizsargātas lūgšanas → Atšķir izvēlētos domēnus
+- Pieļaujami domēni → Pievieno `*` · Editēt (F2) · Izņēmumu atceļ
+
+Zvaigznīte (`*`) ļauj pašreizējai vietnei sazināties ar visiem domēniem arī fonā. Lai ierobežotu piekļuvi,
+atļaujiet tikai vajadzīgos domēnus. Lai rediģētu atlasīto izņēmumu, nospiediet F2.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Domēna grupas**
+
+Pievieno → example.org, example.net
+
+Vienas grupas domēni var ielādēt saturu cits no cita. Pievienojot `*`, katra norādītā vietne var ielādēt
+saturu no visiem domēniem. Norādiet vismaz vienu domēna nosaukumu.
+
+Iespējas → Iespējot JavaScript · Atļaut sīkdatnes
 
 - Fails → Strādāt nesaistē
 - Rīki → Atjaunināt filtru sarakstus tūlīt
+
+**Rīki → Tīkla žurnāls**
+
+- F9 — Pauzēt · Alt+F7 — Pārlādēt no sākuma · F7 — Pārlādēt žurnāla beigas
+- Ctrl+Shift+L — Aplauzt rindas · Ctrl+M — Kopēt faila ceļu
+- Ctrl+Shift+T — Vienmēr virspusē · Ctrl+U — Atvērt ar
+- Ctrl+J — Kopēt faila nosaukumu · Ctrl+K — Kopēt mapes ceļu
 
 ## IESTATĪJUMI
 Ctrl+G atver iestatījumus. Vispārīgajos iestatījumos varat rādīt aktīvās cilnes nosaukumu treknrakstā un
@@ -83,9 +161,25 @@ priekšskatījuma vietā izmantot Windows drukas dialoglodziņu.
 
 Izpildītajā laukā iestatījums ir pēc domēna vai iepriekšējā domēna.
 
+Pēc starpniekservera iestatījumu maiņas restartējiet WebScape.
+
+## VĒSTURE
+- Ctrl+Shift+H — Parādīt visu vēsturi
+- Ctrl+Shift+Del — Notīrīt datus
+- Ctrl+Shift+T — Atvērt aizvērto cilni
+- Vēsture → Nesen aizvērtās cilnes → Atjaunot visas cilnes
+
+Ctrl+Shift+Del ļauj dzēst atlasītos datus visos konteineros. Lai dzēstu datus vienā konteinerā, atlasiet to
+sadaļā Ctrl+G → Vēsture.
+
+Statusa joslā redzams visu konteineru kopējais kešatmiņas lielums. Veicot dubultklikšķi uz lieluma, tiek
+notīrīta tikai aktīvā konteinera kešatmiņa.
+
 Vēstures iestatījumos izvēlieties, cik apmeklēto lapu un aizvērto ciļņu rādīt izvēlnē.
 
-Pēc starpniekservera iestatījumu maiņas restartējiet WebScape.
+Cilnē Vēsture varat atsevišķi dzēst vēsturi, sīkdatnes un saglabātos veidlapu datus. Veidlapu ieteikumus un
+adrešu un meklējumu automātisko pabeigšanu var izslēgt atsevišķi. Paroles netiek ieteiktas. Pēc sīkdatņu
+dzēšanas dažās vietnēs var nākties pieteikties vēlreiz.
 
 ## ATBALSTĪTIE PROTOKOLI
 HTTP, HTTPS, Gopher, Gopher ar TLS (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP, TFTP,
@@ -126,6 +220,8 @@ Varat arī ievilkt attēlu no lapas mapē failu pārlūkā.
 ## GRĀMATZĪMES
 Ctrl+D pievieno grāmatzīmi. Grāmatzīmes var kārtot mapēs vai importēt no Firefox dublējumkopijas.
 
+Statusa joslā redzams FAV, ja pilna lapas adrese, ieskaitot protokolu un vaicājumu, atbilst grāmatzīmei.
+
 **Grāmatzīmes → Pievienot plūsmu grāmatzīmēm**
 
 Izvēlieties kādu no lapā piedāvātajām RSS vai Atom plūsmām. Mainot teksta režīmu, atvērtā plūsma netiek
@@ -165,7 +261,7 @@ tiek saglabāti datumi un apmeklējumu skaits.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## KOMPILĒŠANA
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -185,14 +281,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## SAGLABĀTIE DATI
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Iestatījumi
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Domēnu grupas, vietņu iestatījumi un saglabātās cilnes
+  - Konteiners · Starpniekservera iestatījumi
   - Adreses joslas vēsture · Meklēšanas vēsture
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Grāmatzīmes
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Pārlūkošanas vēsture
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Pārlūkošanas vēsture
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Lejupielāžu vēsture
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Vietņu dati
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Vietņu dati
   - `FormHistory.dat` — Saglabātie veidlapu dati
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Šifrēta sesijas sīkfailu kopija
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Šifrēta sesijas sīkfailu kopija
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Tīkla žurnāls
+
+Default → `<id> = 0`
 
 ## LICENCE
 WebScape ir pieejams saskaņā ar [MIT licenci](../license.txt).

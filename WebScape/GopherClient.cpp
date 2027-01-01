@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -28,6 +28,7 @@
 #include <ws2tcpip.h>
 #include <mstcpip.h>
 #include "GopherClient.h"
+#include "BrowserProfile.h"
 #include "FtpChannel.h"
 #include "FtpClient.h"
 #include "CapsuleClient.h"
@@ -138,12 +139,16 @@ static constexpr wchar_t AppendPagePart[] = LR"JS(
 )JS";
 
 static UINT64 nextDocument = 0;
-static std::map<std::wstring, NativePageResponse> nativePages;
-static std::map<std::wstring, std::shared_ptr<FtpSession>> ftpSessions;
+using NativePages = std::map<std::wstring, NativePageResponse>;
+using ServerSessions = std::map<std::wstring, std::shared_ptr<FtpSession>>;
+static std::map<std::wstring, NativePages> pageCaches;
+static std::map<std::wstring, ServerSessions> ftpSessions;
 
 /// Initializes a native request and associates it with the appropriate server session.
-GopherClient::GopherClient(const std::wstring& url, HWND owner)
-        : address(url), proxy(StartupBrowserSettings()) {
+GopherClient::GopherClient(const std::wstring& url, HWND owner, BrowserContainer& container)
+        : address(url),
+        containerId(container.id),
+        proxy(container.Connection()) {
     NativeAddress target;
     if (ParseAddress(address, target)
         && (IsFtpAddress(address)
@@ -153,7 +158,7 @@ GopherClient::GopherClient(const std::wstring& url, HWND owner)
             || target.protocol == NativeProtocol::Nntp
             || target.protocol == NativeProtocol::Gemini)) {
         std::wstring server = AddressPrefix(target) + Authority(target, !target.automaticFtps);
-        std::shared_ptr<FtpSession>& session = ftpSessions[server];
+        std::shared_ptr<FtpSession>& session = ftpSessions[containerId][server];
         if (!session) {
             session = std::make_shared<FtpSession>();
             session->server = server;
@@ -165,7 +170,7 @@ GopherClient::GopherClient(const std::wstring& url, HWND owner)
 
 /// Forgets the retained file transfer sessions when the browser shuts down.
 void GopherClient::CloseFtpSessions() {
-    ClearPageCache();
+    pageCaches.clear();
     ftpSessions.clear();
 }
 
@@ -504,7 +509,11 @@ static HRESULT SelectProxy(const std::wstring& list, ProxySettings& proxy, const
     if (server.starts_with(L"http://")) {
         server.erase(0, 7);
     } else if (server.starts_with(L"socks5://") || server.starts_with(L"socks4://")) {
-        proxy.proxyProtocol = server[5] == L'5' ? ProxyProtocol::Socks5 : ProxyProtocol::Socks4;
+        if (server[5] == L'5') {
+            proxy.proxyProtocol = ProxyProtocol::Socks5;
+        } else {
+            proxy.proxyProtocol = ProxyProtocol::Socks4;
+        }
         endpoint.port = 1080;
         server.erase(0, 9);
     }
@@ -593,11 +602,24 @@ static HRESULT ResolveProxy(const NativeAddress& target, ProxySettings& proxy) {
         std::wstring url = L"http://" + Authority(target, true) + L"/";
         BOOL resolved = WinHttpSetTimeouts(session, NetworkTimeout, NetworkTimeout, NetworkTimeout,
             NetworkTimeout) && WinHttpGetProxyForUrl(session, url.c_str(), &options, &info);
-        DWORD error = resolved ? ERROR_SUCCESS : GetLastError();
+        DWORD error;
+        if (resolved) {
+            error = ERROR_SUCCESS;
+        } else {
+            error = GetLastError();
+        }
         WinHttpCloseHandle(session);
         if (resolved) {
-            list = info.lpszProxy ? info.lpszProxy : L"";
-            exceptions = info.lpszProxyBypass ? info.lpszProxyBypass : L"";
+            if (info.lpszProxy) {
+                list = info.lpszProxy;
+            } else {
+                list = L"";
+            }
+            if (info.lpszProxyBypass) {
+                exceptions = info.lpszProxyBypass;
+            } else {
+                exceptions = L"";
+            }
             GlobalFree(info.lpszProxy);
             GlobalFree(info.lpszProxyBypass);
         } else if (error != ERROR_WINHTTP_AUTODETECTION_FAILED || !script.empty()) {
@@ -615,7 +637,11 @@ static HRESULT ResolveProxy(const NativeAddress& target, ProxySettings& proxy) {
 int NativeSocket::Resolve(const std::wstring& host, unsigned short port, int type, ADDRINFOEXW** addresses) {
     ADDRINFOEXW hints = {};
     hints.ai_socktype = type;
-    hints.ai_protocol = type == SOCK_STREAM ? IPPROTO_TCP : IPPROTO_UDP;
+    if (type == SOCK_STREAM) {
+        hints.ai_protocol = IPPROTO_TCP;
+    } else {
+        hints.ai_protocol = IPPROTO_UDP;
+    }
     std::wstring service = std::to_wstring(port);
     winrt::handle ready(CreateEventW(nullptr, TRUE, FALSE, nullptr));
     if (!ready) {
@@ -649,7 +675,11 @@ HRESULT NativeSocket::WaitSocket(SOCKET connection, bool write, const std::atomi
     while (!canceled) {
         WSAPOLLFD request = {};
         request.fd = connection;
-        request.events = write ? POLLWRNORM : POLLRDNORM;
+        if (write) {
+            request.events = POLLWRNORM;
+        } else {
+            request.events = POLLRDNORM;
+        }
         ULONGLONG now = GetTickCount64();
         if (now >= deadline) {
             return HRESULT_FROM_WIN32(WSAETIMEDOUT);
@@ -751,7 +781,12 @@ static HRESULT ConnectAddress(const ADDRINFOEXW& entry, SOCKET& connection, cons
             break;
         }
         int wait = static_cast<int>(std::min<ULONGLONG>(deadline - now, 200));
-        int ready = count ? WSAPoll(pending, count, wait) : 0;
+        int ready;
+        if (count) {
+            ready = WSAPoll(pending, count, wait);
+        } else {
+            ready = 0;
+        }
         if (ready == SOCKET_ERROR) {
             error = WSAGetLastError();
             break;
@@ -830,7 +865,11 @@ HRESULT GopherClient::ConnectServer(const std::wstring& host, unsigned short por
             wchar_t numeric[NI_MAXHOST] = {};
             status = GetNameInfoW(entry->ai_addr, static_cast<socklen_t>(entry->ai_addrlen),
                 numeric, ARRAYSIZE(numeric), nullptr, 0, NI_NUMERICHOST);
-            serverAddress = status == 0 ? numeric : host;
+            if (status == 0) {
+                serverAddress = numeric;
+            } else {
+                serverAddress = host;
+            }
             ReportProgress(TXT_CONNECTING_TO_SERVER, serverAddress);
         }
         result = ConnectAddress(*entry, connection, canceled, selectedPort);
@@ -2571,7 +2610,7 @@ static std::wstring NativePageKey(const std::wstring& address) {
 }
 
 /// Looks up the first article page in the server's sorted group list.
-static const NewsGroup* CachedNewsGroup(const std::wstring& key) {
+static const NewsGroup* CachedNewsGroup(const NativePages& nativePages, const std::wstring& key) {
     size_t path = key.find(L'/', ARRAYSIZE(NntpPrefix) - 1);
     std::wstring server = key.substr(0, path + 1);
     std::map<std::wstring, NativePageResponse>::const_iterator page = nativePages.find(server);
@@ -2595,7 +2634,8 @@ static const NewsGroup* CachedNewsGroup(const std::wstring& key) {
 }
 
 /// Returns a completed text document without starting another transfer.
-NativePageResponse GopherClient::CachedPage(const std::wstring& url) {
+NativePageResponse GopherClient::CachedPage(const std::wstring& url, const std::wstring& id) {
+    const NativePages& nativePages = pageCaches[id];
     bool source = IsNativeSource(url);
     std::wstring key = NativePageKey(source ? url.substr(wcslen(ViewSourcePrefix)) : url);
     std::map<std::wstring, NativePageResponse>::const_iterator page = nativePages.find(key);
@@ -2604,7 +2644,7 @@ NativePageResponse GopherClient::CachedPage(const std::wstring& url) {
     }
     if (!source) {
         if (page->second.newsStatus != NewsStatus::Unchecked) {
-            const NewsGroup* group = CachedNewsGroup(key);
+            const NewsGroup* group = CachedNewsGroup(nativePages, key);
             if (group) {
                 NewsStatus status = std::atomic_ref(group->status).load();
                 bool full = status == NewsStatus::Full;
@@ -2627,8 +2667,8 @@ NativePageResponse GopherClient::CachedPage(const std::wstring& url) {
 }
 
 /// Releases all native text documents when the session ends or the user clears the cache.
-void GopherClient::ClearPageCache() {
-    nativePages.clear();
+void GopherClient::ClearPageCache(const std::wstring& id) {
+    pageCaches.erase(id);
 }
 
 /// Shares completed text documents between tabs without retaining their WebViews.
@@ -2645,6 +2685,7 @@ void GopherClient::CachePage(const std::wstring& url) const {
         if (key.empty()) {
             return;
         }
+        NativePages& nativePages = pageCaches[containerId];
         NativePageResponse snapshot;
         snapshot.storage = ftpStorage;
         snapshot.stream = ftpStream;
@@ -2653,7 +2694,7 @@ void GopherClient::CachePage(const std::wstring& url) const {
         snapshot.newsGroups = newsGroups;
         snapshot.newsStatus = newsStatus;
         if (newsStatus != NewsStatus::Unchecked) {
-            const NewsGroup* group = CachedNewsGroup(key);
+            const NewsGroup* group = CachedNewsGroup(nativePages, key);
             if (group) {
                 group->SetAvailable(newsStatus == NewsStatus::Full);
             }

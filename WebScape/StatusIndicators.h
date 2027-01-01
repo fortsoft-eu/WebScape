@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -42,6 +42,7 @@ public:
     void Watch(HWND window);
     void Unwatch(HWND window);
     void Refresh();
+    void SetProfiles(std::vector<std::wstring> directories);
     INT64 Size() const;
     static INT64 Measure(const std::wstring& webViewData);
 
@@ -49,10 +50,11 @@ private:
     static void CALLBACK Update(PTP_CALLBACK_INSTANCE instance, void* context, PTP_TIMER timer);
 
     std::mutex mutex;
+    std::vector<std::wstring> profiles;
     std::vector<HWND> observers;
     PTP_TIMER timer = nullptr;
-    std::atomic<UINT64> revision = 0;
-    std::atomic<INT64> size = 0;
+    UINT64 revision = 0;
+    std::atomic<INT64> size = -1;
 };
 
 BrowserCacheMonitor& GetBrowserCacheMonitor();
@@ -64,6 +66,7 @@ enum PageFeature : unsigned int {
 
 enum StatusPart : int {
     StatusMessagePart,
+    StatusContainerPart,
     StatusCssPart,
     StatusRssPart,
     StatusMutedPart,
@@ -77,8 +80,8 @@ enum StatusPart : int {
 };
 
 HWND CreateListStatusBar(HWND window, bool tooltips = false);
-bool InstallFlatStatusBarHandler(HWND status, bool watchCache = true);
-void LayoutStatusIndicators(HWND status, bool browserParts = true);
+bool InstallFlatStatusBarHandler(HWND status);
+void LayoutStatusIndicators(HWND status, bool browserParts, const std::wstring& container = {});
 void SetStatusLink(HWND status, const std::wstring& link);
 void SetStatusZoom(HWND status, double factor);
 void UpdateStatusIndicators(HWND status);

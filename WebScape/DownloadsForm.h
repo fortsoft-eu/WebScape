@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -57,6 +57,7 @@ class DownloadManager;
 struct DownloadRequest;
 
 struct DownloadRecord {
+    std::wstring containerId;
     std::wstring address;
     std::wstring path;
     std::wstring etag;
@@ -79,9 +80,10 @@ public:
     HRESULT AddGopher(const DownloadRecord& record, const std::shared_ptr<GopherClient>& client,
         ConnectionStatus* connection);
     HRESULT AddResumable(const DownloadRecord& record, ConnectionStatus* connection);
-    bool AllowsTransfer(const std::wstring& ticket, const std::wstring& address) const;
-    void ReceiveTransfer(const wchar_t* message);
-    void InterruptTransfers();
+    bool AllowsTransfer(const std::wstring& containerId, const std::wstring& ticket,
+        const std::wstring& address) const;
+    void ReceiveTransfer(const std::wstring& containerId, const wchar_t* message);
+    void InterruptTransfers(const std::wstring& containerId);
     void Show(HWND browser, HINSTANCE instance);
     void Close() const;
     void RefreshLanguage();
@@ -89,9 +91,9 @@ public:
     static std::wstring InterruptText(COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON reason);
     bool HasActiveDownloads();
     bool HasActivePath(const std::wstring& path) const;
-    bool HasHistory();
-    bool HasCompleted(const std::wstring& address);
-    bool ClearHistory();
+    bool HasHistory(const std::wstring& containerId);
+    bool HasCompleted(const std::wstring& address, const std::wstring& containerId);
+    bool ClearHistory(const std::wstring& containerId);
     void Shutdown();
     bool Translate(MSG& message);
     HWND GetWindow() const;
@@ -114,13 +116,13 @@ private:
     void RefreshTransfers();
     void SetCell(int row, int column, const std::wstring& text);
     void Execute(UINT command);
-    bool RemoveRecords(bool all);
+    bool RemoveRecords(bool all, const std::wstring& containerId = {});
     void ShowContextMenu(LPARAM position);
     void DragDownloadedFile(int index);
     HRESULT OpenFile(const DownloadRecord& record) const;
     HRESULT OpenFolder(const DownloadRecord& record);
     bool Load();
-    bool Save(bool clearHistory = false);
+    bool Save(bool clearHistory = false, const std::wstring& containerId = {});
     void Report(const wchar_t* operation, HRESULT result) const;
     static void Diagnose(const wchar_t* operation, HRESULT result);
     static std::wstring FormatBytes(INT64 value);
@@ -148,4 +150,5 @@ private:
 };
 
 DownloadsForm& GetDownloadsForm();
-HRESULT RecordImageDownload(const std::wstring& address, const std::wstring& path, INT64 size);
+HRESULT RecordImageDownload(ICoreWebView2* browser, const std::wstring& address, const std::wstring& path,
+    INT64 size);

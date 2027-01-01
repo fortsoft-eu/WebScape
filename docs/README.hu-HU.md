@@ -21,11 +21,24 @@ böngészésére és fájlok letöltésére is alkalmas. Az RSS- és Atom-hírcs
 - Ctrl+T — Új lap
 - Ctrl+W — Lap bezárása
 - Ctrl+Shift+T — Bezárt lap újranyitása
+- Ctrl+N — Új ablak
+- Alt+Left — Vissza
+- Alt+Right — Előre
 - Alt+Up — Egy szinttel feljebb
+- Ctrl+Alt+Up — Egy szinttel feljebb (Új lap)
 - F5 / Ctrl+R — Frissítés
-- Ctrl+F5 — Kényszerített újratöltés
+- Ctrl+F5 / Ctrl+Shift+R — Kényszerített újratöltés
+- Esc — Leállítás
+- Alt+Home — Kezdőlap
+- Ctrl+U — Forráskód
+- Ctrl+0 — Valódi méret
+- F11 — Teljes képernyő
+- F12 — Fejlesztői eszközök
 - Ctrl+F — Keresés
+- F3 — Következő keresése
+- Shift+F3 — Előző keresése
 - Ctrl+D — Jelenlegi lap könyvjelzőzése
+- Ctrl+Shift+D — Minden lap könyvjelzőzése
 - Ctrl+Shift+B — Könyvjelzők kezelése
 - Ctrl+Shift+H — Minden előzmény megjelenítése
 - Ctrl+Shift+Del — Adatok törlése
@@ -44,8 +57,16 @@ alapján választ. Hiányzó vagy ismeretlen port esetén HTTPS-t használ. A ko
 listákban találhatók. Az Esc visszaállítja az aktuális címet. Ha a lista nyitva van, az Esc első lenyomása
 bezárja.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Válasszon keresőt a Lehetőségek → Keresőmotor kiválasztása menüben. A program megjegyzi a választást. Írja be
 a keresést a jobb oldali mezőbe, majd nyomja meg az Entert. A találatok új lapon nyílnak meg.
+
+Ha az aktív lap üres, a WebScape ezen nyitja meg a keresési találatokat és a könyvjelzőket.
 
 Az oldal sikeres betöltésekor az esetleges átirányítások utáni végleges cím kerül az előzményekbe.
 
@@ -53,7 +74,22 @@ Az oldal sikeres betöltésekor az esetleges átirányítások utáni végleges 
 A Ctrl+T új lapot nyit, a Ctrl+W bezárja, a Ctrl+Shift+T újranyitja az utoljára bezárt lapot. A Ctrl nyomva
 tartásával új lapon nyithat meg egy hivatkozást.
 
+Húzza a lapot balra vagy jobbra az áthelyezéséhez. A középső egérgombbal bezárhatja. A beállításokban a dupla
+kattintással történő bezárást is engedélyezheti.
+
 Az oldal címének vagy webcímének másolásához kattintson a jobb gombbal a lapfülre.
+
+## KONTÉNER
+**Fájl → Új konténer → Új konténer hozzáadása…**
+
+A Ctrl+T a Default konténerben nyit lapot. A hivatkozások az aktuális konténerben nyílnak meg. Másik
+konténer választásához kattintson a jobb gombbal a hivatkozásra. A bejelentkezések, a webhelyadatok, az
+előzmények és a proxybeállítások különállók. A könyvjelzők és a hálózatvédelmi szabályok közösek. A
+proxybeállításokhoz kattintson duplán a névre az állapotsoron. A Default neve itt nem jelenik meg.
+
+A Ctrl+Shift+T újra megnyitja az aktuális tárolóban legutóbb bezárt lapot.
+
+**Hivatkozás megnyitása új konténerlapon** → [Konténer]
 
 ## NÉZET
 **Nézet → Megjelenítés csak szövegként**
@@ -64,18 +100,62 @@ képek helyén hivatkozások jelennek meg.
 
 A Ctrl+M elnémítja az aktív lapot, illetve visszakapcsolja a hangot. A némítást a MUT felirat jelzi.
 
+A nagyítás mértékét a program az aktuális tartománynévhez menti. Az altartományok is ezt használják, ha nem
+állít be hozzájuk más értéket.
+
+Nézet → Oldalstílus
+A böngésző megjegyzi a választást az azonos tartományhoz tartozó, azonos stílusokat kínáló oldalakhoz. A
+stílusok kikapcsolása ideiglenes.
+
 **KÉPERNYŐKÉPEK**
 
 Az Eszközök menüben képet készíthet a látható területről (Ctrl+Shift+S), a teljes oldalról vagy a teljes
 böngészőablakról. Válasszon formátumot és helyet a Windows mentési ablakában.
 
+## SZERKESZTÉS
+A Ctrl+F az oldalon keres, az F3 a következő találatra ugrik.
+Kis- és nagybetűk megkülönböztetése · Csak teljes szavak · Reguláris kifejezés
+
 ## HÁLÓZATVÉDELEM ÉS BEÁLLÍTÁSOK
 Az állapotsor mutatja a betöltést és a mutató alatti hivatkozás címét. A hálózati napló felsorolja a blokkolt
-kéréseket. A hálózati kivételekben tartományokat engedélyezhet az aktuális webhely számára. A webhelyek
-közötti kapcsolatok engedélyezéséhez vegye fel a tartományneveiket ugyanabba a csoportba.
+kéréseket. A hálózati kivételekben tartományokat engedélyezhet az aktuális webhely számára.
+
+Kivétel hozzáadása nélkül is megnyithat más webhelyekre mutató hivatkozásokat és keresési találatokat. Az
+oldal más tartományoknak küldött kérései továbbra is tiltva maradnak. Ha a megnyitott hivatkozásokat is
+tiltani szeretné, jelölje be ezt a lehetőséget.
+
+**Ctrl+G → Általános → A felhasználó által kezdeményezett átlépések tiltása más tartományokra**
+
+**Eszközök → Hálózati kivételek**
+
+- Megakadályozott kérelmek → Válasszott domain-ok engedélyezése
+- Megengedett domain → Adja hozzá `*` · Szerkesztés (F2) · A kivétel eltávolítása
+
+A csillag (`*`) minden tartomány elérését engedélyezi az aktuális webhelynek a háttérben is. A hozzáférés
+korlátozásához csak a szükséges tartományokat engedélyezze. A kijelölt kivételt az F2 billentyűvel
+szerkesztheti.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Doménycsoportok**
+
+Adja hozzá → example.org, example.net
+
+Az azonos csoportba tartozó tartományok betölthetnek egymástól tartalmat. A `*` hozzáadásával a felsorolt
+webhelyek bármely tartományból betölthetnek tartalmat. Legalább egy tartománynevet adjon meg.
+
+Lehetőségek → JavaScript engedélyezése · Sütik engedélyezése
 
 - Fájl → Kapcsolat nélküli munka
 - Eszközök → Szűrőlisták frissítése most
+
+**Eszközök → Hálózati napló**
+
+- F9 — Szüneteltetés · Alt+F7 — Újratöltés az elejétől · F7 — A napló végének újratöltése
+- Ctrl+Shift+L — Sortörés · Ctrl+M — Fájl elérési útjának másolása
+- Ctrl+Shift+T — Mindig felül · Ctrl+U — Társítás
+- Ctrl+J — Fájlnév másolása · Ctrl+K — Mappa elérési útjának másolása
 
 ## BEÁLLÍTÁSOK
 A Ctrl+G megnyitja a beállításokat. Az Általános lapon félkövérré teheti az aktív lap címét, és a nyomtatási
@@ -85,9 +165,26 @@ kép helyett a Windows nyomtatási ablakát választhatja.
 
 A betöltött doboz örökli a beállításot az anyadoménából vagy a alapértelmezettből.
 
+A proxy beállításainak módosítása után indítsa újra a WebScape-et.
+
+## ELŐZMÉNYEK
+- Ctrl+Shift+H — Minden előzmény megjelenítése
+- Ctrl+Shift+Del — Adatok törlése
+- Ctrl+Shift+T — Bezárt lap újranyitása
+- Előzmények → Nemrég bezárt lapok → Minden lap visszaállítása
+
+A Ctrl+Shift+Del az összes konténerből törli a kijelölt adatokat. Egyetlen konténerhez válassza ki azt a
+Ctrl+G → Előzmények lapon.
+
+Az állapotsor az összes konténer gyorsítótárának együttes méretét mutatja. A méretre duplán kattintva csak az
+aktív konténer gyorsítótára ürül ki.
+
 Az előzmények beállításainál megadhatja, hány meglátogatott oldal és bezárt lap jelenjen meg a menüben.
 
-A proxy beállításainak módosítása után indítsa újra a WebScape-et.
+Az Előzmények lapon külön törölheti az előzményeket, a sütiket és a mentett űrlapadatokat. Az
+űrlapjavaslatokat és a címek, illetve keresések automatikus kiegészítését külön is kikapcsolhatja. A
+javaslatok között nem jelennek meg jelszavak. A sütik törlése után egyes webhelyeken újra be kell
+jelentkeznie.
 
 ## TÁMOGATOTT PROTOKOLLOK
 HTTP, HTTPS, Gopher, Gopher TLS-kapcsolaton (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP,
@@ -127,6 +224,9 @@ A képet az oldalról a Fájlkezelő egyik mappájába is húzhatja.
 
 ## KÖNYVJELZŐK
 A Ctrl+D könyvjelzőt ad hozzá. A könyvjelzőket mappákba rendezheti, vagy importálhatja a Firefox mentéséből.
+
+Az állapotsoron a FAV jelzés látható, ha az oldal teljes címe a protokollal és a lekérdezéssel együtt
+megegyezik egy könyvjelző címével.
 
 **Könyvjelzők → Hírcsatorna hozzáadása a könyvjelzőkhöz**
 
@@ -168,7 +268,7 @@ jelenik meg. Az XML-formátumú exportálás megőrzi a dátumokat és a látoga
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## FORDÍTÁS
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -188,14 +288,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## TÁROLT ADATOK
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Beállítások
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Tartománycsoportok, webhelybeállítások és mentett lapok
+  - Konténer · Proxybeállítások
   - Címsor előzményei · Keresési előzmények
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Könyvjelzők
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Böngészési előzmények
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Böngészési előzmények
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — Letöltési előzmények
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Webhelyadatok
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Webhelyadatok
   - `FormHistory.dat` — Mentett űrlapadatok
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — A munkamenetsütik titkosított másolata
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — A munkamenetsütik titkosított másolata
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Hálózati napló
+
+Default → `<id> = 0`
 
 ## LICENC
 A WebScape az [MIT-licenc](../license.txt) feltételeivel érhető el.

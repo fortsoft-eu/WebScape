@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -309,8 +309,9 @@ static void PopulateBrowserHistory(HWND combo, const std::vector<std::wstring>& 
 }
 
 /// Initializes the browser page and its native control handles.
-BrowserForm::BrowserForm()
-        : window(nullptr),
+BrowserForm::BrowserForm(BrowserContainer& scope)
+        : container(scope),
+        window(nullptr),
         toolbar(nullptr),
         addressCombo(nullptr),
         searchCombo(nullptr),
@@ -389,13 +390,17 @@ bool BrowserForm::Start(ICoreWebView2Environment* sharedEnvironment) {
         return false;
     }
     if (sharedEnvironment) {
+        if (GetBrowserProfile().ForEnvironment(sharedEnvironment) != &container) {
+            FailInitialization(T(TXT_START_WEBVIEW2), E_ACCESSDENIED);
+            return false;
+        }
         environment = sharedEnvironment;
     }
     if (restoringTab && lastLoadedTab.download && navigationQueued) {
         if (!toolbar) {
             return true;
         }
-        if (GetDownloadsForm().HasCompleted(initialTarget)) {
+        if (GetDownloadsForm().HasCompleted(initialTarget, container.id)) {
             downloadAddress = initialTarget;
             navigationQueued = false;
             restoringTab = false;
@@ -421,11 +426,9 @@ bool BrowserForm::Start(ICoreWebView2Environment* sharedEnvironment) {
     if (environment) {
         result = environment->CreateCoreWebView2Controller(window, this);
     } else {
-        PWSTR localData = nullptr;
-        result = SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_CREATE, nullptr, &localData);
-        if (SUCCEEDED(result)) {
-            profilePath = std::wstring(localData) + L"\\" PRODUCT_PATH;
-            CoTaskMemFree(localData);
+        if (container.directory.empty()) {
+            result = E_FAIL;
+        } else {
             ComPtr<CoreWebView2EnvironmentOptions> options =
                 Microsoft::WRL::Make<CoreWebView2EnvironmentOptions>();
             if (!options) {
@@ -437,8 +440,8 @@ bool BrowserForm::Start(ICoreWebView2Environment* sharedEnvironment) {
                 }
                 if (SUCCEEDED(result)) {
                     std::wstring arguments = L"--enable-blink-features=PreferDefaultScrollbarStyles "
-                        L"--disable-blink-features=FedCm "
-                        L"--blink-settings=prefersDefaultScrollbarStyles=true " + StartupProxyArguments();
+                        L"--disable-blink-features=FedCm --blink-settings=prefersDefaultScrollbarStyles=true "
+                        L"--proxy-bypass-list=<-loopback> " + BuildProxyArguments(container.Connection());
                     result = options->put_AdditionalBrowserArguments(arguments.c_str());
                 }
                 if (SUCCEEDED(result)) {
@@ -446,7 +449,7 @@ bool BrowserForm::Start(ICoreWebView2Environment* sharedEnvironment) {
                     result = options->put_Language(LanguageLocale(language));
                 }
                 if (SUCCEEDED(result)) {
-                    result = CreateCoreWebView2EnvironmentWithOptions(nullptr, profilePath.c_str(),
+                    result = CreateCoreWebView2EnvironmentWithOptions(nullptr, container.directory.c_str(),
                         options.Get(), this);
                 }
             }
@@ -695,7 +698,8 @@ void BrowserForm::Layout() {
     RECT statusRectangle = {};
     if (status && GetParent(status) == window) {
         SendMessageW(status, WM_SIZE, 0, 0);
-        LayoutStatusIndicators(status);
+        bool standard = &container == &GetBrowserProfile().standard;
+        LayoutStatusIndicators(status, true, standard ? L"" : container.name);
         RefreshPageStatus();
         GetWindowRect(status, &statusRectangle);
     }
@@ -807,11 +811,14 @@ LRESULT CALLBACK BrowserForm::InputProc(HWND handle, UINT message, WPARAM wParam
         return TRUE;
     }
     if (message == WM_SETTEXT) {
-        bool& canRedo = handle == browser->address ? browser->addressCanRedo : browser->searchCanRedo;
-        canRedo = false;
+        if (handle == browser->address) {
+            browser->addressCanRedo = false;
+        } else {
+            browser->searchCanRedo = false;
+        }
     }
     if (message == WM_SETFOCUS) {
-        const BrowserProfile& profile = GetBrowserProfile();
+        const BrowserContainer& profile = browser->container;
         if (handle == browser->address) {
             browser->addressSuggestions.SetHistory(profile.addressHistory);
             browser->addressFocused = true;
@@ -1010,7 +1017,7 @@ LRESULT BrowserForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
                     QueueHistorySelection(combo);
                 } else if (HIWORD(wParam) == CBN_DROPDOWN) {
                     suggestions.Enable(false);
-                    BrowserProfile& profile = GetBrowserProfile();
+                    BrowserContainer& profile = container;
                     const std::vector<std::wstring>& history = combo == addressCombo
                         ? profile.addressHistory
                         : profile.searchHistory;
@@ -1110,10 +1117,10 @@ LRESULT BrowserForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
             if (FAILED(static_cast<HRESULT>(lParam))) {
                 FailInitialization(T(TXT_CONFIGURE_THE_CONTEXT_MENU), static_cast<HRESULT>(lParam));
             } else {
-                for (UINT control : pendingProfileClears) {
-                    Check(BrowserFrame::ClearProfileData(control), T(TXT_CLEAR_DATA));
+                if (!pendingProfileClears.empty()) {
+                    Check(BrowserFrame::ClearProfileData(pendingProfileClears, *this), T(TXT_CLEAR_DATA));
+                    pendingProfileClears.clear();
                 }
-                pendingProfileClears.clear();
                 if (navigationQueued || popupRequest) {
                     StartProtection();
                 } else {
@@ -1255,7 +1262,9 @@ LRESULT BrowserForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
             UpdateMetrics();
             return 0;
         case WM_SETFOCUS:
-            if (controller) {
+            if (address && !fullScreen && (navigationTarget.empty() || IsBlankPage(navigationTarget))) {
+                SetFocus(address);
+            } else if (controller) {
                 Check(controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC),
                     T(TXT_MOVE_FOCUS_TO_THE_PAGE));
             }
@@ -1393,7 +1402,7 @@ void BrowserForm::Execute(UINT command) {
             if (!parentTarget.empty()) {
                 if (GetKeyState(VK_CONTROL) < 0) {
                     Check(BrowserFrame::OpenTab(GetAncestor(window, GA_ROOT), parentTarget,
-                        GetKeyState(VK_SHIFT) < 0) ? S_OK : E_FAIL,
+                        GetKeyState(VK_SHIFT) < 0, &container) ? S_OK : E_FAIL,
                         T(TXT_OPEN_THE_PARENT_ADDRESS_IN_A_NEW_TAB));
                 } else {
                     Navigate(parentTarget);
@@ -1501,12 +1510,17 @@ void BrowserForm::ViewSource() {
     std::wstring target = ViewSourcePrefix + navigationTarget;
     if (IsNativeAddress(navigationTarget)) {
         std::shared_ptr<GopherClient> client = policy->CurrentGopher();
-        NativePageResponse snapshot = client ? client->PageSource() : GopherClient::CachedPage(target);
+        NativePageResponse snapshot;
+        if (client) {
+            snapshot = client->PageSource();
+        } else {
+            snapshot = GopherClient::CachedPage(target, container.id);
+        }
         if (snapshot.mime.empty()) {
             Check(HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED), T(TXT_MENU_VIEW_SOURCE));
             return;
         }
-        source = Microsoft::WRL::Make<BrowserForm>();
+        source = Microsoft::WRL::Make<BrowserForm>(container);
         if (!source) {
             Check(E_OUTOFMEMORY, T(TXT_MENU_VIEW_SOURCE));
             return;
@@ -1514,7 +1528,7 @@ void BrowserForm::ViewSource() {
         source->pendingNativePage = std::move(snapshot);
     }
     HWND root = GetAncestor(window, GA_ROOT);
-    if (!BrowserFrame::OpenTab(root, target, true, L"", source.Get())) {
+    if (!BrowserFrame::OpenTab(root, target, true, &container, L"", source.Get())) {
         Check(E_FAIL, T(TXT_MENU_VIEW_SOURCE));
     }
 }
@@ -1663,7 +1677,7 @@ void BrowserForm::QueueNavigation(const std::wstring& target, int entry, bool fr
     if (policy && policy->GetRevision()) {
         policy->SetPage(target, true);
         if (!reloadNative && (IsNativeAddress(target) || IsNativeSource(target))) {
-            pendingNativePage = GopherClient::CachedPage(target);
+            pendingNativePage = GopherClient::CachedPage(target, container.id);
         }
         if (!pendingNativePage.mime.empty() && policyInitialized && policy->IsReady()) {
             NavigateReady();
@@ -1745,10 +1759,10 @@ void BrowserForm::Search() {
     input.resize(length);
     std::wstring target = BuildSearchTarget(input, GetBrowserSettings().searchEngine);
     if (!target.empty()) {
-        RememberBrowserHistory(GetBrowserProfile().searchHistory, input);
-        searchSuggestions.SetHistory(GetBrowserProfile().searchHistory);
-        PopulateBrowserHistory(searchCombo, GetBrowserProfile().searchHistory);
-        bool opened = BrowserFrame::OpenTab(GetAncestor(window, GA_ROOT), target, true, input);
+        RememberBrowserHistory(container.searchHistory, input);
+        searchSuggestions.SetHistory(container.searchHistory);
+        PopulateBrowserHistory(searchCombo, container.searchHistory);
+        bool opened = BrowserFrame::OpenTab(GetAncestor(window, GA_ROOT), target, true, &container, input);
         if (opened) {
             confirmedSearch = input;
         }
@@ -1827,7 +1841,7 @@ void BrowserForm::OpenFile() {
             result = E_INVALIDARG;
         } else if (root == window) {
             Navigate(target);
-        } else if (!BrowserFrame::OpenTab(root, target, true)) {
+        } else if (!BrowserFrame::OpenTab(root, target, true, &container)) {
             result = E_FAIL;
         }
     }
@@ -1954,11 +1968,12 @@ bool BrowserForm::CanOpenDevTools() const {
 }
 
 /// Opens the profile on demand when no tab has created a WebView yet.
-bool BrowserForm::RequestProfileClear(UINT control) {
+bool BrowserForm::RequestProfileClear(const std::vector<UINT>& controls, bool temporary) {
     if (webView) {
         return false;
     }
-    pendingProfileClears.push_back(control);
+    clearingOnly = temporary;
+    pendingProfileClears.insert(pendingProfileClears.end(), controls.begin(), controls.end());
     return Start();
 }
 
@@ -1967,13 +1982,15 @@ BrowserTabState BrowserForm::GetSessionState() const {
     BrowserTabState state;
     if (navigationFailed || (navigationQueued || loading) && !lastLoadedTab.address.empty()) {
         state = lastLoadedTab;
+        state.containerId = container.id;
         state.muted = muted;
         return state;
     }
+    state.containerId = container.id;
     state.muted = muted;
     if (!downloadAddress.empty()
         && (!GopherClient::IsScpDirectory(downloadAddress)
-            || GetDownloadsForm().HasCompleted(downloadAddress))) {
+            || GetDownloadsForm().HasCompleted(downloadAddress, container.id))) {
         state.address = downloadAddress;
         state.download = true;
         pageHistory.Snapshot(state.address, state.history, state.historyIndex);
@@ -2045,15 +2062,15 @@ void BrowserForm::ClearHistory(UINT control) {
     if (control == IDC_CLEAR_ADDRESS_HISTORY) {
         selectedAddressHistory.clear();
         typedAddress.clear();
-        addressSuggestions.SetHistory(GetBrowserProfile().addressHistory);
-        PopulateBrowserHistory(addressCombo, GetBrowserProfile().addressHistory);
+        addressSuggestions.SetHistory(container.addressHistory);
+        PopulateBrowserHistory(addressCombo, container.addressHistory);
         return;
     }
     if (control == IDC_CLEAR_SEARCH_HISTORY) {
         selectedSearchHistory.clear();
-        searchSuggestions.SetHistory(GetBrowserProfile().searchHistory);
+        searchSuggestions.SetHistory(container.searchHistory);
         SetConfirmedSearch(L"");
-        PopulateBrowserHistory(searchCombo, GetBrowserProfile().searchHistory);
+        PopulateBrowserHistory(searchCombo, container.searchHistory);
         return;
     }
     if (control != IDC_CLEAR_BROWSING_HISTORY) {
@@ -2405,7 +2422,7 @@ void BrowserForm::StartProtection() {
 /// Applies the current browser settings to this WebView.
 void BrowserForm::ApplySettings() {
     const BrowserSettings& settings = GetBrowserSettings();
-    if (connectionStatus && !settings.blockThirdParty) {
+    if (connectionStatus && (!settings.blockThirdParty || !settings.blockUserNavigation)) {
         connectionStatus->Acknowledge(T(TXT_NAVIGATION_TO_A_DIFFERENT_DOMAIN_WAS_BLOCKED_ALLOW), true);
     }
     formSuggestions.Enable(settings.formAutofill);
@@ -3046,7 +3063,7 @@ void BrowserForm::UpdateTitle() {
             current.clear();
         }
         if (visit && current != pageTitle) {
-            GetBrowserProfile().visits.UpdateTitle(visit, navigationTarget, current);
+            container.visits.UpdateTitle(visit, navigationTarget, current);
         }
         pageTitle = std::move(current);
         UpdateCaption();
@@ -3150,6 +3167,10 @@ void BrowserForm::NotifyNavigationFinished() {
 /// Handles a WebView initialization failure.
 void BrowserForm::FailInitialization(const wchar_t* operation, HRESULT result) {
     ReportError(operation, result);
+    if (clearingOnly) {
+        PostMessageW(window, WM_CLOSE, 0, 0);
+        return;
+    }
     CompletePopup();
     FinishInitialization(result);
 }
@@ -3230,7 +3251,7 @@ bool BrowserForm::CanUseDefaultPageIcon() const {
 
 /// Stores an icon received after navigation completed.
 void BrowserForm::UpdateHistoryIcon() const {
-    GetBrowserProfile().visits.UpdateIcon(visit, navigationTarget, favicon.Get());
+    container.visits.UpdateIcon(visit, navigationTarget, favicon.Get());
 }
 
 /// Returns the page favicon bitmap for drawing in the frame.
@@ -3786,6 +3807,10 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(HRESULT result, ICoreWebView2Envir
         FailInitialization(L"Inicializace WebView2 Runtime", result);
         return S_OK;
     }
+    if (!created || GetBrowserProfile().ForEnvironment(created) != &container) {
+        FailInitialization(T(TXT_START_WEBVIEW2), E_ACCESSDENIED);
+        return S_OK;
+    }
     environment = created;
     result = environment->CreateCoreWebView2Controller(window, this);
     if (FAILED(result)) {
@@ -3814,6 +3839,14 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(HRESULT result, ICoreWebView2Contr
         FailInitialization(T(TXT_ATTACH_THE_WEB_VIEW), result);
         return S_OK;
     }
+    if (clearingOnly) {
+        result = BrowserFrame::ClearProfileData(pendingProfileClears, *this, true);
+        if (result != S_OK) {
+            Check(result, T(TXT_CLEAR_DATA));
+            PostMessageW(window, WM_CLOSE, 0, 0);
+        }
+        return S_OK;
+    }
     ComPtr<ICoreWebView2Settings> behavior;
     result = webView->get_Settings(&behavior);
     if (SUCCEEDED(result)) {
@@ -3839,7 +3872,7 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(HRESULT result, ICoreWebView2Contr
         FailInitialization(T(TXT_NATIVE_DIALOG_SETTINGS), result);
         return S_OK;
     }
-    policy = Microsoft::WRL::Make<RequestPolicy>();
+    policy = Microsoft::WRL::Make<RequestPolicy>(container);
     downloads = Microsoft::WRL::Make<DownloadManager>();
     if (!policy || !downloads) {
         FailInitialization(T(TXT_CREATE_NETWORK_PROTECTION), E_OUTOFMEMORY);
@@ -3949,13 +3982,13 @@ void BrowserForm::RestoreCurrentPage(const wchar_t* message) {
 }
 
 /// Queues a native download and restores the page that was visible before the request.
-void BrowserForm::QueueGopherDownload(const std::wstring& target) {
+void BrowserForm::QueueGopherDownload(const std::wstring& target, bool initiated) {
     bool entered = !typedAddress.empty();
     bool directory = GopherClient::IsScpDirectory(target);
     if (!directory) {
         RecordDownload(target);
     }
-    HRESULT result = downloads->QueueGopher(target, entered);
+    HRESULT result = downloads->QueueGopher(target, entered, initiated);
     if (directory && SUCCEEDED(result) && (entered || restoringTab)) {
         downloadAddress = target;
     }
@@ -3988,9 +4021,9 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         ResolvePopup(false);
         return S_OK;
     }
+    BOOL initiated = FALSE;
+    result = arguments->get_IsUserInitiated(&initiated);
     if (!navigationQueued && (IsNativeAddress(navigationTarget) || IsNativeSource(navigationTarget))) {
-        BOOL initiated = FALSE;
-        result = arguments->get_IsUserInitiated(&initiated);
         std::shared_ptr<GopherClient> client = policy->CurrentGopher();
         if (FAILED(result)
                 || !initiated
@@ -4029,9 +4062,11 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         arguments->put_Cancel(TRUE);
         return S_OK;
     }
-    if (GetBrowserSettings().blockThirdParty
-            && !GetNavigationHost(requested).empty()
-            && !policy->Allows(requested)) {
+    BOOL redirected = FALSE;
+    UINT64 navigation = 0;
+    arguments->get_IsRedirected(&redirected);
+    arguments->get_NavigationId(&navigation);
+    if (!policy->AllowsNavigation(requested, initiated != FALSE, redirected != FALSE, navigation)) {
         arguments->put_Cancel(TRUE);
         RecordBlockedRequest(navigationTarget, requested, L"Navigace");
         SetStatus(T(TXT_NAVIGATION_TO_A_DIFFERENT_DOMAIN_WAS_BLOCKED_ALLOW), true);
@@ -4039,8 +4074,6 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         return S_OK;
     }
     if (NativeText::UsesNativeScheme(requested)) {
-        BOOL initiated = FALSE;
-        arguments->get_IsUserInitiated(&initiated);
         if (target.empty() || !navigationQueued && !initiated) {
             arguments->put_Cancel(TRUE);
             ResolvePopup(false);
@@ -4050,7 +4083,7 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
             arguments->put_Cancel(TRUE);
             downloads->SetRestoredAddress(restoringTab ? target : L"");
             restorePrevious = false;
-            QueueGopherDownload(target);
+            QueueGopherDownload(target, initiated != FALSE);
             restoringTab = false;
             return S_OK;
         }
@@ -4077,8 +4110,6 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
     navigationFailed = false;
     std::erase_if(webDialogs, IsNavigationError);
     contentErrorPage = false;
-    BOOL redirected = FALSE;
-    arguments->get_IsRedirected(&redirected);
     if (!redirected) {
         if (!direct) {
             addressEdited = false;
@@ -4094,7 +4125,7 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
     if (!reloadNative
             && pendingNativePage.mime.empty()
             && (IsNativeAddress(requested) || IsNativeSource(requested))) {
-        pendingNativePage = GopherClient::CachedPage(requested);
+        pendingNativePage = GopherClient::CachedPage(requested, container.id);
     }
     reloadNative = false;
     if (textMode && IsWebAddress()) {
@@ -4116,7 +4147,7 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
     if (redirected || direct && target != requested) {
         pageHistory.Redirect(requested);
     }
-    arguments->get_NavigationId(&activeNavigation);
+    activeNavigation = navigation;
     if (!IsNativeAddress(requested)
             && !IsNativeSource(requested)
             && !SetTimer(window, NavigationTimer, NetworkTimeout, nullptr)) {
@@ -4127,7 +4158,8 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         return S_OK;
     }
     if (connectionStatus) {
-        connectionStatus->Begin(requested, restoredDocument, textMode);
+        bool directConnection = container.Connection().proxyMode == ProxyMode::Direct;
+        connectionStatus->Begin(requested, restoredDocument, textMode, directConnection);
     }
     UpdateSource(false, redirected != FALSE);
     UpdateCaption();
@@ -4286,7 +4318,7 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         if (successful) {
             RememberAddress(navigationTarget);
             typedAddress.clear();
-            GetBrowserProfile().visits.Record(navigationTarget, L"", nullptr);
+            container.visits.Record(navigationTarget, L"", nullptr);
         }
         RestoreCurrentPage(ConnectionStatus::HttpStatusMessage(httpStatus).c_str());
         ResolvePopup(false);
@@ -4474,7 +4506,7 @@ void BrowserForm::FinishNavigation(HRESULT gopherResult, bool pageLoaded, COREWE
         } else {
             RememberAddress(navigationTarget);
         }
-        visit = GetBrowserProfile().visits.Record(navigationTarget, pageTitle, favicon.Get());
+        visit = container.visits.Record(navigationTarget, pageTitle, favicon.Get());
     }
     if (pageLoaded) {
         typedAddress.clear();
@@ -4488,7 +4520,7 @@ void BrowserForm::RememberAddress(const std::wstring& target) {
     if (typedAddress.empty() || IsBlankPage(target)) {
         return;
     }
-    BrowserProfile& profile = GetBrowserProfile();
+    BrowserContainer& profile = container;
     RememberBrowserHistory(profile.addressHistory, target, typedAddress);
     addressSuggestions.SetHistory(profile.addressHistory);
     if (!addressFocused) {
@@ -4507,7 +4539,7 @@ bool BrowserForm::RecordDownload(const std::wstring& target) {
             }
         }
     }
-    GetBrowserProfile().visits.Record(target, L"", nullptr);
+    container.visits.Record(target, L"", nullptr);
     if (target != navigationTarget && (!policy || target != policy->GetPage())) {
         return false;
     }
@@ -4584,7 +4616,7 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
                 && !target.empty()
                 && policy
                 && policy->IsReady()
-                && policy->Allows(target)
+                && policy->AllowsLink(target, true)
                 && !navigationQueued) {
             Navigate(target);
         } else {
@@ -4632,7 +4664,7 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*, ICoreWebView2Sourc
             && previous != navigationTarget
             && SUCCEEDED(args->get_IsNewDocument(&document))
             && !document) {
-        visit = GetBrowserProfile().visits.Record(navigationTarget, pageTitle, favicon.Get());
+        visit = container.visits.Record(navigationTarget, pageTitle, favicon.Get());
     }
     UpdateNavigation();
     return S_OK;
@@ -4667,14 +4699,14 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
     result = arguments->get_Uri(&requested);
     std::wstring destination = GopherClient::DisplayAddress(SUCCEEDED(result) && requested ? requested : L"");
     CoTaskMemFree(requested);
+    BOOL initiated = FALSE;
+    result = arguments->get_IsUserInitiated(&initiated);
     if (textDisplayed || IsNativeAddress(navigationTarget) || IsNativeSource(navigationTarget)) {
-        BOOL initiated = FALSE;
-        result = arguments->get_IsUserInitiated(&initiated);
         if (FAILED(result) || !initiated) {
             return S_OK;
         }
         if (destination.starts_with(L"file:///")) {
-            if (BrowserFrame::OpenTab(GetAncestor(window, GA_ROOT), destination, true)) {
+            if (BrowserFrame::OpenTab(GetAncestor(window, GA_ROOT), destination, true, &container)) {
                 return S_OK;
             }
             return E_FAIL;
@@ -4684,21 +4716,32 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2*,
         }
     }
     if (IsNativeAddress(destination) || IsNativeSource(destination)) {
-        BOOL initiated = FALSE;
-        arguments->get_IsUserInitiated(&initiated);
         std::wstring target = BuildNavigationTarget(destination);
-        if (!initiated || target.empty() || !policy || !policy->Allows(target) || IsNativeSource(target)) {
+        if (!initiated
+                || target.empty()
+                || !policy
+                || !policy->AllowsLink(target, true)
+                || IsNativeSource(target)) {
             return S_OK;
         }
         if (GopherClient::IsScpDirectory(target)) {
-            Check(downloads->QueueGopher(target), T(TXT_DOWNLOADING_FILE));
+            Check(downloads->QueueGopher(target, false, true), T(TXT_DOWNLOADING_FILE));
             return S_OK;
         }
         bool background = GetKeyState(VK_CONTROL) < 0 || GetKeyState(VK_MBUTTON) < 0;
         bool activate = !background || GetKeyState(VK_SHIFT) < 0;
-        return BrowserFrame::OpenTab(GetAncestor(window, GA_ROOT), target, activate) ? S_OK : E_FAIL;
+        if (BrowserFrame::OpenTab(GetAncestor(window, GA_ROOT), target, activate, &container)) {
+            return S_OK;
+        }
+        return E_FAIL;
     }
-    ComPtr<BrowserForm> browser = Microsoft::WRL::Make<BrowserForm>();
+    if (!GetNavigationHost(destination).empty()
+            && (!policy || !policy->AllowsLink(destination, initiated != FALSE))) {
+        RecordBlockedRequest(navigationTarget, destination, L"Navigace");
+        SetStatus(T(TXT_NAVIGATION_TO_A_DIFFERENT_DOMAIN_WAS_BLOCKED_ALLOW), true);
+        return S_OK;
+    }
+    ComPtr<BrowserForm> browser = Microsoft::WRL::Make<BrowserForm>(container);
     if (!browser) {
         ReportError(T(TXT_CREATE_A_POP_UP_WINDOW), E_OUTOFMEMORY);
         return S_OK;
@@ -4913,7 +4956,7 @@ HRESULT STDMETHODCALLTYPE BrowserForm::Invoke(ICoreWebView2* sender,
                 result = sender->ExecuteScript(code.c_str(), nullptr);
             } else if (command == L"webscape-open") {
                 std::wstring target(request.GetNamedString(L"url"));
-                if (BrowserFrame::OpenTab(GetAncestor(window, GA_ROOT), target, true)) {
+                if (BrowserFrame::OpenTab(GetAncestor(window, GA_ROOT), target, true, &container)) {
                     result = S_OK;
                 } else {
                     result = E_FAIL;

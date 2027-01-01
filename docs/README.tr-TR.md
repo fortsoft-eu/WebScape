@@ -21,11 +21,24 @@ göz atabilir ve dosya indirebilirsiniz. RSS ve Atom akışlarını da görünt�
 - Ctrl+T — Yeni sekme
 - Ctrl+W — Sekmeyi kapat
 - Ctrl+Shift+T — Kapatılan Sekmeyi Yeniden Aç
+- Ctrl+N — Yeni pencere
+- Alt+Left — Geri
+- Alt+Right — İleri
 - Alt+Up — Bir Üst Düzeye Çık
+- Ctrl+Alt+Up — Bir Üst Düzeye Çık (Yeni sekme)
 - F5 / Ctrl+R — Tazele
-- Ctrl+F5 — Yenilemeye Zorla
+- Ctrl+F5 / Ctrl+Shift+R — Yenilemeye Zorla
+- Esc — Durdur
+- Alt+Home — Ana sayfa
+- Ctrl+U — Kaynak kodu
+- Ctrl+0 — Gerçek boyut
+- F11 — Tam ekran
+- F12 — Geliştirici Araçları
 - Ctrl+F — Bul
+- F3 — Sonrakini bul
+- Shift+F3 — Öncekini bul
 - Ctrl+D — Bu sekmeyi yer imlerine ekle
+- Ctrl+Shift+D — Tüm sekmeleri yer imlerine ekle
 - Ctrl+Shift+B — Yer imlerini yönet
 - Ctrl+Shift+H — Tüm geçmişi göster
 - Ctrl+Shift+Del — Verileri temizle
@@ -43,8 +56,16 @@ Sol alana adresi yazıp Enter tuşuna basın. Şemayı yazmazsanız tarayıcı p
 göre belirler. Numara belirtilmezse veya tanınmazsa HTTPS kullanılır. Önceki girişler açılır listelerde
 bulunur. Esc geçerli adresi geri getirir. Liste açıksa Esc tuşuna ilk basışınızda liste kapanır.
 
+example + Ctrl+Enter → www.example.com
+
+example + Shift+Enter → www.example.net
+
+example + Ctrl+Shift+Enter → www.example.org
+
 Seçenekler → Arama motoru seç menüsünden arama motorunu seçin. Seçiminiz kaydedilir. Sağdaki alana sorguyu
 yazıp Enter tuşuna basın. Sonuçlar yeni bir sekmede açılır.
+
+Etkin sekme boşsa WebScape arama sonuçlarını ve yer imlerini bu sekmede açar.
 
 Sayfa başarıyla yüklendiğinde yönlendirmelerden sonraki son adres geçmişe kaydedilir.
 
@@ -52,7 +73,22 @@ Sayfa başarıyla yüklendiğinde yönlendirmelerden sonraki son adres geçmişe
 Ctrl+T sekme açar, Ctrl+W sekmeyi kapatır ve Ctrl+Shift+T son kapatılan sekmeyi yeniden açar. Bağlantıya Ctrl
 tuşuyla tıklamak bağlantıyı yeni sekmede açar.
 
+Sekmeyi taşımak için sağa veya sola sürükleyin. Orta tuşla tıklamak sekmeyi kapatır. Tercihlerden çift
+tıklayarak kapatmayı da açabilirsiniz.
+
 Sayfanın başlığını veya adresini kopyalamak için sekmeye sağ tıklayın.
+
+## KAPSAYICI
+**Dosya → Yeni kapsayıcı → Yeni kapsayıcı ekle…**
+
+Ctrl+T, Default içinde bir sekme açar. Bağlantılar aynı kapsayıcıda açılır. Başka bir kapsayıcı seçmek için
+bağlantıya sağ tıklayın. Oturumlar, site verileri, geçmiş ve vekil sunucu ayarları ayrıdır. Yer imleri ve ağ
+koruma kuralları ortaktır. Vekil sunucuyu ayarlamak için durum çubuğundaki ada çift tıklayın. Default burada
+görünmez.
+
+Ctrl+Shift+T geçerli kapsayıcıda en son kapatılan sekmeyi yeniden açar.
+
+**Bağlantıyı yeni kapsayıcı sekmesinde aç** → [Kapsayıcı]
 
 ## GÖRÜNÜM
 **Görünüm → Yalnızca metin olarak göster**
@@ -63,18 +99,61 @@ görünür.
 
 Ctrl+M etkin sekmenin sesini kapatır veya açar. MUT, sesin kapalı olduğunu gösterir.
 
+Yakınlaştırma düzeyi geçerli alan adı için kaydedilir. Alt alan adları için farklı bir düzey seçmezseniz aynı
+düzey kullanılır.
+
+Görünüm → Sayfa stili
+Tarayıcı, aynı etki alanında aynı stilleri sunan sayfalar için seçiminizi hatırlar. Stilleri kapatma seçimi
+geçicidir.
+
 **EKRAN GÖRÜNTÜLERİ**
 
 Araçlar menüsünden görünür alanı (Ctrl+Shift+S), tüm sayfayı veya tarayıcı penceresinin tamamını
 yakalayabilirsiniz. Biçimi ve konumu Windows iletişim kutusunda seçin.
 
+## DÜZENLE
+Ctrl+F sayfada arar, F3 sonraki eşleşmeye gider.
+Büyük/küçük harfe duyarlı · Yalnızca tam sözcükler · Düzenli ifade
+
 ## AĞ KORUMASI VE TERCİHLER
 Durum çubuğu yükleme durumunu ve işaretçinin altındaki bağlantının adresini gösterir. Ağ günlüğünde engellenen
-istekler listelenir. Ağ istisnalarında geçerli site için alan adlarına izin verebilirsiniz. Siteler arasında
-bağlantıya izin vermek için alan adlarını aynı gruba ekleyin.
+istekler listelenir. Ağ istisnalarında geçerli site için alan adlarına izin verebilirsiniz.
+
+İstisna eklemeden başka sitelerdeki bağlantıları ve arama sonuçlarını açabilirsiniz. Sayfanın diğer alan
+adlarına gönderdiği istekler engellenmeye devam eder. Açtığınız bağlantıları da engellemek için bu seçeneği
+işaretleyin.
+
+**Ctrl+G → Genel → Kullanıcının başlattığı diğer alan adlarına geçişleri de engelle**
+
+**Araçlar → Ağ İstisnaları**
+
+- Engellenmiş İstekler → Seçili Alanları İzin Ver
+- İzin verilen alanlar → Ekle `*` · Düzenle (F2) · İstisnaları kaldır
+
+Yıldız işareti (`*`) geçerli sitenin arka planda da tüm alan adlarına erişmesine izin verir. Erişimi
+sınırlamak için yalnızca gereken alan adlarına izin verin. Seçili istisnayı düzenlemek için F2 tuşuna basın.
+
+- `example.org` → `example.org`
+- `*.example.org` → `example.org`, `img.example.org`, …
+
+**Ctrl+G → Alan Grupları**
+
+Ekle → example.org, example.net
+
+Aynı gruptaki alan adları birbirinden içerik yükleyebilir. `*` eklerseniz listedeki her site tüm alan
+adlarından içerik yükleyebilir. En az bir alan adını açıkça belirtin.
+
+Seçenekler → JavaScript’i etkinleştir · Çerezlere izin ver
 
 - Dosya → Çevrim dışı çalış
 - Araçlar → Filtre listelerini şimdi güncelle
+
+**Araçlar → Ağ Günlüğü**
+
+- F9 — Duraklat · Alt+F7 — Baştan yeniden yükle · F7 — Günlüğün sonunu yeniden yükle
+- Ctrl+Shift+L — Sözcük kaydır · Ctrl+M — Dosya yolunu kopyala
+- Ctrl+Shift+T — Her zaman üstte · Ctrl+U — Birlikte aç
+- Ctrl+J — Dosya adını kopyala · Ctrl+K — Klasör yolunu kopyala
 
 ## TERCİHLER
 Ctrl+G tercihleri açar. Genel bölümünde etkin sekmenin başlığını kalın gösterebilir ve baskı önizlemesi yerine
@@ -84,9 +163,25 @@ Windows yazdırma iletişim kutusunu kullanabilirsiniz.
 
 Dolmuş bir kutu, ana alanından veya varsayılantan ayarları miras alır.
 
+Vekil sunucu ayarlarını değiştirdikten sonra WebScape’i yeniden başlatın.
+
+## GEÇMİŞ
+- Ctrl+Shift+H — Tüm geçmişi göster
+- Ctrl+Shift+Del — Verileri temizle
+- Ctrl+Shift+T — Kapatılan Sekmeyi Yeniden Aç
+- Geçmiş → Son kapatılan sekmeler → Tüm sekmeleri geri yükle
+
+Ctrl+Shift+Del ile seçili verileri tüm kapsayıcılardan silebilirsiniz. Tek bir kapsayıcı için Ctrl+G → Geçmiş
+altında o kapsayıcıyı seçin.
+
+Durum çubuğu tüm kapsayıcıların toplam önbellek boyutunu gösterir. Boyuta çift tıkladığınızda yalnızca etkin
+kapsayıcının önbelleği temizlenir.
+
 Geçmiş ayarlarında menüde kaç ziyaret edilen sayfanın ve kapatılan sekmenin gösterileceğini seçebilirsiniz.
 
-Vekil sunucu ayarlarını değiştirdikten sonra WebScape’i yeniden başlatın.
+Geçmiş sekmesinde geçmişi, çerezleri ve kayıtlı form verilerini ayrı ayrı silebilirsiniz. Form önerilerini ve
+adreslerle aramaların otomatik tamamlanmasını birbirinden bağımsız olarak kapatabilirsiniz. Parolalar
+önerilmez. Çerezleri silerseniz bazı sitelerde yeniden oturum açmanız gerekebilir.
 
 ## DESTEKLENEN PROTOKOLLER
 HTTP, HTTPS, Gopher, TLS üzerinden Gopher (`gophers://`), Gemini, Nex, Spartan, Finger, FTP, FTPS, SFTP, SCP,
@@ -126,6 +221,8 @@ Bir resmi sayfadan Dosya Gezgini’ndeki bir klasöre de sürükleyebilirsiniz.
 
 ## YER İMLERİ
 Ctrl+D yer imi ekler. Yer imlerini klasörlerde düzenleyebilir veya Firefox yedeğini içe aktarabilirsiniz.
+
+Sayfanın tam adresi, protokol ve sorgu dâhil bir yer imiyle eşleştiğinde durum çubuğunda FAV görünür.
 
 **Yer imleri → Akışı yer imlerine ekle**
 
@@ -167,7 +264,7 @@ işlemi tarihleri ve ziyaret sayılarını korur.
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## DERLEME
-- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32)
+- Visual Studio 2026 · C++20 · MSVC v145 · Windows SDK · x86 (Win32) · Node.js
 - [WebScape.slnx](../WebScape.slnx)
 - NuGet · [Microsoft.Web.WebView2](../WebScape/packages.config)
 - [miniz 3.1.2](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -187,14 +284,17 @@ msbuild WebScape.slnx -t:Rebuild -p:Configuration=Release -p:Platform=x86
 ## KAYITLI VERİLER
 - `HKCU\Software\FortSoft\WebScape` / `%APPDATA%\FortSoft\WebScape\settings.xml` — Tercihler
 - `%APPDATA%\FortSoft\WebScape\profile.xml` — Etki alanı grupları, site ayarları ve kayıtlı sekmeler
+  - Kapsayıcı · Proxy ayarları
   - Adres çubuğu geçmişi · Arama geçmişi
 - `%APPDATA%\FortSoft\WebScape\bookmarks.xml` — Yer imleri
-- `%APPDATA%\FortSoft\WebScape\History.sqlite` — Tarama geçmişi
+- `%APPDATA%\FortSoft\WebScape\C\<id>\History.sqlite` — Tarama geçmişi
 - `%APPDATA%\FortSoft\WebScape\downloads.xml` — İndirme geçmişi
-- `%LOCALAPPDATA%\FortSoft\WebScape\EBWebView` — Site verileri
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\EBWebView` — Site verileri
   - `FormHistory.dat` — Kaydedilen form verileri
-- `%LOCALAPPDATA%\FortSoft\WebScape\SessionCookies.dat` — Oturum çerezlerinin şifreli kopyası
+- `%LOCALAPPDATA%\FortSoft\WebScape\C\<id>\Cookies.xml` — Oturum çerezlerinin şifreli kopyası
 - `%LOCALAPPDATA%\FortSoft\WebScape\Network.log` — Ağ Günlüğü
+
+Default → `<id> = 0`
 
 ## LİSANS
 WebScape, [MIT Lisansı](../license.txt) altında sunulur.

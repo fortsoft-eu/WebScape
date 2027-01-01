@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -102,6 +102,8 @@ std::wstring RegistrableDomain(const std::wstring& host);
 bool DomainMatches(const std::wstring& host, const std::wstring& allowed);
 std::wstring ParentDomain(const std::wstring& host);
 std::wstring CanonicalDomain(const std::wstring& input);
+std::wstring CanonicalGroupDomain(const std::wstring& input);
+bool HasGroupSource(const DomainGroup& group);
 std::wstring CanonicalNetworkException(const std::wstring& input);
 std::set<std::wstring> AllowedNetworkExceptions(const NetworkExceptionRules& rules, const std::wstring& host);
 void ChangeNetworkExceptions(NetworkExceptionRules& rules, const std::wstring& source,

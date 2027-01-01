@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -74,28 +74,44 @@ public:
     BrowserFrame();
     ~BrowserFrame();
     static bool Register(HINSTANCE instance);
-    static bool CreateNew(HINSTANCE instance, const std::wstring& target, int showCommand);
+    static bool CreateNew(HINSTANCE instance, const std::wstring& target, int showCommand,
+        BrowserContainer* scope = nullptr);
     static bool CreateInitial(HINSTANCE instance, const std::wstring& target, int showCommand);
     static bool Translate(MSG& message);
     static bool ClosingTabs(HWND owner);
-    static ICoreWebView2Environment* SharedEnvironment(HWND owner);
+    static ICoreWebView2Environment* SharedEnvironment(HWND owner, BrowserContainer* scope = nullptr);
+    BrowserContainer& ActiveContainer() const;
+    static constexpr UINT ContainerFirst = 30000;
+    static constexpr UINT ContainerLimit = 40000;
+    static bool IsContainerCommand(UINT command);
+    static void FillContainerMenu(HMENU popup);
+    static void OpenContainer(HWND root, UINT command, const std::wstring& target);
     static void UpdateIdleStatus();
     static void BrowsingDataChanged();
     static void UpdateBookmarkContent(HWND owner, const std::wstring& address, PageContent content);
-    static HRESULT ClearProfileData(UINT control);
+    static HRESULT ClearProfileData(const std::vector<UINT>& controls, BrowserForm& page,
+        bool temporary = false);
     static bool AddPopup(HWND root, BrowserForm* browser, ICoreWebView2Environment* environment,
         bool activate, bool waitForContent);
     static void OpenContextTarget(HWND root, ContextAction action, const std::wstring& address,
         const std::wstring& title);
     static bool OpenTab(HWND root, const std::wstring& target, bool activate,
-        const std::wstring& searchText = L"", BrowserForm* supplied = nullptr);
+        BrowserContainer* scope = nullptr, const std::wstring& searchText = L"",
+        BrowserForm* supplied = nullptr);
     bool Create(HINSTANCE instance, const std::wstring& target, int showCommand,
         const BrowserSession* session = nullptr);
     HWND GetWindow() const;
 
 private:
+    struct FindSession {
+        FindForm find;
+        PageFind pageFind{ find };
+    };
+
     struct ClearDataCallback {
         UINT control;
+        bool cache;
+        Microsoft::WRL::ComPtr<BrowserForm> temporary;
         HRESULT operator()(HRESULT result) const;
     };
 
@@ -115,7 +131,7 @@ private:
     void UpdateMenuLink(HMENU menu, WPARAM selection);
     bool AddTab(const std::wstring& target, BrowserForm* supplied = nullptr,
         ICoreWebView2Environment* sharedEnvironment = nullptr, bool activate = true,
-        bool deferInitialization = false, int restoreIndex = -1);
+        bool deferInitialization = false, int restoreIndex = -1, BrowserContainer* scope = nullptr);
     bool InsertTab(BrowserForm* page, bool activate, int restoreIndex = -1);
     bool ResolvePendingPopup(HWND page, bool show);
     bool StartTab(int index);
@@ -125,12 +141,14 @@ private:
     bool ShowTabContextMenu(POINT point);
     bool ConfirmDownloadClose(HWND closing) const;
     void MoveTab(int from, int index);
+    size_t ClosedTabIndex(size_t offset) const;
     bool ReopenTab(size_t offset = 0);
     std::vector<HistoryEntry> ClosedTabEntries() const;
     void HandleStartupFailure(HWND page);
     bool SaveOpenTabs(bool closing);
     void ShowClearData();
-    void ClearData(UINT control);
+    bool ClearStoredData(UINT control, BrowserContainer& scope);
+    void ClearData(const std::vector<int>& controls, BrowserContainer& scope);
     LRESULT QueueOpenRequests(const COPYDATASTRUCT* request);
     void OpenPendingRequests();
     void OpenDroppedFiles(HDROP drop);
@@ -175,7 +193,7 @@ private:
     void AddBookmark(const std::wstring& address, const std::wstring& title, PageContent content);
     void AddAllBookmarks();
     void RemoveBookmark();
-    void OpenPreferences() const;
+    void OpenPreferences(bool proxyPage = false) const;
 
     friend void HelpFormVisibilityChanged(HWND window, HWND owner);
     friend bool InitializeHelpForm(HWND window, HWND owner, PersistWindowState& state);
@@ -238,6 +256,7 @@ private:
     int selected;
     TabStrip tabStrip;
     const BrowserSession* initialSession = nullptr;
+    BrowserContainer* initialContainer = nullptr;
     std::wstring initialTarget;
     std::vector<std::wstring> pendingTargets;
     std::vector<ClosedTab> closedTabs;
@@ -252,8 +271,8 @@ private:
     PersistWindowState aboutPlacement;
     AboutForm about;
     HelpForm help;
-    FindForm find;
-    PageFind pageFind{ find };
+    BrowserContainer* displayedContainer = nullptr;
+    std::optional<FindSession> findSession{ std::in_place };
     BookmarkManager bookmarks;
     BookmarkManager preparedBookmarks;
     std::vector<PageFeed> menuFeeds;

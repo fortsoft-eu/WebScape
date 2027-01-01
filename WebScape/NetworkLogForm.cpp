@@ -1,7 +1,7 @@
 ﻿/**
  * This is open-source software licensed under the terms of the MIT License.
  *
- * Copyright (c) 2026 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
+ * Copyright (c) 2026-2027 Petr Červinka - FortSoft <cervinka@fortsoft.eu>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -119,10 +119,20 @@ LRESULT CALLBACK NetworkLogForm::WindowProc(HWND handle, UINT message, WPARAM wP
     return result;
 }
 
-/// Copies only a user selection made by one of the enabled mouse gestures.
+/// Handles explicit copy commands and automatic copying after an enabled mouse gesture.
 LRESULT CALLBACK NetworkLogForm::EditProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
         UINT_PTR subclass, DWORD_PTR reference) {
     NetworkLogForm* form = reinterpret_cast<NetworkLogForm*>(reference);
+    if (message == WM_COPY) {
+        form->CopySelection();
+        return 0;
+    }
+    if (message == WM_LBUTTONDOWN
+            || message == WM_LBUTTONDBLCLK
+            || message == WM_RBUTTONDOWN
+            || message == WM_KEYDOWN) {
+        form->ClearCopyNotice();
+    }
     if (message == WM_LBUTTONDBLCLK) {
         form->clicks = 2;
         form->doubleTime = GetMessageTime();
@@ -141,14 +151,46 @@ LRESULT CALLBACK NetworkLogForm::EditProc(HWND window, UINT message, WPARAM wPar
     LRESULT result = DefSubclassProc(window, message, wParam, lParam);
     if (message == WM_LBUTTONUP) {
         DWORD copy = GetBrowserSettings().logCopy;
-        if (form->clicks == 1 && copy & LogCopySelection
+        if (copy & LogCopySelection
                 || form->clicks == 2 && copy & LogCopyDouble
                 || form->clicks == 3 && copy & LogCopyTriple) {
-            SendMessageW(window, WM_COPY, 0, 0);
+            form->CopySelection();
         }
         form->clicks = 0;
     }
     return result;
+}
+
+/// Confirms a nonempty selection only after the clipboard accepts the text.
+void NetworkLogForm::CopySelection() try {
+    DWORD start = 0;
+    DWORD end = 0;
+    SendMessageW(edit, EM_GETSEL, reinterpret_cast<WPARAM>(&start), reinterpret_cast<LPARAM>(&end));
+    if (start == end) {
+        return;
+    }
+    std::wstring text = GetControlText(edit);
+    if (end > text.size()) {
+        ShowError(ERROR_INVALID_DATA);
+        return;
+    }
+    text.resize(end);
+    if (!CopyTextToClipboard(window, text.c_str() + start)) {
+        ShowError(static_cast<DWORD>(CLIPBRD_E_CANT_SET));
+        return;
+    }
+    copyNoticeExpires = GetTickCount64() + StatusNoticeDuration;
+    UpdateStatus();
+} catch (const std::bad_alloc&) {
+    ShowError(ERROR_OUTOFMEMORY);
+}
+
+/// Restores the log status when the temporary clipboard message is dismissed.
+void NetworkLogForm::ClearCopyNotice() {
+    if (copyNoticeExpires) {
+        copyNoticeExpires = 0;
+        UpdateStatus();
+    }
 }
 
 /// Creates the read-only edit with native horizontal scrolling or word wrapping.
@@ -230,6 +272,7 @@ void NetworkLogForm::Layout() const {
     GetWindowRect(status, &statusBounds);
     int bottom = std::max(0L, client.bottom - statusBounds.bottom + statusBounds.top);
     SetWindowPos(edit, nullptr, 0, 0, client.right, bottom, SWP_NOZORDER | SWP_NOACTIVATE);
+    UpdateStatus();
 }
 
 /// Applies current system font and icon metrics to the log controls.
@@ -285,14 +328,34 @@ void NetworkLogForm::Refresh() {
     UpdateStatus();
 }
 
-/// Shows the actual file size even when only the last entries are visible.
+/// Keeps the file size visible beside the temporary message or pause indicator.
 void NetworkLogForm::UpdateStatus() const try {
-    std::wstring size = ShowSize(position.offset);
-    if (paused) {
-        size += L"   ";
-        size += T(TXT_LOG_PAUSED);
+    const wchar_t* message = L"";
+    if (copyNoticeExpires) {
+        message = T(TXT_LOG_COPIED);
+    } else if (paused) {
+        message = T(TXT_LOG_PAUSED);
     }
-    SendMessageW(status, SB_SETTEXTW, 0, reinterpret_cast<LPARAM>(size.c_str()));
+    std::wstring size = ShowSize(position.offset);
+    RECT client = {};
+    GetClientRect(status, &client);
+    int borders[3] = {};
+    SendMessageW(status, SB_GETBORDERS, 0, reinterpret_cast<LPARAM>(borders));
+    HDC dc = GetDC(status);
+    HFONT current = reinterpret_cast<HFONT>(SendMessageW(status, WM_GETFONT, 0, 0));
+    HGDIOBJ previous = SelectObject(dc, current);
+    SIZE extent = {};
+    GetTextExtentPoint32W(dc, size.c_str(), static_cast<int>(size.size()), &extent);
+    SelectObject(dc, previous);
+    ReleaseDC(status, dc);
+    UINT dpi = GetSystemDialogDpi(status);
+    int padding = 3 * GetUiSystemMetric(SM_CXEDGE, dpi);
+    int right = std::max(0L, client.right - GetUiSystemMetric(SM_CXVSCROLL, dpi));
+    int width = extent.cx + 2 * (padding + borders[0] + borders[2]);
+    int edges[] = { std::max(0, right - width), right };
+    SendMessageW(status, SB_SETPARTS, ARRAYSIZE(edges), reinterpret_cast<LPARAM>(edges));
+    SendMessageW(status, SB_SETTEXTW, 0, reinterpret_cast<LPARAM>(message));
+    SendMessageW(status, SB_SETTEXTW, 1, reinterpret_cast<LPARAM>(size.c_str()));
 } catch (const std::bad_alloc&) {
     OutputDebugStringW(PRODUCT_NAME L": insufficient memory to update the network log.\n");
 }
@@ -339,7 +402,6 @@ void NetworkLogForm::RefreshLanguage() {
     if (!ReplaceWindowMenu(window, CreateNetworkLogMenu())) {
         OutputDebugStringW(PRODUCT_NAME L": localizing the network log menu failed.\n");
     }
-    UpdateStatus();
     Layout();
 }
 
@@ -389,6 +451,7 @@ void NetworkLogForm::ToggleCopy(DWORD flag) const {
 /// Stops automatic updates and resumes at the saved file position.
 void NetworkLogForm::SetPaused(bool value) {
     paused = value;
+    copyNoticeExpires = 0;
     if (!paused) {
         if (beginning) {
             Reload(false);
@@ -512,7 +575,7 @@ void NetworkLogForm::Execute(UINT command) {
             Close();
             break;
         case ID_EDIT_COPY:
-            SendMessageW(edit, WM_COPY, 0, 0);
+            CopySelection();
             break;
         case ID_EDIT_SELECTALL:
             SendMessageW(edit, EM_SETSEL, 0, -1);
@@ -601,8 +664,13 @@ LRESULT NetworkLogForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam
             SetFocus(edit);
             return 0;
         case WM_TIMER:
-            if (wParam == 1 && !paused && GetCapture() != edit) {
-                Refresh();
+            if (wParam == 1) {
+                if (copyNoticeExpires && GetTickCount64() >= copyNoticeExpires) {
+                    ClearCopyNotice();
+                }
+                if (!paused && GetCapture() != edit) {
+                    Refresh();
+                }
             }
             return 0;
         case WM_SETTINGCHANGE:
@@ -624,6 +692,7 @@ LRESULT NetworkLogForm::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam
             paused = false;
             beginning = false;
             KillTimer(window, 1);
+            copyNoticeExpires = 0;
             DeleteObject(font);
             font = nullptr;
             edit = nullptr;
