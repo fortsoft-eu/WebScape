@@ -392,7 +392,7 @@ bool PageInfoForm::Initialize() {
     RestoreFormTab(tabs, L"PageInfoFormTab");
     SIZE ratio = {};
     DWORD bytes = sizeof(ratio);
-    if (GetSettingsStorage().Read(L"PageInfoFormSplitters", REG_BINARY, &ratio, &bytes) == ERROR_SUCCESS
+    if (ReadPageInfoSplitters(ratio, bytes)
             && bytes == sizeof(ratio)
             && ratio.cx > 0
             && ratio.cx < SplitScale
@@ -480,9 +480,7 @@ void PageInfoForm::DragSplitter(HWND handle, POINT point) {
 
 /// Remembers the media layout independently of the current window size and DPI.
 void PageInfoForm::SaveSplitters() const {
-    SettingsStorage& storage = GetSettingsStorage();
-    LONG result = storage.Write(L"PageInfoFormSplitters", REG_BINARY, &previewRatio, sizeof(previewRatio));
-    if (result != ERROR_SUCCESS || !storage.Commit()) {
+    if (!SavePageInfoSplitters(previewRatio)) {
         OutputDebugStringW(PRODUCT_NAME L": could not save the media splitter positions.\n");
     }
 }

@@ -366,9 +366,21 @@ HRESULT RequestPolicy::LoadDocumentScript(UINT identifier, std::wstring& source)
 /// Binds download and native request handling before WebView initialization can dispatch callbacks.
 RequestPolicy::RequestPolicy(BrowserContainer& scope) : container(scope) {}
 
+Microsoft::WRL::ComPtr<RequestPolicy> RequestPolicy::CreateForBookmark(ICoreWebView2Environment* environment) {
+    BrowserContainer* scope = GetBrowserProfile().ForEnvironment(environment);
+    if (!scope) {
+        winrt::throw_hresult(E_ACCESSDENIED);
+    }
+    return Microsoft::WRL::Make<RequestPolicy>(*scope);
+}
+
 /// Retains the initiating tab's identity even during asynchronous startup and shutdown.
-BrowserContainer& RequestPolicy::Container() const {
-    return container;
+const std::wstring& RequestPolicy::Profile() const {
+    return container.id;
+}
+
+const ProxySettings& RequestPolicy::Connection() const {
+    return container.Connection();
 }
 
 /// Attaches resource filtering and the content blocker to the current WebView.
@@ -801,7 +813,7 @@ HRESULT STDMETHODCALLTYPE RequestPolicy::Invoke(ICoreWebView2*,
             try {
                 HWND target = nativeBookmark.empty() ? owner : nullptr;
                 const std::wstring& url = nativeBookmark.empty() ? page : nativeBookmark;
-                gopher = std::make_shared<GopherClient>(url, target, Container());
+                gopher = std::make_shared<GopherClient>(url, target, Profile(), Connection());
                 result = GopherClient::Show(gopher, environment.Get(), arguments, target, source,
                     nativeResponse);
             } catch (const winrt::hresult_error& error) {

@@ -57,7 +57,7 @@ class DownloadManager;
 struct DownloadRequest;
 
 struct DownloadRecord {
-    std::wstring containerId;
+    std::wstring profile;
     std::wstring address;
     std::wstring path;
     std::wstring etag;
@@ -77,6 +77,7 @@ public:
     HRESULT Add(const DownloadRequest& request, const std::wstring& path, DownloadManager* popup,
         ConnectionStatus* connection);
     HRESULT AddCompleted(const DownloadRecord& record);
+    void RecordDirectoryDownload(const DownloadRecord& record);
     HRESULT AddGopher(const DownloadRecord& record, const std::shared_ptr<GopherClient>& client,
         ConnectionStatus* connection);
     HRESULT AddResumable(const DownloadRecord& record, ConnectionStatus* connection);

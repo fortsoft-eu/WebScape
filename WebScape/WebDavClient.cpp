@@ -26,7 +26,7 @@
 
 #include "WebDavClient.h"
 #include "FtpClient.h"
-#include "WebScape.h"
+#include APPLICATION_HEADER
 #include <shlwapi.h>
 #include <xmllite.h>
 

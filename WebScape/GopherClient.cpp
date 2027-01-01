@@ -28,7 +28,6 @@
 #include <ws2tcpip.h>
 #include <mstcpip.h>
 #include "GopherClient.h"
-#include "BrowserProfile.h"
 #include "FtpChannel.h"
 #include "FtpClient.h"
 #include "CapsuleClient.h"
@@ -41,7 +40,7 @@
 #include "DownloadFormat.h"
 #include "DownloadManager.h"
 #include "ImageTools.h"
-#include "WebScape.h"
+#include APPLICATION_HEADER
 #include "SettingsStorage.h"
 #pragma warning(push)
 #pragma warning(disable: 6385)
@@ -145,10 +144,11 @@ static std::map<std::wstring, NativePages> pageCaches;
 static std::map<std::wstring, ServerSessions> ftpSessions;
 
 /// Initializes a native request and associates it with the appropriate server session.
-GopherClient::GopherClient(const std::wstring& url, HWND owner, BrowserContainer& container)
+GopherClient::GopherClient(const std::wstring& url, HWND owner, const std::wstring& profile,
+        const ProxySettings& connection)
         : address(url),
-        containerId(container.id),
-        proxy(container.Connection()) {
+        profileId(profile),
+        proxy(connection) {
     NativeAddress target;
     if (ParseAddress(address, target)
         && (IsFtpAddress(address)
@@ -158,7 +158,7 @@ GopherClient::GopherClient(const std::wstring& url, HWND owner, BrowserContainer
             || target.protocol == NativeProtocol::Nntp
             || target.protocol == NativeProtocol::Gemini)) {
         std::wstring server = AddressPrefix(target) + Authority(target, !target.automaticFtps);
-        std::shared_ptr<FtpSession>& session = ftpSessions[containerId][server];
+        std::shared_ptr<FtpSession>& session = ftpSessions[profileId][server];
         if (!session) {
             session = std::make_shared<FtpSession>();
             session->server = server;
@@ -889,7 +889,10 @@ HRESULT NativeSocket::SendAll(SOCKET connection, std::string_view bytes, const s
         }
         int sent = send(connection, bytes.data(), static_cast<int>(bytes.size()), 0);
         if (sent <= 0) {
-            return HRESULT_FROM_WIN32(sent ? WSAGetLastError() : WSAECONNRESET);
+            if (sent < 0) {
+                return HRESULT_FROM_WIN32(WSAGetLastError());
+            }
+            return HRESULT_FROM_WIN32(WSAECONNRESET);
         }
         bytes.remove_prefix(sent);
     }
@@ -905,7 +908,10 @@ static HRESULT ReadReply(SOCKET connection, char* data, int length, const std::a
         }
         int count = recv(connection, data, length, 0);
         if (count <= 0) {
-            return HRESULT_FROM_WIN32(count ? WSAGetLastError() : WSAECONNRESET);
+            if (count < 0) {
+                return HRESULT_FROM_WIN32(WSAGetLastError());
+            }
+            return HRESULT_FROM_WIN32(WSAECONNRESET);
         }
         data += count;
         length -= count;
@@ -2567,7 +2573,10 @@ const wchar_t* GopherClient::Transport() const {
             return L"TLS";
         case NativeProtocol::Nntp:
         case NativeProtocol::Pop3:
-            return mailTls ? L"TLS" : L"TCP";
+            if (mailTls) {
+                return L"TLS";
+            }
+            return L"TCP";
         case NativeProtocol::Sftp:
         case NativeProtocol::Scp:
             return L"SSH";
@@ -2685,7 +2694,7 @@ void GopherClient::CachePage(const std::wstring& url) const {
         if (key.empty()) {
             return;
         }
-        NativePages& nativePages = pageCaches[containerId];
+        NativePages& nativePages = pageCaches[profileId];
         NativePageResponse snapshot;
         snapshot.storage = ftpStorage;
         snapshot.stream = ftpStream;

@@ -31,7 +31,7 @@
 #include "Localization.h"
 #include "DownloadsForm.h"
 #include "SettingsStorage.h"
-#include "WebScape.h"
+#include APPLICATION_HEADER
 #include <shobjidl.h>
 #include <shlobj.h>
 #include <shlwapi.h>
@@ -500,11 +500,11 @@ HRESULT DownloadManager::QueueGopher(const std::wstring& address, bool fromAddre
         return HRESULT_FROM_WIN32(ERROR_NETWORK_UNREACHABLE);
     }
     DownloadRequest request;
-    request.containerId = policy->Container().id;
+    request.profile = policy->Profile();
     request.source.address = address;
     request.checkHistory = restored;
     request.fromAddress = fromAddress;
-    request.transfer = std::make_shared<GopherClient>(address, owner, policy->Container());
+    request.transfer = std::make_shared<GopherClient>(address, owner, request.profile, policy->Connection());
     GopherClient::BeginDownload(request.transfer, owner);
     return QueuePrompt(request);
 }
@@ -547,7 +547,7 @@ HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*,
         return result;
     }
     DownloadRequest request;
-    request.containerId = policy->Container().id;
+    request.profile = policy->Profile();
     request.checkHistory = restored;
     request.fromAddress = fromAddress;
     request.source.address = address;
@@ -685,7 +685,7 @@ HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*, IUnknown*) {
 HRESULT STDMETHODCALLTYPE DownloadManager::Invoke(ICoreWebView2*,
     ICoreWebView2SaveAsUIShowingEventArgs* arguments) {
     DownloadRequest request;
-    request.containerId = policy->Container().id;
+    request.profile = policy->Profile();
     request.page = arguments;
     request.source.address = policy->GetPage();
     HRESULT result = arguments->GetDeferral(&request.deferral);
@@ -794,7 +794,7 @@ HRESULT DownloadManager::ChoosePagePath(ICoreWebView2SaveAsUIShowingEventArgs* a
 HRESULT DownloadManager::PromptDownload(bool keepPopup, ConnectionStatus* connection) {
     if (active.transfer) {
         DownloadRecord record;
-        record.containerId = active.containerId;
+        record.profile = active.profile;
         record.address = active.source.address;
         std::wstring extension = active.extension;
         std::wstring suggested = GopherClient::FileName(record.address, extension);
@@ -823,7 +823,7 @@ HRESULT DownloadManager::PromptDownload(bool keepPopup, ConnectionStatus* connec
     }
     if (!active.stage && !active.source.etag.empty()) {
         DownloadRecord record;
-        record.containerId = active.containerId;
+        record.profile = active.profile;
         record.address = active.source.address;
         record.path = path;
         record.total = active.source.size;
@@ -896,7 +896,7 @@ void DownloadManager::DeferPrompts() {
 
 /// Checks the download history associated with this tab.
 bool DownloadManager::HasCompleted(const std::wstring& address) const {
-    return !address.empty() && policy && GetDownloadsForm().HasCompleted(address, policy->Container().id);
+    return !address.empty() && policy && GetDownloadsForm().HasCompleted(address, policy->Profile());
 }
 
 /// Distinguishes save requests from notifications that only release a download popup.

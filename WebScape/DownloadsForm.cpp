@@ -95,6 +95,16 @@ HRESULT DownloadsForm::Add(const DownloadRequest& request, const std::wstring& p
     return S_OK;
 }
 
+void DownloadsForm::RecordDirectoryDownload(const DownloadRecord& record) {
+    BrowserContainer* scope = GetBrowserProfile().FindContainer(record.profile);
+    if (scope) {
+        if (record.fromAddress) {
+            RememberBrowserHistory(scope->addressHistory, record.address);
+        }
+        scope->visits.Record(record.address, L"", nullptr);
+    }
+}
+
 /// Adds a native transfer to the common Downloads list.
 HRESULT DownloadsForm::AddGopher(const DownloadRecord& record,
         const std::shared_ptr<GopherClient>& client, ConnectionStatus* connection) {
@@ -158,7 +168,7 @@ HRESULT DownloadsForm::AddResumable(const DownloadRecord& record, ConnectionStat
 bool DownloadsForm::AllowsTransfer(const std::wstring& containerId, const std::wstring& ticket,
         const std::wstring& address) const {
     for (const ComPtr<DownloadItem>& item : items) {
-        if (item->Record().containerId == containerId && item->Matches(ticket)) {
+        if (item->Record().profile == containerId && item->Matches(ticket)) {
             return item->AllowsTransfer(address);
         }
     }
@@ -171,7 +181,7 @@ void DownloadsForm::ReceiveTransfer(const std::wstring& containerId, const wchar
         JsonObject value = JsonObject::Parse(message);
         std::wstring id(value.GetNamedString(L"id"));
         for (const ComPtr<DownloadItem>& item : items) {
-            if (item->Record().containerId == containerId && item->Matches(id)) {
+            if (item->Record().profile == containerId && item->Matches(id)) {
                 item->ReceiveTransfer(std::wstring(value.GetNamedString(L"status")),
                     std::wstring(value.GetNamedString(L"data")));
                 return;
@@ -185,7 +195,7 @@ void DownloadsForm::ReceiveTransfer(const std::wstring& containerId, const wchar
 /// Retains partial files when the browser profile session closes.
 void DownloadsForm::InterruptTransfers(const std::wstring& containerId) {
     for (const ComPtr<DownloadItem>& item : items) {
-        if (item->Record().containerId == containerId
+        if (item->Record().profile == containerId
                 && item->CanPause()
                 && !item->Record().etag.empty()) {
             item->InterruptTransfer(COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_SHUTDOWN);
@@ -780,7 +790,7 @@ bool DownloadsForm::HasHistory(const std::wstring& containerId) {
         return false;
     }
     for (const ComPtr<DownloadItem>& item : items) {
-        if (item->Record().containerId == containerId && item->CanRemove()) {
+        if (item->Record().profile == containerId && item->CanRemove()) {
             return true;
         }
     }
@@ -795,7 +805,7 @@ bool DownloadsForm::HasCompleted(const std::wstring& address, const std::wstring
     for (const ComPtr<DownloadItem>& item : items) {
         const DownloadRecord& record = item->Record();
         if (record.address == address
-                && record.containerId == containerId
+                && record.profile == containerId
                 && record.state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED) {
             return true;
         }
@@ -818,7 +828,7 @@ bool DownloadsForm::RemoveRecords(bool all, const std::wstring& containerId) {
         bool remove = all || ListView_GetItemState(list, index, LVIS_SELECTED) & LVIS_SELECTED;
         if (remove
                 && items[index]->CanRemove()
-                && (containerId.empty() || items[index]->Record().containerId == containerId)) {
+                && (containerId.empty() || items[index]->Record().profile == containerId)) {
             items[index]->Close();
             items.erase(items.begin() + index);
             if (list) {
@@ -1108,7 +1118,7 @@ bool DownloadsForm::Load() {
             if (!address || !path || address.InnerText().empty() || path.InnerText().empty()) {
                 winrt::throw_hresult(HRESULT_FROM_WIN32(ERROR_INVALID_DATA));
             }
-            record.containerId = element.GetAttribute(L"container");
+            record.profile = element.GetAttribute(L"container");
             record.address = address.InnerText();
             record.path = path.InnerText();
             IXmlNode etag = element.SelectSingleNode(L"./ETag");
@@ -1157,7 +1167,7 @@ bool DownloadsForm::Save(bool clearHistory, const std::wstring& containerId) {
         for (const ComPtr<DownloadItem>& item : items) {
             if (clearHistory
                     && item->CanRemove()
-                    && (containerId.empty() || item->Record().containerId == containerId)) {
+                    && (containerId.empty() || item->Record().profile == containerId)) {
                 continue;
             }
             const DownloadRecord& record = item->Record();
@@ -1167,8 +1177,8 @@ bool DownloadsForm::Save(bool clearHistory, const std::wstring& containerId) {
             element.SetAttribute(L"total", std::to_wstring(record.total));
             element.SetAttribute(L"state", std::to_wstring(record.state));
             element.SetAttribute(L"reason", std::to_wstring(record.reason));
-            if (!record.containerId.empty()) {
-                element.SetAttribute(L"container", record.containerId);
+            if (!record.profile.empty()) {
+                element.SetAttribute(L"container", record.profile);
             }
             AppendText(document, element, L"Address", record.address);
             AppendText(document, element, L"Path", record.path);
@@ -1241,7 +1251,7 @@ HRESULT RecordImageDownload(ICoreWebView2* browser, const std::wstring& address,
         return E_ACCESSDENIED;
     }
     DownloadRecord record;
-    record.containerId = scope->id;
+    record.profile = scope->id;
     record.address = address;
     record.path = path;
     record.received = size;

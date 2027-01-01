@@ -35,7 +35,7 @@
 #include <WebView2.h>
 #include <winrt/Windows.Foundation.h>
 #include "Localization.h"
-#include "WebScape.h"
+#include APPLICATION_HEADER
 #include "FeedPreview.h"
 #include <atomic>
 #include <condition_variable>
@@ -84,7 +84,6 @@ struct NativePageResponse {
     PageContent content = PageContent::Unknown;
 };
 
-struct BrowserContainer;
 struct FtpSession;
 struct FtpCredentials;
 
@@ -93,7 +92,8 @@ class GopherClient {
 public:
     static constexpr wchar_t TextStyle[] = L"body{font:10pt/105% monospace}pre{font:inherit}";
 
-    GopherClient(const std::wstring& address, HWND owner, BrowserContainer& container);
+    GopherClient(const std::wstring& address, HWND owner, const std::wstring& profile,
+        const ProxySettings& connection);
     static void CloseFtpSessions();
     static HRESULT Register(ICoreWebView2EnvironmentOptions* options);
     static int MenuIcon(char type, std::string_view selector);
@@ -201,7 +201,7 @@ private:
     std::shared_ptr<FtpSession> ftpSession;
     std::shared_ptr<const FtpCredentials> ftpLogin;
     std::wstring address;
-    std::wstring containerId;
+    std::wstring profileId;
     std::wstring serverAddress;
     std::wstring serverKey;
     std::wstring serverStatus;

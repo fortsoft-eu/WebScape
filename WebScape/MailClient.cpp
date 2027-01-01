@@ -28,7 +28,7 @@
 #include "FtpClient.h"
 #include "MimeMessage.h"
 #include "DownloadFormat.h"
-#include "WebScape.h"
+#include APPLICATION_HEADER
 #include <wincrypt.h>
 #include <algorithm>
 #include <charconv>
@@ -537,7 +537,10 @@ HRESULT MailClient::ImapCommand(std::string_view command, std::vector<char>* pas
             if (ImapEquals(status, "NO")) {
                 return E_ACCESSDENIED;
             }
-            return ImapEquals(status, "OK") && !password ? S_OK : InvalidReply;
+            if (ImapEquals(status, "OK") && !password) {
+                return S_OK;
+            }
+            return InvalidReply;
         }
         if (prefix == "+" && password) {
             std::string_view bytes(password->data(), password->size());

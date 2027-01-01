@@ -32,7 +32,7 @@
 #include "DownloadsForm.h"
 #include "Localization.h"
 #include "SystemDialogTemplate.h"
-#include "WebScape.h"
+#include APPLICATION_HEADER
 #include "resource.h"
 #include <algorithm>
 #include <charconv>

@@ -44,10 +44,12 @@ class RequestPolicy final
         ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler> {
 
 public:
+    static Microsoft::WRL::ComPtr<RequestPolicy> CreateForBookmark(ICoreWebView2Environment* environment);
     explicit RequestPolicy(BrowserContainer& scope);
     HRESULT Initialize(ICoreWebView2* browser, ICoreWebView2Environment* environment, HWND owner,
         const std::wstring& bookmarkAddress = {});
-    BrowserContainer& Container() const;
+    const std::wstring& Profile() const;
+    const ProxySettings& Connection() const;
     void StopGopher();
     std::shared_ptr<GopherClient> CurrentGopher() const;
     bool NextGopherProgress(GopherProgress& update) const;

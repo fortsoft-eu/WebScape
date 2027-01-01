@@ -1191,7 +1191,11 @@ static int RunBrowser(HINSTANCE instance, int showCommand, const std::vector<std
                 TranslateMessage(&message);
                 DispatchMessageW(&message);
             }
-            exitCode = status == -1 ? 1 : static_cast<int>(message.wParam);
+            if (status == -1) {
+                exitCode = 1;
+            } else {
+                exitCode = static_cast<int>(message.wParam);
+            }
         }
     } else {
         ComponentMessageBoxW(nullptr, T(TXT_THE_MAIN_WINDOW_COULD_NOT_BE_REGISTERED), PRODUCT_NAME,

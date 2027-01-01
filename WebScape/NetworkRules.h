@@ -135,5 +135,6 @@ std::wstring BuildMailTarget(std::wstring title, const std::wstring& address);
 std::wstring BuildParentTarget(const std::wstring& address);
 std::wstring GetNavigationHost(const std::wstring& address);
 
+std::wstring BuildProxyServer(const ProxySettings& settings);
 std::wstring BuildProxyArguments(const ProxySettings& settings);
 ProxyValidationError ValidateProxySettings(const ProxySettings& settings);

@@ -914,7 +914,7 @@ static std::wstring QuoteProxyValue(const std::wstring& value) {
 }
 
 /// Converts the manual proxy settings to the server string used by the browser.
-static std::wstring BuildProxyServer(const ProxySettings& settings) {
+std::wstring BuildProxyServer(const ProxySettings& settings) {
     if (!settings.proxyRules.empty()) {
         return settings.proxyRules;
     }

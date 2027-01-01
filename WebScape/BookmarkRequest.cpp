@@ -26,10 +26,9 @@
 
 #include "BookmarkRequest.h"
 #include "BookmarkManager.h"
-#include "BrowserProfile.h"
 #include "RequestPolicy.h"
 #include "NetworkRules.h"
-#include "WebScape.h"
+#include APPLICATION_HEADER
 
 using Microsoft::WRL::ComPtr;
 
@@ -83,11 +82,7 @@ HRESULT STDMETHODCALLTYPE BookmarkRequest::Invoke(HRESULT result, ICoreWebView2C
         winrt::check_hresult(browser->add_LaunchingExternalUriScheme(this, &token));
         winrt::check_hresult(browser->add_BasicAuthenticationRequested(this, &token));
         winrt::check_hresult(browser->add_ClientCertificateRequested(this, &token));
-        BrowserContainer* scope = GetBrowserProfile().ForEnvironment(environment.Get());
-        if (!scope) {
-            winrt::throw_hresult(E_ACCESSDENIED);
-        }
-        policy = Microsoft::WRL::Make<RequestPolicy>(*scope);
+        policy = RequestPolicy::CreateForBookmark(environment.Get());
         winrt::check_pointer(policy.Get());
         winrt::check_hresult(policy->Initialize(browser.Get(), environment.Get(), owner, target));
         policy->SetPage(target, true);

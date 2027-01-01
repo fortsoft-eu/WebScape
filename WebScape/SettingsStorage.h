@@ -157,3 +157,6 @@ bool ValidateBrowserSettings(const BrowserSettings& settings, std::wstring& erro
 
 bool ManageFindPlacement(HWND dialog);
 bool SwitchSettingsStorage(bool xml);
+
+bool ReadPageInfoSplitters(SIZE& ratio, DWORD& bytes);
+bool SavePageInfoSplitters(const SIZE& ratio);

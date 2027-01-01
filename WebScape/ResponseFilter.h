@@ -27,7 +27,7 @@
 #pragma once
 
 #include "ContentPolicy.h"
-#include "WebScape.h"
+#include APPLICATION_HEADER
 #include <windows.h>
 #include <wrl.h>
 #include <WebView2.h>

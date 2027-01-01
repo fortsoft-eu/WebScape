@@ -115,7 +115,7 @@ static std::wstring ShortcutName(const Bookmark& bookmark, UINT format) {
     const wchar_t* extension = bookmark.folder ? L"" : ShortcutExtensions[format];
     fs::path file = AvailableDownloadName({}, DownloadName(name, extension));
     if (name.empty() || !ValidDownloadName(file.native())) {
-        return std::wstring(L"WebScape") + extension;
+        return std::wstring(PRODUCT_NAME) + extension;
     }
     return file.native();
 }
@@ -460,7 +460,7 @@ static std::wstring ShortcutArgument(const std::wstring& address) {
     return argument;
 }
 
-/// Serializes a Windows shortcut that opens the address in the current WebScape executable.
+/// Serializes a Windows shortcut that opens the address in the current executable.
 static std::string WriteShellLink(const std::wstring& address) {
     ComPtr<IShellLinkW> link;
     winrt::check_hresult(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER,
@@ -505,7 +505,7 @@ static std::wstring ReadShellLink(const std::string& data) {
         return {};
     }
     int count = 0;
-    arguments.insert(0, L"WebScape.exe ");
+    arguments.insert(0, PRODUCT_NAME L".exe ");
     LPWSTR* values = CommandLineToArgvW(arguments.c_str(), &count);
     if (!values) {
         winrt::throw_last_error();

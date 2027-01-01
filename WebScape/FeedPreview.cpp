@@ -26,7 +26,7 @@
 
 #include "FeedPreview.h"
 #include "MimeMessage.h"
-#include "WebScape.h"
+#include APPLICATION_HEADER
 #include "NativeAddress.h"
 #include <shlwapi.h>
 #include <algorithm>

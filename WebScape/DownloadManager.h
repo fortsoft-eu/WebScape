@@ -71,7 +71,7 @@ private:
 };
 
 struct DownloadRequest {
-    std::wstring containerId;
+    std::wstring profile;
     bool checkHistory = false;
     bool fromAddress = false;
     ULONGLONG lastProgress = 0;

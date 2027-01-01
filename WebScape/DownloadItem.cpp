@@ -25,9 +25,8 @@
  */
 
 #include "DownloadItem.h"
-#include "BrowserProfile.h"
 #include "DownloadFormat.h"
-#include "WebScape.h"
+#include APPLICATION_HEADER
 #include "ContentPolicy.h"
 #include "NetworkRules.h"
 #include "SettingsStorage.h"
@@ -151,13 +150,7 @@ winrt::fire_and_forget DownloadsForm::DownloadItem::TransferGopher(winrt::handle
         record.total = record.received;
         gopher.reset();
         if (directory) {
-            BrowserContainer* scope = GetBrowserProfile().FindContainer(record.containerId);
-            if (scope) {
-                if (record.fromAddress) {
-                    RememberBrowserHistory(scope->addressHistory, record.address);
-                }
-                scope->visits.Record(record.address, L"", nullptr);
-            }
+            owner->RecordDirectoryDownload(record);
             speed = 0;
             record.state = COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED;
             record.reason = COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE;
@@ -206,7 +199,7 @@ HRESULT DownloadsForm::DownloadItem::Attach(const DownloadRequest& request, cons
     PWSTR address = nullptr;
     HRESULT result = operation->get_Uri(&address);
     if (SUCCEEDED(result)) {
-        record.containerId = request.containerId;
+        record.profile = request.profile;
         record.address = address;
         result = ReadOperation(false);
     }
@@ -633,7 +626,7 @@ HRESULT DownloadsForm::DownloadItem::PostTransfer(const wchar_t* command) const 
             bool cookies = settings.SiteEnabled(host, &ExtensionRule::cookies, settings.cookies);
             request.SetNamedValue(L"cookies", JsonValue::CreateBooleanValue(cookies));
         }
-        return PostDownloadMessage(record.containerId, std::wstring(request.Stringify()), start);
+        return PostDownloadMessage(record.profile, std::wstring(request.Stringify()), start);
     } catch (const winrt::hresult_error& error) {
         return error.code();
     }

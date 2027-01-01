@@ -1122,3 +1122,13 @@ bool SwitchSettingsStorage(bool xml) {
     }
     return success;
 }
+
+bool ReadPageInfoSplitters(SIZE& ratio, DWORD& bytes) {
+    return GetSettingsStorage().Read(L"PageInfoFormSplitters", REG_BINARY, &ratio, &bytes) == ERROR_SUCCESS;
+}
+
+bool SavePageInfoSplitters(const SIZE& ratio) {
+    SettingsStorage& storage = GetSettingsStorage();
+    LONG result = storage.Write(L"PageInfoFormSplitters", REG_BINARY, &ratio, sizeof(ratio));
+    return result == ERROR_SUCCESS && storage.Commit();
+}

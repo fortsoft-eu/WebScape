@@ -187,7 +187,10 @@ HRESULT FtpChannel::Handshake(bool initial) {
             continue;
         }
         if (status != SEC_E_OK && status != SEC_I_CONTINUE_NEEDED) {
-            return FAILED(status) ? status : SEC_E_UNSUPPORTED_FUNCTION;
+            if (FAILED(status)) {
+                return status;
+            }
+            return SEC_E_UNSUPPORTED_FUNCTION;
         }
         KeepExtra(input[1]);
         if (status == SEC_E_OK) {
@@ -280,7 +283,10 @@ HRESULT FtpChannel::ReceiveData(char* buffer, int capacity, int& count) {
             continue;
         }
         if (status != SEC_E_OK && status != SEC_I_RENEGOTIATE) {
-            return FAILED(status) ? status : SEC_E_INVALID_TOKEN;
+            if (FAILED(status)) {
+                return status;
+            }
+            return SEC_E_INVALID_TOKEN;
         }
         SecBuffer extra = {};
         for (const SecBuffer& part : buffers) {
